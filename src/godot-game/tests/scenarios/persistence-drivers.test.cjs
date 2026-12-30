@@ -623,7 +623,7 @@ test('Refused_OtherContent_PassesAndEachLeakIsNamed', () => {
   const text = 'The host has different game content. Use the same game build as the host.';
   const good = {row: {State: 'Content', texts: ['Case camp', 'Incompatible: other game content']},
     screen: {Feedback: text, CanJoin: false}, end: {Reason: 'Content', HostProtocol: 10, HostRelease: '0.1.0'},
-    after: {Feedback: text, Focused: 'JoinAddress'}, frames: 100, got: 0, hosts: [1],
+    after: {Feedback: text, Focused: 'Address'}, frames: 100, got: 0, hosts: [1],
     noted: ['admission-rejected:content']};
   assert.equal(refused(good), null);
   const bad = changed(refused, good);

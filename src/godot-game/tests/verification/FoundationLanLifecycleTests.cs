@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
@@ -253,6 +255,148 @@ public sealed class FoundationLanLifecycleTests
             host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 5000 ? 1 : 2);
             host.Admission.Admissions[key: 2].Expired.ShouldBe(expected: now >= 5000);
         }
+    }
+
+    /// <summary>
+    /// A join has three steps, in this order. After the last one the guest plays, and none of the steps comes back,
+    /// also when its connection is gone.
+    /// </summary>
+    [Fact]
+    public void Stage_NormalJoin_GoesForward()
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        FoundationCoordinator guest = room.Knock(sender: 2);
+        Follow(room: room, sender: 2).ShouldBe(expected: [JoinStage.Connecting, JoinStage.Receiving, JoinStage.Ready,
+            JoinStage.None]);
+        guest.LocalRunControl.ShouldNotBeNull().survivorId.ShouldNotBeEmpty();
+        room.GuestPort(sender: 2).Close();
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.Stage, room.Host.Stage).ShouldBe(expected: (false, JoinStage.None, JoinStage.None));
+    }
+
+    /// <summary>A baseline that comes again changes nothing, also between the files of the host.</summary>
+    [Fact]
+    public void Stage_BaselineComesTwice_StaysReceiving()
+    {
+        using var room = new RulesRoom(rules: RunDocuments.Embedded);
+        room.Guest.Stage.ShouldBe(expected: JoinStage.Connecting);
+        room.Give(messages: room.Baseline);
+        room.Guest.Stage.ShouldBe(expected: JoinStage.Receiving);
+        room.Give(messages: [room.Baseline, room.Parts()[index: 0], room.Baseline]);
+        (room.Guest.Stage, room.Guest.End.Reason, room.Acks()).ShouldBe(expected: (JoinStage.Receiving,
+                SessionReason.None, 0));
+        room.Give(messages: [.. room.Parts()[1..]]);
+        (room.Guest.Stage, room.Acks()).ShouldBe(expected: (JoinStage.Ready, 1));
+        room.Give(messages: room.Baseline);
+        room.Guest.Stage.ShouldBe(expected: JoinStage.Ready);
+    }
+
+    /// <summary>A player for whom no survivor is free is in the run when it can watch. It never gets control.</summary>
+    [Fact]
+    public void Stage_WaitingGuest_EndsWithTheSpectatorView()
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        _ = room.Join(sender: 2);
+        FoundationCoordinator watcher = room.Knock(sender: 3);
+        Follow(room: room, sender: 3).ShouldBe(expected: [JoinStage.Connecting, JoinStage.Receiving, JoinStage.Ready,
+            JoinStage.None]);
+        (watcher.Entry, watcher.LocalRunControl?.survivorId).ShouldBe(expected: (EntryKind.Waiting, ""));
+        watcher.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// The world of the host is here before the guest may play, and then before it has a survivor. The loading screen
+    /// stays in both cases, because the stage is not over.
+    /// </summary>
+    [Fact]
+    public void Join_BeforeControl_HasNoWorld()
+    {
+        using var room = new RulesRoom(rules: RunDocuments.Embedded);
+        room.Give(messages: [room.Baseline, .. room.Parts()]);
+        room.HostPort.Sent.Clear();
+        room.Admit();
+        FoundationEnvelope state = room.HostPort.Sent.Select(selector: row => row.Envelope).First(predicate: sent =>
+                sent.Kind is "state" && sent.Game is not null);
+        FoundationSnapshot first = room.Baseline.Snapshot.ShouldNotBeNull();
+        room.Give(messages: new FoundationEnvelope(kind: "state", revision: first.Revision + 1, snapshot:
+                new FoundationSnapshot(sessionId: first.SessionId, revision: first.Revision + 1, participants:
+                        first.Participants), sessionId: first.SessionId, game: state.Game));
+        (room.Guest.Snapshot is null, room.Guest.Replica.RemoteWorld is null, room.Guest.Ready).ShouldBe(expected:
+                (false, false, false));
+        (room.Guest.Stage, room.Guest.ReadRunRender() is null).ShouldBe(expected: (JoinStage.Ready, true));
+
+        room.Give(messages: state);
+        (room.Guest.Ready, room.Guest.ReadRunRender()?.World is null, room.Guest.LocalRunControl is null).ShouldBe(
+                expected: (true, false, true));
+        room.Guest.Stage.ShouldBe(expected: JoinStage.Ready);
+        room.Give(messages: [.. room.HostPort.Sent.Select(selector: row => row.Envelope).Where(predicate: sent =>
+                sent.Kind is "view-part")]);
+        room.Guest.LocalRunControl.ShouldNotBeNull();
+        room.Guest.Stage.ShouldBe(expected: JoinStage.None);
+    }
+
+    /// <summary>The player gives up at each step. The host keeps no place for him, and he goes only once.</summary>
+    [Theory]
+    [InlineData("Connecting")]
+    [InlineData("Receiving")]
+    [InlineData("Ready")]
+    public void Cancel_InEachStage_ClosesOnce(string stage)
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        FoundationCoordinator? guest = room.Knock(sender: 2);
+        FoundationCoordinator joining = guest;
+        FoundationCoordinator? closing = null;
+        Follow(room: room, sender: 2, until: Enum.Parse<JoinStage>(value: stage))[^1].ToString().ShouldBe(
+                expected: stage);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
+        var runtime = new FoundationRuntimeState();
+        runtime.Retire(current: ref guest, closing: ref closing);
+        runtime.Retire(current: ref guest, closing: ref closing);
+        (guest, joining.Stage, joining.End.Reason, runtime.End.Reason).ShouldBe(expected: (null, JoinStage.None,
+                SessionReason.Cancelled, SessionReason.Cancelled));
+        room.GuestPort(sender: 2).Sent.Count(predicate: row => row.Envelope.Kind is "cancel" or "bye").ShouldBe(
+                expected: 1);
+        room.Receive(sender: 2);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+        room.Host.Link.Peers.ShouldBeEmpty();
+        room.Time += 250;
+        runtime.TickRetired(closing: closing);
+        runtime.TickRetired(closing: closing);
+        (room.GuestPort(sender: 2).CloseCount, runtime.TakeErrors().Length).ShouldBe(expected: (1, 0));
+    }
+
+    /// <summary>
+    /// Hands on every message of a join alone and gives the steps the guest showed, each change once. It stops at
+    /// <paramref name="until"/>.
+    /// </summary>
+    private static List<JoinStage> Follow(SurvivorsPublicationTests.Room room, int sender,
+            JoinStage until = JoinStage.None)
+    {
+        FoundationCoordinator guest = room.Guest(sender: sender);
+        List<JoinStage> seen = [guest.Stage];
+        guest.Update(elapsedMilliseconds: 0);
+        for (int turn = 0; turn < 6; turn++)
+        {
+            room.Receive(sender: sender, elapsed: 16);
+            (int Peer, byte[] Payload, bool Reliable)[] sent = [.. room.HostPort.WireSent.Where(predicate: packet =>
+                    packet.Peer == sender)];
+            room.HostPort.WireSent.Clear();
+            foreach ((int _, byte[] payload, bool _) in sent)
+            {
+                if (seen[^1] == until)
+                {
+                    return seen;
+                }
+
+                room.ReceivePart(sender: sender, guest: guest, data: payload);
+                if (guest.Stage != seen[^1])
+                {
+                    seen.Add(item: guest.Stage);
+                }
+            }
+        }
+
+        return seen;
     }
 
     /// <summary>Lets the host and its guest play for some frames of 100 ms.</summary>

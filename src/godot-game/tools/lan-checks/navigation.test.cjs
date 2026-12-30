@@ -1,4 +1,5 @@
 'use strict';
+const {inRun,joinShown}=require('./network.cjs');
 const fs=require('node:fs'),path=require('node:path'),test=require('node:test'),assert=require('node:assert/strict');
 test('the inherited keyboard procedure follows the actual native scene neighbors in both directions',async()=>{
   const scene=fs.readFileSync(path.resolve(__dirname,'../../game/foundation/Foundation.tscn'),'utf8');
@@ -12,4 +13,15 @@ test('the inherited keyboard procedure follows the actual native scene neighbors
   }
   await require('../gameplay-checks/menu-navigation.cjs').check(send,async()=>{observations++;return {focusedControl:current};},(value,label)=>assert.ok(value,label));
   assert.equal(current,'Start');assert.equal(shift,false);assert.equal(observations,31);
+});
+test('a pressed join is seen as the loading screen, the run or a reason, and ready alone is not the run',()=>{
+  const row=(screen,progress,reason='',ready=false)=>({ready,persistence:{Screen:screen,Join:{Progress:progress,Name:''},End:{Reason:reason}}});
+  assert.equal(joinShown(row('Browser','None')),false,'the press has not worked yet');
+  assert.equal(joinShown(row('Joining','Connecting')),true);
+  assert.equal(joinShown(row('Browser','None','Full')),true);
+  assert.equal(joinShown(row('World','None','',true)),true);
+  assert.equal(inRun(row('Joining','Ready','',true)),false,'Escape would cancel the join here');
+  assert.equal(inRun(row('World','None','',true)),true);
+  assert.equal(inRun(row('Browser','None')),false);
+  assert.equal(inRun(undefined),false);
 });

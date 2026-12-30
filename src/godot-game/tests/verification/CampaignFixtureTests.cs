@@ -764,13 +764,14 @@ public sealed class CampaignFixtureTests
     }
 
     /// <summary>
-    /// The project leaves three files out of a release build. No other code of such a build names them, or it does
+    /// The project leaves four files out of a release build. No other code of such a build names them, or it does
     /// not compile.
     /// </summary>
     [Fact]
     public void ReleaseBuild_NamesNoFileThatIsLeftOut()
     {
-        string[] names = ["FoundationAutomation", "FoundationNativeRegression", "ConnectionRegression"];
+        string[] names = ["FoundationAutomation", "FoundationNativeRegression", "ConnectionRegression",
+            "JoinRegression"];
         string project = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/KingdomZombies.csproj"));
         names.ShouldAllBe(elementPredicate: name => project.Contains(

@@ -17,7 +17,7 @@ namespace KingdomZombies.Foundation.Automation;
 internal sealed record PersistenceObservation
 {
     internal PersistenceObservation(string screen, OpenRun? run, SaveReport save, RunExit exit, NoticeLedger notices,
-            (LoadObservation? load, SetupReport? setup) open = default)
+            (LoadObservation? load, SetupReport? setup, JoinObservation? join) open = default)
     {
         _notices = notices;
         Screen = screen;
@@ -25,10 +25,11 @@ internal sealed record PersistenceObservation
         RunName = run?.Name;
         Save = new SaveObservation(report: save);
         Exit = new ExitObservation(exit: exit);
-        (Load, Setup) = open;
+        (Load, Setup) = (open.load, open.setup);
+        Join = open.join ?? new JoinObservation();
     }
 
-    /// <summary>Gets Menu, Load, Setup, Browser, World or Defeat.</summary>
+    /// <summary>Gets Menu, Load, Setup, Browser, Joining, World or Defeat.</summary>
     [JsonInclude]
     internal string Screen { get; init; }
     [JsonInclude]
@@ -47,6 +48,10 @@ internal sealed record PersistenceObservation
     /// <summary>Gets the state of the run settings screen, or null while it does not show.</summary>
     [JsonInclude]
     internal SetupReport? Setup { get; init; }
+
+    /// <summary>Gets how far the join of this player is.</summary>
+    [JsonInclude]
+    internal JoinObservation Join { get; init; }
 
     /// <summary>Gets why the last session or the last attempt to join one ended.</summary>
     [JsonInclude]

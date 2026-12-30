@@ -144,7 +144,7 @@ async function run(state) {
 
   await lan.askAddress(state, waiting, '127.0.0.1:' + state.port);
   const end = await session.seen(state, waiting, row => row.persistence.End.Reason
-    && lan.browserOf(row)?.Focused === 'JoinAddress', 'the answer to the fifth player');
+    && lan.browserOf(row)?.Focused === 'Address', 'the answer to the fifth player');
   assert.deepEqual([end.persistence.End.Reason, lan.browserOf(end).Feedback, end.snapshot ?? null],
     ['Full', FullText, null], 'the fifth player');
   assert.equal(session.newest(host).snapshot.Participants.length, 4, 'four players');

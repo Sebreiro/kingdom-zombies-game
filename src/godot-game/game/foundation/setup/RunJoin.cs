@@ -13,15 +13,17 @@ internal sealed class RunJoin
 {
     /// <summary>
     /// <paramref name="busy"/> tells whether a session exists, and <paramref name="take"/> gets the new one.
+    /// <paramref name="show"/> covers the LAN screen with the name of what is joined.
     /// </summary>
     internal RunJoin(RunTools tools, FoundationServices services, FoundationMenu menu, Func<bool> busy,
-            Action<FoundationCoordinator> take)
+            Action<FoundationCoordinator> take, Action<string> show)
     {
         _tools = tools;
         _services = services;
         _menu = menu;
         _busy = busy;
         _take = take;
+        _show = show;
     }
 
     /// <summary>Shows the join screen.</summary>
@@ -67,6 +69,9 @@ internal sealed class RunJoin
             return;
         }
 
+        string session = _menu.RequestedSessionId;
+        string? name = session.Length > 0 ? _services.Browser.Selected?.SessionName : null;
+        _menu.Attempt(listed: session.Length > 0);
         try
         {
             _tools.Runtime.Enter(hosting: false, now: checked((long)Time.GetTicksMsec()));
@@ -74,11 +79,8 @@ internal sealed class RunJoin
             FoundationCoordinator coordinator = _services.Create(connected: true,
                     nowMilliseconds: () => _tools.Runtime.NowMilliseconds, session: settings);
             _take(obj: coordinator);
-            coordinator.Join(address: host, port: port, expectedSessionId: _menu.RequestedSessionId);
-            _tools.Root.GetNode<Label>(path: "Browser/Feedback").Text = "Connecting to " + host + "…";
-            _menu.Attempt(origin: _tools.Root.GetViewport().GuiGetFocusOwner()?.GetPath().ToString()
-                    .EndsWith(value: "JoinSession", comparisonType: StringComparison.Ordinal) == true
-                    ? "Browser/Footer/JoinSession" : "Browser/JoinAddress");
+            coordinator.Join(address: host, port: port, expectedSessionId: session);
+            _show(obj: name ?? address.Trim());
         }
         catch (Exception error)
         {
@@ -94,6 +96,7 @@ internal sealed class RunJoin
     private readonly FoundationMenu _menu;
     private readonly Func<bool> _busy;
     private readonly Action<FoundationCoordinator> _take;
+    private readonly Action<string> _show;
 
     /// <summary>Names the fault of the address and leaves the player in its field.</summary>
     private void Correct(string id)

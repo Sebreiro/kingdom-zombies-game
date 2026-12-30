@@ -224,7 +224,7 @@ async function tracer(context,item){
     await waitFor(peers,deadline,()=>frames(guest).length>1,'guest main scene');
     await activate(guest,context,deadline,'Menu/Join');
     await input(guest,context,deadline,{action:'address',address:'127.0.0.1:'+port});
-    await activate(guest,context,deadline,'Browser/JoinAddress');
+    await pressJoin(guest,context,deadline,{peers});
     const ready=await waitFor(peers,deadline,()=>{const h=frames(host).at(-1),g=frames(guest).at(-1);return h?.snapshot?.Participants.length===2&&g?.ready&&g.nativeActors===2?g:null;},'guest installed and ready');
     requireTrue(ready.installedRevision>=0,'BASELINE_INSTALL_REQUIRED');
     const install=ready.events.findIndex(value=>value.startsWith('baseline-installed:')),
@@ -280,7 +280,7 @@ async function discoveryProfile(context,item){
     },'ordinary multicast browser row');
     requireTrue(selected.row.Port===port&&selected.row.Address,'SENDER_DERIVED_DISCOVERY_ENDPOINT');
     await activate(guest,context,deadline,'Browser/Scroll/Rows/Session'+selected.index);
-    await activate(guest,context,deadline,'Browser/Footer/JoinSession');
+    await pressJoin(guest,context,deadline,{peers,control:'Browser/Footer/JoinSession'});
     const ready=await waitFor(peers,deadline,()=>{
       const row=frames(guest).at(-1);return row?.ready&&row.nativeActors===2?row:null;
     },'discovered ordinary join ready');
@@ -296,6 +296,18 @@ async function discoveryProfile(context,item){
   for(const peer of peers)if(/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output))error??=new Error('NATIVE_ERROR_LOG '+peer.role+' '+peer.output.slice(0,1600));
   if(error)throw error;
   return {...result,durationMilliseconds:Date.now()-started,cleanup:'three owned children exited zero; same ordinary profile root retained'};
+}
+// A guest is ready a moment before its world shows. Until then the loading screen has the keys, and Escape cancels.
+const inRun=row=>row?.ready===true&&(row.persistence?.Join?.Progress??'None')==='None';
+// What a frame after the press shows: the loading screen, the run, or why the attempt ended.
+const joinShown=row=>row.persistence?.Screen==='Joining'||inRun(row)||(row.persistence?.End?.Reason||'None')!=='None';
+// Presses a button that joins and waits until the loading screen covers the LAN screen or the attempt is over, so that
+// no later press lands on a control behind it. The start of an attempt clears the reason of the one before.
+async function pressJoin(peer,context,deadline,{control='Browser/JoinAddress',peers=[peer]}={}){
+  await activate(peer,context,deadline,control);
+  const pressed=lastFrame(peer).frame;
+  return waitFor(peers,deadline,()=>{const row=lastFrame(peer);return row.frame>pressed&&joinShown(row)?row:null;},
+    'the loading screen or the end of the join '+peer.role);
 }
 async function joinPeer(context,peers,deadline,role,port){
   const peer=launch(context,role,port);peers.push(peer);
@@ -326,13 +338,13 @@ async function fourPeer(context,item){
     const initial=actor(frames(host).at(-1),host.profile).PositionSubunits;
     for(let index=1;index<=2;index++){
       const guest=await joinPeer(context,peers,deadline,'four-guest'+index,port);
-      await activate(guest,context,deadline,'Browser/JoinAddress');
-      await waitFor(peers,deadline,()=>frames(guest).at(-1)?.ready,'guest '+index+' ready');
+      await pressJoin(guest,context,deadline,{peers});
+      await waitFor(peers,deadline,()=>inRun(frames(guest).at(-1)),'guest '+index+' ready');
       requireTrue(actor(frames(host).at(-1),host.profile).PositionSubunits>initial,'HOST_MOVES_DURING_JOIN');
     }
     const challengers=[];
     for(let index=1;index<=2;index++)challengers.push(await joinPeer(context,peers,deadline,'challenger'+index,port));
-    await Promise.all(challengers.map(peer=>activate(peer,context,deadline,'Browser/JoinAddress')));
+    await Promise.all(challengers.map(peer=>pressJoin(peer,context,deadline,{peers})));
     await waitFor(peers,deadline,()=>challengers.filter(peer=>frames(peer).at(-1)?.ready).length===1
       &&challengers.filter(peer=>frames(peer).some(row=>row.error==='Full')).length===1,'last-slot race');
     const winner=challengers.find(peer=>frames(peer).at(-1)?.ready);
@@ -363,7 +375,7 @@ function menuRole(peer){return frames(peer).findLast(row=>row.runMenu?.Page==='L
 async function joinAgain(peer,context,deadline,port){
   await activate(peer,context,deadline,'Menu/Join');
   await input(peer,context,deadline,{action:'address',address:'127.0.0.1:'+port});
-  await activate(peer,context,deadline,'Browser/JoinAddress');
+  await pressJoin(peer,context,deadline);
 }
 async function terminateOwned(peer){
   await require('./terminal.cjs').terminateExpected(peer,'network.lifecycle','Deliberate owned peer loss');
@@ -378,8 +390,8 @@ async function lifecycleSubject(context,peers,deadline,port){
   const host=peers[0];const guests=[];
   for(let index=1;index<=2;index++){
     const guest=await joinPeer(context,peers,deadline,'life-guest'+index,port);guests.push(guest);
-    await activate(guest,context,deadline,'Browser/JoinAddress');
-    await waitFor(peers,deadline,()=>frames(guest).at(-1)?.ready,'lifecycle guest ready');
+    await pressJoin(guest,context,deadline,{peers});
+    await waitFor(peers,deadline,()=>inRun(frames(guest).at(-1)),'lifecycle guest ready');
   }
   await readyCount(peers,deadline,host,3);
   const firstSession=frames(host).at(-1).snapshot.SessionId;
@@ -403,7 +415,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   const guestLossMilliseconds=Date.now()-lostAt;
   requireTrue(guestLossMilliseconds>=9000&&guestLossMilliseconds<13000,'GUEST_RESPONSE_LOSS_BOUND');
   const replacement=await joinPeer(context,peers,deadline,'life-replacement',port);
-  await activate(replacement,context,deadline,'Browser/JoinAddress');
+  await pressJoin(replacement,context,deadline);
   await readyCount(peers,deadline,host,3);
   const active=[host,guests[1],replacement];
   await leave(host,context,deadline);
@@ -420,7 +432,7 @@ async function lifecycleSubject(context,peers,deadline,port){
   requireTrue(secondSession!==firstSession,'FRESH_SESSION_ID');
   for(const guest of active.slice(1)){
     await joinAgain(guest,context,deadline,port);
-    await waitFor(active,deadline,()=>frames(guest).at(-1)?.ready,'rehost guest');
+    await waitFor(active,deadline,()=>inRun(frames(guest).at(-1)),'rehost guest');
   }
   await readyCount(active,deadline,host,3);
   const hostLostAt=Date.now();await terminateOwned(host);
@@ -478,4 +490,4 @@ async function observed(context,item){
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
 module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
-  matchingRoster,prepareProject,copyProject,startGame};
+  matchingRoster,prepareProject,copyProject,startGame,inRun,joinShown,pressJoin};

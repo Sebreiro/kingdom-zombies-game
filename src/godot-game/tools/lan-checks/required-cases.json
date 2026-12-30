@@ -898,6 +898,9 @@
         "pending",
         "cancelled"
       ],
+      "imageScreens": {
+        "pending": "joining"
+      },
       "screen": "browser",
       "setup": "Windows 1280x720 only; completed whole-phase review; nonce-owned profiles and port; ordinary menu entry.",
       "actions": [
@@ -1013,6 +1016,9 @@
         "pending",
         "timeout"
       ],
+      "imageScreens": {
+        "pending": "joining"
+      },
       "screen": "browser",
       "setup": "Windows 1280x720 only; completed whole-phase review; nonce-owned profiles and port; ordinary menu entry.",
       "actions": [

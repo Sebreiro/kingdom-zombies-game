@@ -40,7 +40,7 @@ const refused = judge({row: {State: 'text', texts: ['text']}, screen: {Feedback:
     return 'the join ended with ' + end.Reason + ' of version ' + end.HostProtocol;
   }
   if (after.Feedback !== ContentText) return 'after the join the player reads ' + after.Feedback;
-  if (after.Focused !== 'JoinAddress') return 'after the join the focus is on ' + after.Focused;
+  if (after.Focused !== 'Address') return 'after the join the focus is on ' + after.Focused;
   if (!(frames > 0)) return 'no record of the guest was read';
   if (got > 0) return got + ' records of the guest have a part of the run';
   const other = hosts.find(count => count !== 1);
@@ -113,7 +113,7 @@ async function run(state) {
   await native.inject(state, changed, {action: 'focus', control: 'Browser/JoinAddress'});
   await lan.askAddress(state, changed, '127.0.0.1:' + state.port);
   const end = await session.seen(state, changed, entry => entry.persistence.End.Reason
-    && lan.browserOf(entry)?.Focused === 'JoinAddress', 'the answer to the join by address');
+    && lan.browserOf(entry)?.Focused === 'Address', 'the answer to the join by address');
   await session.seen(state, host, entry => (entry.events ?? []).some(note => note.startsWith('admission-rejected:')),
     'the note about the refused guest');
   const read = native.framesAfter(changed, {frame: 0})();

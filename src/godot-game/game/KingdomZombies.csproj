@@ -14,6 +14,6 @@
     <EmbeddedResource Include="content/config/local-preferences.json;content/config/presentation.json" LogicalName="content/config/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Debug' and '$(Configuration)' != 'ExportDebug'">
-    <Compile Remove="foundation/automation/ConnectionRegression.cs;foundation/automation/FoundationAutomation.cs;foundation/automation/FoundationNativeRegression.cs" />
+    <Compile Remove="foundation/automation/ConnectionRegression.cs;foundation/automation/FoundationAutomation.cs;foundation/automation/FoundationNativeRegression.cs;foundation/automation/JoinRegression.cs" />
   </ItemGroup>
 </Project>

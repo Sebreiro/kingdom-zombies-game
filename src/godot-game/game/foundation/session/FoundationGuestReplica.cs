@@ -36,6 +36,28 @@ internal sealed class FoundationGuestReplica
     /// <summary>Gets the rule files of the host with the own session file, or null before all of them passed.</summary>
     internal RunDocuments? Rules { get; private set; }
 
+    /// <summary>
+    /// Gets how far the join is. A guest that was in the run once never joins again in the same session, also when its
+    /// connection is lost.
+    /// </summary>
+    internal JoinStage Stage
+    {
+        get
+        {
+            if (_arrived || !_owner.Active)
+            {
+                return JoinStage.None;
+            }
+
+            if (_remote is null)
+            {
+                return JoinStage.Connecting;
+            }
+
+            return Rules is null && !Ready ? JoinStage.Receiving : JoinStage.Ready;
+        }
+    }
+
     internal FoundationPublicWorld PublicWorld => _publicWorld;
     internal string LocalActorId { get => _localActor; set => _localActor = value; }
     internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
@@ -62,7 +84,6 @@ internal sealed class FoundationGuestReplica
 
             return;
         }
-
 
         switch (envelope.Kind)
         {
@@ -143,6 +164,11 @@ internal sealed class FoundationGuestReplica
 
     /// <summary>Whether the last installed world was lost. It stays known while the connection is away.</summary>
     private bool _ended;
+
+    /// <summary>
+    /// Whether the world was here once together with control over a survivor or the view as a spectator.
+    /// </summary>
+    private bool _arrived;
     private volatile FoundationRunReadback? _guestRunReadback;
     private bool Ready => _owner.Ready;
     private bool IsHost => _owner.IsHost;
@@ -286,6 +312,7 @@ internal sealed class FoundationGuestReplica
                 ? new FoundationRunReadback(roster: roster, world: _remoteWorld, views: _runInbox.Views,
                         feedback: Requests.RunReceipt)
                 : null;
+        _arrived |= _guestRunReadback?.World is not null && _runInbox.Control is not null;
     }
 
     private bool IsCurrentHostMessage(FoundationEnvelope envelope)

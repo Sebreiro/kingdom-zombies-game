@@ -43,7 +43,6 @@ internal sealed class FoundationMenu
         if (_services.Browser.Selected is SessionAdvertisement selected && FoundationBrowser.Refusal(row: selected,
                 own: _services.Own).Reason is SessionReason.None)
         {
-            _origin = "Browser/Footer/JoinSession";
             Submit(address: selected.Address + ":" + selected.Port.ToString(provider: CultureInfo.InvariantCulture),
                     expectedSessionId: selected.SessionId);
         }
@@ -61,7 +60,7 @@ internal sealed class FoundationMenu
         _root.GetNode<Button>(path: "Browser/Refresh").Pressed += Refresh;
         _root.GetNode<Button>(path: "Browser/Refresh").FocusEntered += _browserPane.HideDetail;
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Pressed += JoinSelected;
-        _root.GetNode<Button>(path: "Browser/Footer/Cancel").Pressed += Cancel;
+
         _root.GetNode<Button>(path: "Browser/Footer/Back").Pressed += Back;
         foreach (Control control in _root.FindChildren(pattern: "*", type: "Control", recursive: true,
                 owned: false).OfType<Control>())
@@ -85,7 +84,7 @@ internal sealed class FoundationMenu
         _root.GetNode<Button>(path: "Browser/Refresh").Pressed -= Refresh;
         _root.GetNode<Button>(path: "Browser/Refresh").FocusEntered -= _browserPane.HideDetail;
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Pressed -= JoinSelected;
-        _root.GetNode<Button>(path: "Browser/Footer/Cancel").Pressed -= Cancel;
+
         _root.GetNode<Button>(path: "Browser/Footer/Back").Pressed -= Back;
         foreach (Control control in _focusControls)
         {
@@ -114,29 +113,17 @@ internal sealed class FoundationMenu
     {
         _gateway.RequireThread();
         _services.Update(nowMilliseconds: nowMilliseconds);
-        if (_coordinator()?.Ready == true)
-        {
-            _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
-        }
-
         if (!_root.GetNode<Control>(path: "Browser").Visible)
         {
             return;
         }
 
-        bool joining = _coordinator() is FoundationCoordinator { Ready: false };
+        bool joining = _coordinator() is not null;
         _browserPane.Lock(joining: joining);
         if (!joining)
         {
             _browserPane.Rows();
             _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback;
-        }
-        else
-        {
-            if (_coordinator()?.InstalledRevision >= 0)
-            {
-                _root.GetNode<Label>(path: "Browser/Feedback").Text = "Receiving session state…";
-            }
         }
     }
 
@@ -147,31 +134,33 @@ internal sealed class FoundationMenu
         return _root.GetNode<Control>(path: "Browser").Visible ? _browserPane.Describe() : null;
     }
 
-    internal void Attempt(string origin)
+    /// <summary>
+    /// Begins an attempt to join. <paramref name="listed"/> says that the session was chosen in the list and not by its
+    /// address.
+    /// </summary>
+    internal void Attempt(bool listed)
     {
         _gateway.RequireThread();
-        _origin = origin;
+        _listed = listed;
+        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
         _browserPane.HideDetail();
-        _browserPane.Lock(joining: true);
-        _root.GetNode<Control>(path: "Browser/Footer/Cancel").GrabFocus();
     }
 
     /// <summary>
-    /// Goes back from an attempt to join. The player reads the reason, and the button that he used has the focus, so
-    /// that one press tries again.
+    /// Goes back from an attempt to join. The player reads the reason and starts in the list, or in the address field
+    /// when he used an address. A profile that is still connected only has to try again, so then the button he used
+    /// has the focus.
     /// </summary>
     internal void Recover(SessionRefusal refusal)
     {
         _gateway.RequireThread();
-        _browserPane.Lock(joining: false);
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = _services.Explain(refusal: refusal, copy: _copy);
-        Control focus = _root.GetNode<Control>(path: _origin);
-        if (focus is Button button && button.Disabled)
+        string? origin = _listed ? null : "Browser/Address";
+        if (refusal.Reason is SessionReason.Connected)
         {
-            focus = _root.GetNode<Control>(path: "Browser/Address");
+            origin = _listed ? "Browser/Footer/JoinSession" : "Browser/JoinAddress";
         }
 
-        focus.GrabFocus();
+        _browserPane.Return(reason: _services.Explain(refusal: refusal, copy: _copy), origin: origin);
     }
 
     internal void Activate(Button button)
@@ -196,17 +185,23 @@ internal sealed class FoundationMenu
         _input.Clear();
     }
 
+    /// <summary>Ends an attempt to join. Every way of the player to do this comes here.</summary>
+    internal void Cancel()
+    {
+        CancelAttempt();
+        Recover(refusal: new SessionRefusal(reason: SessionReason.Cancelled));
+    }
+
+    /// <summary>Goes one step back before a run. A player who is in a run stays there.</summary>
     internal void Escape()
     {
         _gateway.RequireThread();
-        if (_coordinator()?.Ready == true)
+        if (_coordinator() is { } session)
         {
-            return;
-        }
-
-        if (_coordinator() is not null)
-        {
-            Cancel();
+            if (session.Stage is not JoinStage.None)
+            {
+                Cancel();
+            }
         }
         else if (_root.GetNode<Control>(path: "Browser").Visible)
         {
@@ -226,7 +221,7 @@ internal sealed class FoundationMenu
     private readonly MenuProfilePane _profilePane;
     private readonly MenuBrowserPane _browserPane;
     private readonly List<Control> _focusControls = [];
-    private string _origin = "Browser/JoinAddress";
+    private bool _listed;
 
     private void FocusChanged()
     {
@@ -247,11 +242,6 @@ internal sealed class FoundationMenu
         _browserPane.HideDetail();
     }
 
-    private void Cancel()
-    {
-        CancelAttempt();
-        Recover(refusal: new SessionRefusal(reason: SessionReason.Cancelled));
-    }
 
     private void Back()
     {

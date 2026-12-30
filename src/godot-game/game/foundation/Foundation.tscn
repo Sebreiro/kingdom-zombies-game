@@ -346,10 +346,6 @@ custom_minimum_size = Vector2(240, 48)
 text = "Join session"
 disabled = true
 
-[node name="Cancel" type="Button" parent="Browser/Footer"]
-visible = false
-custom_minimum_size = Vector2(240, 48)
-text = "Cancel join"
 
 [node name="Back" type="Button" parent="Browser/Footer"]
 custom_minimum_size = Vector2(144, 48)

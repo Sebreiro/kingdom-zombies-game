@@ -66,6 +66,9 @@ function image(context,row,peer){
   if(row.screen==='menu'||row.screen==='browser'){
     requireTrue(state.snapshot===null,'IMAGE_SCREEN_LIFETIME');return state;
   }
+  if(row.screen==='joining'){
+    requireTrue(state.snapshot===null&&state.input?.persistence?.Screen==='Joining','IMAGE_SCREEN_JOINING');return state;
+  }
   const subject=row.subject??peer;
   requireTrue(state.snapshot?.SessionId===subject.session&&state.bindingId===subject.binding&&state.playerId===peer.profile,'IMAGE_BINDING');
   requireTrue(state.snapshot.Revision>=subject.minimumRevision,'IMAGE_REVISION');

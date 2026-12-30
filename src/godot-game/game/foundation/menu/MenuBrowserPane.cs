@@ -39,7 +39,7 @@ internal sealed class MenuBrowserPane
 
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Visible = !joining;
         _root.GetNode<Button>(path: "Browser/JoinAddress").Visible = !joining;
-        _root.GetNode<Button>(path: "Browser/Footer/Cancel").Visible = joining;
+
         foreach (Button row in _rows)
         {
             row.Disabled = joining;
@@ -96,6 +96,31 @@ internal sealed class MenuBrowserPane
         Button? row = _rows.Find(match: button => StringComparer.Ordinal.Equals(x: button.GetMeta(
                 name: "session").AsString(), y: _services.Browser.SelectedId)) ?? _rows.FirstOrDefault();
         (row ?? _root.GetNode<Control>(path: "Browser/Address")).GrabFocus();
+    }
+
+    /// <summary>
+    /// Opens the list again after an attempt to join that failed, with its reason. The rows come first, because a
+    /// session can have gone during the attempt. The keys start in the control at <paramref name="origin"/> when it can
+    /// be used, and otherwise as in a list that opens. The detail line has the place of the reason, so it hides.
+    /// </summary>
+    internal void Return(string reason, string? origin)
+    {
+        _gateway.RequireThread();
+        _root.GetNode<Control>(path: "Browser").Visible = true;
+        Lock(joining: false);
+        Rows();
+        Control? used = origin is null ? null : _root.GetNode<Control>(path: origin);
+        if (used is null or Button { Disabled: true })
+        {
+            Open();
+        }
+        else
+        {
+            used.GrabFocus();
+        }
+
+        HideDetail();
+        _root.GetNode<Label>(path: "Browser/Feedback").Text = reason;
     }
 
     /// <summary>Describes the screen for the frame record.</summary>
@@ -211,14 +236,24 @@ internal sealed class MenuBrowserPane
         Rows();
     }
 
+    /// <summary>
+    /// Selects the session whose row has the keys and shows where it is. Another session takes the reason of a failed
+    /// attempt away. For the same one the reason stays, for example when the list is made again.
+    /// </summary>
     private void Detail(SessionAdvertisement advertisement)
     {
         _gateway.RequireThread();
         _input.Clear();
+        Label feedback = _root.GetNode<Label>(path: "Browser/Feedback");
+        if (!StringComparer.Ordinal.Equals(x: advertisement.SessionId, y: _services.Browser.SelectedId))
+        {
+            feedback.Text = "";
+        }
+
         _services.Browser.Select(sessionId: advertisement.SessionId);
         Tell(text: "");
-        _root.GetNode<Label>(path: "Browser/Detail").Visible = FoundationBrowser.Refusal(row: advertisement,
-                own: _services.Own).Reason is SessionReason.None;
+        _root.GetNode<Label>(path: "Browser/Detail").Visible = feedback.Text.Length == 0
+                && FoundationBrowser.Refusal(row: advertisement, own: _services.Own).Reason is SessionReason.None;
         _root.GetNode<Label>(path: "Browser/Detail").Text = advertisement.SessionName + " · " + advertisement.Address
                 + ":" + advertisement.Port.ToString(provider: CultureInfo.InvariantCulture);
         _root.GetNode<ScrollContainer>(path: "Browser/Scroll").EnsureControlVisible(control:

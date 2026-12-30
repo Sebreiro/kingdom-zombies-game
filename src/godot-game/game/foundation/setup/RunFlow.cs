@@ -34,7 +34,7 @@ internal sealed class RunFlow
                 },
                 input: tools.Input, copy: tools.Scene.Copy);
         Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
-                take: value => _coordinator = value);
+                take: value => _coordinator = value, show: name => Screens?.OpenJoin(name: name));
         Screens = new StartScreen(tools: tools, saves: saves, begin: Begin,
                 load: (entry, hosted) => Load(entry: entry, hosted: hosted, opener: SetupOpener.Load),
                 home: (first, text) =>
@@ -45,7 +45,7 @@ internal sealed class RunFlow
                         Home?.Show(played: true);
                         Home?.Say(text: text);
                     }
-                });
+                }, coordinator: () => _coordinator, cancel: Menu.Cancel);
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
                 drop: Screens.Close, entries:
         [
@@ -278,7 +278,7 @@ internal sealed class RunFlow
             Finish(refusal: _coordinator.End);
         }
 
-        if (_coordinator?.Ready == true)
+        if (_coordinator is { Ready: true, Stage: JoinStage.None })
         {
             _stage.Show(coordinator: _coordinator);
             SessionNotices.Step(coordinator: _coordinator, ledger: _tools.Scene.Notices, copy: _tools.Scene.Copy,
@@ -384,20 +384,21 @@ internal sealed class RunFlow
         _stage.Clear();
     }
 
-    /// <summary>Goes back to the screen the player came from, with the reason of the end.</summary>
+    /// <summary>
+    /// Leaves a session that ended by itself. A lost or closed host leads to the main menu, and every answer to an
+    /// attempt to join leads back to the LAN screen. Both tell the reason.
+    /// </summary>
     private void Finish(SessionRefusal refusal)
     {
-        if (_tools.Root.GetNode<Control>(path: "Browser").Visible)
+        if (refusal.Reason is SessionReason.None or SessionReason.HostLost or SessionReason.HostEnded)
+        {
+            ReturnToMenu(reason: refusal.Reason);
+        }
+        else
         {
             Menu.CancelAttempt();
             Menu.Recover(refusal: refusal);
         }
-        else
-        {
-            ReturnToMenu(reason: refusal.Reason);
-        }
-
-        _tools.Runtime.End = refusal;
     }
 
     /// <summary>Describes the shown screen and the saves of the run for the frame record.</summary>

@@ -64,6 +64,11 @@ internal sealed class FoundationCoordinator
     /// null while a guest does not have all of them.
     /// </summary>
     internal RunDocuments? Rules => _session?.Documents ?? Replica.Rules;
+
+    /// <summary>
+    /// Gets how far the join of this guest is. It is None in an own run and as soon as the guest plays.
+    /// </summary>
+    internal JoinStage Stage => IsHost ? JoinStage.None : Replica.Stage;
     internal long InstalledRevision { get; set; } = -1;
     internal long AcceptedIntents => Router.AcceptedIntents;
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;
@@ -205,8 +210,16 @@ internal sealed class FoundationCoordinator
         Lifetime.BeginClose(drain: false);
     }
 
+    /// <summary>
+    /// Closes the session after its goodbye. A guest that is not in the run yet cancels its join by this.
+    /// </summary>
     internal void RequestClose()
     {
+        if (Stage is not JoinStage.None)
+        {
+            End = new SessionRefusal(reason: SessionReason.Cancelled);
+        }
+
         Lifetime.BeginClose(drain: true);
     }
 

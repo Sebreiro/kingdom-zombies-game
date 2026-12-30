@@ -43,7 +43,7 @@ async function text(input,peer,control,value){
 async function menu(input,peer){
   if(latest(peer)?.snapshot){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
     seen:(reached,description)=>r.until([peer],()=>reached(latest(peer)?.input.runMenu),description+' '+peer.role)});}
-  else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Cancel')?.visible)await click(input,peer,'Browser/Footer/Cancel');
+  else if(latest(peer)?.controls.find(row=>row.path==='Joining/Cancel')?.visible)await click(input,peer,'Joining/Cancel');
   else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Back')?.visible)await click(input,peer,'Browser/Footer/Back');
   await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.controls.find(row=>row.path==='Menu/Host')?.visible,'ordinary menu');
 }
@@ -123,6 +123,11 @@ async function checkpoint(state,peer,name,screen){
   if(own)picture.image.subject={session:picture.state.snapshot.SessionId,actor:own.Actor.ActorId,binding:own.BindingId,minimumRevision:picture.state.snapshot.Revision};
   return picture.image;
 }
+// The picture of an attempt that no host answers. The loading screen covers the LAN screen in it.
+async function joining(state,peer){
+  await r.until([peer],()=>latest(peer)?.input.persistence?.Screen==='Joining','loading screen '+peer.role);
+  return checkpoint(state,peer,'pending','joining');
+}
 // A Phase 11 four-player form runs its base case's steps with its own roles, hosts, images and screens (D-49).
 const dispatched=item=>({...item,id:require('./catalog.cjs').caseOf(item)});
 async function g2(state,catalogItem){
@@ -131,8 +136,8 @@ async function g2(state,catalogItem){
   if(item.id!=='rendered.browser'&&!latest(state.host)?.snapshot)await host(input,state.host);
   if(item.id==='rendered.entry'){
     await browse(input,browser);await text(input,browser,'Browser/Address','127.0.0.1:'+await net.allocatePort());
-    await click(input,browser,'Browser/JoinAddress');images.push(await checkpoint(state,browser,'pending','browser'));
-    await click(input,browser,'Browser/Footer/Cancel');images.push(await checkpoint(state,browser,'cancelled','browser'));
+    await click(input,browser,'Browser/JoinAddress');images.push(await joining(state,browser));
+    await click(input,browser,'Joining/Cancel');images.push(await checkpoint(state,browser,'cancelled','browser'));
     await menu(input,browser);await browse(input,browser);
     e.requireTrue(!latest(browser).snapshot&&latest(browser).input.nativeActors===0,'CANCEL_LEAK');
   }else if(item.id==='rendered.browser'){
@@ -175,7 +180,7 @@ async function g2(state,catalogItem){
       images.push(await checkpoint(state,browser,name,'browser'));
     }
     await text(input,browser,'Browser/Address','127.0.0.1:'+await net.allocatePort());
-    const started=r.now();await click(input,browser,'Browser/JoinAddress');images.push(await checkpoint(state,browser,'pending','browser'));
+    const started=r.now();await click(input,browser,'Browser/JoinAddress');images.push(await joining(state,browser));
     await r.until([browser],()=>latest(browser)?.input.error==='Timeout'&&!latest(browser)?.input.ready,'unreachable timeout',33000);
     e.requireTrue(r.now()-started<=33000000000n,'JOIN_TIMEOUT_BOUND');images.push(await checkpoint(state,browser,'timeout','browser'));await menu(input,browser);await browse(input,browser);
   }else if(item.id==='rendered.profiles'){

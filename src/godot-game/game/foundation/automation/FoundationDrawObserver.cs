@@ -71,7 +71,7 @@ internal sealed class FoundationDrawObserver
     private static readonly string[] _controlPaths = ["Menu/Start", "Menu/Host", "Menu/Load", "Menu/Join",
         "Menu/Settings", "Menu/Quit", "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error",
         "Browser/Refresh", "Browser/Address", "Browser/JoinAddress", "Browser/Footer/JoinSession",
-        "Browser/Footer/Cancel", "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail",
+        "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail",
         "Browser/Summary", "Browser/Scroll", "Roster/Header", "Roster/Player1", "Roster/Player2", "Roster/Player3",
         "Roster/Player4", "Roster/Waiting", "Hint"];
     private string Directory => _directory ?? throw new InvalidDataException(message: "DRAW_DIRECTORY");

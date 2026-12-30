@@ -35,7 +35,8 @@ internal sealed class FoundationRuntimeState
     }
 
     /// <summary>
-    /// Asks the present session to close and forgets it. A farewell that fails keeps nobody: its error waits for
+    /// Asks the present session to close, keeps why it ended and forgets it. A farewell that fails keeps nobody: its
+    /// error waits for
     /// <see cref="TakeErrors"/>, like every error of a session that closes.
     /// </summary>
     internal void Retire(ref FoundationCoordinator? current, ref FoundationCoordinator? closing)
@@ -53,6 +54,7 @@ internal sealed class FoundationRuntimeState
         closing = left;
         current = null;
         Guard(session: left, step: left.RequestClose);
+        End = left.End;
     }
 
     /// <summary>Lets <paramref name="closing"/> and every session before it go on with its goodbye.</summary>

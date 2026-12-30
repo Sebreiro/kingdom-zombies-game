@@ -14,8 +14,9 @@ internal sealed class RunStage
     }
 
     /// <summary>
-    /// Projects the world, the panels and the HUD. A guest that waits for its first world keeps the join screen, so the
-    /// first picture of the world has its characters. Before there is a world the rule files of the run begin to count,
+    /// Projects the world, the panels and the HUD. A guest that waits for its first world and its survivor keeps the
+    /// loading screen, so the first picture of the world is complete. Before there is a world the rule files of the run
+    /// begin to count,
     /// so nothing of it is drawn with the files of the game. The world cue overlay follows the appearance projection
     /// (UIC-11), then the committed work sounds and the camp window's interface requests play through the one camp
     /// player (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
@@ -23,7 +24,8 @@ internal sealed class RunStage
     internal void Show(FoundationCoordinator coordinator)
     {
         _tools.Gateway.RequireThread();
-        if (coordinator.Snapshot is not FoundationSnapshot snapshot || !coordinator.Ready)
+        if (coordinator.Snapshot is not FoundationSnapshot snapshot || !coordinator.Ready
+                || coordinator.Stage is not JoinStage.None)
         {
             return;
         }

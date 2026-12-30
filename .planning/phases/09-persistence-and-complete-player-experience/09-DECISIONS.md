@@ -730,3 +730,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let the check of the message refuse it and look at the gap in the next part; let the message pass and check its content where the files are collected
 - **Chosen:** the second one. The check of the message looks only at the identity and the head. `DocumentParts` checks everything else and gives the reason. A host that receives such a message counts it as before.
 - **Follow-up:** none
+
+## U-83: The record of a join has `Progress` and not `Stage`
+
+- **Step:** execute 09-15
+- **Kind:** design
+- **Question or problem:** the plan names the field `persistence.Join.Stage`. The campaign has a hidden fact with the name `Stage`, and the check for secrets refuses every member with that name in the record of a guest.
+- **Options:** take the field out of the check; use another name
+- **Chosen:** the second one. The field is `persistence.Join.Progress` with the values `None`, `Connecting`, `Receiving` and `Ready`. The check stays complete. The type in the code is still `JoinStage`.
+- **Follow-up:** plan 21 uses the name `Progress`
+
+## U-84: The reason of a failed join and the address of a chosen session share one place
+
+- **Step:** execute 09-15
+- **Kind:** design
+- **Question or problem:** after a failed join the focus now goes to the list. A focused row shows its name and address in the place where the reason stands, so both texts would lie over each other. The list is made again when a host changes its number of players, and this would happen then too.
+- **Options:** move one of the two lines; show only one of them
+- **Chosen:** the second one, because the screen keeps its layout. The reason stays while the same session is chosen. When the player chooses another session, the reason goes and the address of the new one shows.
+- **Follow-up:** none
