@@ -23,6 +23,9 @@ const FightUntilMs = 1_800_000;
 const Edges = [600_000, 900_000, 1_500_000];
 const FullHealth = 100;
 const StashWay = -1000;
+// How near the player goes to a zombie, and the place where all people of the scene begin.
+const BesideX = 800;
+const HomeX = -8000;
 
 const elapsedOf = row => row.survivors.World.Elapsed;
 
@@ -178,6 +181,22 @@ async function fifty(state, peer) {
   return session.saveGame(state, peer);
 }
 
+/**
+ * Takes the next step of the scene. The player goes to the nearest living zombie until somebody is hurt, and then home,
+ * so the zombie comes to the warriors. They win unhurt, because their blows stop those of the zombies (specification
+ * 17.15), so the player is the one who is struck. The time of the world stands between two steps, so a walk that waits
+ * for it would not end.
+ */
+async function meet(state, peer, row) {
+  const {X} = campaign.reading(peer).brief.Survivor;
+  const [way = 0] = woundedOf(row).people.length ? [HomeX - X] : row.Zombies.filter(zombie => zombie.Health > 0)
+    .map(zombie => zombie.X - X).sort((a, b) => Math.abs(a) - Math.abs(b));
+  const code = Math.abs(way) <= BesideX ? null : way < 0 ? native.key.left : native.key.right;
+  if (code) await camp.hold(state, peer, code, true);
+  try { await camp.step(state, peer, StepMs * 5, 'until both sides have wounds'); }
+  finally { if (code) await camp.hold(state, peer, code, false); }
+}
+
 async function battle(state) {
   const {peer} = await campaign.enterCampaign(state, 'solo', 'camp-siege');
   await session.holdTime(state, peer, true);
@@ -188,7 +207,7 @@ async function battle(state) {
       && session.newest(peer).survivors.World.Bodies.length;
     while (!ready()) {
       assert(row.Elapsed < FightUntilMs, 'BATTLE_MOMENT no wounds at ' + row.Elapsed);
-      await camp.step(state, peer, StepMs * 5, 'until both sides have wounds');
+      await meet(state, peer, row);
       row = await campaign.freshAudit(state, peer);
     }
     const save = await session.saveGame(state, peer);

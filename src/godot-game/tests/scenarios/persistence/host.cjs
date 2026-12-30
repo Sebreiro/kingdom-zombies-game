@@ -21,7 +21,7 @@ const FullText = 'This session is full.';
 const Outsider = 'guest-4';
 const guestRoles = ['guest-1', 'guest-2', 'guest-3'];
 // The entries of the run menu of a guest, from the first one down.
-const GuestEntries = ['Resume', 'Sound', 'Controls', 'Leave', 'Quit'];
+const GuestEntries = ['Resume', 'Sound', 'Picture', 'Controls', 'Leave', 'Quit'];
 // What a changed guest asks for. The host knows no such request.
 const Crafted = ['save', 'load', 'settings'];
 const elapsedOf = row => row.survivors.World.Elapsed;

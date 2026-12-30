@@ -541,6 +541,7 @@ async function menu(state, peer) {
 
 function leaveRun(state, peer) {
   return runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, tap: code => tap(state, peer, code),
+    unsaved: () => runMenu.cannotSave(last(peer)?.input),
     seen: (reached, description) => render.until([peer], () => reached(last(peer)?.input.runMenu),
       peer.role + ' ' + description)});
 }

@@ -47,6 +47,30 @@ test('the shared leave path presses the menu keys in order and stops at the firs
   assert.deepEqual(pressed, [escape, up]);
 });
 
+test('the shared leave path leaves a scene that cannot be saved only through the page of the failed save', async () => {
+  const pressed = [];
+  const {escape, up, down, enter} = runMenu.WINDOWS_KEYS;
+  const pages = [['Main', 'Resume'], ['Main', 'Quit'], ['Main', 'Leave'], ['Leave', 'Stay'], ['Leave', 'Confirm'],
+    ['ExitFailed', 'Retry'], ['ExitFailed', 'ReturnToPlay'], ['ExitFailed', 'LeaveUnsaved']];
+  const leave = (unsaved, shown) => {
+    pressed.length = 0;
+    return runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, unsaved: () => unsaved, tap: code => pressed.push(code),
+      seen(reached, description) {
+        const [Page, Focused] = shown[pressed.length - 1] ?? [];
+        if (!reached({Open: Page !== undefined, Page, Focused})) throw new Error(description);
+      }});
+  };
+  await leave(true, pages);
+  assert.deepEqual(pressed, [escape, up, up, enter, up, enter, down, down, enter]);
+  await leave(false, pages.slice(0, 5));
+  await assert.rejects(leave(false, pages), /^Error: in-run menu closed$/);
+  await assert.rejects(leave(true, pages.slice(0, 5)), /^Error: in-run menu ExitFailed\/Retry$/);
+  const record = (FixtureName, Role) => ({survivors: {FixtureName}, runMenu: {Role}});
+  assert.deepEqual([record('fight-group', 'Solo'), record('fight-club', 'Host'), record('fight-group', 'Guest'),
+    record('fight-group', null), record('camp-siege', 'Solo'), record(null, 'Host'), undefined].map(runMenu.cannotSave),
+  [true, true, false, false, false, false, false]);
+});
+
 test('zero discovery, skipped required result and deleted evidence are rejected', t => {
   const directory = scratch(t);
   const selected = [{id: 'scenario'}];

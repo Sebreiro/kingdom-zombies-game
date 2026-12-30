@@ -973,3 +973,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** weaken the checks; change only the scene
 - **Chosen:** only the scene. The portal gets its health back also at the recall of the squad. The run of the squad goes through the same game day in steps of one second. All checks stay as they were. The game itself steps every few milliseconds, so nobody walks past anybody in play.
 - **Follow-up:** none
+
+## U-110: A fight scene of the drivers is left without a save
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** technical
+- **Question or problem:** The scenes `fight-brute`, `fight-group` and `fight-club` of dev have zombies but no campaign. The checks of a save refuse such a state, so the exit save failed and the drivers could not leave the run. The first headless run lost all twelve `survivors.headless` rows because of it.
+- **Options:** let the save checks accept zombies without a campaign; give the scenes a whole campaign; leave these scenes through "Leave without saving"
+- **Chosen:** the third one. The checks stay strict, and with a campaign the zombies would walk and waves would come. The shared way out (`run-menu.cjs`) asks for the name of the scene. In exactly these three scenes the exit save of a solo player or host must fail, and the driver takes the third choice of that page. In every other scene a failed exit save is still an error.
+- **Follow-up:** none

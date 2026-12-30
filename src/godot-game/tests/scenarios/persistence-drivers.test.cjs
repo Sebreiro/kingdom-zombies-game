@@ -700,7 +700,7 @@ test('OnlyHostSaves_OneNewFile_PassesAndEachOtherChangeIsNamed', () => {
   const clock = (role, walked) => ({role, from: 1000, to: 1100, walked});
   const good = {start: {'run/00000001-exit.kzsave': 'a'}, before: {'run/00000001-exit.kzsave': 'a'},
     after: {'run/00000001-exit.kzsave': 'a', 'run/00000002-manual.kzsave': 'b'}, added: 'run/00000002-manual.kzsave',
-    entries: ['Resume', 'Sound', 'Controls', 'Leave', 'Quit'], refused: 6,
+    entries: ['Resume', 'Sound', 'Picture', 'Controls', 'Leave', 'Quit'], refused: 6,
     clocks: [clock('host', 0), clock('guest-1', 40), clock('guest-2', 40), clock('guest-3', 40)]};
   assert.equal(onlyHostSaves(good), null);
   const bad = changed(onlyHostSaves, good);
@@ -708,7 +708,7 @@ test('OnlyHostSaves_OneNewFile_PassesAndEachOtherChangeIsNamed', () => {
   assert.equal(bad(sample => { sample.before['run/00000003-manual.kzsave'] = 'c'; }),
     'the save folder changed before the host saved');
   assert.equal(bad(sample => { sample.entries.splice(1, 0, 'Save'); }),
-    'the menu of a guest has Resume,Save,Sound,Controls,Leave,Quit');
+    'the menu of a guest has Resume,Save,Sound,Picture,Controls,Leave,Quit');
   assert.equal(bad(sample => { sample.after['run/00000001-exit.kzsave'] = 'z'; }),
     'the save of the host changed run/00000001-exit.kzsave');
   assert.equal(bad(sample => { sample.after['run/00000003-manual.kzsave'] = 'c'; }), 'the host added '

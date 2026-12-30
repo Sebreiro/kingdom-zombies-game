@@ -122,8 +122,10 @@ async function change(state, peer, master, jump = null) {
   await press(state, peer, codes.escape);
   await page('Settings', 'Sound');
   if (jump !== null) {
-    await press(state, peer, codes.down);
-    await page('Settings', 'Controls');
+    for (const entry of ['Picture', 'Controls']) {
+      await press(state, peer, codes.down);
+      await page('Settings', entry);
+    }
     await press(state, peer, codes.enter);
     ({runMenu} = await page('Controls', 'Binding'));
     for (let rows = 0; runMenu.BindingAction !== 'Jump'; rows++) {

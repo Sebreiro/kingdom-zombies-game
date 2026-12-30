@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),dgram=require('node:dgram');
 const {spawn}=require('node:child_process');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
-const {GODOT_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
+const {GODOT_KEYS,cannotSave,leaveRun}=require('../gameplay-checks/run-menu.cjs');
 const {startRun,privateFolders}=require('./run-start.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function requireTrue(value,message){if(!value)throw new Error(message);}
@@ -193,7 +193,7 @@ async function startGame(peer,context,deadline,{hosted=false,before=null,peers=[
 }
 // Leaves the peer's running session through the in-run menu and returns the time of the confirming key.
 async function leave(peer,context,deadline){
-  return leaveRun({keys:GODOT_KEYS,tap:code=>tapKey(peer,context,deadline,code),
+  return leaveRun({keys:GODOT_KEYS,unsaved:()=>cannotSave(lastFrame(peer)),tap:code=>tapKey(peer,context,deadline,code),
     seen:(reached,description)=>waitFor([peer],deadline,()=>reached(lastFrame(peer)?.runMenu),description+' '+peer.role)});
 }
 async function stop(peer,context,deadline){
