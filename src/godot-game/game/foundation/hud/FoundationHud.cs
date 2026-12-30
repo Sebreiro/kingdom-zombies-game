@@ -55,16 +55,15 @@ internal sealed class FoundationHud : IDisposable
     /// Shows who plays. A silent host is told by a notice, so the roster has no line about it.
     /// </summary>
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
-            string instructions, MainThreadGateway gateway)
+            string instructions, FoundationCampCopy copy, MainThreadGateway gateway)
     {
         gateway.RequireThread();
         FoundationParticipantState[] ready = [.. snapshot.Participants.Where(predicate: p => p.Ready)
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
         root.GetNode<Label>(path: "Hint").Text = instructions;
-        root.GetNode<Label>(path: "Roster/Header").Text = (hosting ? "Hosting" : "Connected") + " · "
-                + ready.Length.ToString(provider: CultureInfo.InvariantCulture) + "/4 "
-                + (ready.Length == 1 ? "player" : "players");
+        root.GetNode<Label>(path: "Roster/Header").Text = copy.Format(id: hosting ? "hud.roster.hosting"
+                : "hud.roster.connected", arguments: CampCopyArgument.Integer(name: "number", value: ready.Length));
         for (int index = 0; index < 4; index++)
         {
             Label row = root.GetNode<Label>(path: "Roster/Player" + (index + 1).ToString(
@@ -76,9 +75,12 @@ internal sealed class FoundationHud : IDisposable
             }
 
             FoundationParticipantState participant = ready[index];
-            string marker = "P" + participant.Slot.ToString(provider: CultureInfo.InvariantCulture)
-                    + (StringComparer.Ordinal.Equals(x: participant.BindingId, y: bindingId) ? " (You)" : "");
-            row.Text = marker + " · " + participant.Label;
+            bool own = StringComparer.Ordinal.Equals(x: participant.BindingId, y: bindingId);
+            row.Text = copy.Format(id: own ? "hud.you" : "hud.player", arguments:
+            [
+                CampCopyArgument.Integer(name: "number", value: participant.Slot),
+                CampCopyArgument.Label(name: "name", value: participant.Label),
+            ]);
             row.TooltipText = row.Text;
         }
     }

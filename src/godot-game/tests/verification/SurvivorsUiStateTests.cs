@@ -99,7 +99,7 @@ public sealed class SurvivorsUiStateTests
         unloaded.Ammo.ShouldBe(expected: 0);
         unloaded.QuietEmptyHand(left: false).ShouldBeTrue();
         unloaded.QuietEmptyHand(left: true).ShouldBeFalse();
-        FoundationHudState.BlockedNotice(kind: "attack", status: "EmptyAmmo").ShouldBeNull();
+        HudNotices.For(kind: "attack", status: "EmptyAmmo").ShouldBeNull();
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: 3);
         AssignFood(session: session, item: berries);
         ItemPath path = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
@@ -154,9 +154,8 @@ public sealed class SurvivorsUiStateTests
         (whole.LeftAttack, whole.RightAttack, whole.LeftShade, whole.RightShade).ShouldBe(
                 expected: (false, true, 0, 1));
         (whole.LeftStrike, whole.RightStrike).ShouldBe(expected: (null, null));
-        FoundationHudState.BlockedNotice(kind: "attack", status: "HandsBusy").ShouldBe(
-                expected: "That hand holds no weapon.");
-        FoundationHudState.BlockedNotice(kind: "attack", status: "BrokenWeapon").ShouldBe(
+        Told(kind: "attack", status: "HandsBusy").ShouldBe(expected: "That hand holds no weapon.");
+        Told(kind: "attack", status: "BrokenWeapon").ShouldBe(
                 expected: "Weapon broken. Free that hand or change weapons.");
     }
 
@@ -172,17 +171,19 @@ public sealed class SurvivorsUiStateTests
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
         FoundationHudState club = Live(session: session);
         (club.LeftAttack, club.RightAttack).ShouldBe(expected: (false, true));
-        club.RefusedHands(kind: "attack", hand: "left").ShouldBe(expected: (true, false));
-        club.RefusedHands(kind: "attack", hand: "right").ShouldBe(expected: (false, true));
-        club.RefusedHands(kind: "attack", hand: null).ShouldBe(expected: (false, true));
-        club.RefusedHands(kind: "food", hand: null).ShouldBe(expected: (false, false));
-        club.RefusedHands(kind: "food", hand: "left").ShouldBe(expected: (false, false));
-        club.RefusedHands(kind: null, hand: "left").ShouldBe(expected: (false, false));
+        club.RefusedHands(part: HudNoticePart.Hands, hand: "left").ShouldBe(expected: (true, false));
+        club.RefusedHands(part: HudNoticePart.Hands, hand: "right").ShouldBe(expected: (false, true));
+        club.RefusedHands(part: HudNoticePart.Hands, hand: null).ShouldBe(expected: (false, true));
+        club.RefusedHands(part: HudNoticePart.None, hand: null).ShouldBe(expected: (false, false));
+        club.RefusedHands(part: HudNoticePart.None, hand: "left").ShouldBe(expected: (false, false));
+        HudNotices.For(kind: "food", status: "Cooldown")?.part.ShouldBe(expected: HudNoticePart.None);
+        club.RefusedHands(part: HudNoticePart.Load, hand: "left").ShouldBe(expected: (false, false));
+        club.RefusedHands(part: HudNoticePart.Stamina, hand: "left").ShouldBe(expected: (false, false));
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         FoundationHudState two = Live(session: session);
-        two.RefusedHands(kind: "attack", hand: null).ShouldBe(expected: (true, true));
-        two.RefusedHands(kind: "attack", hand: "left").ShouldBe(expected: (true, false));
-        two.RefusedHands(kind: "attack", hand: "right").ShouldBe(expected: (false, true));
+        two.RefusedHands(part: HudNoticePart.Hands, hand: null).ShouldBe(expected: (true, true));
+        two.RefusedHands(part: HudNoticePart.Hands, hand: "left").ShouldBe(expected: (true, false));
+        two.RefusedHands(part: HudNoticePart.Hands, hand: "right").ShouldBe(expected: (false, true));
     }
 
     /// <summary>
@@ -250,8 +251,8 @@ public sealed class SurvivorsUiStateTests
         FoundationHudState state = FoundationHudState.Read(view: new FoundationRunView(revision: view.Revision,
                 epoch: view.Epoch, token: view.Token, header: JsonSerializer.SerializeToElement(value: header),
                 rows: view.Rows), survivor: SurvivorsMeleeTests.Owner, generation: 1).ShouldNotBeNull();
-        (state.LoadLimit, state.LoadText, state.LoadFraction).ShouldBe(expected: (Exact(value: limit), text,
-                Exact(value: fraction)));
+        HudCopy.LoadLimit(state: state, copy: CampClockTests.Copy()).ShouldBe(expected: text);
+        (state.LoadLimit, state.LoadFraction).ShouldBe(expected: (Exact(value: limit), Exact(value: fraction)));
     }
 
     /// <summary>Zero, one and several authorized peers preserve an explicit, stable follow choice.</summary>
@@ -469,8 +470,14 @@ public sealed class SurvivorsUiStateTests
     /// <summary>Gets the kind, the text and the hand of the notice that the HUD of the player shows.</summary>
     private static (string kind, string text, string? hand) Refused(FoundationCoordinator coordinator)
     {
-        (_, _, string kind, string text, string? hand) = coordinator.ActionHudFeedback.ShouldNotBeNull();
-        return (kind, text, hand);
+        (_, _, string kind, string status, string? hand) = coordinator.ActionHudFeedback.ShouldNotBeNull();
+        return (kind, Told(kind: kind, status: status), hand);
+    }
+
+    /// <summary>Gets what the player reads about a refused action.</summary>
+    private static string Told(string kind, string status)
+    {
+        return CampClockTests.Copy().Text(id: HudNotices.For(kind: kind, status: status).ShouldNotBeNull().key);
     }
 
     private static FoundationHudState Live(FoundationSession session)

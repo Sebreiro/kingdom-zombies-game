@@ -49,8 +49,8 @@ internal sealed class FoundationRunRequests
     /// Gets or sets the notice of the last refused attack or food use. The hand is "left" or "right" when the host
     /// refused the attack of that hand; it is null for an attack of the whole body, a draw of the bow and food.
     /// </summary>
-    internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback { get; set; }
-    internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
+    internal (long epoch, long at, string kind, string status, string? hand)? ActionHudFeedback { get; set; }
+    internal (long epoch, long at, string kind, string status)? VitalsHudFeedback { get; set; }
     internal (long sequence, string status, bool replayed)? RunReceipt => RunActionFeedback is { } receipt
             ? (receipt.sequence, receipt.status, receipt.replayed) : null;
     internal long Sequence
@@ -345,8 +345,8 @@ internal sealed class FoundationRunRequests
     }
 
     /// <summary>
-    /// Keeps the notice of a refused request for the HUD. The number of the request finds the hand of a refused
-    /// attack, which the answer of the host does not repeat.
+    /// Keeps the answer to a refused request for the HUD, which knows its words. The number of the request finds the
+    /// hand of a refused attack, which the answer of the host does not repeat.
     /// </summary>
     internal void RememberHudFeedback(long epoch, string kind, string status, bool replayed, long sequence)
     {
@@ -356,15 +356,15 @@ internal sealed class FoundationRunRequests
         }
 
         string purpose = kind switch { "move" => "jump", "draw" => "attack", _ => kind };
-        if (FoundationHudState.BlockedNotice(kind: purpose, status: status) is { } text)
+        if (HudNotices.For(kind: purpose, status: status) is not null)
         {
             if (purpose is "jump")
             {
-                VitalsHudFeedback = (epoch, Link.Now(), purpose, text);
+                VitalsHudFeedback = (epoch, Link.Now(), purpose, status);
             }
             else
             {
-                ActionHudFeedback = (epoch, Link.Now(), purpose, text, kind is "attack"
+                ActionHudFeedback = (epoch, Link.Now(), purpose, status, kind is "attack"
                         ? _hands.FirstOrDefault(predicate: asked => asked.sequence == sequence).hand : null);
             }
         }

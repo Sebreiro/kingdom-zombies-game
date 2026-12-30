@@ -62,10 +62,10 @@ internal sealed class FoundationSpectator
     internal SpectatorChoice FirstChoice => Teammates.IsEmpty ? SpectatorChoice.Card
             : Waiting ? SpectatorChoice.Previous : SpectatorChoice.Next;
     internal bool Pending => _pending.HasValue;
-    internal string Status => Pending && _deathStatus is not "Waiting" ? "Requesting survivor…"
+    internal string Status => Pending && _deathStatus is not "Waiting" ? Copy.Text(id: "spectator.requesting")
             : _deathStatus switch
             {
-                "Early" => "Respawn available shortly",
+                "Early" => Copy.Text(id: "spectator.shortly"),
                 "Waiting" or "Defeated" => Copy.Text(id: "spectator.waiting"),
                 _ => "",
             };
@@ -313,7 +313,8 @@ internal sealed class FoundationSpectator
             SpectatorTeammate? current = Teammates.FirstOrDefault(predicate: choice => choice.Same(other: followed));
             if (current is null)
             {
-                FollowNotice = followed.Label + " is no longer available to follow. Choose a living teammate.";
+                FollowNotice = Copy.Format(id: "spectator.gone", arguments: CampCopyArgument.Label(name: "name",
+                        value: followed.Label));
                 Followed = null;
             }
             else

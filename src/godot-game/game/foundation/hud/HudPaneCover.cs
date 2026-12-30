@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -20,9 +21,10 @@ internal sealed class HudPaneCover
     /// <summary>The layer above the full-screen layers (50) and below their notices (52).</summary>
     internal const int CoverLayer = 51;
 
-    internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, Control root)
+    internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, FoundationCampCopy copy, Control root)
     {
         _owner = owner;
+        _copy = copy;
         _gateway = gateway;
         _root = root;
     }
@@ -41,12 +43,13 @@ internal sealed class HudPaneCover
     {
         _gateway.RequireThread();
         _painter = new StylePainter(gateway: _gateway, theme: theme);
-        _health = AddMeter(box: panel.GetNode<Control>(path: "Health"), fill: StylePalette.Health);
-        _stamina = AddMeter(box: panel.GetNode<Control>(path: "Stamina"), fill: StylePalette.Stamina);
+        _health = AddMeter(box: panel.GetNode<Control>(path: "Health"), title: "hud.health", fill: StylePalette.Health);
+        _stamina = AddMeter(box: panel.GetNode<Control>(path: "Stamina"), title: "hud.stamina",
+                fill: StylePalette.Stamina);
         var load = new Control { Name = "Load", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         panel.AddChild(node: load);
         _ = _owner.Text(parent: load, name: "Value", at: default);
-        _load = AddMeter(box: load, fill: StylePalette.Load);
+        _load = AddMeter(box: load, title: "hud.load", fill: StylePalette.Load);
         _clock = panel.GetNode<Control>(path: "ClockBackplate");
         _clockHome = Frame(control: _clock);
         if (_owner.RunTint is { } tint)
@@ -103,8 +106,9 @@ internal sealed class HudPaneCover
         _clock.Position = new Vector2(x: _clock.Position.X, y: HudState.CoveredClockTop(rowTop: _frames.Clock.Y,
                 plateHeight: (int)_clock.Size.Y, screenHeight: _frames.Height));
 
-        _owner.SetText(label: _load.Title, value: "Load · " + state.Load);
-        _owner.SetText(label: _load.Value, value: state.LoadText);
+        _owner.SetText(label: _load.Title, value: _copy.Format(id: "hud.load.short", arguments:
+                CampCopyArgument.Label(name: "state", value: HudCopy.Load(code: state.Load, copy: _copy))));
+        _owner.SetText(label: _load.Value, value: HudCopy.LoadLimit(state: state, copy: _copy));
         _load.Fill = state.Load is "Overloaded" ? StylePalette.Health : StylePalette.Load;
         Fit(meter: _health, fraction: Share(value: state.Health, maximum: state.MaximumHealth));
         Fit(meter: _stamina, fraction: Share(value: state.Stamina, maximum: state.MaximumStamina));
@@ -123,6 +127,7 @@ internal sealed class HudPaneCover
         "MovementNotice"];
 
     private readonly HudRunScene _owner;
+    private readonly FoundationCampCopy _copy;
     private readonly MainThreadGateway _gateway;
     private readonly Control _root;
     /// <summary>The places of the current full-screen layer, or null while none is open.</summary>
@@ -208,20 +213,20 @@ internal sealed class HudPaneCover
     }
 
     /// <summary>Adds the name and the thin bar to a box that already holds the value.</summary>
-    private CoverMeter AddMeter(Control box, Color fill)
+    private CoverMeter AddMeter(Control box, string title, Color fill)
     {
         _gateway.RequireThread();
-        Label title = _owner.Text(parent: box, name: "Title", at: default);
-        title.ThemeTypeVariation = "QuietLabel";
-        title.Text = box.Name;
-        title.Visible = false;
+        Label name = _owner.Text(parent: box, name: "Title", at: default);
+        name.ThemeTypeVariation = "QuietLabel";
+        name.Text = _copy.Text(id: title);
+        name.Visible = false;
         var bar = new Control { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         box.AddChild(node: bar);
         Label value = box.GetNode<Label>(path: "Value");
         var meter = new CoverMeter
         {
             Box = box,
-            Title = title,
+            Title = name,
             Value = value,
             Bar = bar,
             Home = Frame(control: box),

@@ -128,16 +128,16 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _root.AddChild(node: _card);
         Back(decor: decor, control: _card);
         Label heading = Text(parent: _card, name: "Heading", at: new Rect2(x: 14, y: 8, width: 370, height: 40));
-        heading.Text = "Spectating";
+        heading.Text = State.Copy.Text(id: "spectator.title");
         heading.ThemeTypeVariation = "Heading";
         heading.AddThemeFontSizeOverride(name: "font_size", fontSize: 32);
-        _respawn = AddButton(parent: _card, name: "Respawn", text: "Respawn", action: Request,
-                at: new Rect2(x: 14, y: 54, width: 176, height: 46));
+        _respawn = AddButton(parent: _card, name: "Respawn", text: State.Copy.Text(id: "spectator.respawn"),
+                action: Request, at: new Rect2(x: 14, y: 54, width: 176, height: 46));
         _cover.Lead(card: _card, first: _respawn);
         _status = Text(parent: _card, name: "RespawnStatus", at: new Rect2(x: 204, y: 54, width: 180, height: 46));
-        _previous = AddButton(parent: _card, name: "PreviousTeammate", text: "Previous teammate",
+        _previous = AddButton(parent: _card, name: "PreviousTeammate", text: State.Copy.Text(id: "spectator.previous"),
                 action: () => Cycle(previous: true), at: new Rect2(x: 14, y: 108, width: 176, height: 36));
-        _next = AddButton(parent: _card, name: "NextTeammate", text: "Next teammate",
+        _next = AddButton(parent: _card, name: "NextTeammate", text: State.Copy.Text(id: "spectator.next"),
                 action: () => Cycle(previous: false), at: new Rect2(x: 204, y: 108, width: 180, height: 36));
         _following = Text(parent: _card, name: "FollowStatus",
                 at: new Rect2(x: 14, y: 147, width: 370, height: 58));
@@ -263,14 +263,15 @@ internal sealed class FoundationSpectatorPanel : IDisposable
 
     private string FollowingText()
     {
-        const string Empty = "No living teammates to follow";
+        string? empty = State.Teammates.IsEmpty ? State.Copy.Text(id: "spectator.none") : null;
         if (State.FollowNotice.Length > 0)
         {
-            return State.Teammates.IsEmpty ? State.FollowNotice + "\n" + Empty : State.FollowNotice;
+            return empty is null ? State.FollowNotice : State.FollowNotice + "\n" + empty;
         }
 
-        return State.Teammates.IsEmpty ? Empty : State.Followed is { } followed
-                ? "Following " + NameOf(player: followed) : "Choose a living teammate";
+        return empty ?? (State.Followed is { } followed ? State.Copy.Format(id: "spectator.following", arguments:
+                CampCopyArgument.Label(name: "name", value: NameOf(player: followed)))
+                : State.Copy.Text(id: "spectator.choose"));
     }
 
     private Button BuildRow(SpectatorTeammate player)
@@ -353,8 +354,12 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         control.Size = at.Size;
     }
 
-    private static string NameOf(SpectatorTeammate player)
+    private string NameOf(SpectatorTeammate player)
     {
-        return "P" + player.Slot.ToString(provider: CultureInfo.InvariantCulture) + " · " + player.Label;
+        return State.Copy.Format(id: "hud.player", arguments:
+        [
+            CampCopyArgument.Integer(name: "number", value: player.Slot),
+            CampCopyArgument.Label(name: "name", value: player.Label),
+        ]);
     }
 }

@@ -160,7 +160,7 @@ internal sealed class RootScene : IDisposable
             long now)
     {
         FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId, hosting: hosting,
-                instructions: _names.WorldHint, gateway: _gateway);
+                instructions: _names.WorldHint, copy: Copy, gateway: _gateway);
         string? local = _spectator.State.CanDrive ? control?.survivorId : null;
         _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
                 viewportWidth: viewportWidth);

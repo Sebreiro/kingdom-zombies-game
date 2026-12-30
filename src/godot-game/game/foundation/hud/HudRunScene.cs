@@ -32,9 +32,9 @@ internal sealed class HudRunScene : IDisposable
         _root = root;
         _gateway = gateway;
         _copy = copy;
-        PaneVitals = new HudPaneVitals(owner: this, gateway: gateway);
-        PaneActions = new HudPaneActions(owner: this, gateway: gateway, names: names, open: open);
-        PaneCover = new HudPaneCover(owner: this, gateway: gateway, root: root);
+        PaneVitals = new HudPaneVitals(owner: this, gateway: gateway, copy: copy);
+        PaneActions = new HudPaneActions(owner: this, gateway: gateway, copy: copy, names: names, open: open);
+        PaneCover = new HudPaneCover(owner: this, gateway: gateway, copy: copy, root: root);
     }
 
     internal HudState? Current { get; private set; }
@@ -89,16 +89,20 @@ internal sealed class HudRunScene : IDisposable
         Clock = clock;
         PaneVitals.ShowParts(living: true);
         PaneCover.Follow();
-        string? moving = coordinator.VitalsHudFeedback is { } vitals
-                && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now) ? vitals.text : null;
+        (string key, HudNoticePart part)? moving = coordinator.VitalsHudFeedback is { } vitals
+                && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now)
+                ? HudNotices.For(kind: vitals.kind, status: vitals.status) : null;
         PaneVitals.UpdateVitals(state: next, note: moving,
                 pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
         Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
         PaneCover.UpdateCover(state: next);
-        (long epoch, long at, string kind, string text, string? hand)? action = coordinator.ActionHudFeedback
+        (long epoch, long at, string kind, string status, string? hand)? action = coordinator.ActionHudFeedback
                 is { } refused && Active(epoch: refused.epoch, at: refused.at, state: next, now: now) ? refused : null;
-        PaneActions.UpdateActions(state: next, note: action?.text,
-                refused: next.RefusedHands(kind: action?.kind, hand: action?.hand), browsing: browsing);
+        (string key, HudNoticePart part)? told = action is { } blocked
+                ? HudNotices.For(kind: blocked.kind, status: blocked.status) : null;
+        PaneActions.UpdateActions(state: next, note: told is { } notice ? _copy.Text(id: notice.key) : null,
+                refused: next.RefusedHands(part: told?.part ?? HudNoticePart.None, hand: action?.hand),
+                browsing: browsing);
     }
 
     internal void Hide()
@@ -151,7 +155,8 @@ internal sealed class HudRunScene : IDisposable
         DressRoster(theme: _art.Theme);
     }
 
-    internal string SprintNotice(HudState state)
+    /// <summary>Gets the notice about a sprint that is refused, for two seconds after the refusal begins.</summary>
+    internal (string key, HudNoticePart part)? SprintNotice(HudState state)
     {
         if (!StringComparer.Ordinal.Equals(x: _previousSprint, y: state.SprintBlock))
         {
@@ -159,8 +164,7 @@ internal sealed class HudRunScene : IDisposable
             _sprintUntil = state.RunTime + 2000;
         }
 
-        return state.RunTime < _sprintUntil
-                ? HudState.BlockedNotice(kind: "sprint", status: state.SprintBlock) ?? "" : "";
+        return state.RunTime < _sprintUntil ? HudNotices.For(kind: "sprint", status: state.SprintBlock) : null;
     }
 
     /// <summary>Gives a text the warning colour, or takes it away again.</summary>

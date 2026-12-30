@@ -1,7 +1,6 @@
-using System;
-using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
@@ -14,10 +13,11 @@ namespace KingdomZombies.Foundation.Hud;
 /// </summary>
 internal sealed class HudPaneVitals
 {
-    internal HudPaneVitals(HudRunScene owner, MainThreadGateway gateway)
+    internal HudPaneVitals(HudRunScene owner, MainThreadGateway gateway, FoundationCampCopy copy)
     {
         _owner = owner;
         _gateway = gateway;
+        _copy = copy;
     }
 
     internal void BuildVitals(Control parent)
@@ -50,7 +50,7 @@ internal sealed class HudPaneVitals
         _clockBackplate.Visible = false;
     }
 
-    internal void UpdateVitals(HudState state, string? note, float pulse)
+    internal void UpdateVitals(HudState state, (string key, HudNoticePart part)? note, float pulse)
     {
         _gateway.RequireThread();
         if (_owner.RunPanel is null)
@@ -59,19 +59,25 @@ internal sealed class HudPaneVitals
         }
 
         _owner.RunPanel.Visible = true;
-        UpdateMeter(meter: _health, name: "Health", value: state.Health, maximum: state.MaximumHealth);
-        UpdateMeter(meter: _stamina, name: "Stamina", value: state.Stamina, maximum: state.MaximumStamina);
-        _owner.SetText(label: _rest, value: state.Rest);
-        _owner.SetText(label: _money, value: "Money " + state.Money.ToString(provider: CultureInfo.InvariantCulture));
-        _owner.SetText(label: _load, value: "Load " + state.WeightText + " kg · " + state.Load);
-        _owner.SetText(label: _speed, value: "Move speed " + HudState.Number(value: state.Speed * 100)
-                + "% · Stamina cost " + HudState.Number(value: state.Cost * 100) + "%");
-        string movement = note ?? _owner.SprintNotice(state: state);
-        _owner.SetText(label: _movementNotice, value: movement);
-        _owner.Emphasize(label: _load, active: movement.StartsWith(value: "Too much", comparisonType:
-                StringComparison.Ordinal));
-        _owner.Emphasize(label: _stamina?.Label, active: movement.StartsWith(value: "Not enough",
-                comparisonType: StringComparison.Ordinal));
+        UpdateMeter(meter: _health, id: "hud.health.value", value: state.Health, maximum: state.MaximumHealth);
+        UpdateMeter(meter: _stamina, id: "hud.stamina.value", value: state.Stamina, maximum: state.MaximumStamina);
+        _owner.SetText(label: _rest, value: HudCopy.Rest(code: state.Rest, copy: _copy));
+        _owner.SetText(label: _money, value: _copy.Format(id: "hud.money", arguments: CampCopyArgument.Integer(
+                name: "number", value: state.Money)));
+        _owner.SetText(label: _load, value: _copy.Format(id: "hud.weight", arguments:
+        [
+            CampCopyArgument.Label(name: "shown", value: state.WeightText),
+            CampCopyArgument.Label(name: "state", value: HudCopy.Load(code: state.Load, copy: _copy)),
+        ]));
+        _owner.SetText(label: _speed, value: _copy.Format(id: "hud.speed", arguments:
+        [
+            CampCopyArgument.Label(name: "speed", value: HudState.Number(value: state.Speed * 100)),
+            CampCopyArgument.Label(name: "drain", value: HudState.Number(value: state.Cost * 100)),
+        ]));
+        (string key, HudNoticePart part)? movement = note ?? _owner.SprintNotice(state: state);
+        _owner.SetText(label: _movementNotice, value: movement is { } told ? _copy.Text(id: told.key) : "");
+        _owner.Emphasize(label: _load, active: movement?.part is HudNoticePart.Load);
+        _owner.Emphasize(label: _stamina?.Label, active: movement?.part is HudNoticePart.Stamina);
         if (_owner.RunTint is not null)
         {
             _owner.RunTint.Visible = pulse > 0;
@@ -130,6 +136,7 @@ internal sealed class HudPaneVitals
 
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
+    private readonly FoundationCampCopy _copy;
     /// <summary>The last answer of <see cref="ShowParts"/>. The parts are built as a living player sees them.</summary>
     private bool _living = true;
     private Label? _money;
@@ -159,7 +166,7 @@ internal sealed class HudPaneVitals
         return new Meter(fill: foreground, label: label, width: inner.Size.X);
     }
 
-    private void UpdateMeter(Meter? meter, string name, decimal value, decimal maximum)
+    private void UpdateMeter(Meter? meter, string id, decimal value, decimal maximum)
     {
         _gateway.RequireThread();
         if (meter is null || maximum <= 0)
@@ -169,7 +176,7 @@ internal sealed class HudPaneVitals
 
         meter.Fill.Size = new Vector2(x: meter.Width * (float)(value / maximum), y: meter.Fill.Size.Y);
         string shown = HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
-        meter.Label.Text = _owner.PaneCover.Covered ? shown : name + " " + shown;
+        meter.Label.Text = _owner.PaneCover.Covered ? shown : HudCopy.Shown(id: id, shown: shown, copy: _copy);
     }
 
     private sealed record Meter

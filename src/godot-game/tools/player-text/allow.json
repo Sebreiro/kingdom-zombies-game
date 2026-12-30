@@ -1,37 +1,5 @@
 [
   {
-    "place": "src/godot-game/game/foundation/hud/FoundationHud.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/hud/FoundationHudState.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/hud/FoundationSpectator.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/hud/FoundationSpectatorPanel.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/hud/HudPaneActions.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/hud/HudPaneCover.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/hud/HudPaneVitals.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/session/FoundationCoordinator.cs",
-    "reason": "09-18, task 2"
-  },
-  {
     "place": "src/godot-game/game/foundation/inventory/",
     "reason": "09-19"
   }

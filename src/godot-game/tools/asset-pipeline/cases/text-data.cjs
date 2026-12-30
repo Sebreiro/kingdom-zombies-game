@@ -249,8 +249,8 @@ const PLAYER_COPY={
  'menu.sound.mute-off':'Mute all: Off','menu.sound.save-failed':'These volumes could not be saved. They stay in use until you close the game.','menu.controls.title':'Controls',
  'menu.reset':'Reset to defaults','menu.back':'Back',
  // Start menu and LAN.
- 'menu.profile.number':'Profile {number}','menu.profile.row':'Profile {number} · {name}','menu.profile.choose':'Choose a local profile',
- 'menu.profile.playing':'Playing as {name} · Profile {number}','menu.profile.playing-as':'Playing as','menu.profile.default':'Player {number}',
+ 'menu.profile.row':'Profile {number} · {name}','menu.profile.choose':'Choose a local profile',
+ 'menu.profile.playing':'Playing as {name} · Profile {number}','menu.profile.default':'Player {number}',
  'menu.profile.name-needed':'Enter a display name to continue.','menu.profile.load-failed':'Could not load this profile. Choose another profile or create a new profile.',
  'menu.profile.save-failed':'Could not save this profile. Try again or choose another profile.','menu.join.cancelled':'Join cancelled. Choose a session or enter a host address.',
  'campaign.defeat.session-over':'The camp fell on day {day}. The session is over.','lan.title':'LAN sessions','lan.available':'Available sessions',

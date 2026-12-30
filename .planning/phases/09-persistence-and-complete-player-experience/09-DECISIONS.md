@@ -892,3 +892,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** a row of the catalog in core; the ID of the player
 - **Chosen:** the ID, as the plan says. The publisher puts the name of the profile there before anything shows. A save holds this field too, but nobody reads it: a loaded run takes the name of the profile. The form of a save does not change, and older saves load as before.
 - **Follow-up:** none
+
+## U-101: The HUD keeps the status of a refused action and not its words
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** `BlockedNotice` gave a text, and the panes looked at its first words ("Too much", "Not enough") to choose the part that gets the warning colour.
+- **Options:** keep the text and add a code beside it; keep only the kind and the status
+- **Chosen:** only the kind and the status. `HudNotices` gives the key and the marked part, and `HudCopy` gives the words of the codes and of the hint about the place. So another language marks the same part. The words of the coordinator about the place moved to `HudCopy.World`, because the coordinator has no catalog.
+- **Follow-up:** none
+
+## U-102: Two rows without a use are gone again
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** `menu.profile.number` and `menu.profile.playing-as` were written with the first commit. No code asks for them: the row and the line of a profile have whole texts, and the scene no longer needs a text before the list opens.
+- **Options:** keep them; remove them
+- **Chosen:** remove them. A text that nobody shows must not be translated.
+- **Follow-up:** none

@@ -67,7 +67,7 @@ internal static class PlayerCopyIds
         "lan.refresh", "lan.searching", "lan.title", "lan.unavailable", "menu.back", "menu.controls.title",
         "menu.join.cancelled", "menu.keys.back", "menu.keys.controls", "menu.keys.exit-failed", "menu.keys.main",
         "menu.keys.sound", "menu.profile.choose", "menu.profile.default", "menu.profile.load-failed",
-        "menu.profile.name-needed", "menu.profile.number", "menu.profile.playing", "menu.profile.playing-as",
+        "menu.profile.name-needed", "menu.profile.playing",
         "menu.profile.row", "menu.profile.save-failed", "menu.reset", "menu.run.controls", "menu.run.leave",
         "menu.run.note", "menu.run.quit", "menu.run.resume", "menu.run.sound", "menu.run.stay", "menu.run.title",
         "menu.sound.ambience", "menu.sound.effects", "menu.sound.master", "menu.sound.music", "menu.sound.mute-off",

@@ -2024,8 +2024,12 @@ function controlsDraw(scroll = 0, height = 400, input = {}) {
 test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
   const enumeration = sourceFile('ControlAction.cs').match(/enum ControlAction\s*\{([^}]*)\}/)[1];
   assert.deepEqual(window.controlNames, [...enumeration.matchAll(/^\s*(\w+),/gm)].map(match => match[1]));
+  // The row of an action has its name in small letters, with a dash before each further capital.
+  const texts = new Map(JSON.parse(fs.readFileSync(path.join(__dirname, '../../game/content/text/en.json'), 'utf8'))
+    .rows.map(({id, text}) => [id, text]));
+  assert(sourceFile('ControlCopy.cs').includes('_copy.Text(id: "controls.action." + '), 'the key of an action');
   for (const [action, words] of Object.entries(window.controlWords)) {
-    assert(sourceFile('ControlCopy.cs').includes('ControlAction.' + action + ' => "' + words + '",'), action);
+    assert.equal(texts.get('controls.action.' + action.replace(/(?<!^)[A-Z]/g, '-$&').toLowerCase()), words, action);
   }
   const pane = sourceFile('RunMenuControlsPane.cs');
   for (const part of ['Name = action + "Row"', 'Name = "Row"', 'Name = "Name"', 'Name = spot.Name']) {

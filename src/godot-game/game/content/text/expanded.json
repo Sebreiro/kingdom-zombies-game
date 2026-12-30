@@ -10886,36 +10886,12 @@
       ]
     },
     {
-      "id": "menu.profile.number",
-      "text": "Profile {number} — Extended inspection label: Profile {number}",
-      "placeholders": {
-        "number": "integer"
-      },
-      "sources": [
-        {
-          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "menu.profile.playing",
       "text": "Playing as {name} · Profile {number} — Extended inspection label: Playing as {name} · Profile {number}",
       "placeholders": {
         "name": "text",
         "number": "integer"
       },
-      "sources": [
-        {
-          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
-      "id": "menu.profile.playing-as",
-      "text": "Playing as — Extended inspection label: Playing as",
-      "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",

@@ -85,9 +85,9 @@ internal sealed class FoundationCoordinator
             Requests.RunActionFeedback;
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback =>
             Requests.CampActionFeedback;
-    internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback =>
+    internal (long epoch, long at, string kind, string status, string? hand)? ActionHudFeedback =>
             Requests.ActionHudFeedback;
-    internal (long epoch, long at, string kind, string text)? VitalsHudFeedback => Requests.VitalsHudFeedback;
+    internal (long epoch, long at, string kind, string status)? VitalsHudFeedback => Requests.VitalsHudFeedback;
     internal FoundationPeerLink Link => _link;
     internal FoundationRunRequests Requests => _requests;
     internal FoundationRunRouter Router => _router;
@@ -251,28 +251,6 @@ internal sealed class FoundationCoordinator
                         y: Environment.GetEnvironmentVariable(variable: "KZ_SOLO_NONCE"));
     }
 #endif
-
-    /// <summary>
-    /// Appends the reach and rest lines to the movement instructions. A caller-supplied <paramref name="reach"/> line
-    /// (the TXT-01 main-building hint, UA-6) replaces the stash sentence on host and solo and is the guest's state
-    /// line; without it every delivered output is unchanged.
-    /// </summary>
-    internal string WorldHint(string instructions, string? reach = null)
-    {
-        if (LocalWorld is not { } state)
-        {
-            return reach is null ? instructions : instructions + "\n" + reach;
-        }
-
-        string stash = reach ?? (state.stashReachable ? "Shared stash in reach." : "Shared stash out of reach.");
-        if (!state.safeDistance)
-        {
-            return instructions + "\n" + stash + " Rest is unsafe with an enemy nearby.";
-        }
-
-        string rest = state.insideCamp ? "Safe to rest." : "Rest is unsafe outside camp.";
-        return instructions + "\n" + stash + " " + rest;
-    }
 
     internal void ObserveWorldHint(string hint, bool visible)
     {
