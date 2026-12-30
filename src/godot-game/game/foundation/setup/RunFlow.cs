@@ -56,7 +56,7 @@ internal sealed class RunFlow
             ("Settings", tools.Scene.OpenSettings),
             ("Quit", () => Leave(target: ExitTarget.Quit)),
         ]);
-        _stage = new RunStage(tools: tools, menu: Menu);
+        _stage = new RunStage(tools: tools);
         _exit = new RunExit(save: RunExit.Through(saves: saves, session: () => _coordinator?.Session,
                 run: () => Current), close: Depart, closed: () => tools.Runtime.Settled(closing: _closing)
                         && (_exit?.Target is not ExitTarget.Quit || !saves.Saving), arrive: Arrive);
@@ -107,10 +107,8 @@ internal sealed class RunFlow
         bool opening = false;
         try
         {
-            _tools.Runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _tools.Runtime.End = SessionRefusal.None;
+            _tools.Runtime.Enter(hosting: run.Hosted, now: checked((long)Time.GetTicksMsec()));
             _tools.Runtime.Generation = checked(_tools.Runtime.Generation + 1);
-            _tools.Runtime.Hosting = run.Hosted;
             if (run.Hosted)
             {
                 _closing?.Close();
@@ -248,8 +246,8 @@ internal sealed class RunFlow
         if (reason is not SessionReason.None)
         {
             var refusal = new SessionRefusal(reason: reason);
-            Home.Say(text: OutcomeState.Farewell(refusal: refusal, defeatDay: Menu.DefeatDay, copy: _tools.Scene.Copy,
-                    usual: _services.Explain(refusal: refusal, copy: _tools.Scene.Copy)));
+            Home.Say(text: OutcomeState.Farewell(refusal: refusal, defeatDay: _tools.Runtime.DefeatDay,
+                    copy: _tools.Scene.Copy, usual: _services.Explain(refusal: refusal, copy: _tools.Scene.Copy)));
         }
     }
 
@@ -404,7 +402,7 @@ internal sealed class RunFlow
     /// <summary>Describes the shown screen and the saves of the run for the frame record.</summary>
     private PersistenceObservation Describe()
     {
-        string run = Menu.DefeatDay is null ? "World" : "Defeat";
+        string run = _tools.Runtime.DefeatDay is null ? "World" : "Defeat";
         string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
         screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
         BrowserObservation? browser = Menu.Describe();

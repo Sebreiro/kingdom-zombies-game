@@ -626,6 +626,29 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>
+    /// A player saw the defeat of a run and then enters another one, alone, as a host or as a guest. When this one ends
+    /// before its world shows, he reads nothing about the old defeat.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Enter_AfterADefeat_ForgetsItsDay(bool hosting)
+    {
+        var runtime = new FoundationRuntimeState
+        {
+            DefeatDay = 5,
+            End = new SessionRefusal(reason: SessionReason.HostEnded),
+        };
+        runtime.Enter(hosting: hosting, now: 40);
+        (runtime.Hosting, runtime.NowMilliseconds, runtime.End).ShouldBe(expected: (hosting, 40, SessionRefusal.None));
+        int? day = OutcomeState.DefeatDay(readback: null, before: runtime.DefeatDay);
+        foreach (SessionReason reason in new[] { SessionReason.HostEnded, SessionReason.HostLost })
+        {
+            Farewell(reason: reason, day: day).ShouldBe(expected: "usual");
+        }
+    }
+
+    /// <summary>
     /// A guest that loses its connection after the defeat has no world, but the defeat stays known, so the defeat
     /// screen stays until the host is given up. The next run starts without it.
     /// </summary>

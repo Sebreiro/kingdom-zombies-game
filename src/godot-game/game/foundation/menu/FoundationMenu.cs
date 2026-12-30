@@ -38,9 +38,6 @@ internal sealed class FoundationMenu
     internal string? RequestedAddress { get; private set; }
     internal string RequestedSessionId { get; private set; } = "";
 
-    /// <summary>Gets or sets the day on which the last shown run was lost, or null.</summary>
-    internal int? DefeatDay { get; set; }
-
     internal void JoinSelected()
     {
         if (_services.Browser.Selected is SessionAdvertisement selected && FoundationBrowser.Refusal(row: selected,

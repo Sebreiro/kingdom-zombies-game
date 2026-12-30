@@ -69,10 +69,8 @@ internal sealed class RunJoin
 
         try
         {
-            _tools.Runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
-            _tools.Runtime.End = SessionRefusal.None;
+            _tools.Runtime.Enter(hosting: false, now: checked((long)Time.GetTicksMsec()));
             _tools.Input.Clear();
-            _tools.Runtime.Hosting = false;
             FoundationCoordinator coordinator = _services.Create(connected: true,
                     nowMilliseconds: () => _tools.Runtime.NowMilliseconds, session: settings);
             _take(obj: coordinator);

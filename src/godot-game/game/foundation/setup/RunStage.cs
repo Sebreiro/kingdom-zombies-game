@@ -1,7 +1,6 @@
 using Godot;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Campaign;
-using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Setup;
@@ -9,10 +8,9 @@ namespace KingdomZombies.Foundation.Setup;
 /// <summary>Shows the world of a run in the scene root and takes it away again.</summary>
 internal sealed class RunStage
 {
-    internal RunStage(RunTools tools, FoundationMenu menu)
+    internal RunStage(RunTools tools)
     {
         _tools = tools;
-        _menu = menu;
     }
 
     /// <summary>
@@ -41,7 +39,7 @@ internal sealed class RunStage
             world = Raise();
         }
 
-        _menu.DefeatDay = OutcomeState.DefeatDay(readback: readback, before: _menu.DefeatDay);
+        _tools.Runtime.DefeatDay = OutcomeState.DefeatDay(readback: readback, before: _tools.Runtime.DefeatDay);
         (string survivorId, long generation, long deathGeneration)? control = coordinator.LocalRunControl;
         _tools.Scene.ProjectWorld(world: world, coordinator: coordinator, snapshot: snapshot, readback: readback,
                 control: control, now: _tools.Runtime.NowMilliseconds);
@@ -74,7 +72,6 @@ internal sealed class RunStage
     }
 
     private readonly RunTools _tools;
-    private readonly FoundationMenu _menu;
 
     /// <summary>Puts a new world behind the panels.</summary>
     private Node2D Raise()

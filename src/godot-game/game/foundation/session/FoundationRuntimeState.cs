@@ -11,11 +11,26 @@ internal sealed class FoundationRuntimeState
     /// <summary>Gets or sets why the last session or the last attempt to join one ended.</summary>
     internal SessionRefusal End { get; set; } = SessionRefusal.None;
 
+    /// <summary>Gets or sets the day on which the run that showed last was lost, or null.</summary>
+    internal int? DefeatDay { get; set; }
+
     /// <summary>Gets or sets the part of a millisecond that the last frame left over.</summary>
     internal double Remainder { get; set; }
 
     /// <summary>Gets or sets how many runs this program started.</summary>
     internal long Generation { get; set; }
+
+    /// <summary>
+    /// Enters an own run or the run of somebody else. Nothing of the run before stays known, so its end and its defeat
+    /// can never be told as those of the new one.
+    /// </summary>
+    internal void Enter(bool hosting, long now)
+    {
+        NowMilliseconds = now;
+        End = SessionRefusal.None;
+        DefeatDay = null;
+        Hosting = hosting;
+    }
 
     internal void Retire(ref FoundationCoordinator? current, ref FoundationCoordinator? closing)
     {
