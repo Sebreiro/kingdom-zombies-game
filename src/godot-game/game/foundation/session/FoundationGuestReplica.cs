@@ -226,7 +226,8 @@ internal sealed class FoundationGuestReplica
             {
                 Requests.RememberCampFeedback(sequence: envelope.Sequence, kind: game.Action, status: game.Status,
                         replayed: game.Replayed);
-                if (envelope.Sequence >= (Requests.RunActionFeedback?.sequence ?? 0))
+                if (envelope.Sequence >= (Requests.RunActionFeedback?.sequence ?? 0)
+                        && !Requests.Released(sequence: envelope.Sequence))
                 {
                     Requests.RunActionFeedback = (envelope.Sequence, game.Action, game.Status, game.Replayed);
                     Requests.RememberHudFeedback(epoch: game.Epoch, kind: game.Action, status: game.Status,

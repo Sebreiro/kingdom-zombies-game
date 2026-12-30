@@ -121,6 +121,26 @@ public sealed class HostSilenceTests
         Held(scene: scene).ShouldBe(expected: "bag");
     }
 
+    /// <summary>
+    /// A press was on its way when the host fell silent. Its player reads the answer to it afterwards, and no answer to
+    /// the releases, which nobody pressed.
+    /// </summary>
+    [Fact]
+    public void Silence_AfterAPress_KeepsTheAnswerToIt()
+    {
+        (NoticeRoom scene, FoundationCoordinator guest) = Playing();
+        (long sequence, string status) press = guest.SubmitRunAction(kind: "food", request: JsonSerializer
+                .SerializeToElement(value: new { Item = new { Id = 999999, Stamp = 1 }, QuickSlot = 1 }))
+                .ShouldNotBeNull();
+        Wait(scene: scene, guest: guest, time: 2001);
+        scene.Pulse(times: 2, elapsed: 16);
+        (long sequence, string kind, string status, bool replayed) answer = guest.RunActionFeedback.ShouldNotBeNull();
+        (answer.sequence, answer.kind).ShouldBe(expected: (press.sequence, "food"));
+        guest.SubmitBag(open: true).ShouldNotBeNull();
+        scene.Pulse(elapsed: 16);
+        guest.RunActionFeedback.ShouldNotBeNull().kind.ShouldBe(expected: "bag", customMessage: "a new press counts");
+    }
+
     /// <summary>2,000 ms change nothing. A longer silence lets go once, and the next one again.</summary>
     [Fact]
     public void Silence_HoweverLong_LetsGoOnce()

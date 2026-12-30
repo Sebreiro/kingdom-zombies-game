@@ -48,7 +48,15 @@ internal sealed class FoundationRunRequests
     internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
     internal (long sequence, string status, bool replayed)? RunReceipt => RunActionFeedback is { } receipt
             ? (receipt.sequence, receipt.status, receipt.replayed) : null;
-    internal long Sequence { get => _sequence; set => _sequence = value; }
+    internal long Sequence
+    {
+        get => _sequence;
+        set
+        {
+            _sequence = value;
+            _released = default;
+        }
+    }
 
     internal bool Submit(int direction)
     {
@@ -214,7 +222,7 @@ internal sealed class FoundationRunRequests
     /// page of the things nearby. The screen of a guest forgets all of it when its host falls silent, and the
     /// connection may still stand, so the host would hold it on. The messages keep their order, so the host takes them
     /// before everything that the player presses after the silence. Without a connection the host has ended it by
-    /// itself.
+    /// itself. Nobody pressed these releases, so no answer to one takes the place of the answer to a real press.
     /// </summary>
     internal void LetGo()
     {
@@ -223,6 +231,7 @@ internal sealed class FoundationRunRequests
             return;
         }
 
+        long before = _sequence;
         _ = SubmitRunMotion(direction: 0, sprint: false, jump: false);
         _ = SubmitDraw(aim: null);
         _ = SubmitBag(open: false);
@@ -235,6 +244,13 @@ internal sealed class FoundationRunRequests
 
         _ = RequestRunWorkspace(own: [], external: []);
         _ = RequestNearbyPage(page: 1);
+        _released = (before + 1, _sequence);
+    }
+
+    /// <summary>Gets whether a request was one of the releases of the last silence.</summary>
+    internal bool Released(long sequence)
+    {
+        return sequence >= _released.first && sequence <= _released.last;
     }
 
     /// <summary>
@@ -343,6 +359,7 @@ internal sealed class FoundationRunRequests
 
     private readonly FoundationCoordinator _owner;
     private long _sequence;
+    private (long first, long last) _released;
     private long? _localOwnGrid;
     private long? _localExternalGrid;
     private ImmutableArray<long> _localOwnWindows = [];
