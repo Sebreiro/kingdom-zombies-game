@@ -231,23 +231,36 @@ focus_next = NodePath("../Sound")
 
 [node name="Sound" type="Button" parent="Menu"]
 focus_neighbor_top = NodePath("../Quit")
-focus_neighbor_right = NodePath("../Controls")
+focus_neighbor_right = NodePath("../Picture")
 focus_previous = NodePath("../Quit")
-offset_left = 72.0
+offset_left = 0.0
 offset_top = 536.0
-offset_right = 312.0
+offset_right = 202.0
 offset_bottom = 584.0
 size_flags_horizontal = 4
 text = "Sound"
+focus_next = NodePath("../Picture")
+
+[node name="Picture" type="Button" parent="Menu"]
+focus_neighbor_left = NodePath("../Sound")
+focus_neighbor_top = NodePath("../Quit")
+focus_neighbor_right = NodePath("../Controls")
+focus_previous = NodePath("../Sound")
+offset_left = 219.0
+offset_top = 536.0
+offset_right = 421.0
+offset_bottom = 584.0
+size_flags_horizontal = 4
+text = "Picture"
 focus_next = NodePath("../Controls")
 
 [node name="Controls" type="Button" parent="Menu"]
-focus_neighbor_left = NodePath("../Sound")
+focus_neighbor_left = NodePath("../Picture")
 focus_neighbor_top = NodePath("../Quit")
-focus_previous = NodePath("../Sound")
-offset_left = 328.0
+focus_previous = NodePath("../Picture")
+offset_left = 438.0
 offset_top = 536.0
-offset_right = 568.0
+offset_right = 640.0
 offset_bottom = 584.0
 size_flags_horizontal = 4
 text = "Controls"

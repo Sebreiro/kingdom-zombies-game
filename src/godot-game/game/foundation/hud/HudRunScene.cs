@@ -97,8 +97,10 @@ internal sealed class HudRunScene : IDisposable
         PaneCover.UpdateCover(state: next);
         (long epoch, long at, string kind, string text, string? hand)? action = coordinator.ActionHudFeedback
                 is { } refused && Active(epoch: refused.epoch, at: refused.at, state: next, now: now) ? refused : null;
-        PaneActions.UpdateActions(state: next, note: action?.text,
-                refused: next.RefusedHands(kind: action?.kind, hand: action?.hand), browsing: browsing);
+        string? note = action is { } told
+                ? _notice.Read(state: next, refused: (told.at, told.kind, told.text, told.hand)) : null;
+        PaneActions.UpdateActions(state: next, note: note, refused: note is null ? (false, false, false)
+                : next.RefusedTiles(kind: action?.kind, hand: action?.hand), browsing: browsing);
     }
 
     internal void Hide()
@@ -248,6 +250,7 @@ internal sealed class HudRunScene : IDisposable
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
+    private readonly HudNotice _notice = new();
     private FoundationInventoryArt? _art;
     private Control? _panel;
     private Control? _damage;

@@ -8,13 +8,16 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
 /// and when the volumes are saved. Leaving and quitting always need a second, separate confirmation whose first focus
-/// is the harmless entry. The start menu shows the sound page or the controls page alone.
+/// is the harmless entry. The start menu shows the sound page, the picture page or the controls page alone.
 /// </summary>
 internal sealed class RunMenuModel
 {
-    internal RunMenuModel(SoundSettings sound, ControlSettings? controls = null)
+    /// <summary>Makes the menu. Without the settings of the picture their switches change nothing.</summary>
+    internal RunMenuModel(SoundSettings sound, ControlSettings? controls = null, PictureSettings? picture = null)
     {
         _sound = sound;
+        Picture = picture ?? new PictureSettings(defaults: new PictureSwitches(blood: true, shock: true),
+                apply: _ => { });
         Controls = new ControlsPageModel(settings: controls ?? new ControlSettings());
     }
 
@@ -22,6 +25,9 @@ internal sealed class RunMenuModel
 
     /// <summary>Gets the fields of the controls page and the focus among them.</summary>
     internal ControlsPageModel Controls { get; }
+
+    /// <summary>Gets the switches of the picture page.</summary>
+    internal PictureSettings Picture { get; }
 
     /// <summary>Gets the shown page, or null while the menu is closed.</summary>
     internal RunMenuPage? Page { get; private set; }
@@ -35,10 +41,11 @@ internal sealed class RunMenuModel
     {
         return page switch
         {
-            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Leave,
-                RunMenuEntry.Quit],
+            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Picture,
+                RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit],
             RunMenuPage.Sound => [RunMenuEntry.Master, RunMenuEntry.Effects, RunMenuEntry.Ambience,
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
+            RunMenuPage.Picture => [RunMenuEntry.Blood, RunMenuEntry.Shock, RunMenuEntry.Back],
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Leave or RunMenuPage.Quit => [RunMenuEntry.Stay, RunMenuEntry.Confirm],
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
@@ -70,6 +77,13 @@ internal sealed class RunMenuModel
     {
         _alone = true;
         Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
+    }
+
+    /// <summary>Opens only the picture page, from the start menu; leaving the page closes the menu.</summary>
+    internal void ShowPicture()
+    {
+        _alone = true;
+        Go(page: RunMenuPage.Picture, focus: RunMenuEntry.Blood);
     }
 
     /// <summary>Opens only the leave question, from the victory card; staying closes the menu.</summary>
@@ -163,6 +177,15 @@ internal sealed class RunMenuModel
             case RunMenuEntry.Sound:
                 Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
                 break;
+            case RunMenuEntry.Picture:
+                Go(page: RunMenuPage.Picture, focus: RunMenuEntry.Blood);
+                break;
+            case RunMenuEntry.Blood:
+                Picture.Change(switches: Picture.Current with { Blood = !Picture.Current.Blood });
+                break;
+            case RunMenuEntry.Shock:
+                Picture.Change(switches: Picture.Current with { Shock = !Picture.Current.Shock });
+                break;
             case RunMenuEntry.Controls:
                 Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
                 break;
@@ -253,6 +276,9 @@ internal sealed class RunMenuModel
             case RunMenuPage.Sound when !_alone:
                 _sound.Save();
                 Go(page: RunMenuPage.Main, focus: RunMenuEntry.Sound);
+                break;
+            case RunMenuPage.Picture when !_alone:
+                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Picture);
                 break;
             case RunMenuPage.Controls when Controls.Listening:
                 Controls.Cancel();

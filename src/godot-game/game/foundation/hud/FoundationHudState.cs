@@ -60,6 +60,16 @@ internal sealed class FoundationHudState
 
     /// <summary>Gets the stagger, the fall, the shove and the heavy blow of the survivor.</summary>
     internal required HudStateFight Fight { get; init; }
+
+    /// <summary>Gets what the tile of the left hand shows about the fight.</summary>
+    internal HudStateTile LeftTile => new(fight: Fight, wait: LeftShade, windUp: Fight.LeftWindUp);
+
+    /// <summary>Gets what the tile of the right hand shows about the fight.</summary>
+    internal HudStateTile RightTile => new(fight: Fight, wait: RightShade, windUp: Fight.RightWindUp);
+
+    /// <summary>Gets what the tile of the shove shows.</summary>
+    internal HudStateTile ShoveTile => new(fight: Fight, wait: Fight.ShoveShade);
+
     internal decimal FoodShade { get; private init; }
     internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
@@ -246,6 +256,34 @@ internal sealed class FoundationHudState
             "right" => (false, true),
             _ => (LeftAttack, RightAttack),
         };
+    }
+
+    /// <summary>
+    /// Gets which tiles the notice of a refused request marks: the hands of <see cref="RefusedHands"/>, or the tile of
+    /// the shove.
+    /// </summary>
+    internal (bool left, bool right, bool shove) RefusedTiles(string? kind, string? hand)
+    {
+        (bool left, bool right) = RefusedHands(kind: kind, hand: hand);
+        return (left, right, kind is "shove");
+    }
+
+    /// <summary>
+    /// Gets the text of the notice of a refused request, or null when it says nothing. <paramref name="text"/> is what
+    /// <see cref="BlockedNotice"/> gave for the answer of the host, or empty for a rejected one. The answer does not
+    /// tell that the survivor is down or staggers, so then the state of the survivor names the reason.
+    /// </summary>
+    internal string? Notice(string kind, string text)
+    {
+        bool waits = text.Length == 0 || StringComparer.Ordinal.Equals(x: text, y: BlockedNotice(kind: kind,
+                status: "Cooldown"));
+        if (waits && Fight.Fall.HasValue)
+        {
+            return "Knocked down. Wait until you stand.";
+        }
+
+        bool staggers = waits && text.Length > 0 && Fight.Held && kind is "attack" or "shove";
+        return staggers ? "Staggered. Wait a moment." : text.Length == 0 ? null : text;
     }
 
     internal static string? BlockedNotice(string kind, string status)

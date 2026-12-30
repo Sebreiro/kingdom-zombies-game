@@ -42,10 +42,11 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
         GetNode<Button>(path: "Menu/Join").Pressed += Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Picture").Pressed += _scene.OpenPicture;
         GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
         string profileDirectory = RootPlaces.ProfileDirectory();
-        _scene.Restore(directory: profileDirectory);
+        _scene.Settings.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
         _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
@@ -193,6 +194,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
         GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Picture").Pressed -= _scene.OpenPicture;
         GetNode<Button>(path: "Menu/Controls").Pressed -= _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();

@@ -25,8 +25,8 @@ public sealed class RunMenuModelTests
         menu.Entries.ShouldBeEmpty();
         Press(menu: menu, keys: [RunMenuKey.Escape]).ShouldBe(expected: RunMenuAction.None);
         foreach ((RunMenuEntry entry, RunMenuPage page) in new[] { (RunMenuEntry.Sound, RunMenuPage.Sound),
-            (RunMenuEntry.Controls, RunMenuPage.Controls), (RunMenuEntry.Leave, RunMenuPage.Leave),
-            (RunMenuEntry.Quit, RunMenuPage.Quit) })
+            (RunMenuEntry.Picture, RunMenuPage.Picture), (RunMenuEntry.Controls, RunMenuPage.Controls),
+            (RunMenuEntry.Leave, RunMenuPage.Leave), (RunMenuEntry.Quit, RunMenuPage.Quit) })
         {
             menu.Show();
             menu.Page.ShouldBe(expected: RunMenuPage.Main);

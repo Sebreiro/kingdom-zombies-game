@@ -26,6 +26,9 @@ internal sealed class ControlNames
 
     internal string OpenInventory => ControlCopy.OpenInventory(button: Of(action: ControlAction.Inventory));
 
+    /// <summary>Gets the first button of the shove, or the mark of an empty field when it has none.</summary>
+    internal string Shove => Of(action: ControlAction.Shove) ?? ControlCopy.Empty;
+
     internal string WorldHint => ControlCopy.World(bindings: Settings.Current, name: Name);
 
     /// <summary>Names the buttons in use in a text of the catalog, which has the shipped ones.</summary>

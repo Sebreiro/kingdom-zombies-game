@@ -52,7 +52,8 @@ internal sealed class RunMenuPanel : IDisposable
         _title = Line(parent: column, name: "Title", variation: "Heading");
         _note = Line(parent: column, name: "Note", variation: "Body");
         Gap(parent: column);
-        foreach (RunMenuPage page in new[] { RunMenuPage.Main, RunMenuPage.Sound, RunMenuPage.Leave })
+        foreach (RunMenuPage page in new[] { RunMenuPage.Main, RunMenuPage.Sound, RunMenuPage.Picture,
+            RunMenuPage.Leave })
         {
             _groups[page] = Group(parent: column, page: page);
         }
@@ -120,8 +121,10 @@ internal sealed class RunMenuPanel : IDisposable
         {
             foreach (RunMenuEntry entry in model.Entries)
             {
-                Write(entry: entry, text: RunMenuCopy.Entry(entry: entry, page: page, role: role,
-                        muted: sound.Current.Muted), sound: sound.Current, focused: entry == model.Focused);
+                string text = RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: sound.Current.Muted);
+                Write(entry: entry, text: model.Picture.Current.Of(entry: entry) is { } on
+                        ? RunMenuCopy.Switch(text: text, on: on) : text, sound: sound.Current,
+                        focused: entry == model.Focused);
             }
         }
 
@@ -179,6 +182,7 @@ internal sealed class RunMenuPanel : IDisposable
             RunMenuPage.Controls => ControlCopy.Note(listening: controls.Listening ? controls.Spot.Action : null,
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
             RunMenuPage.Sound when sound.SaveFailed => RunMenuCopy.SaveFailed,
+            RunMenuPage.Picture when model.Picture.SaveFailed => RunMenuCopy.PictureSaveFailed,
             _ => RunMenuCopy.Note(page: page, role: role),
         };
         const string FontColor = "font_color";
