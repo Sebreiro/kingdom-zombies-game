@@ -125,7 +125,9 @@ module.exports = helpers => {
   const approach = (state, peer, side, id, distance, label) => move(state, peer, side, row =>
     Math.abs(zombie(row, id).X - actor(row).X) <= distance, label);
 
-  async function zombieBlow(state) {
+  const zombieBlow = state => again(state, () => bruteBlow(state));
+
+  async function bruteBlow(state) {
     const {peer, first} = await enter(state, 'solo', 'fight-brute');
     const id = 'zombie-000001', windUp = brute.windUpSeconds * 1000;
     assert(!zombie(first, id).WindUp && !zombie(first, id).StrikeAt, 'nobody is in reach at the start');
@@ -179,9 +181,11 @@ module.exports = helpers => {
     const {At, LandsAt} = zombie(inside, id).WindUp;
     assert.equal(LandsAt - At, windUp, 'the time of its kind');
     const reach = undead.common.unarmedReachUnits * 1000;
-    const outside = await move(state, peer, key.left, row => zombie(row, id).X - actor(row).X > reach + 200,
-      'the survivor steps out of the reach');
-    assert(now(outside) < LandsAt, 'STEP_OUT_LATE ' + now(outside) + ' for ' + LandsAt);
+    const left = row => zombie(row, id).X - actor(row).X > reach + 200;
+    await move(state, peer, key.left, left, 'the survivor steps out of the reach');
+    // The driver can look late, so the frames of the game tell when the survivor was out.
+    const outside = complete(frames()).find(row => row.frame > inside.frame && left(row));
+    if (now(outside) >= LandsAt) throw new Late('STEP_OUT_LATE ' + now(outside) + ' for ' + LandsAt);
     const after = await observe(state, peer, row => now(row) >= LandsAt + 300, 'the blow is over');
     const rows = complete(frames());
     assert(rows.some(row => now(row) >= LandsAt && zombie(row, id).WindUp?.LandsAt === LandsAt),
