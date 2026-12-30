@@ -14,8 +14,9 @@ namespace KingdomZombies.Foundation.Session;
 internal sealed class FoundationConnectionLifetime
 {
     /// <summary>
-    /// How long a guest may be silent before a new connection of the same player takes its place (U-12). It is shorter
-    /// than the shortest time after which a guest counts as lost.
+    /// How long a guest may be silent before a new connection of the same player takes its place (U-12), and how long a
+    /// host may be silent before its guest reads that it does not answer. It is shorter than the shortest time after
+    /// which the other side counts as lost.
     /// </summary>
     internal const long SilentMilliseconds = 2000;
 
@@ -36,6 +37,17 @@ internal sealed class FoundationConnectionLifetime
     /// <summary>Gets or sets how long an attempt to join may take.</summary>
     internal long JoinMilliseconds { get; set; } = 30000;
 
+    /// <summary>
+    /// Gets whether the host gave no sign of life for longer than the limit, or the connection to it is gone. It is
+    /// judged once in each update, after everything that has arrived was read, so a guest whose own computer stood
+    /// still does not blame its host.
+    /// </summary>
+    internal bool HostSilent { get; private set; }
+
+    /// <summary>
+    /// Ends what took too long. When the silence of a host begins, this player lets go of everything, because its
+    /// screen forgets it in the same moment.
+    /// </summary>
     internal void Expire()
     {
         long now = Link.Now();
@@ -67,6 +79,15 @@ internal sealed class FoundationConnectionLifetime
                 : now - _startedAt >= JoinMilliseconds))
         {
             Fail(refusal: new SessionRefusal(reason: Ready ? SessionReason.HostLost : SessionReason.Timeout));
+        }
+
+        bool silent = !IsHost && Ready && (Link.Connection?.Connected != true
+                || now - _lastResponse > SilentMilliseconds);
+        bool begins = silent && !HostSilent;
+        HostSilent = silent;
+        if (begins)
+        {
+            Requests.LetGo();
         }
     }
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
@@ -13,7 +14,13 @@ namespace KingdomZombies.Verification.Tests;
 /// </summary>
 internal sealed class NoticeRoom
 {
-    internal SurvivorsPublicationTests.Room Room { get; } = new();
+    /// <summary>Hosts a run that was saved before, or a new one.</summary>
+    internal NoticeRoom(SavedRun? saved = null)
+    {
+        Room = saved is null ? new SurvivorsPublicationTests.Room() : new SurvivorsPublicationTests.Room(saved: saved);
+    }
+
+    internal SurvivorsPublicationTests.Room Room { get; }
     internal FoundationCoordinator Host => Room.Host;
 
     /// <summary>Gets or sets whether the players see the defeat screen.</summary>

@@ -700,7 +700,8 @@ const holding = (role, entry = 'Returned') => ({role, survivor: 'survivor-0' + (
 test('Returned_SameSurvivorAndItems_PassAndEachLossIsNamed', () => {
   const away = () => ({records: 30, roles: ['Laborer'], driven: 0});
   const good = {before: roles.map(role => ({...holding(role, role === 'host' ? '' : 'Assigned'), shown: '',
-    wanted: ''})), returns: [1, 2, 3].map(() => ({...holding('guest-1'), away: away()})),
+    wanted: ''})), returns: [1, 2, 3].map(() => ({...holding('guest-1'), away: away(), name: 'Ann', own: [],
+    others: ['host', 'guest-2', 'guest-3'].map(role => ({role, heard: ['Ann left', 'Ann joined']}))})),
   after: roles.map(role => holding(role))};
   assert.equal(returned(good), null);
   const bad = changed(returned, good);
@@ -718,6 +719,12 @@ test('Returned_SameSurvivorAndItems_PassAndEachLossIsNamed', () => {
     'the survivor changed its role in absence 2: Laborer,Defender');
   assert.equal(bad(sample => { sample.returns[2].away.driven = 1; }),
     'somebody controlled the free survivor in absence 3');
+  assert.equal(bad(sample => { sample.returns[0].others[1].heard = ['Ann joined']; }),
+    'guest-2 read "Ann joined" and not "Ann left", "Ann joined"');
+  assert.equal(bad(sample => { sample.returns[1].others[0].heard.reverse(); }),
+    'host read "Ann joined", "Ann left" and not "Ann left", "Ann joined"');
+  assert.equal(bad(sample => { sample.returns[2].own = ['Ann joined']; }), 'guest-1 read "Ann joined" about itself');
+  assert.equal(bad(sample => { sample.returns[2].others.pop(); }), '2 players could read about guest-1');
   assert.equal(bad(sample => { sample.after[0].entry = ''; }), 'host came in as nobody');
   assert.equal(bad(sample => { sample.after[3].shown = 'You now control Survivor 4.'; }),
     'guest-3 reads "You now control Survivor 4." and not "You are back."');
@@ -735,7 +742,11 @@ test('JoinedLate_GoodRecord_PassesAndEachChangeIsNamed', () => {
   counts: {before: {survivors: 2, 'IT-01': 500}, after: {survivors: 2, 'IT-01': 500}}, clock: [100, 200, 300],
   heir: {role: 'guest-2', due: 'guest-2', survivor: 'survivor-02', shown: 'You now control Survivor 2.',
     wanted: 'You now control Survivor 2.'}, still: [watchingRow('guest-3')],
-  loaded: {elapsed: 900_100, saved: 900_100, survivors: ['survivor-01', 'survivor-02'], waiting: ['guest-3']}};
+  loaded: {elapsed: 900_100, saved: 900_100, survivors: ['survivor-01', 'survivor-02'], waiting: ['guest-3']},
+  notices: {host: ['Ann joined', 'Cat joined', 'Bob joined', 'Ann left'], guests: [
+    {role: 'guest-1', name: 'Ann', heard: ['Cat joined', 'Bob joined']},
+    {role: 'guest-2', name: 'Bob', heard: ['Ann left']},
+    {role: 'guest-3', name: 'Cat', heard: ['Bob joined', 'Ann left']}]}};
   assert.equal(joinedLate(good), null);
   const bad = changed(joinedLate, good);
   assert.match(bad(sample => { sample.first.entry = 'Returned'; }), /^guest-1 came in as Returned/);
@@ -758,6 +769,15 @@ test('JoinedLate_GoodRecord_PassesAndEachChangeIsNamed', () => {
   assert.equal(bad(sample => { sample.loaded.survivors[1] = 'survivor-01'; }),
     'after the load the players control survivor-01,survivor-01');
   assert.equal(bad(sample => { sample.loaded.waiting.push('guest-2'); }), 'after the load 2 players wait');
+  assert.equal(bad(sample => { sample.notices.host.pop(); }), 'the host read "Ann joined", "Cat joined", "Bob joined"');
+  assert.equal(bad(sample => { sample.notices.host.splice(1, 1); }), 'the host read "Ann joined", "Bob joined", "Ann left"');
+  assert.equal(bad(sample => { sample.notices.guests[1].name = 'Ann'; }), 'the names of the guests are Ann,Ann,Cat');
+  assert.equal(bad(sample => { sample.notices.guests[1].heard.unshift('Ann joined'); }),
+    'guest-2 read "Ann joined", "Ann left" and not "Ann left"');
+  assert.equal(bad(sample => { sample.notices.guests[2].heard.pop(); }),
+    'guest-3 read "Bob joined" and not "Bob joined", "Ann left"');
+  assert.equal(bad(sample => { sample.notices.guests[0].heard.push('Ann left'); }),
+    'guest-1 read "Cat joined", "Bob joined", "Ann left" and not "Cat joined", "Bob joined"');
 });
 
 test('Fewer_SaveOfARun_KeepsTheHostAndOneOtherWithTheirThings', () => {

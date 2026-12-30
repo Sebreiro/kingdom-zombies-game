@@ -14,7 +14,7 @@ const {helpers: peersOf} = require('../campaign-headless-lan.cjs');
 const session = require('../persistence-session.cjs');
 const {readSave, writeSave, savesIn} = require('../persistence-records.cjs');
 const {addresses} = require('../persistence-prohibitions.cjs');
-const {pieces: {judge, first}} = require('../campaign-prohibitions.cjs');
+const {pieces: {judge, first, maybeEmpty}} = require('../campaign-prohibitions.cjs');
 const lan = require('../persistence-lan.cjs');
 
 const id = 'persistence.headless.lan.join';
@@ -37,6 +37,17 @@ const waits = one => {
     : null;
 };
 
+// What is wrong with the notices: three players joined and the first one left, and each guest read what came after it.
+function told({host, guests}) {
+  const [one, ...late] = guests.map(({name}) => name);
+  const wanted = [one + ' joined', ...late.map(name => name + ' joined'), one + ' left'];
+  if (new Set([one, ...late]).size !== 3) return 'the names of the guests are ' + [one, ...late].join();
+  if (host[0] !== wanted[0] || host.at(-1) !== wanted.at(-1) || host.toSorted().join() !== wanted.toSorted().join()) {
+    return 'the host read "' + host.join('", "') + '"';
+  }
+  return lan.agreeOn(host, guests);
+}
+
 /**
  * Null when the late players got what is free, watched the rest of the time and changed nothing in the camp, else what
  * is wrong. `counts` are the survivors and the items of the run in the saves before and after the joins.
@@ -46,7 +57,8 @@ const joinedLate = judge({
   counts: {before: {}, after: {}}, clock: ['number'],
   heir: {role: 'text', due: 'text', survivor: 'text', shown: 'text', wanted: 'text'}, still: [watcher],
   loaded: {elapsed: 'number', saved: 'number', survivors: ['text'], waiting: ['text']},
-}, ({first: one, watchers, counts, clock, heir, still, loaded}) => {
+  notices: {host: ['text'], guests: [{role: 'text', name: 'text', heard: maybeEmpty('text')}]},
+}, ({first: one, watchers, counts, clock, heir, still, loaded, notices}) => {
   if (one.entry !== 'Assigned' || one.shown !== one.wanted) return 'guest-1 came in as ' + one.entry + ': ' + one.shown;
   if (one.survivor !== one.free) return 'guest-1 got ' + one.survivor + ' and not ' + one.free;
   if (watchers.length !== 2) return watchers.length + ' players watch';
@@ -66,7 +78,8 @@ const joinedLate = judge({
   if (loaded.survivors.length !== Living || new Set(loaded.survivors).size !== Living) {
     return 'after the load the players control ' + loaded.survivors.join();
   }
-  return loaded.waiting.length === 1 ? null : 'after the load ' + loaded.waiting.length + ' players wait';
+  if (loaded.waiting.length !== 1) return 'after the load ' + loaded.waiting.length + ' players wait';
+  return told(notices);
 });
 
 /**
@@ -128,7 +141,7 @@ async function ready(state, role) {
   const peer = await native.launch(state, role);
   await lan.openBrowser(state, peer);
   await native.inject(state, peer, {action: 'address', address: '127.0.0.1:' + state.port});
-  return {peer, read: native.recordsAfter(peer, session.newest(peer))};
+  return {peer, read: native.recordsAfter(peer, session.newest(peer)), heard: lan.listen(peer)};
 }
 
 const press = (state, {peer}) => lan.activate(state, peer, 'Browser/JoinAddress');
@@ -164,7 +177,7 @@ async function watchTogether(state, roles) {
     const shown = await came(state, guest, watches, 'watches and reads why');
     seen.push(watching(guest.peer, shown, session.newest(guest.peer)));
   }
-  return {peers: guests.map(({peer}) => peer), seen};
+  return {peers: guests.map(({peer}) => peer), seen, guests};
 }
 
 const slotOf = (row, peer) => row.snapshot.Participants.find(entry => entry.Actor.PlayerId === peer.profile)?.Slot;
@@ -188,6 +201,7 @@ async function run(state) {
   const before = await session.saveGame(state, host);
 
   const clock = [elapsedOf(session.newest(host))];
+  const hostHears = lan.listen(host);
   const one = await ready(state, 'guest-1');
   await press(state, one);
   const shown = await came(state, one, row => row.survivors.control, 'has a survivor');
@@ -195,7 +209,7 @@ async function run(state) {
   const firstGuest = {entry: shown.persistence.Entry.Type, shown: shown.persistence.Entry.Text,
     wanted: entryText(shown) ?? '', survivor: shown.survivors.control, free};
 
-  const {peers: late, seen: watchers} = await watchTogether(state, ['guest-2', 'guest-3']);
+  const {peers: late, seen: watchers, guests} = await watchTogether(state, ['guest-2', 'guest-3']);
   const four = await session.seen(state, host, row => row.snapshot.Participants.filter(entry => entry.Ready).length === 4,
     'four players');
   clock.push(elapsedOf(four));
@@ -212,6 +226,10 @@ async function run(state) {
   await native.endRun(state, one.peer);
   const taken = await session.seen(state, host, row => row.snapshot.Participants.length === 3
     && row.survivors.World.People.every(entry => entry.ControllerSlot != null), 'the free survivor has a player');
+  const left = lan.nameOf(one.peer) + ' left';
+  for (const guest of guests) await lan.heardBy(state, guest.peer, guest.heard, left);
+  const notices = {host: await lan.heardBy(state, host, hostHears, left), guests: [one, ...guests].map(({peer, heard}) =>
+    ({role: peer.role, name: lan.nameOf(peer), heard: heard()}))};
   const heir = reads.find(({peer}) => native.actor(taken, firstGuest.survivor)?.BindingId === session.newest(peer).bindingId);
   assert(heir, 'a watcher controls ' + firstGuest.survivor);
   const control = await came(state, heir, row => row.survivors.control, 'reads about its survivor');
@@ -240,7 +258,7 @@ async function run(state) {
       shown: control.persistence.Entry.Text, wanted: entryText(control) ?? ''},
     still: [still],
     loaded: {elapsed: elapsedOf(opened), saved: dawn.elapsed,
-      survivors: [opened.survivors.control, back.survivors.control], waiting: [last.role]}};
+      survivors: [opened.survivors.control, back.survivors.control], waiting: [last.role]}, notices};
   assert.equal(joinedLate(sample), null, 'the late players');
   assert(agreed.every(({explored}) => explored.length), 'the peers agree on known ground');
   const searched = await peersOf.searchRun(state, [host, one.peer, ...late]);

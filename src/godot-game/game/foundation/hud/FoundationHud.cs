@@ -51,14 +51,16 @@ internal sealed class FoundationHud : IDisposable
         _alarm.Hide();
     }
 
+    /// <summary>
+    /// Shows who plays. A silent host is told by a notice, so the roster has no line about it.
+    /// </summary>
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
-            bool waitingForHost, string instructions, MainThreadGateway gateway)
+            string instructions, MainThreadGateway gateway)
     {
         gateway.RequireThread();
         FoundationParticipantState[] ready = [.. snapshot.Participants.Where(predicate: p => p.Ready)
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
-        root.GetNode<Label>(path: "Roster/Waiting").Visible = waitingForHost;
         root.GetNode<Label>(path: "Hint").Text = instructions;
         root.GetNode<Label>(path: "Roster/Header").Text = (hosting ? "Hosting" : "Connected") + " · "
                 + ready.Length.ToString(provider: CultureInfo.InvariantCulture) + "/4 "

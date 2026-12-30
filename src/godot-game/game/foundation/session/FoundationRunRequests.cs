@@ -210,6 +210,34 @@ internal sealed class FoundationRunRequests
     }
 
     /// <summary>
+    /// Lets go of everything that the host still holds for this player: movement, bow, bag, target, bag windows and the
+    /// page of the things nearby. The screen of a guest forgets all of it when its host falls silent, and the
+    /// connection may still stand, so the host would hold it on. The messages keep their order, so the host takes them
+    /// before everything that the player presses after the silence. Without a connection the host has ended it by
+    /// itself.
+    /// </summary>
+    internal void LetGo()
+    {
+        if (IsHost || Link.Connection?.Connected != true || LocalRunControl is not { generation: > 0 })
+        {
+            return;
+        }
+
+        _ = SubmitRunMotion(direction: 0, sprint: false, jump: false);
+        _ = SubmitDraw(aim: null);
+        _ = SubmitBag(open: false);
+        if (_owner.ReadRunRender()?.Views.GetValueOrDefault(key: "nearby") is { } nearby
+                && nearby.Header.GetProperty(propertyName: "SelectedToken").GetInt64() is > 0 and long token)
+        {
+            _ = SubmitRunAction(kind: "close", request: JsonSerializer.SerializeToElement(value:
+                    new { Token = token }));
+        }
+
+        _ = RequestRunWorkspace(own: [], external: []);
+        _ = RequestNearbyPage(page: 1);
+    }
+
+    /// <summary>
     /// Opens or closes the private camp scope for the local living controller. FoundationCampWindow is the only
     /// production caller: it opens the scope once per living control epoch (and retries while it is absent) and
     /// keeps it open for that epoch, because the site panel's reach list and the reach hint read the same scope even

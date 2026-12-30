@@ -165,12 +165,13 @@ Turned on by plan 09-13.
 - **Expected:**
   - The first join of each guest says "You now control" with the number of its survivor. The host of the new run has no entry.
   - Each return gives the same survivor, the same item IDs, the entry `Returned` and the sentence "You are back as" with this survivor. The host has records of each absence. In them nobody controls the survivor, and its role is the same before, during and after.
+  - Host, `guest-2` and `guest-3` read "{name} left" and then "{name} joined" in each return, and nothing else about a player. `guest-1` reads nothing about itself. The row waits before each return until no such notice stands, because a stack shows three at most.
   - The second game ends with the reason `Connected`, reads it, keeps the focus on Join address and never gets a record of the run. The host counts four players all the time. `guest-2` keeps its survivor and its connection, and it walks.
   - The Load screen begins with the exit save. After the load of the named save all four players, also the host, have the survivors and items they had, and each reads that it is back. The named save and the exit save pass `addresses`.
 
 ### 4. `persistence.headless.lan.join`
 
-Turned on by plan 09-14. Plan 09-24 adds the notices.
+Turned on by plan 09-14. The notices are from plan 09-24.
 
 - **Setup:** A new run always has six survivors, and four players cannot use them up. So the host saves a new run and leaves. The row takes four survivors with their clothes out of the save and writes it as the next manual save. The game loads and checks it like any other save. The host then walks 22 u to the left, before the first guest joins.
 - **Actions:**
@@ -184,6 +185,7 @@ Turned on by plan 09-14. Plan 09-24 adds the notices.
   - The autosave is whole, has the new day and both waiting players, and passes `addresses`.
   - The waiting player with the lower number controls the survivor of `guest-1` and reads "You now control". The other one still waits.
   - After the load one guest has a survivor and the other one waits.
+  - Until `guest-1` leaves, the host reads "{name} joined" for each guest and then "{name} left". Each guest reads exactly what the host read after this guest came in, and nothing about itself.
   - All peers agree on the public world and the known ground three times: with two watchers, after the handover and after the load. No record of a guest has a hidden fact.
 
 ### 5. `persistence.headless.lan.loss`
@@ -208,6 +210,6 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | killed | open | open |
 | lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
-| lan.return | 22.1, 21.6, 11.4, 21.4 | 60 |
-| lan.join | 23.0, 27.0, 22.8, 44.8, 42.6, 38.8, 33.5 | 70 |
+| lan.return | 22.1, 21.6, 11.4, 21.4; with the notices of 09-24 52.8, 33.8 | 80 |
+| lan.join | 23.0, 27.0, 22.8, 44.8, 42.6, 38.8, 33.5; with the notices 17.9, 31.8 | 70 |
 | lan.loss | open | open |

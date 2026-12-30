@@ -72,6 +72,11 @@ internal sealed class FoundationHostAdmission
                 Session?.MarkReady(bindingId: peer.BindingId);
                 Link.RecordEvent(value: "ready:" + peer.BindingId);
                 Publisher.PublishPeerRunViews(sender: sender, peer: peer, force: true);
+                if (Session?.Snapshot.Participants.FirstOrDefault(predicate: participant =>
+                        StringComparer.Ordinal.Equals(x: participant.BindingId, y: peer.BindingId)) is { } player)
+                {
+                    Announce(kind: NoticeKind.Joined, name: player.Label, bindingId: peer.BindingId);
+                }
             }
 
             Publisher.BroadcastState();

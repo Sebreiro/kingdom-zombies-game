@@ -135,6 +135,41 @@ public sealed class NoticeLedgerTests
         Stack(ledger: ledger, now: 600_001).ShouldBeEmpty();
     }
 
+    /// <summary>The notice of a silent host can be asked for in each frame. It is one row, and one removal ends it.
+    /// </summary>
+    [Fact]
+    public void HostSilent_AskedForAgain_StaysOneRow()
+    {
+        NoticeLedger ledger = Ledger();
+        foreach (long now in new long[] { 0, 16, 5000 })
+        {
+            ledger.Add(kind: NoticeKind.HostSilent, text: Silent, now: now);
+            Texts(rows: Stack(ledger: ledger, now: now)).ShouldBe(expected: [Silent]);
+        }
+
+        ledger.Remove(kind: NoticeKind.HostSilent);
+        Stack(ledger: ledger, now: 5001).ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// UI 34: a player is lost while a failed save is open over the inventory. The lost connection stands first and is
+    /// counted for its 6 s, although the screen shows it in the lower band.
+    /// </summary>
+    [Fact]
+    public void Lost_BesideAFailedSaveOverTheInventory_HasItsWholeTime()
+    {
+        NoticeLedger ledger = Ledger();
+        ledger.Add(kind: NoticeKind.SaveFailed, text: Failed, now: 0, brief: Brief);
+        Texts(rows: Band(ledger: ledger, now: 0)).ShouldBe(expected: [Failed]);
+        ledger.Add(kind: NoticeKind.Lost, text: "Ann lost connection", now: 1000, brief: "Ann");
+        foreach (long now in new long[] { 1000, 4000, 6999 })
+        {
+            Texts(rows: Band(ledger: ledger, now: now)).ShouldBe(expected: ["Ann lost connection", Failed]);
+        }
+
+        Texts(rows: Band(ledger: ledger, now: 7000)).ShouldBe(expected: [Failed]);
+    }
+
     /// <summary>
     /// A failed save stays, a later failure replaces its text, and only a dismissal or the end removes it.
     /// </summary>

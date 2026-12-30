@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -32,6 +33,167 @@ public sealed class SessionNoticeTests
         room.Read(peer: 3).ShouldBe(expected: ["Ann left"]);
         room.Room.Time += 1;
         room.Read(peer: 3).ShouldBeEmpty();
+        room.Read().ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A player is ready after a join, so everybody else reads it. The newcomer reads nothing about itself and nothing
+    /// that was before it. A second confirmation tells nothing.
+    /// </summary>
+    [Fact]
+    public void Join_OfEachGuest_IsReadByTheOthers()
+    {
+        var room = new NoticeRoom();
+        FoundationCoordinator first = room.Enter(sender: 2, name: "Ann");
+        room.Read().ShouldBe(expected: ["Ann joined"]);
+        room.Read(peer: 2).ShouldBeEmpty();
+        FoundationEnvelope baseline = room.Host.Link.Peers[key: 2].Baseline;
+        room.Room.HostPort.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "ack",
+                sessionId: baseline.SessionId, playerId: first.PlayerId, actorId: baseline.ActorId,
+                bindingId: baseline.BindingId, revision: baseline.Revision, attemptId: baseline.AttemptId));
+        _ = room.Enter(sender: 3, name: "Bob");
+        room.Leave(sender: 3);
+        _ = room.Enter(sender: 4, name: "Cat");
+        room.Read().ShouldBe(expected: ["Ann joined", "Bob joined", "Cat joined"]);
+        room.Read(peer: 2).ShouldBe(expected: ["Bob joined", "Cat joined", "Bob left"]);
+        room.Read(peer: 4).ShouldBeEmpty();
+        Told(room: room, sender: 2).ShouldBe(expected: ["2 joined Bob", "3 left Bob", "4 joined Cat"]);
+        Told(room: room, sender: 4).ShouldBeEmpty();
+    }
+
+    /// <summary>A player who only watches has joined like every other one.</summary>
+    [Fact]
+    public void Join_OfAWatcher_IsReadToo()
+    {
+        var room = new NoticeRoom();
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        CampDefeatTests.Slay(session: session, victims: [.. session.Population.Candidates().Select(selector: survivor =>
+                survivor.Id)]);
+        FoundationCoordinator guest = room.Enter(sender: 2, name: "Ann");
+        session.Population.FindLivingControl(bindingId: guest.BindingId).ShouldBeNull();
+        room.Read().ShouldBe(expected: ["Ann joined"]);
+    }
+
+    /// <summary>
+    /// A player gives its attempt up, or needs too long, before it was ready. Nobody ever saw it, so nobody reads
+    /// about it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Attempt_ThatEndsBeforeItIsReady_IsReadByNobody(bool cancelled)
+    {
+        var room = new NoticeRoom();
+        _ = room.Enter(sender: 2, name: "Ann");
+        room.Pass();
+        FoundationCoordinator guest = room.Knock(sender: 3, name: "Bob");
+        guest.Update(elapsedMilliseconds: 0);
+        room.Room.Receive(sender: 3);
+        room.Host.Link.Peers.ContainsKey(key: 3).ShouldBeTrue();
+        room.Silence(sender: 3);
+        if (cancelled)
+        {
+            room.Room.Leave(sender: 3);
+        }
+
+        room.Host.Lifetime.JoinMilliseconds = 5000;
+        for (int second = 0; second < 5; second++)
+        {
+            room.Room.Time += 1000;
+            room.Pulse();
+        }
+
+        room.Host.Link.Peers.ContainsKey(key: 3).ShouldBeFalse();
+        (room.Read().Length, room.Read(peer: 2).Length).ShouldBe(expected: (0, 0));
+        Told(room: room, sender: 2).ShouldBeEmpty();
+    }
+
+    /// <summary>A silent player is lost at the limit of the session file and not one millisecond before.</summary>
+    [Fact]
+    public void Loss_AtTheLimit_IsReadByTheOthers()
+    {
+        var room = new NoticeRoom();
+        room.Host.Lifetime.LossMilliseconds = 3000;
+        _ = room.Enter(sender: 2, name: "Ann");
+        _ = room.Enter(sender: 3, name: "Bob");
+        room.Pass();
+        room.Silence(sender: 2);
+        foreach (long time in new long[] { 1500, 1499 })
+        {
+            room.Room.Time += time;
+            room.Pulse();
+        }
+
+        (room.Read().Length, room.Read(peer: 3).Length).ShouldBe(expected: (0, 0));
+        room.Room.Time += 1;
+        room.Pulse();
+        room.Read().ShouldBe(expected: ["Ann lost connection"]);
+        room.Read(peer: 3).ShouldBe(expected: ["Ann lost connection"]);
+    }
+
+    /// <summary>
+    /// A player whose old connection is silent comes back. The others read that the connection was lost and that the
+    /// player joined, in this order. The name is the one with which it comes back.
+    /// </summary>
+    [Fact]
+    public void Return_OverASilentConnection_IsLostAndThenJoined()
+    {
+        var room = new NoticeRoom();
+        _ = room.Enter(sender: 2, name: "Ann");
+        _ = room.Enter(sender: 3, name: "Bob");
+        room.Pass();
+        room.Silence(sender: 2);
+        room.Room.Time += 2001;
+        room.Pulse();
+        FoundationCoordinator back = room.Enter(sender: 5, name: "Anna", player: "Ann");
+        room.Read().ShouldBe(expected: ["Anna lost connection", "Anna joined"]);
+        room.Read(peer: 3).ShouldBe(expected: ["Anna lost connection", "Anna joined"]);
+        room.Read(peer: 5).ShouldBeEmpty();
+        Told(room: room, sender: 3).ShouldBe(expected: ["3 lost Anna", "4 joined Anna"]);
+        back.Entry.ShouldBe(expected: EntryKind.Returned);
+    }
+
+    /// <summary>While the host closes nobody is told anything, also when a guest says goodbye in that moment.</summary>
+    [Fact]
+    public void Close_OfTheHost_TellsNothing()
+    {
+        var room = new NoticeRoom();
+        FoundationCoordinator first = room.Enter(sender: 2, name: "Ann");
+        FoundationCoordinator second = room.Enter(sender: 3, name: "Bob");
+        room.Pass();
+        int[] before = [Told(room: room, sender: 2).Length, Told(room: room, sender: 3).Length];
+        first.RequestClose();
+        room.Host.RequestClose();
+        room.Room.Receive(sender: 2);
+        room.Room.Send(sender: 3, guest: second);
+        second.End.Reason.ShouldBe(expected: SessionReason.HostEnded);
+        new[] { Told(room: room, sender: 2).Length, Told(room: room, sender: 3).Length }.ShouldBe(expected: before);
+        (room.Read().Length, room.Read(peer: 2).Length, room.Read(peer: 3).Length).ShouldBe(expected: (0, 0, 0));
+    }
+
+    /// <summary>
+    /// After a lost run the host tells nobody who goes. What was still on its way shows neither on the defeat screen
+    /// nor after it.
+    /// </summary>
+    [Fact]
+    public void LostRun_WhatHappensAfterIt_IsNeverRead()
+    {
+        var room = new NoticeRoom(saved: LateJoinBench.Saved(session: CampDefeatTests.Away()));
+        FoundationCoordinator first = room.Enter(sender: 2, name: "Ann");
+        _ = room.Enter(sender: 3, name: "Bob");
+        room.Pass();
+        room.Room.GuestPort(sender: 2).Enqueue(sender: 1, envelope: Notice(guest: first, number: 90, name: "Dan"));
+        room.Lost = true;
+        room.Pulse();
+        (room.Read().Length, room.Read(peer: 2).Length).ShouldBe(expected: (0, 0));
+        room.Lost = false;
+        room.Read(peer: 2).ShouldBeEmpty();
+        int told = Told(room: room, sender: 2).Length;
+        CampDefeatTests.Batter(session: room.Host.Session.ShouldNotBeNull(), health: 0);
+        room.Pulse(times: 2, elapsed: 16);
+        room.Host.Session.ShouldNotBeNull().Ended.ShouldBeTrue();
+        room.Leave(sender: 3);
+        Told(room: room, sender: 2).Length.ShouldBe(expected: told);
         room.Read().ShouldBeEmpty();
     }
 
@@ -132,6 +294,16 @@ public sealed class SessionNoticeTests
         {
             room.Read(peer: peer).ShouldBe(expected: ["[b]A n\u200Fn left"]);
         }
+    }
+
+    /// <summary>Gets every notice that the host sent to a guest: its number, what happened and the name.</summary>
+    private static string[] Told(NoticeRoom room, int sender)
+    {
+        return [.. room.Room.HostPort.Sent.Where(predicate: packet => packet.Peer == sender
+                && packet.Envelope.Kind is "notice").Select(selector: packet =>
+                        packet.Envelope.Game.ShouldNotBeNull().Body.ShouldNotBeNull()).Select(selector: body =>
+                                body.GetProperty(propertyName: "Number") + " " + body.GetProperty(
+                                        propertyName: "Event") + " " + body.GetProperty(propertyName: "Name"))];
     }
 
     private static FoundationEnvelope Notice(FoundationCoordinator guest, long number, string name,

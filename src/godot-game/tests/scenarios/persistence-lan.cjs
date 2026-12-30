@@ -11,6 +11,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 const session = require('./persistence-session.cjs');
 const {paths} = require('./persistence-prohibitions.cjs');
+const {pieces: {first}} = require('./campaign-prohibitions.cjs');
 
 const {seen, newest} = session;
 const browserOf = row => row.persistence.Browser;
@@ -120,5 +121,47 @@ function guestTexts(peer, roots) {
   return {count, fault: null};
 }
 
-module.exports = {activate, browserOf, openBrowser, extra, second, dismiss, ownRow, listed, choose, askAddress, host,
+const nameOf = peer => newest(peer).profile.DisplayName;
+const aboutPlayers = ['Joined', 'Left', 'Lost'];
+const readsOf = row => (row.persistence?.Notices ?? []).filter(({Type}) => aboutPlayers.includes(Type))
+  .map(({Text}) => Text);
+
+/**
+ * Follows what a player reads about the other players from now on. Each call gives all of it, in the order in which it
+ * came to the screen. A text that stands already counts too, so a row waits for `quiet` first where that matters.
+ */
+function listen(peer) {
+  const read = native.recordsAfter(peer, newest(peer));
+  const heard = [];
+  return () => {
+    for (const row of read()) {
+      for (const text of readsOf(row)) if (!heard.includes(text)) heard.push(text);
+    }
+    return [...heard];
+  };
+}
+
+/** Waits until no notice about a player stands on the screen of a player. */
+const quiet = (state, peer) => seen(state, peer, row => !readsOf(row).length, 'no notice about a player');
+
+/** Waits until a player has read a text and gives everything that it read since `listen`. */
+async function heardBy(state, peer, listener, text) {
+  let all = [];
+  await seen(state, peer, () => (all = listener()).includes(text), 'the notice "' + text + '"');
+  return all;
+}
+
+/**
+ * Null when every guest read exactly what the host read after the guest came in, without anything about itself. Else
+ * what is wrong. `host` is what the host read, in order.
+ */
+const agreeOn = (host, guests) => first(guests, ({role, name, heard}) => {
+  const came = host.indexOf(name + ' joined');
+  if (came < 0) return 'the host did not read that ' + name + ' joined';
+  const wanted = host.slice(came + 1).filter(text => text !== name + ' left');
+  return JSON.stringify(heard) === JSON.stringify(wanted) ? null
+    : role + ' read "' + heard.join('", "') + '" and not "' + wanted.join('", "') + '"';
+});
+
+module.exports = {nameOf, listen, quiet, heardBy, agreeOn, activate, browserOf, openBrowser, extra, second, dismiss, ownRow, listed, choose, askAddress, host,
   knownAddresses, guestTexts};

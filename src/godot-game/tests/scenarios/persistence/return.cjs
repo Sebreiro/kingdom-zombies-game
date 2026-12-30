@@ -11,11 +11,11 @@ const {helpers: native} = require('../survivors-headless.cjs');
 const session = require('../persistence-session.cjs');
 const {highest, readSave, savesIn} = require('../persistence-records.cjs');
 const {addresses} = require('../persistence-prohibitions.cjs');
-const {pieces: {judge, first}} = require('../campaign-prohibitions.cjs');
+const {pieces: {judge, first, maybeEmpty}} = require('../campaign-prohibitions.cjs');
 const lan = require('../persistence-lan.cjs');
 
 const id = 'persistence.headless.lan.return';
-const allowanceMs = 60_000;
+const allowanceMs = 80_000;
 const RunName = 'Case camp';
 const guestRoles = ['guest-1', 'guest-2', 'guest-3'];
 const Returns = 3;
@@ -38,9 +38,19 @@ function lost(had, has) {
     + has.wanted + '"';
 }
 
+// What is wrong with the notices of one return: all others read both, in this order, and the player reads neither.
+function noticed({role, name, own, others}) {
+  const wanted = [name + ' left', name + ' joined'];
+  if (own.length) return role + ' read "' + own.join('", "') + '" about itself';
+  if (others.length !== 3) return others.length + ' players could read about ' + role;
+  return first(others, entry => same(entry.heard, wanted) ? null : entry.role + ' read "' + entry.heard.join('", "')
+    + '" and not "' + wanted.join('", "') + '"');
+}
+
 /** Null when every return gave the same survivor and items and nobody had two of them, else what is wrong. */
 const returned = judge({before: [holding], returns: [{...holding,
-  away: {records: 'number', roles: ['text'], driven: 'number'}}], after: [holding]},
+  away: {records: 'number', roles: ['text'], driven: 'number'}, name: 'text', own: maybeEmpty('text'),
+  others: [{role: 'text', heard: maybeEmpty('text')}]}], after: [holding]},
 ({before, returns, after}) => {
   if (before.length !== 4 || new Set(before.map(entry => entry.survivor)).size !== 4) {
     return 'the four players do not have four survivors';
@@ -54,7 +64,7 @@ const returned = judge({before: [holding], returns: [{...holding,
     if (!(records > 0)) return 'the host has no record of absence ' + (index + 1);
     if (driven > 0) return 'somebody controlled the free survivor in absence ' + (index + 1);
     if (roles.length !== 1) return 'the survivor changed its role in absence ' + (index + 1) + ': ' + roles.join();
-    return lost(had(entry.role), entry);
+    return lost(had(entry.role), entry) ?? noticed(entry);
   });
   if (wrong) return wrong;
   if (after.map(entry => entry.role).join() !== before.map(entry => entry.role).join()) {
@@ -101,18 +111,25 @@ const seat = (row, peer) => row.snapshot?.Participants.find(entry => entry.Actor
 
 // One return of a guest, with what the records of the host say about its survivor. Its role counts from before the
 // leaving to after the return.
-async function leaveAndReturn(state, host, peer) {
+async function leaveAndReturn(state, host, peer, others) {
+  for (const entry of others) await lan.quiet(state, entry);
+  const [name, listeners] = [lan.nameOf(peer), others.map(lan.listen)];
   const survivor = session.newest(peer).survivors.control;
   const read = native.framesAfter(host, session.newest(host));
   await native.endRun(state, peer);
   const gone = await session.seen(state, host, row => !seat(row, peer), peer.role + ' has left');
   await session.seen(state, host, row => elapsedOf(row) >= elapsedOf(gone) + AwayMs, 'time without ' + peer.role);
   const has = await joinAgain(state, peer.role);
+  const itself = lan.listen(peer);
   await session.seen(state, host, row => seat(row, peer), peer.role + ' is back');
+  const told = [];
+  for (const [index, entry] of others.entries()) {
+    told.push({role: entry.role, heard: await lan.heardBy(state, entry, listeners[index], name + ' joined')});
+  }
   const rows = read().filter(row => row.survivors?.World);
   const away = rows.filter(row => !seat(row, peer));
   const person = row => row.survivors.World.People.find(entry => entry.Id === survivor);
-  return {...has, away: {records: away.length, roles: [...new Set(rows.map(row => person(row)?.Role ?? 'gone'))],
+  return {...has, name, own: itself(), others: told, away: {records: away.length, roles: [...new Set(rows.map(row => person(row)?.Role ?? 'gone'))],
     driven: away.filter(row => native.actor(row, survivor)?.BindingId || person(row)?.ControllerSlot != null).length}};
 }
 
@@ -199,7 +216,9 @@ async function run(state) {
   }
 
   const returns = [];
-  for (let turn = 0; turn < Returns; turn++) returns.push(await leaveAndReturn(state, host, guests[0]));
+  for (let turn = 0; turn < Returns; turn++) {
+    returns.push(await leaveAndReturn(state, host, guests[0], [host, ...guests.slice(1)]));
+  }
   const second = await secondGame(state, host, guests[1]);
   assert.equal(secondRefused(second), null, 'the second game with one profile');
 

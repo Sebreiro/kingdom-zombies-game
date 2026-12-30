@@ -44,7 +44,11 @@ internal sealed class FoundationCoordinator
     internal bool IsHost => _session is not null;
     internal (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable)? LocalWorld
     { get; private set; }
-    internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
+
+    /// <summary>
+    /// Gets whether this guest plays and its host does not answer, or cannot. Each update decides it once.
+    /// </summary>
+    internal bool WaitingForHost => Ready && !IsHost && Lifetime.HostSilent;
     /// <summary>Gets or sets why this session ended by itself.</summary>
     internal SessionRefusal End { get; set; } = SessionRefusal.None;
 

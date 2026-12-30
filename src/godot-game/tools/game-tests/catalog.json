@@ -4802,7 +4802,7 @@
         "Start a second process with the profile of guest-2 while guest-2 plays, and let it join.",
         "Save on the host, leave, load this save as a hosted run and let all three guests join."
       ],
-      "expected": "Each return gives the same survivor ID, the same item IDs and the entry of a returned player. The survivor stays in the run while nobody controls it. The second process is refused as already connected and guest-2 plays on. After the load all four players control the survivors they had, and no survivor has two players.",
+      "expected": "Each return gives the same survivor ID, the same item IDs and the entry of a returned player. The survivor stays in the run while nobody controls it. The host and the other two guests read in each return that this player left and then that it joined, and the player reads nothing about itself. The second process is refused as already connected and guest-2 plays on. After the load all four players control the survivors they had, and no survivor has two players.",
       "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
       "roles": [
         "host",
@@ -4854,7 +4854,7 @@
         "Advance the host time over a dawn, then let guest-1 leave.",
         "Leave on the host, load the dawn save as a hosted run and let two guests join."
       ],
-      "expected": "No join changes the number of survivors or the money, food and arrows of the camp, and host time grows during each join. Guest-1 controls the second survivor. The other two watch without a Respawn, and the first of them takes the survivor that guest-1 leaves. All peers have equal explored spans, also after the load. No record of a guest has a hidden fact.",
+      "expected": "No join changes the number of survivors or the money, food and arrows of the camp, and host time grows during each join. Guest-1 controls the second survivor. The other two watch without a Respawn, and the first of them takes the survivor that guest-1 leaves. All peers have equal explored spans, also after the load. No record of a guest has a hidden fact. The host reads who joined and who left, and each guest reads what came after its own join.",
       "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
       "roles": [
         "host",

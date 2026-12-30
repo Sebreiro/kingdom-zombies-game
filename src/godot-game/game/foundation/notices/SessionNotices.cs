@@ -12,14 +12,24 @@ namespace KingdomZombies.Foundation.Notices;
 internal static class SessionNotices
 {
     /// <summary>
-    /// Follows the session once per frame. After a lost run (<paramref name="lost"/>) nothing is told any more, and
-    /// what still comes in is dropped, so it does not show later either.
+    /// Follows the session once per frame. The notice of a silent host stands as long as the silence. After a lost run
+    /// (<paramref name="lost"/>) nothing is told any more, and what still comes in is dropped, so it does not show
+    /// later either.
     /// </summary>
     internal static void Step(FoundationCoordinator coordinator, NoticeLedger ledger, FoundationCampCopy copy, long now,
             bool lost)
     {
         ImmutableArray<SessionNotice> notices = coordinator.IsHost ? coordinator.Admission.TakeNotices()
                 : coordinator.Replica.TakeNotices();
+        if (coordinator.WaitingForHost && !lost)
+        {
+            ledger.Add(kind: NoticeKind.HostSilent, text: copy.Text(id: "notice.host-silent"), now: now);
+        }
+        else
+        {
+            ledger.Remove(kind: NoticeKind.HostSilent);
+        }
+
         if (lost)
         {
             return;
