@@ -105,7 +105,7 @@ internal sealed class FightSpray
         {
             double thick = _impact.Force is FightForce.Plain ? 0.7 : 1;
             foreach (FightPiece puff in Cloud(numbers: _numbers.Mist, colour: _colour, share: thick, drift: 0.045,
-                    kind: 20))
+                    loose: 0, kind: 20))
             {
                 yield return puff;
             }
@@ -114,7 +114,7 @@ internal sealed class FightSpray
         if (_impact.Wear is FightWear.Cloth or FightWear.Improvised)
         {
             foreach (FightPiece puff in Cloud(numbers: _numbers.Dust, colour: _numbers.Dust.Colour ?? _colour,
-                    share: DustShare, drift: 0.012, kind: 30))
+                    share: DustShare, drift: 0.012, loose: 1, kind: 30))
             {
                 yield return puff;
             }
@@ -178,24 +178,31 @@ internal sealed class FightSpray
     /// <summary>Clothes give half of the dust and the fibres that improvised armour gives.</summary>
     private double DustShare => _impact.Wear is FightWear.Improvised ? 1 : 0.5;
 
+    /// <summary>
+    /// Gets the puffs of a cloud. The puffs of a loose cloud are thin, differ much in size, begin farther apart and go
+    /// their own ways, so dust breaks up; the puffs of a tight one stay together as one mist.
+    /// </summary>
     private IEnumerable<FightPiece> Cloud(PuffNumbers numbers, FightColour colour, double share, double drift,
-            int kind)
+            double loose, int kind)
     {
         int count = Count(amount: numbers.Amount * _share * share);
         for (int index = 0; index < count; index++)
         {
-            double large = 0.6 + (0.4 * Chance(index: index, kind: kind));
+            double least = 0.6 - (0.25 * loose);
+            double large = least + ((1 - least) * Chance(index: index, kind: kind));
+            double wide = numbers.Radius * (0.6 + (0.3 * loose));
             yield return new FightPiece
             {
                 Kind = FightPieceKind.Puff,
-                X = _impact.X + (Wide(index: index, kind: kind + 1) * numbers.Radius * 0.6),
-                Y = _impact.Y + (Wide(index: index, kind: kind + 2) * numbers.Radius * 0.6),
-                SpeedX = _way.x * drift * large,
-                SpeedY = (_way.y * drift * large) - (drift * 0.2),
+                X = _impact.X + (Wide(index: index, kind: kind + 1) * wide),
+                Y = _impact.Y + (Wide(index: index, kind: kind + 2) * wide),
+                SpeedX = (_way.x + (loose * Wide(index: index, kind: kind + 4))) * drift * large,
+                SpeedY = ((_way.y + (loose * Wide(index: index, kind: kind + 5) * 0.6)) * drift * large)
+                        - (drift * 0.2 * (1 - loose)),
                 Size = numbers.Radius * large,
                 At = _impact.At,
                 Length = numbers.Length * large,
-                Opacity = numbers.Opacity,
+                Opacity = numbers.Opacity * (1 - (0.55 * loose)),
                 Colour = colour.Lit(factor: 0.9 + (0.2 * Chance(index: index, kind: kind + 3))),
             };
         }
