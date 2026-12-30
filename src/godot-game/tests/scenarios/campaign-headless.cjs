@@ -1472,10 +1472,13 @@ const splashReach = 3000;
 
 // What the complete records and the audit tell about a fight: the strikes in progress with everything they can reach,
 // the spits and impacts, the drawn effects, the bursts, and the places of all people. A strike without an aim is a
-// melee strike. It takes one of the places at its target until its end, also when one of the two walks away (U-92). The
-// first record of a strike can come after the death of its victim or the fall of its wall. So a corpse with the time of
-// the strike and a structure that stood in the last record count as reached too. A strike that can have been at
-// somebody who is gone counts no more.
+// melee strike. It takes one of the places at its target until its interval is over and it has landed, also when one of
+// the two walks away (U-92). The public row shows a strike longer, until 400 ms after the landing, and it names no
+// target. So both come from the audit, which knows every strike soon after its beginning. For a strike that it does not
+// know yet, everything in its reach counts as its target, until its public end.
+// The first record of a strike can come after the death of its victim or the fall of its wall. So a corpse with the
+// time of the strike and a structure that stood in the last record count as reached too. A strike that can have been at
+// somebody who is gone counts no more. `Lands` is the moment in which the strike hurts, or null when it was cancelled.
 // The first record of a strike comes a little later than the strike. The slack is the way of both in that time.
 const ReachSlack = 300;
 function combatSpan(state, peer, before, content) {
@@ -1485,11 +1488,27 @@ function combatSpan(state, peer, before, content) {
   const told = {strikes: new Map(), unseen: [], contacts: [], spits: new Set(), fired: new Map(), lost: [],
     impacts: new Map(), effects: [], bursts: [], places: [], trips: [], count: 0};
   const known = new Map();
+  const facts = new Map();
   const dead = new Set();
   let read = 0;
   const learn = () => {
     const rows = auditRows(peer);
-    for (; read < rows.length; read++) for (const zombie of rows[read].Zombies) known.set(zombie.Id, zombie);
+    for (; read < rows.length; read++) {
+      for (const zombie of rows[read].Zombies) {
+        known.set(zombie.Id, zombie);
+        if (zombie.Strike) facts.set(zombie.Id + ' ' + zombie.Strike.At, zombie.Strike);
+      }
+    }
+  };
+  const windUps = content.zombies.archetypes.map(entry => entry.windUpSeconds * 1000);
+  const shaken = content.combat.impact.staggerMaximumSeconds * 1000;
+  // Who staggers or lies cannot strike, so it does not wait for a place.
+  const helpless = ({Hits, Falls}, index, now) => (Falls ?? []).some(([own]) => own === index)
+    || (Hits ?? []).some(([own, at, look]) => own === index && look >> 5 > 0 && now - at < shaken);
+  // The first moment at which a zombie can begin its next strike.
+  const readyAt = (Id, [, since, until, aim], lands) => {
+    const fact = aim === null ? facts.get(Id + ' ' + since) : null;
+    return fact ? Math.max(fact.ReadyAt, lands ?? 0) : until;
   };
   const reachOf = id => Math.max(fists, ...blades.filter(blade => known.get(id)?.Items
     .some(item => item.Definition === blade.itemRef)).map(blade => blade.reachUnits)) * SubunitsPerUnit;
@@ -1516,12 +1535,14 @@ function combatSpan(state, peer, before, content) {
     const active = [];
     const around = {};
     const spitters = new Map();
-    for (const {Ids, X, Bits, Strikes} of world.Hostiles) {
+    for (const chunk of world.Hostiles) {
+      const {Ids, X, Bits, Strikes} = chunk;
       Ids.forEach((id, index) => {
         if (kinds[Bits[index] >> 3 & 7] === 'spitter') spitters.set(id, {X: X[index] * 10,
           From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until))});
       });
-      for (const [index, since, until, aim] of Strikes) {
+      for (const strike of Strikes) {
+        const [index, since, , aim] = strike;
         const Id = Ids[index];
         const key = Id + ' ' + since;
         if (aim !== null) {
@@ -1536,8 +1557,12 @@ function combatSpan(state, peer, before, content) {
           told.strikes.set(key, {Id, Since: since, Targets: met.includes(own)
             ? [own, ...met.filter(target => target !== own)] : met});
         }
-        const {Targets} = told.strikes.get(key);
-        if (now < until && Targets.length && Targets.every(target => there.has(target))) active.push({Id, Targets});
+        const entry = told.strikes.get(key);
+        const fact = facts.get(key);
+        if (fact) entry.Targets = [fact.TargetId];
+        entry.Lands = landingOf(chunk, index, since);
+        const {Targets} = entry;
+        if (now < readyAt(Id, strike, entry.Lands) && Targets.length && Targets.every(target => there.has(target))) active.push({Id, Targets});
       }
     }
     for (const [id, last] of ready) if (!spitters.has(id) && last.From < now) told.lost.push({...last, Until: now});
@@ -1545,21 +1570,28 @@ function combatSpan(state, peer, before, content) {
     const alive = new Set(world.Hostiles.flatMap(({Ids}) => Ids));
     const fallen = new Map(world.Bodies.flatMap(({Ids, X, Died}) => Ids.map((id, index) => [id,
       {fell: X[index] * 10, Until: Died[index]}])));
-    for (const {Id, X, From, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
+    for (const {Id, X, From, blow, reached} of fighters.filter(fighter => !alive.has(fighter.Id))) {
       const {fell, Until} = fallen.get(Id) ?? {fell: X, Until: now};
+      // The blow in the air of a zombie that died before it landed hurts nobody.
+      if (blow && blow.Lands > Until) blow.Lands = null;
       // Its victims can have come to it in the gap as well, so the places of both records count.
       const met = [X, fell].flatMap(x => [...reached(x), ...inReach(x, reachOf(Id) + ReachSlack)]);
       if (From < Until) told.unseen.push({Id, From, Until, Targets: [...new Set(met)]});
     }
-    fighters = world.Hostiles.flatMap(({Ids, X, Strikes}) => Ids.map((Id, index) => ({Id, X: X[index] * 10,
-      From: Math.max(now, ...Strikes.filter(([own]) => own === index).map(([, , until]) => until)),
+    // The next strike of a zombie hurts only after its wind-up.
+    fighters = world.Hostiles.flatMap(chunk => chunk.Ids.map((Id, index) => ({Id, X: chunk.X[index] * 10,
+      From: Math.max(now, ...chunk.Strikes.filter(([own]) => own === index).map(strike => readyAt(Id, strike,
+        landingOf(chunk, index, strike[1])))) + windUps[chunk.Bits[index] >> 3 & 7],
+      blow: told.strikes.get(Id + ' ' + chunk.Strikes.find(([own]) => own === index)?.[1]),
       reached: x => inReach(x, reachOf(Id) + ReachSlack)})));
     // Everybody who strikes, and everybody whose fists or blade reach somebody: he could strike him, whether a place is
     // free or not. A zombie stops as soon as it has the reach, and its row gives that place rounded, so half a step is
     // allowed. A zombie that shoots or spits comes no nearer to strike.
-    if (active.length) for (const {Ids, X, Bits} of world.Hostiles) {
+    if (active.length) for (const chunk of world.Hostiles) {
+      const {Ids, X, Bits} = chunk;
       Ids.forEach((id, index) => {
         const strike = active.find(({Id}) => Id === id);
+        if (!strike && helpless(chunk, index, now)) return;
         if (['archer', 'spitter'].includes(kinds[Bits[index] >> 3 & 7]) && !strike) return;
         for (const target of strike?.Targets ?? inReach(X[index] * 10, reachOf(id) + HalfStep)) (around[target] ??= []).push(id);
       });

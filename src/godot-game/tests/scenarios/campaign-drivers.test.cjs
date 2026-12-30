@@ -1457,25 +1457,27 @@ test('FlownSpits_SpitterThatWalksOn_SpatWhereItWasFirstSeen', t => {
 });
 
 // The numbers are those of a real run: a zombie struck a survivor dead and was killed itself between two records.
+// Its next blow hurt only after a wind-up of 250 ms.
 test('CombatSpan_StrikerThatDiedInTheGap_CanHaveStruckOnceMore', t => {
   const content = headless.helpers.campaignContent(repository);
+  const runner = content.zombies.archetypes.findIndex(entry => entry.archetypeId === 'runner');
   const unseen = (Died, {alive = false, strikes = [[0, 491_142, 491_892, null]], fell = -4207, later = []} = {}) => {
     const peer = gamePeer(t);
     peer.record(auditRow({Zombies: [{Id: 'zombie-23', TargetId: 'survivor-24', Items: []}]}));
     peer.write(spanRecord(491_800));
     const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
-    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Strikes: strikes}];
+    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [runner << 3], Strikes: strikes}];
     const person = ([Id, X]) => ({Id, X, Hostile: false});
     peer.write(spanRecord(491_849, {Hostiles, Actors: [['survivor-24', -41_031], ['survivor-20', -39_000],
       ['survivor-16', -30_000]].map(person)}), spanRecord(492_253, {Actors: later.map(person), ...alive ? {Hostiles}
-      : {Bodies: Died === null ? [] : [{Ids: ['zombie-23'], X: [fell], Bits: [2 << 3], Died: [Died]}]}}));
+      : {Bodies: Died === null ? [] : [{Ids: ['zombie-23'], X: [fell], Bits: [runner << 3], Died: [Died]}]}}));
     return span.read().unseen;
   };
-  assert.deepEqual(unseen(492_209), [{Id: 'zombie-23', From: 491_892, Until: 492_209, Targets: ['survivor-24']}]);
-  assert.deepEqual(unseen(491_880), [], 'it could not strike again so early');
+  assert.deepEqual(unseen(492_209), [{Id: 'zombie-23', From: 492_142, Until: 492_209, Targets: ['survivor-24']}]);
+  assert.deepEqual(unseen(492_142), [], 'it could not strike again so early');
   assert.deepEqual(unseen(0, {alive: true}), [], 'the next record of a living zombie shows its strike');
   const [idle] = unseen(492_209, {strikes: []});
-  assert.equal(idle.From, 491_849, 'without a strike it could begin one at once');
+  assert.equal(idle.From, 492_099, 'without a strike it could begin one at once');
   const [gone] = unseen(null);
   assert.deepEqual([gone.Until, gone.Targets], [492_253, ['survivor-24']], 'a zombie without a body');
   const [walker] = unseen(492_209, {fell: -4000});
@@ -2017,6 +2019,65 @@ test('CombatSpan_TwoVictimsAndACrowd_AreBothTold', t => {
   assert.deepEqual(told.contacts.map(({around, strikes}) => [around['survivor-01'], strikes.length]),
     [[[1, 2, 3, 4].map(index => 'zombie-' + index), 3]]);
   assert.match(headless.contactLimits({needs: 'survivor', rows: told.contacts}), /^no zombie had to wait .* only 0$/);
+});
+
+// The public row shows a knife's blow until 400 ms after its landing, longer than its interval lasts. The numbers are
+// those of a real run: the place of the second zombie was free at 68,245, and the fourth one took it.
+test('CombatSpan_BlowThatOnlyStillShows_KeepsNoPlace', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const blows = [[67_241, 68_441, 68_441], [67_745, 68_595, 68_245], [67_483, 68_683, 68_683], [68_305, 69_205, 69_205]];
+  const judged = (now, change = {}) => {
+    const {ready = index => blows[index][2], target = () => 'survivor-06', told = 4, more = {}} = change;
+    const peer = gamePeer(t);
+    const Strike = index => index < told ? {At: blows[index][0], TargetId: target(index), ReadyAt: ready(index)} : null;
+    peer.record(auditRow({Zombies: blows.map((_, index) => ({Id: 'zombie-' + (index + 1), TargetId: 'survivor-06',
+      Items: [], Strike: Strike(index)}))}));
+    peer.write(spanRecord(67_000));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    const [chunk] = crowd([500, -600, 700, -800, 900],
+      blows.map(([since, until], index) => [index, since, until, null]));
+    peer.write(spanRecord(now, {Actors: ['survivor-06', 'survivor-07'].map(Id => ({Id, X: 0, Hostile: false})),
+      Hostiles: [{...chunk, WindUps: blows.map(([since], index) => [index, since, since + 450]), ...more}]}));
+    const {contacts, strikes} = span.read();
+    return {contacts, strikes, found: headless.contactLimits({needs: 'survivor', rows: contacts})};
+  };
+  const free = judged(68_312);
+  assert.match(free.found, /^no zombie had to wait/);
+  assert.deepEqual(free.contacts[0].strikes.map(({Id}) => Id), ['zombie-1', 'zombie-3', 'zombie-4']);
+  assert.deepEqual([...free.strikes.values()].map(({Targets, Lands}) => [Targets, Lands]), blows.map(([since]) =>
+    [['survivor-06'], since + 450]), 'the audit names the target');
+  const many = /^4 strikes at 68312, and zombie-4 is one too many at survivor-06$/;
+  assert.match(judged(68_312, {ready: index => index === 1 ? 68_313 : blows[index][2]}).found, many,
+    'an interval that still runs');
+  assert.match(judged(68_312, {more: {WindUps: blows.map(([since], index) => [index, since,
+    index === 1 ? 68_400 : since + 450])}}).found, many, 'a blow in the air after its interval');
+  const unknown = judged(68_312, {told: 0}).contacts[0].strikes;
+  assert.deepEqual(unknown.map(({Targets}) => Targets.length), [2, 2, 2, 2], 'without the audit each strike counts');
+  assert.match(judged(68_312, {target: index => index === 0 ? 'survivor-07' : 'survivor-06',
+    ready: () => 69_000}).found, /^no zombie had to wait/, 'one of them strikes the other person');
+  // The fifth one waits at the full target, but not while it staggers or lies.
+  const waits = more => judged(68_312, {more}).contacts[0].around['survivor-06'].includes('zombie-5');
+  assert.equal(waits({}), true);
+  assert.equal(waits({Hits: [[4, 68_300, 2, 0, 1]]}), true, 'a hit that does not shake it');
+  assert.equal(waits({Hits: [[4, 68_300, 2 | 32, 4, 1]]}), false, 'it staggers');
+  assert.equal(waits({Hits: [[4, 67_500, 2 | 32, 4, 1]]}), true, 'the stagger is over');
+  assert.equal(waits({Falls: [[4, 68_000, 69_400, 1]]}), false, 'it lies');
+});
+
+test('CombatSpan_StrikerThatDied_LandsOnlyBefore', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const lands = Died => {
+    const peer = gamePeer(t);
+    peer.record(auditRow({Zombies: [{Id: 'zombie-1', TargetId: 'survivor-01', Items: []}]}));
+    peer.write(spanRecord(100));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    const Actors = [{Id: 'survivor-01', X: 0, Hostile: false}];
+    peer.write(spanRecord(200, {Actors, Hostiles: [{...crowd([500], [[0, 150, 1350, null]])[0], WindUps: [[0, 150, 600]]}]}),
+      spanRecord(700, {Actors, Bodies: [{Ids: ['zombie-1'], X: [50], Bits: [0], Died: [Died]}]}));
+    return [...span.read().strikes.values()].map(({Lands}) => Lands);
+  };
+  assert.deepEqual(lands(550), [null], 'killed in the wind-up');
+  assert.deepEqual(lands(650), [600]);
 });
 
 // Six zombies come to a player in a game that lets `limit` of them strike at once. The reader of the fight and its judge
