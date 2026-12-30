@@ -43,7 +43,8 @@ internal sealed record FightImpact
     internal string? Attacker { get; init; }
 
     /// <summary>
-    /// Gets the item ID of the weapon that the attacker holds, or null for a bare hand, an arrow or a kick.
+    /// Gets the item ID of the weapon that hit, or the name of the hand of a fist (<see cref="StainMemory.Fist"/>), or
+    /// null for an arrow, a spit or a kick.
     /// </summary>
     internal string? Weapon { get; init; }
 }

@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Fight.Drawing;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
@@ -31,11 +32,15 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         _pool.Clear();
     }
 
-    /// <summary>The root holds the figures, and the beats take what they do that sounds.</summary>
+    /// <summary>
+    /// The root holds the figures, the beats take what they do that sounds, and the effects show the hits on them.
+    /// </summary>
     internal FoundationAppearanceCrowd(Node2D root, MainThreadGateway gateway, FoundationAppearanceAssets assets,
-            RigBeats beats)
+            RigBeats beats, FightEffects fight)
     {
         gateway.RequireThread();
+        _fight = fight;
+        _stage = new FightStage(effects: fight, root: root, gateway: gateway);
         _root = root;
         _gateway = gateway;
         _assets = assets;
@@ -60,6 +65,7 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
         _gateway.RequireThread();
         _frame = frame;
         double camera = Camera(frame: frame);
+        _stage.Follow(frame: frame);
         Build(frame: frame, own: own, camera: camera);
         var settled = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
         var moving = new List<(EquipmentProjectionSubject Subject, FoundationActorArt Art)>();
@@ -91,18 +97,12 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
                     cursor: StringComparer.Ordinal.Equals(x: subject.Id, y: own) ? aim : null,
                     work: works.GetValueOrDefault(key: subject.Id),
                     target: ArcherSight.For(archer: subject, frame: frame, prey: prey), layer: layer,
-                    rest: _rests.GetValueOrDefault(key: subject.Id));
-            if (art.Rest is { } rest)
-            {
-                _rests[subject.Id] = rest;
-            }
-
-            foreach (RigBeat beat in art.Beats)
-            {
-                _beats.Add(actor: subject, beat: beat);
-            }
+                    rest: _rests.GetValueOrDefault(key: subject.Id), drawn: _fight.Pause.Drawn(actor: Character(
+                            subject: subject), elapsed: frame.Elapsed));
+            Finish(subject: subject, art: art, elapsed: frame.Elapsed);
         }
 
+        _stage.Land(own: own, camera: camera, find: subject => _cast.Find(subject: subject)?.Places);
         Forget(corpses: frame.Corpses);
         _steps.Advance(frame: frame, camera: camera, drawn: subject => _cast.Find(subject: subject) is not null,
                 beats: _beats);
@@ -116,6 +116,14 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
             Bodies = _assets.Rigs.Loaded,
             Elapsed = frame.Elapsed,
         };
+    }
+
+    /// <summary>Gets the clip in which the figure of a character falls, or null for one that stands.</summary>
+    internal string? FallClip(EquipmentProjectionSubject subject)
+    {
+        _gateway.RequireThread();
+        return subject.Fall is null ? null : RigTumble.Falls(subject: subject, offset: _assets.Facts(body: subject.Body,
+                node: FoundationActorNode.Name(actorId: subject.Id)).Offset);
     }
 
     /// <summary>Gets the place in the state that is in the middle of the view.</summary>
@@ -147,6 +155,8 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     private readonly RigBeats _beats;
     private readonly AppearanceCast<FoundationActorArt> _cast;
     private readonly CrowdSteps _steps;
+    private readonly FightEffects _fight;
+    private readonly FightStage _stage;
 
     /// <summary>The rigs that wait for reuse, by body. They are outside the scene tree.</summary>
     private readonly Dictionary<string, Stack<RigActor>> _pool = new(comparer: StringComparer.Ordinal);
@@ -159,6 +169,35 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     /// one lies in the same way.
     /// </summary>
     private readonly Dictionary<string, RigRest> _rests = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>Gets the ID that a character keeps when it is dead: its stains and its pause go on under it.</summary>
+    private static string Character(EquipmentProjectionSubject subject)
+    {
+        return subject.Survivor ?? subject.Id;
+    }
+
+    /// <summary>
+    /// Shows the blood on a figure that took its pose, and keeps how it rests and what sounded. Before the first hit of
+    /// a run nobody asks for blood.
+    /// </summary>
+    private void Finish(EquipmentProjectionSubject subject, FoundationActorArt art, long elapsed)
+    {
+        _gateway.RequireThread();
+        if (_fight.Stains.Count > 0)
+        {
+            art.Stain(fight: _fight, actor: Character(subject: subject), elapsed: elapsed);
+        }
+
+        if (art.Rest is { } rest)
+        {
+            _rests[subject.Id] = rest;
+        }
+
+        foreach (RigBeat beat in art.Beats)
+        {
+            _beats.Add(actor: subject, beat: beat);
+        }
+    }
 
     private void Forget(ImmutableArray<EquipmentProjectionSubject> corpses)
     {

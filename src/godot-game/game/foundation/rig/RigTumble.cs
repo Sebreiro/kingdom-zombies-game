@@ -73,6 +73,13 @@ internal sealed class RigTumble
         };
     }
 
+    /// <summary>Gets the clip in which an actor falls, or null for one that stands.</summary>
+    internal static string? Falls(EquipmentProjectionSubject subject, double offset)
+    {
+        return subject.Fall is { } fall ? Clips(at: fall.At, front: fall.Side == subject.Facing, offset: offset).down
+                : null;
+    }
+
     /// <summary>Gets the clip in which a body falls and the one in which it gets up.</summary>
     internal static (string down, string up) Clips(double at, bool front, double offset)
     {

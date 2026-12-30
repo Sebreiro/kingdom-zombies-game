@@ -63,6 +63,7 @@ internal sealed class RootScene : IDisposable
         Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
         _sound = GameSound.Load(gateway: gateway);
+        _sound.FallClip = subject => _appearance?.FallClip(subject: subject);
         Sound.EffectsChanged = _sound.PlaySample;
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
@@ -202,7 +203,7 @@ internal sealed class RootScene : IDisposable
                 gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
         {
-            _appearance ??= new FoundationAppearance(world: world, gateway: _gateway);
+            _appearance ??= new FoundationAppearance(world: world, gateway: _gateway, fight: Fight);
             _appearance.Project(readback: readback, local: control?.survivorId, aim: aim);
         }
 

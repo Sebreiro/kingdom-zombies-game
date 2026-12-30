@@ -16,6 +16,12 @@ namespace KingdomZombies.Foundation.World;
 /// </summary>
 internal sealed class AppearanceTimeline
 {
+    /// <summary>The drawn time of an actor holds the push of a blow, see <see cref="BodyPush"/>.</summary>
+    internal AppearanceTimeline(Func<string, long, long>? drawn = null)
+    {
+        _push = new BodyPush(drawn: drawn);
+    }
+
     /// <summary>Gets the state that the last call chose.</summary>
     internal EquipmentProjectionFrame? Drawn { get; private set; }
 
@@ -87,7 +93,7 @@ internal sealed class AppearanceTimeline
     /// <summary>A place that moves further between two states is a new place, not a movement.</summary>
     private const double LeapSubunits = 3000;
 
-    private readonly BodyPush _push = new();
+    private readonly BodyPush _push;
     private readonly List<EquipmentProjectionFrame> _frames = [];
     private readonly double[] _leads = new double[Window];
     private readonly double[] _sorted = new double[Window];

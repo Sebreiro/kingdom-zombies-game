@@ -233,8 +233,8 @@ public sealed class FightSoundTests
         stage.Actors[SoundStage.Me] = Person(id: SoundStage.Me, shoveAt: at);
         stage.Actors["z"] = Wounded(id: "z", hit: Hit(at: at, kind: "kick", side: -1), flinches: false);
         _ = stage.Play(milliseconds: 900);
-        Loudest(stage: stage, cue: "kick.swing", peak: 130).ShouldBe(expected: at + 140, tolerance: 16);
-        stage.After(cue: "kick.hit", moment: at).ShouldBeInRange(from: 140, to: 156);
+        Loudest(stage: stage, cue: "kick.swing", peak: 130).ShouldBe(expected: at + 50, tolerance: 16);
+        stage.After(cue: "kick.hit", moment: at).ShouldBeInRange(from: 50, to: 66);
         stage.Take().ShouldBe(expected: ["kick.swing", "kick.hit"]);
         stage.Actors[SoundStage.Me] = Person(id: SoundStage.Me, shoveAt: stage.Elapsed + 1);
         stage.Play(milliseconds: 900).Take().ShouldBe(expected: ["kick.swing"]);
@@ -447,7 +447,7 @@ public sealed class FightSoundTests
         long shove = Step(steps: 0);
         _ = Step(steps: 20);
         At(cue: "kick.swing").ShouldBeInRange(from: shove, to: shove + 20);
-        At(cue: "kick.hit").ShouldBeInRange(from: shove + 140, to: shove + 160);
+        At(cue: "kick.hit").ShouldBeInRange(from: shove + 50, to: shove + 70);
         ears.Characters.ShouldNotContain(elementPredicate: heard => Same(first: heard.Play.Cue, second: "blood.splat"));
 
         long At(string cue)

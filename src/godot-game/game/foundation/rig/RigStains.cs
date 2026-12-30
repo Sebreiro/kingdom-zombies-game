@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using Godot;
+using KingdomZombies.Foundation.Fight;
+using KingdomZombies.Foundation.Fight.Drawing;
+using KingdomZombies.Proofs;
+
+namespace KingdomZombies.Foundation.Rig;
+
+/// <summary>
+/// The blood on one rig: on the skin and the clothes, on the weapon in each hand and on the hands that struck without
+/// one. It makes a paint only for what is stained, so a clean figure costs a few lookups and never a node. A weapon
+/// keeps its stain for its owner: out of sight in the bag the blood goes on to fade, and what is left shows when the
+/// weapon is taken again. In the hands of somebody else it is clean.
+/// </summary>
+internal sealed class RigStains : IDisposable
+{
+    /// <summary>Cleans every picture, for a rig that goes to another actor or away.</summary>
+    public void Dispose()
+    {
+        _gateway.RequireThread();
+        for (int index = 0; index < _paints.Length; index++)
+        {
+            _paints[index]?.Dispose();
+            _paints[index] = null;
+        }
+
+        (_actor, _version) = ("", -1);
+    }
+
+    internal RigStains(RigLayers layers, RigPlaces places, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        _gateway = gateway;
+        _layers = layers;
+        _places = places;
+    }
+
+    /// <summary>
+    /// Shows the stains of an actor at a game time. The seed gives the actor its own spots.
+    /// </summary>
+    internal void Show(FightEffects fight, string actor, int seed, double elapsed)
+    {
+        _gateway.RequireThread();
+        if (!StringComparer.Ordinal.Equals(x: actor, y: _actor) || _version != _layers.Version)
+        {
+            Name(actor: actor);
+        }
+
+        bool changed = _version != _layers.Version;
+        for (int side = 0; side < 2; side++)
+        {
+            bool right = side == 0;
+            FightStain weapon = fight.Stains.Of(key: _keys[Weapons + side], elapsed: elapsed);
+            if (_layers.Weapon(right: right) is { } piece)
+            {
+                Paint(fight: fight, index: Weapons + side, seed: seed, stain: weapon)?.Weapon(piece: piece,
+                        grip: _places.Grip(right: right), stain: weapon);
+            }
+            else
+            {
+                _paints[Weapons + side]?.Clear();
+            }
+
+            FightStain fist = fight.Stains.Of(key: _keys[Fists + side], elapsed: elapsed);
+            Polygon2D? hand = fist.Level > 0 ? _layers.Hand(right: right) : null;
+            changed |= hand != _hands[side];
+            _hands[side] = hand;
+            if (hand is null)
+            {
+                _paints[Fists + side]?.Clear();
+            }
+            else
+            {
+                Paint(fight: fight, index: Fists + side, seed: seed, stain: fist)?.Weapon(piece: hand,
+                        grip: _places.Shoulder(right: right), stain: fist);
+            }
+        }
+
+        FightStain body = fight.Stains.Of(key: actor, elapsed: elapsed);
+        if (Paint(fight: fight, index: 0, seed: seed, stain: body) is { } paint)
+        {
+            if (changed)
+            {
+                Dress();
+            }
+
+            paint.Body(pieces: _pieces, stain: body);
+        }
+
+        _version = _paints[0] is null ? -1 : _layers.Version;
+    }
+
+    private const int Weapons = 1;
+    private const int Fists = 3;
+
+    private readonly MainThreadGateway _gateway;
+    private readonly RigLayers _layers;
+    private readonly RigPlaces _places;
+
+    /// <summary>The paints of the body, of the right and the left weapon, and of the right and the left hand.</summary>
+    private readonly StainPaint?[] _paints = new StainPaint?[5];
+    private readonly string[] _keys = ["", "", "", "", ""];
+
+    /// <summary>The pictures of the hands with a stain of their own. The paint of the body leaves them out.</summary>
+    private readonly Polygon2D?[] _hands = new Polygon2D?[2];
+    private readonly List<Polygon2D> _pieces = [];
+    private string _actor = "";
+    private int _version = -1;
+
+    /// <summary>Gets the paint of a part, made at its first stain; null while there never was one.</summary>
+    private StainPaint? Paint(FightEffects fight, int index, int seed, FightStain stain)
+    {
+        _gateway.RequireThread();
+        return _paints[index] ??= stain.Level > 0 ? fight.Paint(seed: seed + (index * 7)) : null;
+    }
+
+    private void Name(string actor)
+    {
+        _actor = actor;
+        for (int side = 0; side < 2; side++)
+        {
+            _keys[Weapons + side] = StainMemory.Weapon(actor: actor, item: _layers.Item(right: side == 0));
+            _keys[Fists + side] = StainMemory.Weapon(actor: actor, item: StainMemory.Fist(right: side == 0));
+        }
+    }
+
+    private void Dress()
+    {
+        _gateway.RequireThread();
+        _pieces.Clear();
+        foreach (Polygon2D piece in _layers.Clothes())
+        {
+            if (piece != _hands[0] && piece != _hands[1])
+            {
+                _pieces.Add(item: piece);
+            }
+        }
+    }
+}

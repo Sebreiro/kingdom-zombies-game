@@ -29,6 +29,12 @@ internal sealed class StainMemory
         return actor + "\n" + item;
     }
 
+    /// <summary>Gets the name that a bare hand has in place of an item.</summary>
+    internal static string Fist(bool right)
+    {
+        return right ? "fist.right" : "fist.left";
+    }
+
     /// <summary>Stains the clothes of a body that lost health.</summary>
     internal void Body(string actor, double damage, FightColour colour, double at)
     {

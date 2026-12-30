@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Fight.Drawing;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Proofs;
@@ -20,6 +21,7 @@ internal sealed class RigActor : IDisposable
     public void Dispose()
     {
         _gateway.RequireThread();
+        _stains.Dispose();
         _rig.GetParent()?.RemoveChild(node: _rig);
         _rig.QueueFree();
     }
@@ -35,10 +37,15 @@ internal sealed class RigActor : IDisposable
         _head = _rig.GetNode<Node2D>(path: "Skeleton/Hips/Spine/Chest/Neck/Head");
         _library = library;
         _layers = new RigLayers(rig: _rig, gateway: gateway, outlines: library.Outlines(body: body));
+        Places = new RigPlaces(rig: _rig, gateway: gateway, shape: library.Shape(body: body), layers: _layers);
+        _stains = new RigStains(layers: _layers, places: Places, gateway: gateway);
         Body = body;
     }
 
     internal string Body { get; }
+
+    /// <summary>Gets where the parts of the drawn body and its weapons are.</summary>
+    internal RigPlaces Places { get; }
 
     /// <summary>Gets how the body and its things lie, as soon as nothing of them moves any more.</summary>
     internal RigRest? Rest { get; private set; }
@@ -47,6 +54,7 @@ internal sealed class RigActor : IDisposable
     internal void Leave()
     {
         _gateway.RequireThread();
+        _stains.Dispose();
         _rig.Visible = false;
         _rig.GetParent().RemoveChild(node: _rig);
     }
@@ -71,6 +79,13 @@ internal sealed class RigActor : IDisposable
     {
         _gateway.RequireThread();
         _layers.Wear(layers: layers, crowned: crowned);
+    }
+
+    /// <summary>Shows how stained the actor and its weapons are at a game time.</summary>
+    internal void Stain(FightEffects fight, string actor, int seed, double elapsed)
+    {
+        _gateway.RequireThread();
+        _stains.Show(fight: fight, actor: actor, seed: seed, elapsed: elapsed);
     }
 
     /// <summary>
@@ -151,6 +166,7 @@ internal sealed class RigActor : IDisposable
     private readonly Node2D _head;
     private readonly RigLibrary _library;
     private readonly RigLayers _layers;
+    private readonly RigStains _stains;
 
     /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>
     private float _side = WorldScale;

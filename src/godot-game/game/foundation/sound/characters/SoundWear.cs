@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
@@ -51,6 +52,19 @@ internal static class SoundWear
         return Wears(layers: actor.Layers, items: ["IT-20"])
                 || place < HelmetShare && Wears(layers: actor.Layers, items: ["IT-18"]) ? "plate"
                 : Wears(layers: actor.Layers, items: ["IT-19"]) ? "light" : null;
+    }
+
+    /// <summary>
+    /// Gets the armour that a kind of blow meets where it lands in the picture: plate, light or null.
+    /// </summary>
+    internal static string? Armor(EquipmentProjectionSubject actor, string kind)
+    {
+        return FightPlaces.Wear(actor: actor, place: FightPlaces.Of(kind: kind, number: 1)) switch
+        {
+            FightWear.Plate or FightWear.Helmet => "plate",
+            FightWear.Improvised => "light",
+            _ => null,
+        };
     }
 
     /// <summary>Gets the sound of an item that breaks.</summary>

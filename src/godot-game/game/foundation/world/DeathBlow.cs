@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Foundation.Rig;
@@ -8,7 +9,8 @@ namespace KingdomZombies.Foundation.World;
 
 /// <summary>
 /// Finds out from the drawn state what killed a character and gives the push with which its body falls: away from the
-/// arrow or the striker, and on in the direction in which it moved. The host does not tell the reason, and the push
+/// arrow or the striker, and on in the direction in which it moved. The host does not tell the reason, so it is the
+/// enemy whose blow landed at the death, as for the blood, or else the nearest one that struck a moment ago. The push
 /// changes nothing but the picture.
 /// </summary>
 internal static class DeathBlow
@@ -61,7 +63,9 @@ internal static class DeathBlow
             return (Math.Sign(value: shot.Velocity.x), Shot);
         }
 
-        EquipmentProjectionSubject? striker = frame.Actors.Where(predicate: actor => actor.Hostile != body.Hostile
+        EquipmentProjectionSubject? striker = FightStriker.Find(frame: frame, victim: body, at: died, hit: null)
+                .FirstOrDefault()?.Actor;
+        striker ??= frame.Actors.Where(predicate: actor => actor.Hostile != body.Hostile
                 && actor.StrikeAt is { } strike && strike <= died && died - strike <= StrikeMilliseconds
                 && Math.Abs(value: actor.At.x - body.At.x) <= ReachSubunits)
                 .MinBy(keySelector: actor => Math.Abs(value: actor.At.x - body.At.x));

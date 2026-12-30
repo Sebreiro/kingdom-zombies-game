@@ -15,7 +15,7 @@ internal sealed record PushWay
     /// <summary>Gets the number of the hit.</summary>
     internal int Number { get; }
 
-    /// <summary>Gets the run time of the hit in milliseconds.</summary>
+    /// <summary>Gets the run time in milliseconds from which the push counts.</summary>
     internal double At { get; }
 
     /// <summary>Gets how far the drawn body was from its new place at the blow, below zero on its left.</summary>

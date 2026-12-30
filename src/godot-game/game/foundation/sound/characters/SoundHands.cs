@@ -21,8 +21,11 @@ internal static class SoundHands
     /// <summary>The time until the second blow of a strike with two weapons lands.</summary>
     internal const double SecondMilliseconds = 190;
 
-    /// <summary>The time from a shove until the drawn foot meets the body.</summary>
-    internal const double KickMilliseconds = 140;
+    /// <summary>
+    /// The time from a shove until the drawn foot meets the body. The shove counts at once, so the rig begins the kick
+    /// with the knee up and the foot lands with the lead of every strike.
+    /// </summary>
+    internal const double KickMilliseconds = LeadMilliseconds;
 
     /// <summary>The longest step of the host for which a hit still belongs to the blow that was due.</summary>
     internal const double StepMilliseconds = 100;

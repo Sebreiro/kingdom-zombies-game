@@ -109,7 +109,8 @@ internal static class SoundWounds
         {
             double delay = Delay(blow: blow);
             sheet.Put(source: victim.Id, at: victim.At, cue: Impact(sheet: sheet, victim: victim,
-                    weapon: blow.Weapon), delay: delay, gain: blow.Heavy ? HeavyGain : 1);
+                    blow: blow, known: hit is not null || victim.DiedAt.HasValue), delay: delay,
+                    gain: blow.Heavy ? HeavyGain : 1);
             if (found is { } wet && SoundStrikes.Bloated(actor: wet.Actor))
             {
                 sheet.Put(source: victim.Id, at: victim.At, cue: "spit.hit", delay: delay, gain: 0.5);
@@ -164,17 +165,29 @@ internal static class SoundWounds
     private static bool Fits(SoundBlow blow, EquipmentProjectionHit? hit)
     {
         return hit is null || StringComparer.Ordinal.Equals(x: hit.Kind,
-                y: blow.Weapon switch { "fist" => "punch", "knife" => "thrust", _ => "swing" });
+                y: Kind(blow: blow));
     }
 
-    private static string Impact(SoundSheet sheet, EquipmentProjectionSubject victim, string weapon)
+    private static string Kind(SoundBlow blow)
     {
-        if (SoundWear.Armor(actor: victim, place: sheet.Random.Next()) is { } armor)
+        return blow.Weapon switch { "fist" => "punch", "knife" => "thrust", _ => "swing" };
+    }
+
+    /// <summary>
+    /// Gets the sound of a blow on a body. The place of a <paramref name="known"/> hit is the one where the picture
+    /// shows it, so a blow that throws sparks clanks. A loss of health without a hit can have come from anywhere.
+    /// </summary>
+    private static string Impact(SoundSheet sheet, EquipmentProjectionSubject victim, SoundBlow blow,
+            bool known)
+    {
+        string kind = Kind(blow: blow);
+        if ((known ? SoundWear.Armor(actor: victim, kind: kind)
+                : SoundWear.Armor(actor: victim, place: sheet.Random.Next())) is { } armor)
         {
             return "hit.armor." + armor;
         }
 
-        return weapon switch
+        return blow.Weapon switch
         {
             "fist" => victim.Hostile ? "hit.flesh.fist" : "zombie.claw",
             "knife" or "machete" => "hit.flesh.blade",

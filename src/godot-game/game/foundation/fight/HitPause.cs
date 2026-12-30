@@ -42,12 +42,31 @@ internal sealed class HitPause
     }
 
     /// <summary>
+    /// Holds the body and its attacker from the contact of a hit on, when the hit shakes or kills. A contact that is
+    /// over already holds them from the drawn moment, so nobody goes back.
+    /// </summary>
+    internal void Hold(FightHit hit, double elapsed)
+    {
+        if (hit.Force is FightForce.Plain)
+        {
+            return;
+        }
+
+        double at = Math.Max(val1: hit.Contact, val2: elapsed);
+        Hold(actor: hit.Victim, at: at);
+        if (hit.Blow is { } blow)
+        {
+            Hold(actor: blow.Actor.Id, at: at);
+        }
+    }
+
+    /// <summary>
     /// Turns the game time of the drawn state into the drawn time of one actor. It never goes back while the game time
     /// goes on, and it is never more than one pause behind.
     /// </summary>
     internal long Drawn(string actor, long elapsed)
     {
-        if (!On || !_holds.TryGetValue(key: actor, value: out double at) || elapsed <= at)
+        if (!On || _holds.Count == 0 || !_holds.TryGetValue(key: actor, value: out double at) || elapsed <= at)
         {
             return elapsed;
         }

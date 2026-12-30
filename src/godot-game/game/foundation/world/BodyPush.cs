@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.World;
@@ -14,6 +15,14 @@ namespace KingdomZombies.Foundation.World;
 /// </summary>
 internal sealed class BodyPush
 {
+    /// <summary>
+    /// The drawn time of an actor is the time of the state, or earlier while a hit holds it: then the push waits too.
+    /// </summary>
+    internal BodyPush(Func<string, long, long>? drawn = null)
+    {
+        _drawn = drawn ?? ((_, elapsed) => elapsed);
+    }
+
     /// <summary>Gets the state with every pushed body on its way.</summary>
     internal EquipmentProjectionFrame Follow(EquipmentProjectionFrame frame)
     {
@@ -49,9 +58,10 @@ internal sealed class BodyPush
 
     private const double SubunitsPerTenth = 100;
 
-    /// <summary>The drawn blow lands a little after the host counts it.</summary>
+    /// <summary>The body gives way a moment after the blow. The blow of a person lands later than that.</summary>
     private const double DelayMilliseconds = 25;
     private const double WayMilliseconds = 115;
+    private readonly Func<string, long, long> _drawn;
 
     /// <summary>The pushed bodies by the ID of the character.</summary>
     private Dictionary<string, PushWay> _ways =
@@ -76,10 +86,15 @@ internal sealed class BodyPush
         if (way is null || way.Number != hit.Number)
         {
             before -= Way(hit: hit);
-            way = new PushWay(number: hit.Number, at: hit.At, start: before) { Last = before };
+            double contact = FightHits.Lead(hit: hit, hostile: actor.Hostile);
+            way = new PushWay(number: hit.Number, at: hit.At + Math.Max(val1: 0, val2: contact - DelayMilliseconds),
+                    start: before)
+            {
+                Last = before,
+            };
         }
 
-        double now = way.Start * Left(age: elapsed - way.At);
+        double now = way.Start * Left(age: _drawn(arg1: actor.Id, arg2: elapsed) - way.At);
         _next[actor.Id] = way with { Last = now };
         return now == 0 && before == 0 ? actor : Placed(subject: actor, away: now, driven: now - before);
     }
@@ -88,7 +103,7 @@ internal sealed class BodyPush
     {
         if (corpse.Survivor is not { } id
                 || !_ways.TryGetValue(key: id, value: out PushWay? way)
-                || Left(age: elapsed - way.At) is not (> 0 and var left))
+                || Left(age: _drawn(arg1: id, arg2: elapsed) - way.At) is not (> 0 and var left))
         {
             return corpse;
         }

@@ -27,7 +27,8 @@ internal sealed class FightEffects : IDisposable
     {
         gateway.RequireThread();
         _gateway = gateway;
-        _numbers = Read(gateway: gateway);
+        _numbers = FightNumbersReader.Parse(bytes: Read(path: FightNumbersReader.DocumentPath,
+                most: FightNumbersReader.MaximumBytes, gateway: gateway));
         _ledger = new FightLedger(numbers: _numbers);
         _dots = FightCanvas.Dots(gateway: gateway);
         _stainShader = StainPaint.Shader(gateway: gateway);
@@ -187,6 +188,22 @@ internal sealed class FightEffects : IDisposable
         (_layer, _ground, _air, _elapsed) = (null, null, null, null);
     }
 
+    /// <summary>Reads a packaged table.</summary>
+    internal static byte[] Read(string path, int most, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        using var file = Godot.FileAccess.Open(path: "res://" + path, flags: Godot.FileAccess.ModeFlags.Read);
+        ulong length = file?.GetLength() ?? 0;
+        if (file is null || length == 0 || length > (ulong)most)
+        {
+            throw new InvalidDataException(message: "PRESENTATION_BLOOD_SIZE " + path);
+        }
+
+        byte[] bytes = file.GetBuffer(length: checked((long)length));
+        return (ulong)bytes.Length == length && file.GetError() is Error.Ok or Error.FileEof ? bytes
+                : throw new InvalidDataException(message: "PRESENTATION_BLOOD_READ " + path);
+    }
+
     /// <summary>In front of all characters, and just behind the splashes of acid and the arrows in flight.</summary>
     private const int AirZ = 44;
 
@@ -214,20 +231,4 @@ internal sealed class FightEffects : IDisposable
         };
     }
 
-    private static FightNumbers Read(MainThreadGateway gateway)
-    {
-        gateway.RequireThread();
-        const string Document = FightNumbersReader.DocumentPath;
-        using var file = Godot.FileAccess.Open(path: "res://" + Document, flags: Godot.FileAccess.ModeFlags.Read);
-        ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 or > FightNumbersReader.MaximumBytes)
-        {
-            throw new InvalidDataException(message: "PRESENTATION_BLOOD_SIZE " + Document);
-        }
-
-        byte[] bytes = file.GetBuffer(length: checked((long)length));
-        return (ulong)bytes.Length == length && file.GetError() is Error.Ok or Error.FileEof
-                ? FightNumbersReader.Parse(bytes: bytes)
-                : throw new InvalidDataException(message: "PRESENTATION_BLOOD_READ " + Document);
-    }
 }
