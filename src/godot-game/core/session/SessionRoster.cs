@@ -60,8 +60,8 @@ internal sealed class SessionRoster
     }
 
     /// <summary>
-    /// Moves the survivor of a silent player to its new connection, see <see cref="SessionEntry.Replace"/>. The lease
-    /// has no gap, so nothing else ends what the old connection held: the bag closes and the bow goes down here.
+    /// Moves the survivor of a silent player to its new connection, see <see cref="SessionEntry.Replace"/>. What the
+    /// old connection held ends with its lease: the bag closes and the bow goes down.
     /// </summary>
     internal bool Replace(string oldBindingId, string bindingId, string actorId, string label)
     {
@@ -75,19 +75,15 @@ internal sealed class SessionRoster
                 return false;
             }
 
-            RunSurvivor survivor = current.Population.ForLease(lease: held);
-            RunSurvivor calm = RunPosture.WithBag(survivor: survivor, open: false, now: current.ElapsedMilliseconds)
-                    with
-            { Draw = null };
-            RunPopulation? population = current.Population.Release(bindingId: oldBindingId)
-                    .Replace(previous: survivor, current: calm).Reserve(sessionId: current.Snapshot.SessionId,
+            RunPopulation? population = current.Population.Release(bindingId: oldBindingId,
+                    now: current.ElapsedMilliseconds).Reserve(sessionId: current.Snapshot.SessionId,
                             playerId: old.Actor.PlayerId, bindingId: bindingId, slot: old.Slot,
-                            survivorId: survivor.Id);
+                            survivorId: held.SurvivorId);
             if (population?.Leases[^1] is not { } lease
-                    || !StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivor.Id)
+                    || !StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: held.SurvivorId)
                     || !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Replace(oldValue: old,
-                            newValue: SessionSeat.Of(lease: lease, survivor: calm, actorId: actorId, label: label)),
-                            population: population))
+                            newValue: SessionSeat.Of(lease: lease, survivor: population.ForLease(lease: lease),
+                                    actorId: actorId, label: label)), population: population))
             {
                 return false;
             }

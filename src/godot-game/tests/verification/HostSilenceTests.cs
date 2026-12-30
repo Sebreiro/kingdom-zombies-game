@@ -2,10 +2,13 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
 
@@ -162,20 +165,111 @@ public sealed class HostSilenceTests
         Releases(scene: scene).ShouldBe(expected: once);
     }
 
+    /// <summary>
+    /// The guest holds both buttons with a weapon in each hand, and both hands go on striking. Everything that it
+    /// asked for has arrived. After 2,001 ms without the host its hands let go, as the world input lets them. The
+    /// buttons are still down when the host answers again, and no hand strikes until its next press.
+    /// </summary>
+    [Fact]
+    public void Silence_BothHandsHeld_StrikeOnlyAfterANewPress()
+    {
+        (NoticeRoom scene, FoundationCoordinator guest) = Playing(left: "IT-03", right: "IT-04");
+        var hands = new FoundationHandsInput(strike: right => Turn(survivor: Own(scene: scene), right: right) is { }
+                strike ? (strike.At, strike.ReadyAt) : null);
+        Press(scene: scene, guest: guest, hands: hands);
+        Frames(scene: scene, guest: guest, hands: hands, count: 30);
+        scene.Pulse(times: 2, elapsed: 16);
+        RunSurvivor before = Own(scene: scene);
+        (before.LeftStrike?.Turn > 1, before.RightStrike?.Turn > 1).ShouldBe(expected: (true, true));
+        Wait(scene: scene, guest: guest, time: 2001);
+        guest.WaitingForHost.ShouldBeTrue();
+        hands.Cancel().ShouldBeNull(customMessage: "no bow is drawn");
+        Frames(scene: scene, guest: guest, hands: hands, count: 40);
+        guest.WaitingForHost.ShouldBeFalse();
+        Own(scene: scene).Strikes.ShouldBe(expected: before.Strikes);
+        Press(scene: scene, guest: guest, hands: hands);
+        Frames(scene: scene, guest: guest, hands: hands, count: 2);
+        RunSurvivor after = Own(scene: scene);
+        (after.LeftStrike?.Turn - before.LeftStrike?.Turn, after.RightStrike?.Turn - before.RightStrike?.Turn)
+                .ShouldBe(expected: (1, 1));
+    }
+
     private const string Silent = "The host does not answer. Waiting\u2026";
 
-    /// <summary>A host with one guest that has just heard from it and has a bow.</summary>
-    private static (NoticeRoom scene, FoundationCoordinator guest) Playing()
+    /// <summary>A host with one guest that has just heard from it and has these things, else a bow.</summary>
+    private static (NoticeRoom scene, FoundationCoordinator guest) Playing(string left = "IT-07",
+            string right = "IT-02")
     {
         var scene = new NoticeRoom();
         FoundationCoordinator guest = scene.Enter(sender: 2, name: "Ann");
         FoundationSession session = scene.Host.Session.ShouldNotBeNull();
         string survivor = guest.LocalRunControl.ShouldNotBeNull().survivorId;
-        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: survivor);
-        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: survivor, quantity: 2);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: left, slot: "left-hand", owner: survivor);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: right, slot: "right-hand", owner: survivor,
+                quantity: right is "IT-02" ? 2 : 1);
         scene.Pass();
         scene.Pulse(times: 2, elapsed: 16);
         return (scene, guest);
+    }
+
+    private static RunSurvivor Own(NoticeRoom scene)
+    {
+        FoundationSession session = scene.Host.Session.ShouldNotBeNull();
+        return SurvivorsMeleeTests.Survivor(session: session, id: session.Population.FindLivingControl(
+                bindingId: scene.Host.Link.Peers[key: 2].BindingId).ShouldNotBeNull().SurvivorId);
+    }
+
+    private static HandStrike? Turn(RunSurvivor survivor, bool right)
+    {
+        return right ? survivor.RightStrike : survivor.LeftStrike;
+    }
+
+    /// <summary>Gets the survivor of the guest as its own screen shows it.</summary>
+    private static (EquipmentProjectionSubject actor, long elapsed) Seen(NoticeRoom scene, FoundationCoordinator guest)
+    {
+        EquipmentProjectionFrame frame = FoundationEquipmentProjection.Read(revision: 1, world: guest.ReadRunRender()
+                .ShouldNotBeNull().World.ShouldNotBeNull());
+        return (frame.Actors.Single(predicate: actor => StringComparer.Ordinal.Equals(x: actor.Id,
+                y: Own(scene: scene).Id)), frame.Elapsed);
+    }
+
+    /// <summary>Presses the buttons of both hands anew.</summary>
+    private static void Press(NoticeRoom scene, FoundationCoordinator guest, FoundationHandsInput hands)
+    {
+        foreach (bool right in new[] { true, false })
+        {
+            Send(guest: guest, request: hands.Press(right: right, aim: (-20000, 1600), actor: Seen(scene: scene,
+                    guest: guest).actor, now: scene.Room.Time));
+        }
+    }
+
+    /// <summary>Lets frames of 50 ms pass while the buttons of both hands stay down.</summary>
+    private static void Frames(NoticeRoom scene, FoundationCoordinator guest, FoundationHandsInput hands, int count)
+    {
+        for (int frame = 0; frame < count; frame++)
+        {
+            scene.Pulse(elapsed: 50);
+            (EquipmentProjectionSubject actor, long elapsed) = Seen(scene: scene, guest: guest);
+            foreach (bool right in new[] { true, false })
+            {
+                Send(guest: guest, request: hands.Hold(right: right, held: true, aim: (-20000, 1600), actor: actor,
+                        elapsed: elapsed, now: scene.Room.Time));
+            }
+        }
+    }
+
+    private static void Send(FoundationCoordinator guest, (string kind, string? hand, (decimal x, decimal y)? aim)?
+            request)
+    {
+        if (request is (var kind, var hand, { } aim))
+        {
+            _ = guest.SubmitRunAction(kind: kind, request: JsonSerializer.SerializeToElement(value: new
+            {
+                AimX = aim.x,
+                AimY = aim.y,
+                Hand = hand,
+            })).ShouldNotBeNull();
+        }
     }
 
     /// <summary>Lets time pass for the guest. No message of the host arrives.</summary>
