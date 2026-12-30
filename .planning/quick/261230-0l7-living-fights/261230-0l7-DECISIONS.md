@@ -371,7 +371,7 @@ Rule: docs/workflow/unattended-decisions.md
   complete record shows that hit; and the walk back in `dieByClub` of the LAN outcome case is not checked, which
   can cost one of its twelve blows.
 
-## U-29: The window fight case had two faults of its own when it first ran in a window
+## U-29: The window fight case had three faults of its own when it first ran in a window
 - **Step:** 12
 - **Kind:** problem
 - **Question or problem:** `survivors.solo.fight` ran in a game window for the first time in the full run. It stopped
@@ -388,32 +388,47 @@ Rule: docs/workflow/unattended-decisions.md
   commits of the repair agent. Its window results are not counted: every window case ran again on `eb509671`, the
   commit that the reviewer read.
 
-## U-30: The camera of a dead player is still, and the picture shows the end of the kick of the killing blow
+## U-30: The camera of a dead player is still, and the picture shows the kick of the killing blow
 - **Step:** 12
 - **Kind:** problem
 - **Question or problem:** `survivors.lan.succession` failed at "death camera remains fixed while a teammate
-  travels". The records show why: at the first draw after the death the picture stood 1.24 px beside its place, at
-  the next 0.14 px, then at its place for all 856 later draws. The camera of the dead player never moved. This is
-  the kick of the blow that killed the survivor: section 17.15 moves the picture by at most 5 px of the screen
-  (2 px of the world) for 0.15 seconds after a hit on the player's own survivor, and says that it changes no place
-  in the game. The check was written before the kick existed and asked for the same picture in every draw.
+  travels". The stored draws show why. The first draw with the body (559) stands at its place. The next one stands
+  1.24 px beside it, the one after it 0.14 px, and all 856 later draws stand at the place again. The camera of the
+  dead player has the same value in every draw. This is the kick of the blow that killed the survivor: section
+  17.15 moves the picture by at most 5 px of the screen (2 px of the world) for 0.15 seconds after a hit on the
+  player's own survivor, and says that it changes no place in the game. The drawn blow touches the body 50 ms after
+  the host counted the hit, so the kick starts after the body shows. The check was written before the kick existed
+  and asked for the same picture in every draw.
 - **Options:** (a) give no kick to a player whose survivor dies; (b) hide the kick from the record of the draws;
-  (c) teach the check the limits of the kick.
+  (c) teach the check the kick.
 - **Chosen:** (c). (a) changes the game against its specification, and the blow that kills is the hit that a player
-  should feel most; (b) makes the record tell less than the screen shows. The check now asks: the camera keeps its
-  place in every draw; only the hold that begins with the killing blow may show a kick, only in the draws within
-  0.15 s after the first one, at most 2 px away, on one side, and never growing; after that time at least two
-  distinct draws show the same picture. The two other holds of the case, which no blow begins, are judged as
-  before. The numbers come from `blood.cameraKick` of the content. Eleven new self-tests cover each limit, and the
-  stored draws of the failed run pass the new check and fail the old one.
-- **Follow-up:** none.
+  should feel most; (b) makes the record tell less than the screen shows. A first form of (c) allowed any picture
+  near its place for 0.15 seconds. A fresh reviewer refused it: it failed a right game whose kick starts after the
+  first draw, it measured with the wrong clock, and it let a slide or a kick to the wrong side pass. The check now
+  uses the law of the game's kick. The camera keeps its value in every draw. Only the hold after the killing blow
+  may show a kick. Every draw has to stand where one kick puts it, within 0.005 px: at its place before the start,
+  `size × (1 − age / 0.15 s)²` beside it after the start, and at its place again after 0.15 seconds. The size is
+  2 px of the world at most, the picture goes away from the one who struck, and the kick starts at most 50 ms after
+  the last frame whose game time is before the touch of the drawn blow. After the kick at least two distinct draws
+  show the same picture. The two other holds of the case, which no blow begins, are judged as before. The size and
+  the length come from `blood.cameraKick` of the content. Fourteen new self-tests hold these limits: seventeen
+  changes of the check, one for each limit, each make at least one of them fail. The stored draws pass the new
+  check from the draw with the body and from each of the next two, and fail it without the blow or with the blow
+  from the other side.
+- **Follow-up:** The check copies two numbers of the code, 50 ms from the start of a drawn blow to its touch
+  (`RigStrike.LeadMilliseconds`) and 50 ms for a long frame (`CameraKick.FrameMilliseconds`). A change of one of
+  them needs the same change in `survivors-lan.cjs`.
 
 ## U-31: One timeout of the LAN browser case in the window run
 - **Step:** 12
 - **Kind:** problem
 - **Question or problem:** `lan-checks.rendered.browser` ended once with `DRIVER_ACK_TIMEOUT` as the last of ten
-  cases of its group. Its scenario and the code that it drives are not changed by this task.
-- **Options:** (a) look for a cause in the code; (b) run the case once more alone.
-- **Chosen:** (b). It passed alone on the same commit. The other nine cases of the group had passed, so this was a
-  delay of the PC under load, like U-20.
-- **Follow-up:** none.
+  cases of its group. It stopped while the input helper typed the long name of a camp, about 460 characters, into
+  the menu of the host: the helper did not answer within 8 seconds. No session was hosted or found at that moment.
+  This task does touch what the case uses later: the tag of the search for sessions is `KZ10?` now, and the menu
+  has the new entry "Picture".
+- **Options:** (a) look for a cause in the code; (b) run the case again alone.
+- **Chosen:** (b). It passed alone on the same commit, and the nine other cases of the group had passed. The
+  timeout did not come again, so its cause is not known; the place where it stopped points to a slow PC and not to
+  the search for sessions.
+- **Follow-up:** The case runs again with the last window group of this task; the summary has the result.

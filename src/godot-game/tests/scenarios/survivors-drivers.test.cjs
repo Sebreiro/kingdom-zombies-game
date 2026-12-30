@@ -1542,55 +1542,93 @@ function heldDraw(drawFrame, cameraX, teammateX, extra = {}) {
     survivors: {World: {Actors: [{Id: 'survivor-02', X: teammateX}]}}}};
 }
 
-// The same draw with its time on the clock of the machine, in milliseconds after the death.
-const timedDraw = (drawFrame, milliseconds, cameraX, teammateX) => ({...heldDraw(drawFrame, cameraX, teammateX),
-  drawMicroseconds: 5_000_000 + milliseconds * 1000});
+// The same draw with the clock of the machine in milliseconds, which also numbers it. The game time is 14,848 ms
+// behind that clock unless it is given, as in the stored run of the death at 753.
+function clockDraw(now, cameraX, teammateX = -8000, elapsed = now - 14848) {
+  const draw = heldDraw(now, cameraX, teammateX);
+  draw.input.nowMilliseconds = now;
+  draw.input.survivors.World.Elapsed = elapsed;
+  return draw;
+}
 
-test('Succession_CameraHold_AllowsOnlyTheEndOfOneKick', async t => {
-  const measured = [timedDraw(10, 0, -129.24178, -8000), timedDraw(11, 17, -128.14497, -8000),
-    timedDraw(12, 33, -128, -8000)];
-  const hold = (kicked, afterBlow = true) => lan.cameraHold([...kicked, timedDraw(20, 200, -128, -7400),
-    timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150, afterBlow);
-  await t.test('the end of the kick of the killing blow, as measured, is a hold', () => {
+// Where the camera stands at `now` when a kick of `from` px starts at `start`: the law of CameraKick.
+function kickedTo(start, from, now, length = 150) {
+  const left = 1 - (now - start) / length;
+  return -128 + (left > 0 && left <= 1 ? from * left * left : 0);
+}
+
+test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
+  // The death is at 753 and the drawn blow touches at 803, so the frame at 15,650 is the last one before the touch
+  // and the kick starts at 15,700 at the latest. The stand-in stands to the right, so the picture goes to the left.
+  const blow = {way: -1, contact: 803};
+  const still = [clockDraw(16300, -128, -7400), clockDraw(16700, -128, -6850)];
+  const hold = (draws, by = blow) => lan.cameraHold([...draws, ...still], 'survivor-02', 1150, by);
+  // Frames of 16 ms with the camera where `place` puts it.
+  const frames = (place, to = 15890) => Array.from({length: Math.floor((to - 15650) / 16) + 1},
+    (_, index) => clockDraw(15650 + (16 * index), place(15650 + (16 * index))));
+  const measured = [clockDraw(15697, -129.24178, -8000, 845), clockDraw(15776, -128.14497, -8000, 923),
+    clockDraw(15822, -128, -8000, 969)];
+  const shown = clockDraw(15617, -128, -8000, 769);
+
+  await t.test('the kick of the stored run is a hold, from its first moved draw and from the draw before', () => {
     assert.equal(hold(measured), true);
+    assert.equal(hold([shown, ...measured]), true);
   });
-  await t.test('the same picture in a hold that no blow begins is no hold', () => {
-    assert.equal(hold(measured, false), false);
-    assert.equal(lan.cameraHold([...measured, timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150), false);
+  await t.test('a whole kick in frames of 16 ms is a hold, and so is no kick at all', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now))), true);
+    assert.equal(hold(frames(() => -128)), true);
   });
-  await t.test('a kick as large as the settings allow is a hold, and a larger one is none', () => {
-    assert.equal(hold([timedDraw(10, 0, -130, -8000), timedDraw(11, 17, -129, -8000)]), true);
-    assert.equal(hold([timedDraw(10, 0, -126, -8000), timedDraw(11, 17, -127, -8000)]), true);
-    assert.equal(hold([timedDraw(10, 0, -130.1, -8000), timedDraw(11, 17, -129, -8000)]), false);
+  await t.test('the same pictures in a hold that no blow begins are no hold', () => {
+    assert.equal(hold(measured, null), false);
+    assert.equal(lan.cameraHold([...measured, ...still], 'survivor-02', 1150), false);
   });
-  await t.test('draws without their time get no kick', () => {
-    assert.equal(lan.cameraHold([heldDraw(10, -129, -8000), heldDraw(20, -128, -7400), heldDraw(40, -128, -6850)],
-      'survivor-02', 1150, true), false);
+  await t.test('a kick is 2 px of the world at most', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -2, now))), true);
+    assert.equal(hold(frames(now => kickedTo(15667, -2.05, now))), false);
+    assert.equal(hold(frames(now => kickedTo(15667, -5, now))), false);
   });
-  await t.test('a hold without a kick is a hold', () => {
-    assert.equal(hold([timedDraw(10, 0, -128, -8000), timedDraw(11, 17, -128, -8000)]), true);
+  await t.test('a kick goes away from the one who struck', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, 1.94, now))), false);
+    assert.equal(hold(frames(now => kickedTo(15667, 1.94, now)), {...blow, way: 1}), true);
   });
-  await t.test('a picture farther away than one kick is no hold', () => {
-    assert.equal(hold([timedDraw(10, 0, -130.5, -8000), timedDraw(11, 17, -128, -8000)]), false);
+  await t.test('a kick starts within a long frame after the last frame before the touch', () => {
+    assert.equal(hold(frames(now => kickedTo(15700, -1.94, now))), true);
+    assert.equal(hold(frames(now => kickedTo(15730, -1.94, now))), false);
+    assert.equal(hold(frames(now => kickedTo(15900, -1.94, now), 16100)), false);
   });
-  await t.test('a picture that moves away again is no hold', () => {
-    assert.equal(hold([timedDraw(10, 0, -128.2, -8000), timedDraw(11, 17, -129, -8000)]), false);
+  await t.test('a picture that fades faster or slower than a kick is no hold', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1, now, 135))), false);
+    assert.equal(hold(frames(now => kickedTo(15680, -1.9, now, 165))), false);
   });
-  await t.test('a picture that crosses to the other side is no hold', () => {
-    assert.equal(hold([timedDraw(10, 0, -129, -8000), timedDraw(11, 17, -127.5, -8000)]), false);
+  await t.test('a picture that waits beside its place and jumps back is no hold', () => {
+    assert.equal(hold(frames(now => now >= 15667 && now < 15800 ? -129.5 : -128)), false);
   });
-  await t.test('a picture that is still moved after the time of a kick is no hold', () => {
-    assert.equal(lan.cameraHold([timedDraw(10, 0, -129, -8000), timedDraw(20, 200, -128.5, -7400),
-      timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150, true), false);
+  await t.test('a picture that slides back evenly is no hold', () => {
+    assert.equal(hold(frames(now => now >= 15667 && now < 15817 ? -128 - (1.94 * (15817 - now) / 150) : -128)),
+      false);
+  });
+  await t.test('a kick that ends early is no hold', () => {
+    assert.equal(hold(frames(now => now < 15720 ? kickedTo(15667, -1.94, now) : -128)), false);
+  });
+  await t.test('a second kick is no hold', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now) + kickedTo(15850, -1, now) + 128, 16100)), false);
   });
   await t.test('a camera that moves during the kick is no hold', () => {
-    const moved = timedDraw(11, 17, -128, -8000);
-    moved.input.spectator.Camera = -118.4;
-    assert.equal(hold([timedDraw(10, 0, -128, -8000), moved]), false);
+    const draws = frames(now => kickedTo(15667, -1.94, now));
+    draws[3].input.spectator.Camera = -118.4;
+    assert.equal(hold(draws), false);
   });
-  await t.test('one draw after the time of a kick is no hold', () => {
-    assert.equal(lan.cameraHold([timedDraw(10, 0, -129, -8000), timedDraw(11, 17, -128, -7400),
-      timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150, true), false);
+  await t.test('a moved picture without the clock of every draw is no hold', () => {
+    const draws = frames(now => kickedTo(15667, -1.94, now));
+    delete draws[12].input.nowMilliseconds;
+    assert.equal(hold(draws), false);
+    assert.equal(hold([heldDraw(10, -129, -8000)]), false);
+  });
+  await t.test('one still draw after the kick is no hold', () => {
+    assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow),
+      false);
+    assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16300, -128, -7400),
+      clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow), true);
   });
 });
 

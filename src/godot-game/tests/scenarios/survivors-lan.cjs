@@ -309,12 +309,19 @@ async function succession(state, id) {
   assert(gate, 'Respawn stays disabled before one second after death and is enabled after it (AC-02)');
 
   const initial = actor(death.draw.input, identities[1].actor).X;
+  // The blow that killed: its kick moves the picture away from the stand-in, or the way the stand-in faces when both
+  // stand at one place, and the drawn blow touches one lead after the death.
+  const fallen = death.draw.input.survivors.World.Corpses.find(entry => entry.SurvivorId === previous.actor);
+  const striker = actor(death.draw.input, 'fixture.melee-a');
+  assert(striker, 'the stand-in that killed stands in the world at the death');
+  const killing = {way: Math.sign(fallen.X - striker.X) || striker.Facing,
+    contact: fallen.At + strikeLeadMilliseconds};
   await run.focus(state, guests[0]);
   await run.moveUntil(state, guests[0], key.right, row => actor(row)?.X > initial + 1150,
     'living teammate separates from retired camera');
   const deathHold = await run.committed(host, (row, draw) => row.spectator?.Visible
     && actor(row, identities[1].actor).X > initial + 1150 && cameraHold(afterDeath(draw),
-      identities[1].actor, 1150, true), 'death camera remains fixed while a teammate travels', death.draw.drawFrame);
+      identities[1].actor, 1150, killing), 'death camera remains fixed while a teammate travels', death.draw.drawFrame);
 
   await run.focus(state, host);
   const order = eligible(deathHold.input);
@@ -438,38 +445,63 @@ function choicesMatch(row, draw) {
   return JSON.stringify(shown) === JSON.stringify(eligible(row).map(entry => entry.Slot));
 }
 
+// The kick of a hit moves the picture and never the camera (specification 17.15, CameraKick). It starts when the drawn
+// blow touches the body. From then the picture stands `from × (1 − age / length)²` beside its place, and before and
+// after it at its place. `from` is at most `blood.cameraKick.pixels` of the screen, which are 2 px of the world at
+// WorldCamera.Zoom (2.5), and the length is `blood.cameraKick.seconds`. The game counts the age in whole milliseconds
+// of the machine, the `nowMilliseconds` of a frame. The blow that kills the player's own survivor is such a hit, and
+// the body shows before the drawn blow touches, so the hold after a death can begin before the kick or in it.
+const {cameraKick} = require('../../game/content/config/presentation.json').blood;
+const kickPixels = cameraKick.pixels / 2.5;
+const kickMilliseconds = cameraKick.seconds * 1000;
+// RigStrike.LeadMilliseconds: the drawn blow of a person touches this long after the host counted its hit.
+const strikeLeadMilliseconds = 50;
+// CameraKick.FrameMilliseconds: a kick starts at most this long after the frame before the one that shows the touch.
+const kickFrameMilliseconds = 50;
+// How far a draw may stand from where a kick puts it. The place of the world is a 32-bit number, which is exact to
+// 0.001 px at the far end of the world, and the record keeps five decimals.
+const kickTolerance = 0.005;
+
+// Whether the draws show the picture at `rest`, and beside it only as one kick of the blow moves it. The blow tells
+// to which side the picture goes (`way`, -1 or 1) and the game time at which the drawn blow touches (`contact`).
+// Each whole millisecond is tried as the start: the first moved draw gives the size of the kick for it, and every
+// draw has to stand where that kick puts it.
+function kicked(held, rest, blow) {
+  const ways = held.map(draw => draw.cameraX - rest);
+  const first = ways.findIndex(way => Math.abs(way) >= 0.02);
+  if (first < 0) return true;
+  const clock = draw => draw.input.nowMilliseconds;
+  if (!held.every(draw => Number.isInteger(clock(draw)))) return false;
+  const share = (draw, start) => {
+    const left = 1 - (clock(draw) - start) / kickMilliseconds;
+    return left > 0 && left <= 1 ? left * left : 0;
+  };
+  // The kick starts within one long frame after the last frame whose game time is before the touch.
+  const before = held.findLast(draw => draw.input.survivors.World.Elapsed < blow.contact) ?? held[0];
+  const latest = Math.min(clock(held[first]), clock(before) + kickFrameMilliseconds);
+  for (let start = latest; start > clock(held[first]) - kickMilliseconds; start--) {
+    const from = ways[first] / share(held[first], start);
+    if (Math.abs(from) <= kickPixels + kickTolerance && Math.sign(from) === blow.way
+      && held.every((draw, index) => Math.abs(ways[index] - from * share(draw, start)) < kickTolerance)) return true;
+  }
+  return false;
+}
+
 // D-33/D-34: a held camera keeps one pose over at least two distinct committed draws while a teammate deliberately
 // moves at least `distance` subunits between the first and the last of them. A single draw or a moving camera fails.
 // A null teammate judges the pose alone, for a host whose only teammate has left (host and one guest, D-49).
-// The kick of a hit moves the picture and never the camera: at most 5 px of the screen, which are 2 px of the world at
-// WorldCamera.Zoom (2.5), for 0.15 s (specification 17.15, `blood.cameraKick` in presentation.json). The blow that
-// kills the own survivor is such a hit, so a hold after a death can begin with the end of a kick.
-const {cameraKick} = require('../../game/content/config/presentation.json').blood;
-const kickPixels = cameraKick.pixels / 2.5;
-const kickMicroseconds = cameraKick.seconds * 1_000_000;
-
-// Whether the first draws of a hold show nothing but the end of one kick: each lies on the same side of the place at
-// rest, at most one kick away from it, and no farther than the draw before.
-function kickEnds(kicked, rest) {
-  const ways = kicked.map(draw => draw.cameraX - rest.cameraX);
-  return ways.every((way, index) => Math.abs(way) <= kickPixels + 0.02 && way * ways[0] >= 0
-    && (index === 0 || Math.abs(way) <= Math.abs(ways[index - 1]) + 0.02));
-}
-
-// The camera of a retired player keeps its place over the whole span, and the picture stands still over at least two
-// distinct draws. Only a hold that begins with the blow that killed the player (`afterBlow`) may show the end of that
-// kick, and only in the draws within the time of one kick after the first draw; its two still draws come after that
-// time. A draw without its time counts as one after it.
-function cameraHold(span, teammate, distance, afterBlow = false) {
+// The camera itself keeps its place in every draw. Only the hold after the blow that killed the player (`blow`) may
+// show the kick of that blow first: its still draws are those after the last draw that the kick moves.
+function cameraHold(span, teammate, distance, blow = null) {
   const held = span.filter(draw => draw?.input?.spectator?.Visible && !draw.input.spectator.Followed);
   if (held.length !== span.length || held.length === 0) return false;
-  const [first] = held;
-  const late = !afterBlow ? 0
-    : held.findIndex(draw => !(draw.drawMicroseconds - first.drawMicroseconds < kickMicroseconds));
-  const still = late < 0 ? [] : held.slice(late);
-  if (new Set(still.map(draw => draw.drawFrame)).size < 2) return false;
+  const [first] = held, last = held.at(-1);
   if (!held.every(draw => draw.input.spectator.Camera === first.input.spectator.Camera)) return false;
-  if (!still.every(draw => stableCamera(still[0], draw)) || !kickEnds(held.slice(0, late), still[0])) return false;
+  const beside = blow ? held.findLastIndex(draw => !stableCamera(last, draw)) : -1;
+  const still = held.slice(beside + 1);
+  if (new Set(still.map(draw => draw.drawFrame)).size < 2) return false;
+  if (!still.every(draw => stableCamera(still[0], draw))) return false;
+  if (beside >= 0 && !kicked(held, last.cameraX, blow)) return false;
   if (teammate === null) return true;
   const moved = actor(held.at(-1).input, teammate)?.X - actor(first.input, teammate)?.X;
   return Math.abs(moved) >= distance;
