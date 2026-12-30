@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
@@ -196,34 +197,20 @@ internal static class SoundWounds
     }
 
     /// <summary>
-    /// Finds the enemy whose blow landed at that moment and fits the hit, first on the side from which it came and
-    /// then the nearest one.
+    /// Finds the enemy whose blow landed at that moment. It is the one that the picture shows, and only when a blow of
+    /// it fits the hit.
     /// </summary>
     private static (EquipmentProjectionSubject Actor, double Start, ImmutableArray<SoundBlow> Blows)? Attacker(
             SoundSheet sheet, EquipmentProjectionSubject victim, double at, EquipmentProjectionHit? hit)
     {
-        (EquipmentProjectionSubject Actor, double Start, ImmutableArray<SoundBlow> Blows)? best = null;
-        (bool Wrong, double Distance) rank = default;
-        foreach (EquipmentProjectionSubject actor in sheet.Scene.Frame.Actors)
+        if (FightStriker.Find(frame: sheet.Scene.Frame, victim: victim, at: at, hit: hit)
+                is not [{ Actor: { } actor }, ..]
+                || SoundHands.Landed(actor: actor, at: at, heavy: hit?.Heavy) is not { } landing)
         {
-            if (actor.Hostile == victim.Hostile || SoundHands.Landed(actor: actor, at: at, heavy: hit?.Heavy)
-                    is not { } landing)
-            {
-                continue;
-            }
-
-            (bool Wrong, double Distance) own = (hit is not null && (actor.At.x - victim.At.x) * hit.Side < 0,
-                    SoundSpace.Distance(from: actor.At, to: victim.At));
-            if (best is null || own.CompareTo(other: rank) < 0)
-            {
-                ImmutableArray<SoundBlow> blows = SoundHands.Blows(actor: actor, landing: landing);
-                if (blows.Any(predicate: blow => Fits(blow: blow, hit: hit)))
-                {
-                    (best, rank) = ((actor, landing.Start, blows), own);
-                }
-            }
+            return null;
         }
 
-        return best;
+        ImmutableArray<SoundBlow> blows = SoundHands.Blows(actor: actor, landing: landing);
+        return blows.Any(predicate: blow => Fits(blow: blow, hit: hit)) ? (actor, landing.Start, blows) : null;
     }
 }

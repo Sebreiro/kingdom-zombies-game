@@ -164,7 +164,8 @@ internal static class HostileProjections
             bits[at] = Bits(row: row, movement: Movement(row: row, now: now), ready: ready,
                     hurt: FightProjections.Hurt(definitions: root.Definitions, survivor: row));
             AddHeight(heights: heights, root: root, index: at, y: y);
-            if (row.StrikeAt is { } since && row.AttackAvailableAt is { } until && until > now)
+            if (row.StrikeAt is { } since && FightProjections.StrikeUntil(zombie: row) is { } until
+                    && until > now)
             {
                 strikes.Add(item: [at, since, until, row.StrikeAim?.X, row.StrikeAim?.Y, row.Strikes]);
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -74,6 +75,77 @@ public sealed class FightRowsTests
             EquipmentProjectionSubject seen = FightSight.Seen(session: session, id: Zombie);
             (seen.WindUp, seen.StrikeAt).ShouldBe(expected: (null, 16));
         }
+    }
+
+    /// <summary>
+    /// A knife is faster than the wind-up of a brute and of a bloater. Its blow still shows whole: the strike and the
+    /// wind-up stay from the beginning until 400 ms after the landing, although the interval of the knife is over long
+    /// before that.
+    /// </summary>
+    [Theory]
+    [InlineData("brute", 700)]
+    [InlineData("bloater", 600)]
+    public void Strike_WithAnIntervalShorterThanItsWindUp_ShowsUntilAfterTheLanding(string kind, int windUp)
+    {
+        FoundationSession session = Knife(kind: kind);
+        session.Step(elapsedMilliseconds: 16);
+        Body(session: session).AttackAvailableAt.ShouldBe(expected: 516);
+        FightDriver.Change(session: session, id: Zombie, edit: row => row with { Stamina = 0 });
+        var blow = new EquipmentProjectionWindUp { At = 16, LandsAt = 16 + windUp };
+        long now = 16;
+        foreach (int age in new[] { 0, 499, 500, 550, windUp - 1, windUp, windUp + 1, windUp + 200,
+            windUp + 399 })
+        {
+            session.Step(elapsedMilliseconds: 16 + age - now);
+            now = 16 + age;
+            EquipmentProjectionSubject seen = FightSight.Seen(session: session, id: Zombie);
+            (seen.StrikeAt, seen.StrikeUntil, seen.WindUp).ShouldBe(expected: (16, 16 + windUp + 400, blow),
+                    customMessage: age.ToString(provider: CultureInfo.InvariantCulture));
+            (FightSight.Seen(session: session, id: Person).Hit is not null).ShouldBe(expected: age >= windUp);
+            FightDriver.Change(session: session, id: Zombie, edit: row => row with { Stamina = 0 });
+        }
+
+        session.Step(elapsedMilliseconds: 1);
+        EquipmentProjectionSubject over = FightSight.Seen(session: session, id: Zombie);
+        (over.StrikeAt, over.WindUp).ShouldBe(expected: (null, null));
+    }
+
+    /// <summary>
+    /// Such a zombie begins no blow while one is in the air, so the strike and the wind-up that show always belong
+    /// together. The next blow begins in the step of the landing.
+    /// </summary>
+    [Theory]
+    [InlineData("brute", 700)]
+    [InlineData("bloater", 600)]
+    public void Strike_AfterAStrike_NeverOverlaps(string kind, int windUp)
+    {
+        FoundationSession session = Knife(kind: kind);
+        for (int step = 1; step <= 3 * windUp / 50; step++)
+        {
+            session.Step(elapsedMilliseconds: 50);
+            double begun = 50 + ((step - 1) * 50 / windUp * windUp);
+            EquipmentProjectionSubject seen = FightSight.Seen(session: session, id: Zombie);
+            (seen.StrikeAt, seen.WindUp).ShouldBe(expected: (begun, new EquipmentProjectionWindUp
+            {
+                At = begun,
+                LandsAt = begun + windUp,
+            }));
+        }
+    }
+
+    /// <summary>
+    /// A blow that is cancelled after the interval of its knife is over takes its strike away with it.
+    /// </summary>
+    [Fact]
+    public void Strike_CancelledAfterItsInterval_IsGone()
+    {
+        FoundationSession session = Knife(kind: "brute");
+        session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: 550);
+        FightSight.Seen(session: session, id: Zombie).StrikeAt.ShouldBe(expected: 16);
+        FightDriver.Stagger(session: session, id: Zombie, milliseconds: 600);
+        EquipmentProjectionSubject seen = FightSight.Seen(session: session, id: Zombie);
+        (seen.StrikeAt, seen.WindUp).ShouldBe(expected: (null, null));
     }
 
     /// <summary>
@@ -308,7 +380,8 @@ public sealed class FightRowsTests
             LastHit = new BodyHit(at: 0, by: RunImpact.Kick, side: 1, effect: HitEffect.Stagger, push: 0),
             Hits = 1,
         });
-        Always(session: session, elapsed: 900).ShouldBeTrue();
+        Always(session: session, elapsed: 400).ShouldBeTrue();
+        Always(session: session, elapsed: 900).ShouldBeFalse();
         FightDriver.Calm(session: session);
         FightDriver.Change(session: session, id: Zombie, edit: row => row with { StrikeAt = 0, LandsAt = 450 });
         Always(session: session, elapsed: 449).ShouldBeTrue();
@@ -330,6 +403,14 @@ public sealed class FightRowsTests
         FoundationSession session = SpitAndAcidTests.Field(person: 20_000);
         SpitAndAcidTests.Add(session: session, archetype: kind, at: 20_500).ShouldBe(expected: Zombie);
         HostileRowsTests.Explore(session: session);
+        return session;
+    }
+
+    /// <summary>Gives the zombie of <see cref="Facing"/> a knife.</summary>
+    private static FoundationSession Knife(string kind)
+    {
+        FoundationSession session = Facing(kind: kind);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "right-hand", owner: Zombie);
         return session;
     }
 

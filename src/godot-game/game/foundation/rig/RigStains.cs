@@ -9,7 +9,8 @@ namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
 /// The blood on one rig: on the skin and the clothes, on the weapon in each hand and on the hands that struck without
-/// one. It makes a paint only for what is stained, so a clean figure costs a few lookups and never a node. A weapon
+/// one. It makes a paint only for what is stained, so a clean figure costs a few lookups and never a node, and nothing
+/// while no blood is remembered. A weapon
 /// keeps its stain for its owner: out of sight in the bag the blood goes on to fade, and what is left shows when the
 /// weapon is taken again. In the hands of somebody else it is clean.
 /// </summary>
@@ -25,7 +26,7 @@ internal sealed class RigStains : IDisposable
             _paints[index] = null;
         }
 
-        (_actor, _version) = ("", -1);
+        (_stained, _version) = (false, -1);
     }
 
     internal RigStains(RigLayers layers, RigPlaces places, MainThreadGateway gateway)
@@ -42,17 +43,19 @@ internal sealed class RigStains : IDisposable
     internal void Show(FightEffects fight, string actor, int seed, double elapsed)
     {
         _gateway.RequireThread();
-        if (!StringComparer.Ordinal.Equals(x: actor, y: _actor) || _version != _layers.Version)
+        if (fight.Stains.Count == 0 && !_stained)
         {
-            Name(actor: actor);
+            return;
         }
 
+        _keys.Follow(actor: actor, right: _layers.Item(right: true), left: _layers.Item(right: false));
         bool changed = _version != _layers.Version;
         FightStain body = fight.Stains.Of(key: actor, elapsed: elapsed);
+        _stained = body.Level > 0;
         for (int side = 0; side < 2; side++)
         {
             bool right = side == 0;
-            FightStain weapon = fight.Stains.Of(key: _keys[Weapons + side], elapsed: elapsed);
+            FightStain weapon = fight.Stains.Of(key: _keys.Weapon(right: right), elapsed: elapsed);
             if (_layers.Weapon(right: right) is { } piece)
             {
                 Paint(fight: fight, index: Weapons + side, seed: seed, stain: weapon)?.Weapon(piece: piece,
@@ -63,7 +66,8 @@ internal sealed class RigStains : IDisposable
                 _paints[Weapons + side]?.Clear();
             }
 
-            FightStain fist = fight.Stains.Of(key: _keys[Fists + side], elapsed: elapsed);
+            FightStain fist = fight.Stains.Of(key: _keys.Fist(right: right), elapsed: elapsed);
+            _stained |= weapon.Level > 0 || fist.Level > 0;
             Polygon2D? hand = fist.Level > body.Level ? _layers.Hand(right: right) : null;
             changed |= hand != _hands[side];
             _hands[side] = hand;
@@ -100,7 +104,7 @@ internal sealed class RigStains : IDisposable
 
     /// <summary>The paints of the body, of the right and the left weapon, and of the right and the left hand.</summary>
     private readonly StainPaint?[] _paints = new StainPaint?[5];
-    private readonly string[] _keys = ["", "", "", "", ""];
+    private readonly StainKeys _keys = new();
 
     /// <summary>
     /// The pictures of the hands that are bloodier than the body. The paint of the body leaves them out, because a
@@ -108,7 +112,13 @@ internal sealed class RigStains : IDisposable
     /// </summary>
     private readonly Polygon2D?[] _hands = new Polygon2D?[2];
     private readonly List<Polygon2D> _pieces = [];
-    private string _actor = "";
+
+    /// <summary>
+    /// Whether the last call found a stain. The next one then runs in any case, because it cleans the pictures.
+    /// </summary>
+    private bool _stained;
+
+    /// <summary>The clothes that the paint of the body knows, or -1 without one.</summary>
     private int _version = -1;
 
     /// <summary>Gets the paint of a part, made at its first stain; null while there never was one.</summary>
@@ -116,16 +126,6 @@ internal sealed class RigStains : IDisposable
     {
         _gateway.RequireThread();
         return _paints[index] ??= stain.Level > 0 ? fight.Paint(seed: seed + (index * 7)) : null;
-    }
-
-    private void Name(string actor)
-    {
-        _actor = actor;
-        for (int side = 0; side < 2; side++)
-        {
-            _keys[Weapons + side] = StainMemory.Weapon(actor: actor, item: _layers.Item(right: side == 0));
-            _keys[Fists + side] = StainMemory.Weapon(actor: actor, item: StainMemory.Fist(right: side == 0));
-        }
     }
 
     private void Dress()

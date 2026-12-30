@@ -24,6 +24,11 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
             return _panels.Handle(command: command);
         }
 
+        if (_actor?.Fall is not null)
+        {
+            return true;
+        }
+
         long deeds = _halt();
         _submit(obj: true);
         _opening.Begin(actor: _actor, deeds: deeds, now: _now);

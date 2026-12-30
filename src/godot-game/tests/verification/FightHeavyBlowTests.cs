@@ -137,32 +137,108 @@ public sealed class FightHeavyBlowTests
     }
 
     /// <summary>
-    /// The hand strikes with what it holds at the landing: an emptied hand is a fist, and another weapon counts with
-    /// its own values. A hand that now holds something that does not strike hits nobody.
+    /// A heavy blow lands only with what its hand held at the press. A hand that holds another thing, or nothing any
+    /// more, ends it without a strike: it hits nobody and wears nothing, and the paid stamina and the wait stay.
     /// </summary>
     [Theory]
-    [InlineData(null, 1, 12)]
-    [InlineData("IT-06", 1, 48)]
-    [InlineData("IT-06", 0, 0)]
-    [InlineData("IT-07", 1, 0)]
-    [InlineData("IT-02", 1, 0)]
-    public void Landing_StrikesWithTheHandOfTheMoment(string? then, int condition, int damage)
+    [InlineData(null, "IT-06")]
+    [InlineData("IT-04", "IT-06")]
+    [InlineData("IT-04", "IT-04")]
+    [InlineData("IT-04", null)]
+    [InlineData("IT-04", "IT-05")]
+    [InlineData("IT-04", "IT-02")]
+    public void Landing_WithAnotherThingInTheHand_IsNoStrike(string? pressed, string? then)
+    {
+        FoundationSession session = Facing();
+        InventoryItem? first = pressed is null ? null : SurvivorsMeleeTests.Equip(session: session, id: pressed,
+                slot: "right-hand");
+        Heavy(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
+        RunSurvivor begun = Body(session: session);
+        if (first is not null)
+        {
+            session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.RemoveAll(
+                    match: item => item.Id == first.Id), nextItemId: inventory.NextItemId)).ShouldBeTrue();
+        }
+
+        InventoryItem? spare = then is null ? null : SurvivorsMeleeTests.Equip(session: session, id: then,
+                slot: "right-hand");
+        RunInventory held = session.Inventory;
+        session.Step(elapsedMilliseconds: 400);
+        RunSurvivor target = Body(session: session, id: Enemy);
+        (target.Health, target.LastHit, target.FlinchAt).ShouldBe(expected: (100, null, null));
+        session.Inventory.Items.ShouldBe(expected: held.Items);
+        RunSurvivor after = Body(session: session);
+        (after.LandsAt, after.Stamina, after.RightStrike).ShouldBe(expected: (null, begun.Stamina,
+                begun.RightStrike));
+        session.Step(elapsedMilliseconds: 2000);
+        Body(session: session, id: Enemy).Health.ShouldBe(expected: 100);
+    }
+
+    /// <summary>
+    /// The weapon of the press still lands its blow when it was away in between and is back in its hand. In the other
+    /// hand it does not, and a weapon that broke before the landing does not either.
+    /// </summary>
+    [Theory]
+    [InlineData("kept", 73)]
+    [InlineData("back", 73)]
+    [InlineData("other hand", 100)]
+    [InlineData("broken", 100)]
+    public void Landing_NeedsTheWeaponOfThePress(string change, int health)
     {
         FoundationSession session = Facing();
         InventoryItem club = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
         Heavy(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
-        session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.RemoveAll(
-                match: item => item.Id == club.Id), nextItemId: inventory.NextItemId)).ShouldBeTrue();
-        if (then is not null)
+        if (change is "back" or "other hand")
         {
-            _ = SurvivorsMeleeTests.Equip(session: session, id: then, slot: "right-hand",
-                    condition: then is "IT-02" ? null : condition);
+            Take(session: session, item: club, slot: "left-hand");
         }
 
-        session.Step(elapsedMilliseconds: 400);
-        RunSurvivor hit = Body(session: session, id: Enemy);
-        (hit.Health, hit.LastHit is null).ShouldBe(expected: (100 - damage, damage == 0));
+        if (change is "back")
+        {
+            session.Step(elapsedMilliseconds: 100);
+            Take(session: session, item: club, slot: "right-hand");
+        }
+        else if (change is "broken")
+        {
+            session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.Replace(
+                    oldValue: club, newValue: club with { Condition = 0 }))).ShouldBeTrue();
+        }
+
+        session.Step(elapsedMilliseconds: change is "back" ? 300 : 400);
+        Body(session: session, id: Enemy).Health.ShouldBe(expected: health);
+        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: change is "broken" ? 0
+                : club.Condition - (health < 100 ? 1 : 0));
         Body(session: session).LandsAt.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// A weapon that struck with one hand does not strike again inside its own interval as the heavy fist of the other
+    /// one.
+    /// </summary>
+    [Fact]
+    public void Landing_WeaponOfTheOtherHand_KeepsItsInterval()
+    {
+        FoundationSession session = Facing();
+        InventoryItem machete = SurvivorsMeleeTests.Equip(session: session, id: "IT-05", slot: "left-hand");
+        Strike(session: session, sequence: 1, hand: CombatHand.Left).Hits.Single().Raw.ShouldBe(expected: 26);
+        Heavy(session: session, sequence: 2).Status.ShouldBe(expected: CombatStatus.Accepted);
+        Take(session: session, item: machete, slot: "right-hand");
+        session.Step(elapsedMilliseconds: 400);
+        Body(session: session, id: Enemy).Health.ShouldBe(expected: 74);
+        Wear(session: session, item: machete).ShouldBe(expected: 1);
+    }
+
+    /// <summary>A portal takes no blow of a changed hand either.</summary>
+    [Fact]
+    public void Landing_BesideAPortal_NeedsTheHandOfThePress()
+    {
+        FoundationSession session = AtPortal();
+        InventoryItem bat = SurvivorsMeleeTests.Equip(session: session, id: "IT-06", slot: "left-hand");
+        Heavy(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
+        Take(session: session, item: bat, slot: "right-hand");
+        session.Step(elapsedMilliseconds: 400);
+        NearestPortal(session: session).Health.ShouldBe(expected: 2500);
+        Wear(session: session, item: bat).ShouldBe(expected: 0);
     }
 
     /// <summary>A heavy blow hurts a portal when no body is in reach, and the weapon wears.</summary>
@@ -171,12 +247,7 @@ public sealed class FightHeavyBlowTests
     [InlineData("IT-04", 2473)]
     public void Heavy_BesideAPortal_DamagesIt(string? weapon, int health)
     {
-        FoundationSession session = CampaignRootTests.Authored();
-        FightDriver.Change(session: session, id: Person, edit: row => row with
-        {
-            PositionSubunitsExact = CampOrderTests.Relative(session: session, x: 99_000),
-            Facing = 1,
-        });
+        FoundationSession session = AtPortal();
         InventoryItem? held = weapon is null ? null : SurvivorsMeleeTests.Equip(session: session, id: weapon,
                 slot: "right-hand");
         Heavy(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
@@ -545,6 +616,26 @@ public sealed class FightHeavyBlowTests
         FoundationSession session = SurvivorsMeleeTests.Start();
         SurvivorsMeleeTests.Enemy(session: session, id: Enemy, x: -7500);
         return session;
+    }
+
+    /// <summary>Gives a run with the player in reach of the nearest right portal and with its look to it.</summary>
+    private static FoundationSession AtPortal()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        FightDriver.Change(session: session, id: Person, edit: row => row with
+        {
+            PositionSubunitsExact = CampOrderTests.Relative(session: session, x: 99_000),
+            Facing = 1,
+        });
+        return session;
+    }
+
+    /// <summary>Moves an item into a free hand of the player.</summary>
+    private static void Take(FoundationSession session, InventoryItem item, string slot)
+    {
+        session.TryEditInventory(edit: (inventory, _, _) => RunItemTransfer.Move(inventory: inventory,
+                expected: inventory.PathTo(itemId: item.Id).ShouldNotBeNull(), destination: new Equipment(
+                        survivorId: Person, slot: slot))).ShouldBeTrue();
     }
 
     private static CombatOutcome Heavy(FoundationSession session, long sequence = 1, CombatAim? aim = null,

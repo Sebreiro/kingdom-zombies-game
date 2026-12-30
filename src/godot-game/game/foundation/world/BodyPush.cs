@@ -11,7 +11,8 @@ namespace KingdomZombies.Foundation.World;
 /// Draws the push of a blow. The host moves a pushed body at once, and this lets the drawn body follow in about a
 /// tenth of a second, from the moment in which the drawn blow meets it. Everything that belongs to the body goes with
 /// it: its figure, its name, its sounds and the arrows in it. A body that is pushed again on its way, or that dies on
-/// it, goes on from where it is. A state without a push passes unchanged.
+/// it, goes on from where it is, and a hit without a push does not end the way. A state without a push passes
+/// unchanged.
 /// </summary>
 internal sealed class BodyPush
 {
@@ -33,7 +34,8 @@ internal sealed class BodyPush
 
         _next.Clear();
         ImmutableArray<EquipmentProjectionSubject> actors = [.. frame.Actors.Select(selector: actor =>
-                Pushed(actor: actor) ? Drive(actor: actor, elapsed: frame.Elapsed) : actor)];
+                Pushed(actor: actor) || _ways.GetValueOrDefault(key: actor.Id) is { Last: not 0 }
+                        ? Drive(actor: actor, elapsed: frame.Elapsed) : actor)];
         ImmutableArray<EquipmentProjectionSubject> corpses = _ways.Count == 0 ? frame.Corpses
                 : [.. frame.Corpses.Select(selector: corpse => Carry(corpse: corpse, elapsed: frame.Elapsed))];
         (_ways, _next) = (_next, _ways);
@@ -83,7 +85,7 @@ internal sealed class BodyPush
 
         PushWay? way = _ways.GetValueOrDefault(key: actor.Id);
         double before = way?.Last ?? 0;
-        if (way is null || way.Number != hit.Number)
+        if (way is null || (hit.Push > 0 && way.Number != hit.Number))
         {
             before -= Way(hit: hit);
             double contact = FightHits.Lead(hit: hit, hostile: actor.Hostile);

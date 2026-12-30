@@ -110,6 +110,19 @@ public sealed class FightShockTests
         x.ShouldBeLessThan(expected: 0);
     }
 
+    /// <summary>
+    /// A kick starts as far after the last frame as its hit does. When the run time jumps after a stall it does not
+    /// wait for the length of the jump, and without a frame before it starts at once.
+    /// </summary>
+    [Fact]
+    public void Start_AfterAStall_IsWithinOneFrame()
+    {
+        CameraKick.Start(now: 5000, at: 1016, elapsed: 1000).ShouldBe(expected: 5016);
+        CameraKick.Start(now: 5000, at: 990, elapsed: 1000).ShouldBe(expected: 4990);
+        CameraKick.Start(now: 5000, at: 9000, elapsed: 1000).ShouldBe(expected: 5050);
+        CameraKick.Start(now: 5000, at: 9000, elapsed: null).ShouldBe(expected: 5000);
+    }
+
     /// <summary>A far or weak hit moves it less, and many hits together never more than one.</summary>
     [Fact]
     public void Kick_StrengthDistanceAndCrowd_BoundTheOffset()

@@ -17,6 +17,12 @@ internal static class FightProjections
     /// <summary>The time a hit shows, in milliseconds. It covers the longest reaction, a stumble of 0.75 s.</summary>
     internal const long HitMilliseconds = 1000;
 
+    /// <summary>
+    /// The time that the blow of a zombie still shows after it landed, in milliseconds. It is the follow-through of the
+    /// fastest unarmed blow, that of a runner, so it makes no unarmed blow longer.
+    /// </summary>
+    internal const long FollowMilliseconds = 400;
+
     /// <summary>Is true for a body whose health is at most the hurt share of the highest health of its kind.</summary>
     internal static bool Hurt(RunDefinitions definitions, RunSurvivor survivor)
     {
@@ -86,29 +92,46 @@ internal static class FightProjections
     /// </summary>
     internal static JsonElement? WindUp(RunSurvivor survivor, decimal now)
     {
-        HandStrike? strike = survivor.HeavyHand switch
+        if (RunHeavyBlow.Blow(survivor: survivor) is not { Heavy: true } strike)
         {
-            CombatHand.Left => survivor.LeftStrike,
-            CombatHand.Right => survivor.RightStrike,
-            _ => null,
-        };
-        return strike is not { Heavy: true } || Lands(survivor: survivor, since: strike.At, until: strike.ReadyAt,
-                now: now) is not { } lands ? null : JsonSerializer.SerializeToElement(value: new
-                {
-                    Hand = RunHands.Name(hand: survivor.HeavyHand),
-                    strike.At,
-                    LandsAt = lands,
-                });
+            return null;
+        }
+
+        decimal? lands = Lands(survivor: survivor, since: strike.At, until: strike.ReadyAt, now: now);
+        return lands is null ? null : JsonSerializer.SerializeToElement(value: new
+        {
+            Hand = RunHands.Name(hand: survivor.HeavyHand),
+            strike.At,
+            LandsAt = lands.Value,
+        });
     }
 
     /// <summary>
     /// Gets when the blow that began at <paramref name="since"/> lands or landed. Null means that it was cancelled,
-    /// that it needed no wind-up, or that it landed and the interval of the attack is over at
+    /// that it needed no wind-up, or that it landed and does not show any more after
     /// <paramref name="until"/>.
     /// </summary>
     internal static decimal? Lands(RunSurvivor survivor, decimal since, decimal? until, decimal now)
     {
         return survivor.LandsAt ?? (survivor.LandedAt >= since && now < until ? survivor.LandedAt : null);
+    }
+
+    /// <summary>
+    /// Gets until when the last strike of a zombie shows, or null when it has none. That is the end of the interval of
+    /// its attack, but a blow with a wind-up shows at least for <see cref="FollowMilliseconds"/> after its landing: a
+    /// fast weapon can be ready before the blow of a slow zombie lands. A shot and a cancelled blow end with the
+    /// interval.
+    /// </summary>
+    internal static decimal? StrikeUntil(RunSurvivor zombie)
+    {
+        if (zombie.StrikeAt is not { } since || zombie.AttackAvailableAt is not { } ready)
+        {
+            return null;
+        }
+
+        decimal? lands = zombie.StrikeAim is not null ? null
+                : zombie.LandsAt ?? (zombie.LandedAt >= since ? zombie.LandedAt : null);
+        return lands + FollowMilliseconds > ready ? lands + FollowMilliseconds : ready;
     }
 
     /// <summary>Gets when the survivor kicked, until it can kick again, or null.</summary>

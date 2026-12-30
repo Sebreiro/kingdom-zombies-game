@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Sound.Characters;
 using KingdomZombies.Foundation.Sound.Library;
@@ -419,6 +420,29 @@ public sealed class FightSoundTests
         _ = stage.Play(milliseconds: 600);
         stage.After(cue: "hit.flesh.blunt", moment: lands + 48).ShouldBeInRange(from: 0, to: 32);
         stage.Take().Count(predicate: cue => cue is not "hit.cloth" && Hits(cue: cue)).ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// The sound names the same attacker as the picture. Two fighters strike in the same moment: one with a bat on the
+    /// wrong side of the hit, and one with a machete on the right side, which counts only when it can reach the body.
+    /// </summary>
+    [Theory]
+    [InlineData(9_900, SoundStage.Me, "hit.flesh.blunt")]
+    [InlineData(1_800, "far", "hit.flesh.blade")]
+    public void Attacker_OfTheSound_IsThatOfThePicture(double x, string expected, string cue)
+    {
+        SoundStage stage = Zombie();
+        double at = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: "IT-06", strikeAt: at);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: x, right: "IT-05", strikeAt: at);
+        EquipmentProjectionHit hit = Hit(at: at, kind: "swing", side: 1);
+        stage.Actors["z"] = Wounded(id: "z", hit: hit);
+        var frame = new EquipmentProjectionFrame(revision: 1, elapsed: stage.Elapsed, origin: 0, ground: 0,
+                actors: [.. stage.Actors.Values], corpses: [], arrows: []);
+        FightStriker.Find(frame: frame, victim: stage.Actors["z"], at: at, hit: hit).ShouldHaveSingleItem()
+                .Actor.Id.ShouldBe(expected: expected);
+        stage.Play(milliseconds: 300).Take().Where(predicate: heard => heard is not "hit.cloth" && Hits(cue: heard))
+                .ShouldBe(expected: [cue]);
     }
 
     /// <summary>

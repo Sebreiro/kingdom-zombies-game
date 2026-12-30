@@ -37,6 +37,11 @@ internal sealed class FightHits
             Clear();
         }
 
+        if (_before is null)
+        {
+            _unknown.UnionWith(other: frame.Actors.Select(selector: actor => actor.Id));
+        }
+
         _last = frame.Elapsed;
         _fresh.Clear();
         foreach (EquipmentProjectionSubject actor in frame.Actors)
@@ -81,6 +86,7 @@ internal sealed class FightHits
         _fresh.Clear();
         _waiting.Clear();
         _shown.Clear();
+        _unknown.Clear();
         _dead.Clear();
         _struck.Clear();
         (_last, _before) = (long.MinValue, null);
@@ -108,6 +114,12 @@ internal sealed class FightHits
 
     /// <summary>The number of the last hit that showed, by the ID of the character.</summary>
     private readonly Dictionary<string, int> _shown = new(comparer: StringComparer.Ordinal);
+
+    /// <summary>
+    /// The characters of the first state. Who joins cannot know how often they were hit before, because a hit is public
+    /// for a second only.
+    /// </summary>
+    private readonly HashSet<string> _unknown = new(comparer: StringComparer.Ordinal);
 
     /// <summary>The bodies whose death showed in the last moments, and when they died.</summary>
     private readonly Dictionary<string, double> _dead = new(comparer: StringComparer.Ordinal);
@@ -167,13 +179,14 @@ internal sealed class FightHits
     }
 
     /// <summary>
-    /// Gets the number of the last hit that showed: 0 for a character that was there without any, and null for one that
-    /// was not.
+    /// Gets the number of the last hit that showed: 0 for a character that came later than the first state and had none
+    /// yet, and null when nobody here knows it.
     /// </summary>
     private int? Shown(string id)
     {
-        return _shown.TryGetValue(key: id, value: out int number) ? number : _before?.Actors.Any(predicate: actor =>
-                StringComparer.Ordinal.Equals(x: actor.Id, y: id)) is true ? 0 : null;
+        return _shown.TryGetValue(key: id, value: out int number) ? number
+                : !_unknown.Contains(item: id) && _before?.Actors.Any(predicate: actor =>
+                        StringComparer.Ordinal.Equals(x: actor.Id, y: id)) is true ? 0 : null;
     }
 
     /// <summary>
