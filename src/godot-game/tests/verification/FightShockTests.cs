@@ -97,6 +97,19 @@ public sealed class FightShockTests
         kick.Offset(now: 900).ShouldBe(expected: (0, 0));
     }
 
+    /// <summary>A blow upwards never sinks the world below the hills; one downwards lifts it.</summary>
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(1, -1)]
+    public void Kick_UpOrDown_NeverSinksTheWorld(double fall, int sign)
+    {
+        var kick = new CameraKick(numbers: FightSamples.Packaged().Kick);
+        kick.Kick(way: (1, fall), strength: 1, distance: 0, now: 1000);
+        (double x, double y) = kick.Offset(now: 1000);
+        Math.Sign(value: y).ShouldBe(expected: sign);
+        x.ShouldBeLessThan(expected: 0);
+    }
+
     /// <summary>A far or weak hit moves it less, and many hits together never more than one.</summary>
     [Fact]
     public void Kick_StrengthDistanceAndCrowd_BoundTheOffset()

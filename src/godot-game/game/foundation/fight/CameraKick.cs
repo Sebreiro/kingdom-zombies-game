@@ -20,7 +20,8 @@ internal sealed class CameraKick
     /// <summary>
     /// Starts a kick. The way is the direction of the blow with a greater Y downwards, the strength goes from 0 to 1,
     /// and the distance is how far the own survivor is in units. While a stronger kick still moves the picture a weaker
-    /// one does nothing, and kicks never add up, so a crowd cannot shake the picture away.
+    /// one does nothing, and kicks never add up, so a crowd cannot shake the picture away. The world never sinks: the
+    /// hills behind it end at the ground line, and the sky would show as a pale line under them.
     /// </summary>
     internal void Kick((double x, double y) way, double strength, double distance, double now)
     {
@@ -33,7 +34,7 @@ internal sealed class CameraKick
             return;
         }
 
-        _from = (-way.x / size * reach, -way.y / size * reach);
+        _from = (-way.x / size * reach, Math.Min(val1: 0, val2: -way.y / size * reach));
         _at = now;
     }
 
