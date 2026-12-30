@@ -293,3 +293,62 @@ Rule: docs/workflow/unattended-decisions.md
   in the draw record at its picture `fight-down`, not only an effect layer. The hub situation "Blow on a helmet"
   needed no change: a punch always goes to the head.
 - **Follow-up:** none. U-20 is closed by this.
+
+## U-24: A test stand-in strikes as a person, at once and without a wind-up
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** `survivors.headless.lifecycle` failed in the first full run with `SUBJECT_TIMEOUT the
+  strike of the attacker sounds`. The hostile stand-ins of the older scenarios (`fixture.melee-a`, `-b`,
+  `fixture.bow`, `fixture.camp.melee`, `.ranged`) strike through the same command as a person, so their blow has
+  no wind-up. The body and the sound took every hostile blow without a wind-up for a cancelled zombie blow and
+  showed and played nothing.
+- **Options:** (a) give the stand-ins a wind-up in the rules; (b) change the scenario; (c) let the picture and the
+  sound know a stand-in and treat its blow as that of a person.
+- **Chosen:** (c). The fault was in the game's picture and sound, so the scenario stays as it is. A hostile among
+  the actors of a run, where no zombie is, carries the new mark `StandIn`. Its blow is drawn and sounds at once.
+  Every melee blow of a zombie still winds up. `StandInBlowTests` proves both.
+- **Follow-up:** none.
+
+## U-25: Two smaller repairs after the first full run
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** (1) `basic.headless` failed with `SUBJECT_TIMEOUT Enter on Controls shows the buttons`:
+  its menu walk did not know the new entry "Picture" between "Sound" and "Controls". (2)
+  `asset-pipeline.data.items-combat` failed with `DATA_INVALID ... /impact/heavy ... SOURCE_CROSSWALK`: the field
+  schema still quoted the heavy blow rule of the specification as it was before U-21 changed it.
+- **Options:** for each, only one: follow what the game and the specification now say.
+- **Chosen:** (1) The scenario walks one entry further and checks that it passes "Picture". (2) The schema quotes
+  the current line of section 17.15. No other stored quote in the content schema or the configuration was stale.
+- **Follow-up:** none.
+
+## U-26: Four campaign cases judged by the rule before section 17.15
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** `campaign.headless.nights`, `.defenders`, `.archetypes` and `.defeat` failed in the
+  first full run. Was the game wrong, or the judge? The causes, with the numbers of the run, are in
+  `261230-0l7-NOTES-campaign-repairs.md`. In all four the game followed section 17.15 and the judge still expected
+  that a blow hurts in the moment in which it begins and that no blow moves anybody: a runner was pushed 0.8 u by
+  a club; a blow was still shown 400 ms after its landing (U-22) while its place was already free; a brute's blow
+  began before a span and landed inside it; a survivor was pushed out of the reach of the club after two hits.
+- **Options:** (a) widen the limits of the judges; (b) give the judges the missing facts and keep every limit.
+- **Chosen:** (b). The audit of a zombie (DEBUG only, not saved, not sent) now tells the sum of its pushes and the
+  beginning, target and end of interval of its last melee blow. The walk check takes exactly the pushed way off
+  and keeps the speed limit. The contact limit counts a blow for its real interval and at its real target, which
+  is stricter than before. A loss of health is explained only by a blow that lands in that span. In the defeat
+  cases the survivor walks back when the club does not reach him; the limit of 12 blows stays. Two timing faults of
+  the archetypes driver showed in repeated runs and were repaired too: a bloater's burst now stops the player's
+  other walks, and the last portal call may be at 290 s instead of 280 s, because the camp is sometimes ready 13 s
+  later, before any zombie exists. The end at 590 s and everything the case must see are unchanged;
+  `08-SCENARIOS.md` names the new time.
+- **Follow-up:** none.
+
+## U-27: `dev` merged without a file change after pull request 63 was merged there
+- **Step:** 12
+- **Kind:** question
+- **Question or problem:** The creator merged pull request 63 into `dev` as one commit (`4a447099`). This branch was
+  built on that pull request (U-01), so pull request 64 showed its changes too.
+- **Options:** (a) rebase this branch onto `dev`; (b) merge `dev` and keep the files of this branch.
+- **Chosen:** (b). The files of `dev` are exactly those of pull request 63's last commit (`56780202`), which this
+  branch contains, so the merge changes no file and rewrites no pushed history. Pull request 64 now shows only the
+  fight changes.
+- **Follow-up:** none.
