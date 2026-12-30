@@ -42,7 +42,7 @@ internal sealed class HostileFightColumns
         }
 
         if (row.StrikeAim is null && row.StrikeAt is { } begun && FightProjections.Lands(survivor: row, since: begun,
-                until: row.AttackAvailableAt, now: now) is { } lands)
+                until: FightProjections.StrikeUntil(zombie: row), now: now) is { } lands)
         {
             WindUps ??= [];
             WindUps.Add(item: [index, begun, lands]);
