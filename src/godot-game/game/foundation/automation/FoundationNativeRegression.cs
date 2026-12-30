@@ -69,6 +69,7 @@ internal static class FoundationNativeRegression
                     y: root.GetNode<Label>(path: "Browser/Feedback").Text),
                     message: "READY_RETURN_BROWSER_STALE_JOIN_PROGRESS");
         }
+        LineAfterAttempt(root: root, menu: menu, services: services, show: list => discovery.Rows = list);
         foreach (Node child in rows.GetChildren()) { rows.RemoveChild(node: child); child.QueueFree(); }
         root.GetNode<Control>(path: "Browser").Visible = false;
         root.GetNode<Control>(path: "Menu/Start").GrabFocus();
@@ -316,6 +317,31 @@ internal static class FoundationNativeRegression
         yield return (true, "This session is full.");
         menu.Browse();
         yield return (true, "");
+    }
+
+    /// <summary>
+    /// An attempt to join ended without success, and the list changes after it. The line about the search follows the
+    /// list, and the reason of the attempt stays in its own line.
+    /// </summary>
+    private static void LineAfterAttempt(Control root, FoundationMenu menu, FoundationServices services,
+            Action<SessionAdvertisement[]> show)
+    {
+        root.GetNode<Control>(path: "Browser").Visible = true;
+        services.Browser.Select(sessionId: "");
+        foreach (SessionReason reason in new[] { SessionReason.Cancelled, SessionReason.Timeout, SessionReason.Full })
+        {
+            show(obj: [Advertisement(id: "left", name: "Left", occupied: 1)]);
+            menu.Tick(nowMilliseconds: 9);
+            menu.Recover(refusal: new SessionRefusal(reason: reason));
+            string told = root.GetNode<Label>(path: "Browser/Feedback").Text;
+            show(obj: []);
+            menu.Tick(nowMilliseconds: 10);
+            Require(value: root.GetNode<Label>(path: "Browser/Discovery").Text.StartsWith(
+                    value: "No LAN sessions found", comparisonType: StringComparison.Ordinal),
+                    message: "BROWSER_LINE_STANDS_STILL_AFTER_" + reason);
+            Require(value: StringComparer.Ordinal.Equals(x: root.GetNode<Label>(path: "Browser/Feedback").Text,
+                    y: told), message: "BROWSER_REASON_LOST_AFTER_" + reason);
+        }
     }
 
     private static IEnumerable<(FoundationSnapshot Snapshot, string Binding)> MarkerCases()

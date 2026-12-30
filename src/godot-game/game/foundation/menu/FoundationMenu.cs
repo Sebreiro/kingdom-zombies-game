@@ -104,7 +104,6 @@ internal sealed class FoundationMenu
     internal void Browse()
     {
         _gateway.RequireThread();
-        _attemptError = false;
         _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
         _services.Discovery.Refresh();
         _root.GetNode<Label>(path: "Browser/Summary").Text = _profilePane.Summary();
@@ -117,7 +116,6 @@ internal sealed class FoundationMenu
         _services.Update(nowMilliseconds: nowMilliseconds);
         if (_coordinator()?.Ready == true)
         {
-            _attemptError = false;
             _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
         }
 
@@ -131,10 +129,7 @@ internal sealed class FoundationMenu
         if (!joining)
         {
             _browserPane.Rows();
-            if (!_attemptError)
-            {
-                _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback;
-            }
+            _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback;
         }
         else
         {
@@ -157,7 +152,6 @@ internal sealed class FoundationMenu
         _gateway.RequireThread();
         _origin = origin;
         _browserPane.HideDetail();
-        _attemptError = false;
         _browserPane.Lock(joining: true);
         _root.GetNode<Control>(path: "Browser/Footer/Cancel").GrabFocus();
     }
@@ -169,7 +163,6 @@ internal sealed class FoundationMenu
     internal void Recover(SessionRefusal refusal)
     {
         _gateway.RequireThread();
-        _attemptError = refusal.Reason is not SessionReason.None;
         _browserPane.Lock(joining: false);
         _root.GetNode<Label>(path: "Browser/Feedback").Text = _services.Explain(refusal: refusal, copy: _copy);
         Control focus = _root.GetNode<Control>(path: _origin);
@@ -234,7 +227,6 @@ internal sealed class FoundationMenu
     private readonly MenuBrowserPane _browserPane;
     private readonly List<Control> _focusControls = [];
     private string _origin = "Browser/JoinAddress";
-    private bool _attemptError;
 
     private void FocusChanged()
     {
@@ -249,7 +241,6 @@ internal sealed class FoundationMenu
     private void Refresh()
     {
         _gateway.RequireThread();
-        _attemptError = false;
         _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
         _services.Browser.Refresh();
         _services.Discovery.Refresh();
