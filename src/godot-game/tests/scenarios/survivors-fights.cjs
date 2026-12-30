@@ -152,26 +152,40 @@ module.exports = helpers => {
     // While it is down it answers no button. The key that is still held walks on as soon as it stands.
     await look(state, peer, key.left);
     await hold(state, peer, key.left, true);
-    let refused, stood;
+    let refused, jumped, stood;
     try {
       const sent = current(peer);
       await strike(state, peer, key.right, 'right');
       refused = await receipt(state, peer, 'attack', sent, 'the strike of a survivor that is down');
+      if (now(refused) >= Fall.Until) throw new Late('STRIKE_LATE ' + now(refused) + ' for ' + Fall.Until);
       assert.equal(refused.runAction.status, 'Rejected');
       await tap(state, peer, key.jump);
+      jumped = await jumpGiven(state, peer, frames, refused);
+      if (now(jumped) >= Fall.Until) throw new Late('JUMP_LATE ' + now(jumped) + ' for ' + Fall.Until);
       stood = await observe(state, peer, row => !actor(row).Fall && actor(row).X < actor(thrown).X - 200,
         'the survivor stands up and walks');
     } finally {
       await hold(state, peer, key.left, false);
     }
     const lying = complete(frames()).filter(row => now(row) >= Fall.At && now(row) < Fall.Until);
-    assert(lying.length > 10 && now(lying.at(-1)) > now(refused) - 1, 'the fall has its frames');
+    assert(lying.length > 10 && lying.at(-1).frame >= jumped.frame && jumped.frame > refused.frame,
+      'the fall has its frames, those after the strike and the jump too');
     for (const row of lying) {
       assert.deepEqual(actor(row).Fall, Fall, 'the fall shows until the survivor acts again');
       assert.deepEqual([actor(row).X, actor(row).Y], [actor(thrown).X, actor(thrown).Y], 'a body that is down stays');
       assert.equal(actor(row).StrikeAt, null, 'a body that is down does not strike');
     }
-    return evidence(state, 'survivors.headless.zombie-blow', [peer], {first, missed, last, thrown, refused, stood});
+    return evidence(state, 'survivors.headless.zombie-blow', [peer], {first, missed, last, thrown, refused, jumped,
+      stood});
+  }
+
+  // Gives a frame in which the host has seen the jump key: two frames after the first one that got the press.
+  function jumpGiven(state, peer, frames, before) {
+    return wait(state, () => {
+      const rows = complete(frames());
+      const got = rows.find(({frame, lastInput}) => frame > before.frame && lastInput?.key === key.jump);
+      return got && rows.find(row => row.frame >= got.frame + 2);
+    }, 'the jump key of a survivor that is down');
   }
 
   // Goes into the reach of a zombie, and out of it again while the blow is in the air.
