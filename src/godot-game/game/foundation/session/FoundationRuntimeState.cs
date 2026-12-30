@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 
 namespace KingdomZombies.Foundation.Session;
 
@@ -32,9 +34,13 @@ internal sealed class FoundationRuntimeState
         Hosting = hosting;
     }
 
+    /// <summary>
+    /// Asks the present session to close and forgets it. A farewell that fails keeps nobody: its error waits for
+    /// <see cref="TakeErrors"/>, like every error of a session that closes.
+    /// </summary>
     internal void Retire(ref FoundationCoordinator? current, ref FoundationCoordinator? closing)
     {
-        if (current is null)
+        if (current is not { } left)
         {
             return;
         }
@@ -44,17 +50,24 @@ internal sealed class FoundationRuntimeState
             _retired.Add(item: closing);
         }
 
-        closing = current;
-        closing.RequestClose();
+        closing = left;
         current = null;
+        Guard(session: left, step: left.RequestClose);
     }
 
-    internal void TickRetired()
+    /// <summary>Lets <paramref name="closing"/> and every session before it go on with its goodbye.</summary>
+    internal void TickRetired(FoundationCoordinator? closing = null)
     {
+        if (closing is not null)
+        {
+            Guard(session: closing, step: () => closing.Update(elapsedMilliseconds: 0));
+        }
+
         for (int index = _retired.Count - 1; index >= 0; index--)
         {
-            _retired[index].Update(elapsedMilliseconds: 0);
-            if (_retired[index].Closed)
+            FoundationCoordinator session = _retired[index];
+            Guard(session: session, step: () => session.Update(elapsedMilliseconds: 0));
+            if (session.Closed)
             {
                 _retired.RemoveAt(index: index);
             }
@@ -69,15 +82,43 @@ internal sealed class FoundationRuntimeState
         return closing?.Closed != false && _retired.TrueForAll(match: coordinator => coordinator.Closed);
     }
 
-    internal void CloseRetired()
+    /// <summary>Closes <paramref name="closing"/> and every session before it at once.</summary>
+    internal void CloseRetired(FoundationCoordinator? closing = null)
     {
-        foreach (FoundationCoordinator coordinator in _retired)
+        if (closing is not null)
         {
-            coordinator.Close();
+            Guard(session: closing, step: closing.Close);
+        }
+
+        foreach (FoundationCoordinator session in _retired)
+        {
+            Guard(session: session, step: session.Close);
         }
 
         _retired.Clear();
     }
 
+    /// <summary>Does a step of a session and keeps its error, so that everybody else still has their turn.</summary>
+    internal void Guard(FoundationCoordinator session, Action step)
+    {
+        try
+        {
+            step();
+        }
+        catch (Exception error)
+        {
+            _errors.Add(item: (session, error));
+        }
+    }
+
+    /// <summary>Gives the errors since the last call, each with its session. The caller passes them on.</summary>
+    internal ImmutableArray<(FoundationCoordinator session, Exception error)> TakeErrors()
+    {
+        ImmutableArray<(FoundationCoordinator session, Exception error)> errors = [.. _errors];
+        _errors.Clear();
+        return errors;
+    }
+
     private readonly List<FoundationCoordinator> _retired = [];
+    private readonly List<(FoundationCoordinator session, Exception error)> _errors = [];
 }

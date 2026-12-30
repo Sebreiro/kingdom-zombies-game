@@ -118,33 +118,21 @@ internal sealed class FoundationConnectionLifetime
         Active = false;
         Replica.GuestRunReadback = null;
         _lifetime = checked(_lifetime + 1);
-        Session?.Close();
-        SendDeparture();
-        Replica.ExpectedSession = "";
-        _drainingGuest = drain && !IsHost && Link.Connection?.Connected == true;
-        _draining = _drainingGuest || (drain && IsHost && Link.Peers.Count > 0);
-        _closingAt = Link.Now();
-        Session = null;
-        Replica.Remote = null;
-        Replica.RemoteWorld = null;
-        Replica.RunInbox.Clear();
-        Replica.PublicWorld.Clear();
-        Requests.ResetViews();
-        Router.RespawnPoll.Clear();
-        Requests.RunActionFeedback = null;
-        Requests.CampActionFeedback = null;
-        Requests.ActionHudFeedback = null;
-        Requests.VitalsHudFeedback = null;
-        BindingId = "";
-        Replica.LocalActorId = "";
-        Replica.HostPeerGeneration = "";
-        Requests.Sequence = 0;
-        if (!_draining)
+        try
         {
-            FinishClose();
+            Session?.Close();
+            SendDeparture();
+        }
+        finally
+        {
+            Forget(drain: drain);
         }
     }
 
+    /// <summary>
+    /// Goes on with the goodbye. An error of the network comes out of this call, but it never keeps the session open
+    /// for longer than the time that it waits at most.
+    /// </summary>
     internal void DrainEnd()
     {
         if (!_draining)
@@ -152,41 +140,18 @@ internal sealed class FoundationConnectionLifetime
             return;
         }
 
-        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
+        try
         {
-            if (!StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation))
-            {
-                continue;
-            }
-
-            try
-            {
-                if (ProtocolHead.Read(bytes: packet.Payload.Span).Differs(own: Link.Own) is not SessionReason.None)
-                {
-                    Link.RejectedPackets++;
-                    continue;
-                }
-
-                FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
-                if (Link.Peers.TryGetValue(key: packet.Sender, value: out FoundationPeerBinding? peer)
-                        && envelope.Kind is "end-ack" && FoundationPeerLink.Bound(envelope: envelope, peer: peer)
-                        && StringComparer.Ordinal.Equals(x: envelope.SessionId, y: peer.Baseline.SessionId))
-                {
-                    Link.Peers.Remove(key: packet.Sender);
-                }
-            }
-            catch (Exception error) when (error is InvalidDataException or JsonException
-                    or InvalidOperationException or FormatException or KeyNotFoundException)
-            {
-                Link.RejectedPackets++;
-            }
+            ReadConfirmations();
         }
-
-        ForgetGone();
-        if ((!_drainingGuest && Link.Peers.Count == 0)
-                || Link.Now() - _closingAt >= (_drainingGuest ? DepartureMilliseconds : EndMilliseconds))
+        finally
         {
-            FinishClose();
+            ForgetGone();
+            if ((!_drainingGuest && Link.Peers.Count == 0)
+                    || Link.Now() - _closingAt >= (_drainingGuest ? DepartureMilliseconds : EndMilliseconds))
+            {
+                FinishClose();
+            }
         }
     }
 
@@ -220,14 +185,87 @@ internal sealed class FoundationConnectionLifetime
     private FoundationHostAdmission Admission => _owner.Admission;
     private FoundationGuestReplica Replica => _owner.Replica;
 
+    /// <summary>Forgets the run. With <paramref name="drain"/> the connection stays for the last messages.</summary>
+    private void Forget(bool drain)
+    {
+        Replica.ExpectedSession = "";
+        _drainingGuest = drain && !IsHost && Link.Connection?.Connected == true;
+        _draining = _drainingGuest || (drain && IsHost && Link.Peers.Count > 0);
+        _closingAt = Link.Now();
+        Session = null;
+        Replica.Remote = null;
+        Replica.RemoteWorld = null;
+        Replica.RunInbox.Clear();
+        Replica.PublicWorld.Clear();
+        Requests.ResetViews();
+        Router.RespawnPoll.Clear();
+        Requests.RunActionFeedback = null;
+        Requests.CampActionFeedback = null;
+        Requests.ActionHudFeedback = null;
+        Requests.VitalsHudFeedback = null;
+        BindingId = "";
+        Replica.LocalActorId = "";
+        Replica.HostPeerGeneration = "";
+        Requests.Sequence = 0;
+        if (!_draining)
+        {
+            FinishClose();
+        }
+    }
+
+    /// <summary>Reads which guests confirmed the end of the session.</summary>
+    private void ReadConfirmations()
+    {
+        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
+        {
+            if (!StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation))
+            {
+                continue;
+            }
+
+            try
+            {
+                if (ProtocolHead.Read(bytes: packet.Payload.Span).Differs(own: Link.Own) is not SessionReason.None)
+                {
+                    Link.RejectedPackets++;
+                    continue;
+                }
+
+                FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
+                if (Link.Peers.TryGetValue(key: packet.Sender, value: out FoundationPeerBinding? peer)
+                        && envelope.Kind is "end-ack" && FoundationPeerLink.Bound(envelope: envelope, peer: peer)
+                        && StringComparer.Ordinal.Equals(x: envelope.SessionId, y: peer.Baseline.SessionId))
+                {
+                    Link.Peers.Remove(key: packet.Sender);
+                }
+            }
+            catch (Exception error) when (error is InvalidDataException or JsonException
+                    or InvalidOperationException or FormatException or KeyNotFoundException)
+            {
+                Link.RejectedPackets++;
+            }
+        }
+    }
+
+    /// <summary>Says goodbye to the other side. A guest that cannot be reached keeps no other one from it.</summary>
     private void SendDeparture()
     {
         if (IsHost)
         {
+            var errors = new List<Exception>();
             foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
             {
-                Link.Send(peer: sender, envelope: PeerMessage(kind: "end", peer: peer));
+                try
+                {
+                    Link.Send(peer: sender, envelope: PeerMessage(kind: "end", peer: peer));
+                }
+                catch (Exception error)
+                {
+                    errors.Add(item: error);
+                }
             }
+
+            ErrorGroup.Throw(errors: errors);
         }
         else
         {

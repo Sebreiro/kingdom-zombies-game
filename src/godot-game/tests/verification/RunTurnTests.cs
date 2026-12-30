@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
@@ -142,6 +143,90 @@ public sealed class RunTurnTests
             SaveStoreTests.RunId.ShouldBe(expected: bench.Service.Report.Last?.RunId);
             bench.Service.Report.Last?.Header?.Day.ShouldBe(expected: 2);
         }
+    }
+
+    /// <summary>
+    /// The session that says goodbye fails in each frame, or its farewell cannot be sent. The player arrives all the
+    /// same, no later than after the time that a host waits for its guests. The error comes out once.
+    /// </summary>
+    [Theory]
+    [InlineData("poll")]
+    [InlineData("end")]
+    public void Step_ClosingFailsInEachFrame_ThePlayerArrives(string part)
+    {
+        foreach (ExitTarget target in new[] { ExitTarget.Menu, ExitTarget.Quit, ExitTarget.Load })
+        {
+            using var subject = new RunExitRoom();
+            _ = subject.Room.Join(sender: 2);
+            _ = subject.Room.Join(sender: 3);
+            subject.Frame(elapsed: 100);
+            subject.Room.HostPort.Broken = part is "end" ? part : null;
+            subject.Exit.Ask(target: target, saves: true);
+            List<string> errors = Failing(subject: subject, frames: 1, works: true);
+            subject.Closed.Count.ShouldBe(expected: 1);
+            subject.Room.HostPort.Broken = part;
+            errors.AddRange(collection: Failing(subject: subject, frames: 17));
+            subject.Arrived.ShouldBe(expected: [target]);
+            (subject.Settled, subject.Room.HostPort.CloseCount).ShouldBe(expected: (true, 1));
+            errors.ShouldBe(expected: ["ENET_ERROR:Failed"], customMessage: part + " " + target);
+        }
+    }
+
+    /// <summary>
+    /// An old session fails in each frame while it closes. The player has left the next run too, and the one after it
+    /// has a broken world. Nothing keeps him, and both errors come out.
+    /// </summary>
+    [Fact]
+    public void Step_OldSessionFails_TheNextRunsCanBeLeft()
+    {
+        using var subject = new RunExitRoom();
+        _ = subject.Room.Join(sender: 2);
+        subject.Frame(elapsed: 100);
+        subject.Exit.Ask(target: ExitTarget.Menu, saves: false);
+        subject.Room.HostPort.Broken = "poll";
+        List<string> errors = [];
+        foreach (string run in new[] { "fedcba9876543210fedcba9876543210", "00112233445566778899aabbccddeeff" })
+        {
+            subject.StartAlone(runId: run);
+            errors.AddRange(collection: Failing(subject: subject, frames: 1));
+            errors.AddRange(collection: Failing(subject: subject, frames: 1, broken: run[0] is '0'));
+            subject.Exit.Ask(target: ExitTarget.Menu, saves: true);
+            errors.AddRange(collection: Failing(subject: subject, frames: 3, works: true));
+        }
+
+        subject.Arrived.Count.ShouldBe(expected: 3);
+        subject.Settled.ShouldBeFalse(customMessage: "the first session still waits for its guest");
+        errors.AddRange(collection: Failing(subject: subject, frames: 16));
+        subject.Settled.ShouldBeTrue();
+        errors.Count.ShouldBe(expected: 2, customMessage: string.Join(separator: " | ", values: errors));
+        errors[0].ShouldBe(expected: "ENET_ERROR:Failed");
+    }
+
+    /// <summary>
+    /// Goes on by some frames and gives the text of every error that came out of them. With <paramref name="works"/>
+    /// the worker of the saves does its jobs.
+    /// </summary>
+    private static List<string> Failing(RunExitRoom subject, int frames, bool works = false, bool broken = false)
+    {
+        List<string> errors = [];
+        for (int frame = 0; frame < frames; frame++)
+        {
+            try
+            {
+                subject.Frame(elapsed: 100, works: works && subject.Saves.Work.Count > 0,
+                        broken: broken);
+            }
+            catch (AggregateException several)
+            {
+                errors.AddRange(collection: several.InnerExceptions.Select(selector: error => error.Message));
+            }
+            catch (Exception error) when (error is InvalidOperationException or OverflowException)
+            {
+                errors.Add(item: error.Message);
+            }
+        }
+
+        return errors;
     }
 
     /// <summary>

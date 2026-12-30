@@ -639,3 +639,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** name the file in the message; take the highest free number and count down; go on after the highest number that has a free one behind it
 - **Chosen:** the last one. The numbers of the real saves still grow in the order of their time, which the autosaves need: the one with the lowest number goes first. An autosave with a higher number than the new one is not from the game. It is never deleted by a save and takes no place of a real autosave.
 - **Follow-up:** none
+
+## U-74: What an error of a session that says goodbye may block
+
+- **Step:** execute, repairs after the early review
+- **Kind:** design
+- **Question or problem:** U-67 covers an error of the running world. A session that closes can fail too: its farewell cannot be sent, or its connection fails in each frame. Then it never counted as closed, and Quit, New run and Load a save waited for it for ever. How long may it stay?
+- **Options:** close it at the first error; let it wait as long as it always may, and close it then
+- **Chosen:** the second one: at most 1.5 s for a host and 0.25 s for a guest, as without an error. One bad message must not cut the farewell to the other guests. The errors go the way of U-72. Each session tells the same error once and at most 16. When different errors come in one frame, they come out together as one error that holds them all.
+- **Follow-up:** none

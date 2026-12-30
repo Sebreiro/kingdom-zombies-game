@@ -253,6 +253,7 @@ internal static class FoundationNativeRegression
         runtime.TickRetired();
         Require(value: port.CloseCount == 1 && nextPort.CloseCount == 1, message: "CANCEL_DRAIN_NOT_CLOSED");
         runtime.CloseRetired();
+        Require(value: runtime.TakeErrors().IsEmpty, message: "CANCEL_DRAIN_ERROR");
     }
 
     private static FoundationMenu SelectionMenu(Control root, MainThreadGateway gateway,

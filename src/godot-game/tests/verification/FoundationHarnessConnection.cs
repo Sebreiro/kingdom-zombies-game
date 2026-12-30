@@ -20,6 +20,7 @@ internal sealed class FoundationHarnessConnection : IConnectionService
     /// <summary>Keeps every message, and reads those of the own network format.</summary>
     public void Send(int peer, ReadOnlyMemory<byte> payload, bool reliable = true)
     {
+        Break(at: ProtocolHead.Read(bytes: payload.Span).Kind);
         WireSent.Add(item: (peer, payload.ToArray(), reliable));
         if (ProtocolHead.Read(bytes: payload.Span).Version.Protocol == FoundationProtocol.Version)
         {
@@ -29,6 +30,7 @@ internal sealed class FoundationHarnessConnection : IConnectionService
 
     public IReadOnlyList<ConnectionPacket> Poll(int maximumPackets)
     {
+        Break(at: "poll");
         var result = new List<ConnectionPacket>();
         while (result.Count < maximumPackets && _incoming.TryDequeue(result: out ConnectionPacket? packet))
         {
@@ -40,6 +42,11 @@ internal sealed class FoundationHarnessConnection : IConnectionService
 
     public void Close() { Connected = false; CloseCount++; }
     internal int CloseCount { get; private set; }
+
+    /// <summary>
+    /// Gets or sets what fails each time, as a broken network does: "poll", or the sending of a message of this kind.
+    /// </summary>
+    internal string? Broken { get; set; }
     internal Dictionary<int, string> PeerGenerations { get; } = [];
     internal List<(int Peer, FoundationEnvelope Envelope, bool Reliable)> Sent { get; } = [];
     internal List<(int Peer, byte[] Payload, bool Reliable)> WireSent { get; } = [];
@@ -55,4 +62,12 @@ internal sealed class FoundationHarnessConnection : IConnectionService
     }
 
     private readonly Queue<ConnectionPacket> _incoming = new();
+
+    private void Break(string at)
+    {
+        if (StringComparer.Ordinal.Equals(x: Broken, y: at))
+        {
+            throw new InvalidOperationException(message: "ENET_ERROR:Failed");
+        }
+    }
 }

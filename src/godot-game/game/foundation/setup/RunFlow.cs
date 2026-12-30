@@ -111,8 +111,7 @@ internal sealed class RunFlow
             _tools.Runtime.Generation = checked(_tools.Runtime.Generation + 1);
             if (run.Hosted)
             {
-                _closing?.Close();
-                _tools.Runtime.CloseRetired();
+                _tools.Runtime.CloseRetired(closing: _closing);
             }
 
             _coordinator = _services.Create(connected: run.Hosted,
@@ -253,8 +252,8 @@ internal sealed class RunFlow
 
     /// <summary>
     /// Moves the run on by the time of one frame, shows it and names a hosted one to the network. A run that opens in
-    /// this frame takes its first step in it, because before that step no ground is known. An error of the world comes
-    /// out of this call at its end, after the saves and the way out had their turn.
+    /// this frame takes its first step in it, because before that step no ground is known. An error of the world or
+    /// of a session that closes comes out of this call at its end, after the saves and the way out had their turn.
     /// </summary>
     internal void Step(long elapsed)
     {
@@ -295,11 +294,11 @@ internal sealed class RunFlow
     internal void Close()
     {
         _tools.Gateway.RequireThread();
-        _coordinator?.Close();
-        _closing?.Close();
-        _tools.Runtime.CloseRetired();
+        _tools.Runtime.CloseRetired(closing: _coordinator);
+        _tools.Runtime.CloseRetired(closing: _closing);
         _coordinator = null;
         Current = null;
+        _turn.Raise();
     }
 
     private readonly RunTools _tools;
