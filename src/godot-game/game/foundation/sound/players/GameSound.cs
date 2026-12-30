@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
@@ -7,6 +8,7 @@ using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Sound.Characters;
 using KingdomZombies.Foundation.Sound.Library;
 using KingdomZombies.Foundation.Sound.Music;
@@ -32,10 +34,7 @@ internal sealed class GameSound : IDisposable
     internal static GameSound Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        (long saw, long workshop) times = CampBuildingReader.Presentation(buildings: SoundBank.Read(gateway: gateway,
-                path: BuildingsPath, maximum: SoundCatalogReader.MaximumDocumentBytes));
-        return new GameSound(gateway: gateway, bank: SoundBank.Load(gateway: gateway), times: times,
-                seed: Time.GetTicksUsec())
+        return new GameSound(gateway: gateway, bank: SoundBank.Load(gateway: gateway), seed: Time.GetTicksUsec())
         {
             _ground = GroundLoader.Load(gateway: gateway),
         };
@@ -60,7 +59,7 @@ internal sealed class GameSound : IDisposable
             Local = local,
             Listener = (camera, frame.Ground),
             Terrain = _terrain,
-            Camp = world is { } now ? SoundCampWorld.Read(world: now, times: _times,
+            Camp = world is { } now ? SoundCampWorld.Read(world: now, times: _times.Value,
                     last: _scene?.Camp ?? SoundCampWorld.None) : SoundCampWorld.None,
             Now = Time.GetTicksMsec(),
         };
@@ -152,8 +151,11 @@ internal sealed class GameSound : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly SoundBank _bank;
 
-    /// <summary>The time of one stroke of the saw and the time between two sounds of a workshop.</summary>
-    private readonly (long saw, long workshop) _times;
+    /// <summary>
+    /// The time of one stroke of the saw and the time between two sounds of a workshop, by the rules of the present
+    /// run.
+    /// </summary>
+    private readonly RuleCache<(long saw, long workshop)> _times = new(source: RootResources.Rules, build: Times);
 
     /// <summary>The kinds of ground of the map, for the step of a foot.</summary>
     private GroundMap? _ground;
@@ -168,16 +170,24 @@ internal sealed class GameSound : IDisposable
     private bool _sample;
     private double _sampledAt;
 
-    private GameSound(MainThreadGateway gateway, SoundBank bank, (long saw, long workshop) times, ulong seed)
+    private GameSound(MainThreadGateway gateway, SoundBank bank, ulong seed)
     {
         _gateway = gateway;
         _bank = bank;
-        _times = times;
+
         _sounds = new CharacterSounds(catalog: bank.Catalog, seed: seed);
         _voices = new SoundVoicePool(gateway: gateway, bank: bank);
         _music = new SoundLoopPlayer(gateway: gateway, bank: bank, bus: SoundBus.Music, loops: bank.Catalog.Music);
         _ambience = new SoundLoopPlayer(gateway: gateway, bank: bank, bus: SoundBus.Ambience,
                 loops: bank.Catalog.Ambience);
+    }
+
+    private static (long saw, long workshop) Times()
+    {
+        return RootResources.Rules.Read(path: BuildingsPath)
+                is { Length: > 0 and <= SoundCatalogReader.MaximumDocumentBytes } bytes
+                ? CampBuildingReader.Presentation(buildings: bytes)
+                : throw new InvalidDataException(message: "SOUND_FILE " + BuildingsPath);
     }
 
     private SoundPlay Sample()

@@ -147,7 +147,7 @@ internal sealed class CampSiteFlow : IDisposable
 
         try
         {
-            _sites.Facts ??= CampBuildingLoader.Load(gateway: _gateway);
+            _sites.Facts = CampBuildingLoader.Load(gateway: _gateway);
             _sites.ItemLines ??= id => _owner.LoadedArt.Facts.Lines(definition: id);
             _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
             CampOrderView? view = !_model.SitePending && Readback is { World: { } world } readback

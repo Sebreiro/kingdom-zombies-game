@@ -1,29 +1,28 @@
 using System.IO;
-using Godot;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Camp.Tabs;
 
-/// <summary>Reads the packaged buildings.json on the main thread and parses it into the building facts.</summary>
+/// <summary>
+/// Gets the building facts by the rules that count now, on the main thread. The file is parsed once for each set of
+/// rules.
+/// </summary>
 internal static class CampBuildingLoader
 {
     internal static CampBuildingFacts Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        using var file = Godot.FileAccess.Open(path: "res://" + CampBuildingFacts.Path,
-                flags: Godot.FileAccess.ModeFlags.Read);
-        ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 or > CampBuildingFacts.MaximumBytes)
-        {
-            throw new InvalidDataException(message: CampBuildingFacts.Code + " size " + CampBuildingFacts.Path);
-        }
+        return _facts.Value;
+    }
 
-        byte[] bytes = file.GetBuffer(length: checked((long)length));
-        if ((ulong)bytes.Length != length || file.GetError() is not (Error.Ok or Error.FileEof))
-        {
-            throw new InvalidDataException(message: CampBuildingFacts.Code + " read " + CampBuildingFacts.Path);
-        }
+    private static readonly RuleCache<CampBuildingFacts> _facts = new(source: RootResources.Rules, build: Parse);
 
-        return CampBuildingFacts.Parse(document: bytes);
+    private static CampBuildingFacts Parse()
+    {
+        return RootResources.Rules.Read(path: CampBuildingFacts.Path)
+                is { Length: > 0 and <= CampBuildingFacts.MaximumBytes } bytes
+                ? CampBuildingFacts.Parse(document: bytes)
+                : throw new InvalidDataException(message: CampBuildingFacts.Code + " size " + CampBuildingFacts.Path);
     }
 }
