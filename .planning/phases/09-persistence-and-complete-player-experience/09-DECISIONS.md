@@ -621,3 +621,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** compare only the day and the night; read the whole content of the old save; a new field in the header
 - **Chosen:** a new field `elapsed` in the header, in milliseconds. `docs/architecture/saves.md` allows a new header field, and an older game ignores it. `format`, `compatibility` and the inner version stay. A save without the field loads as before and is judged by its day and night; inside the same half of a day it counts as passed. An exit save of another release is not damaged, so it stays while it is further. One that another program locks right now stays too, and the next exit looks at it again.
 - **Follow-up:** none
+
+## U-72: The same error of a running world is told once
+
+- **Step:** execute, repairs after the early review
+- **Kind:** design
+- **Question or problem:** U-67 lets the saves and the way out go on after an error of the world, and the error must still reach the log. A world that fails once mostly fails in each frame, which would write many log lines in each second.
+- **Options:** tell every error; tell none after the first; tell each different error once for each run
+- **Chosen:** the last one. Two errors are the same when their kind and their text are the same. A run tells at most 16, because an error with a changing number in its text would never end. The next run tells them again.
+- **Follow-up:** none
+
+## U-73: The number of a save when the last number is taken
+
+- **Step:** execute, repairs after the early review
+- **Kind:** design
+- **Question or problem:** the next save has the highest number plus one. A person can put a file with the number 99999999 into the folder, and then the run could never be saved again.
+- **Options:** name the file in the message; take the highest free number and count down; go on after the highest number that has a free one behind it
+- **Chosen:** the last one. The numbers of the real saves still grow in the order of their time, which the autosaves need: the one with the lowest number goes first. An autosave with a higher number than the new one is not from the game. It is never deleted by a save and takes no place of a real autosave.
+- **Follow-up:** none
