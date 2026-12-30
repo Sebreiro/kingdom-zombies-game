@@ -34,17 +34,19 @@ internal static class RunImpact
     /// <summary>
     /// Lets the blows of one attack act on the bodies that they hit, in their order. It runs after all of them did
     /// their damage, so a push never carries a target away from the other hand of the same attack. The world comes back
-    /// with the contacts of the pushed hostiles at their new places, or as the same instance.
+    /// with the contacts of the pushed hostiles at their new places, or as the same instance. The kicks of a shove take
+    /// no health and never throw a body down, so a shove leaves <paramref name="throws"/> out.
     /// </summary>
     internal static (RunPopulation population, RunWorld world) Act(RunPublication current, RunPopulation population,
-            RunSurvivor attacker, IEnumerable<Blow> blows)
+            RunSurvivor attacker, IEnumerable<Blow> blows, bool throws = true)
     {
         RunWorld world = current.World;
         foreach (Blow blow in blows)
         {
             RunSurvivor target = population.Survivors.First(predicate: row => StringComparer.Ordinal.Equals(x: row.Id,
                     y: blow.TargetId));
-            RunSurvivor hit = Land(current: current, attacker: attacker, target: target, blow: blow);
+            RunSurvivor hit = Land(current: current, attacker: attacker, target: target, blow: blow,
+                    throws: throws);
             population = population.Replace(previous: target, current: hit);
             world = HostileContacts.Follow(world: world, before: target, after: hit);
         }
@@ -67,7 +69,7 @@ internal static class RunImpact
         return survivor with
         {
             LastHit = last.Side != hit.Side ? stronger : new BodyHit(at: hit.At, by: stronger.By, side: hit.Side,
-                    effect: stronger.Effect, push: last.Push + hit.Push),
+                    effect: stronger.Effect, push: last.Push + hit.Push, heavy: stronger.Heavy),
         };
     }
 
@@ -75,7 +77,8 @@ internal static class RunImpact
     /// Lets one blow act on one body. A dead body only gets the record, and so does one that is down or stood up a
     /// moment ago. A body that staggers or falls loses the blow that it has in the air.
     /// </summary>
-    private static RunSurvivor Land(RunPublication current, RunSurvivor attacker, RunSurvivor target, Blow blow)
+    private static RunSurvivor Land(RunPublication current, RunSurvivor attacker, RunSurvivor target, Blow blow,
+            bool throws)
     {
         ImpactDefinition rule = current.Definitions.Combat.Impact;
         decimal now = current.ElapsedMilliseconds;
@@ -83,11 +86,11 @@ internal static class RunImpact
         int side = from == 0 ? -attacker.Facing : from;
         decimal margin = Math.Max(val1: 0, val2: blow.Force - ActorProfile.WeightOf(definitions: current.Definitions,
                 survivor: target));
-        bool thrown = margin >= rule.KnockdownMargin || target.Stamina < rule.SpentStamina;
+        bool thrown = throws && (margin >= rule.KnockdownMargin || target.Stamina < rule.SpentStamina);
         if (target.Health <= 0 || now < target.ActsAt + rule.Steady || margin == 0 && !thrown)
         {
             return Noted(survivor: target, hit: new BodyHit(at: now, by: blow.By, side: side, effect: HitEffect.None,
-                    push: 0));
+                    push: 0, heavy: blow.Heavy));
         }
 
         RunSurvivor pushed = RunLocomotion.Push(survivor: target with { LandsAt = null },
@@ -102,6 +105,6 @@ internal static class RunImpact
                 : pushed with { StaggerUntil = Math.Max(val1: target.StaggerUntil ?? end, val2: end) };
         return Noted(survivor: shaken, hit: new BodyHit(at: now, by: blow.By, side: side,
                 effect: thrown ? HitEffect.Down : HitEffect.Stagger,
-                push: Math.Abs(value: pushed.PositionSubunitsExact - target.PositionSubunitsExact)));
+                push: Math.Abs(value: pushed.PositionSubunitsExact - target.PositionSubunitsExact), heavy: blow.Heavy));
     }
 }

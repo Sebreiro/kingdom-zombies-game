@@ -105,11 +105,26 @@ internal sealed record RunSurvivor
     internal decimal? ActsAt { get; init; }
 
     /// <summary>
-    /// Gets when the melee blow that the body winds up lands on <see cref="StruckId"/>, or null when no blow is in the
-    /// air. The blow began at <see cref="StrikeAt"/>. Until it lands the body stands still and begins no attack. A
-    /// stagger, a fall and death cancel it. It is never saved: in a loaded run no blow is in the air.
+    /// Gets when the melee blow that the body winds up lands, or null when no blow is in the air. The blow of a zombie
+    /// began at <see cref="StrikeAt"/> and lands on <see cref="StruckId"/>, and until then the zombie stands still and
+    /// begins no attack. The blow of a player's survivor is a heavy one: it is that of <see cref="HeavyHand"/>, it
+    /// began with the last strike of this hand, and the survivor walks and strikes with the other hand meanwhile. A
+    /// stagger, a fall, death and the end of the control cancel a blow. It is never saved: in a loaded run no blow is
+    /// in the air.
     /// </summary>
     internal decimal? LandsAt { get; init; }
+
+    /// <summary>
+    /// Gets the hand of the last heavy blow, or null. The blow is in the air only while <see cref="LandsAt"/> is set. A
+    /// run on disk does not hold it.
+    /// </summary>
+    internal CombatHand? HeavyHand { get; init; }
+
+    /// <summary>
+    /// Gets when the survivor last shoved, or null. The next shove waits from it (<see cref="RunShove.ReadyAt"/>). A
+    /// run on disk does not hold it.
+    /// </summary>
+    internal decimal? ShoveAt { get; init; }
 
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
     internal decimal? BagAt { get; init; }

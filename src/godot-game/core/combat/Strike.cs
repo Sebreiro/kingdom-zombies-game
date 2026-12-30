@@ -22,4 +22,22 @@ internal sealed class Strike
     internal decimal Force { get; }
 
     internal InventoryItem? Item { get; }
+
+    /// <summary>Gets whether it is the heavy blow of a player.</summary>
+    internal bool Heavy { get; }
+
+    /// <summary>Gets the heavy blow of the same hand, with the damage and the force of the rule.</summary>
+    internal Strike Heavier(HeavyBlowDefinition heavy)
+    {
+        return new Strike(normal: this, heavy: heavy);
+    }
+
+    private Strike(Strike normal, HeavyBlowDefinition heavy)
+    {
+        Rule = normal.Rule;
+        Damage = normal.Damage * heavy.DamageFactor;
+        Force = normal.Force * heavy.ForceFactor;
+        Item = normal.Item;
+        Heavy = true;
+    }
 }

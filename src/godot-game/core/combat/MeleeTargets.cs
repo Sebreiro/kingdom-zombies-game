@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Population;
@@ -49,11 +50,18 @@ internal static class MeleeTargets
                 && !RunCombat.Obstructed(world: world, from: origin, to: contact);
     }
 
-    /// <summary>
-    /// Finds the nearest living enemy in front of the attacker within the reach, or null. Terrain between them hides
-    /// it, and a survivor inside a building is no target.
-    /// </summary>
+    /// <summary>Finds the nearest of the <see cref="Bodies"/>, or null.</summary>
     internal static RunSurvivor? Body(RunWorld world, RunPopulation population, RunSurvivor attacker,
+            decimal reach)
+    {
+        return Bodies(world: world, population: population, attacker: attacker, reach: reach).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Lists the living enemies in front of the attacker within the reach, the nearest first. Terrain between them
+    /// hides them, and a survivor inside a building is no target.
+    /// </summary>
+    internal static IEnumerable<RunSurvivor> Bodies(RunWorld world, RunPopulation population, RunSurvivor attacker,
             decimal reach)
     {
         (decimal x, decimal y) origin = RunCombat.Contact(world: world, survivor: attacker);
@@ -70,6 +78,6 @@ internal static class MeleeTargets
                         && !RunCombat.Obstructed(world: world, from: origin, to: target.contact))
                 .OrderBy(keySelector: target => target.distance)
                 .ThenBy(keySelector: target => target.target.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: target => target.target).FirstOrDefault();
+                .Select(selector: target => target.target);
     }
 }

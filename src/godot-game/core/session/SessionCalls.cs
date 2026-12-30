@@ -45,9 +45,16 @@ internal static class SessionCalls
     }
 
     internal static CombatOutcome Attack(this FoundationSession session, ItemActionController controller,
-            long sequence, CombatAim? aim = null, CombatHand? hand = null)
+            long sequence, CombatAim? aim = null, CombatHand? hand = null, bool heavy = false)
     {
-        return session.Commands.Attack(controller: controller, sequence: sequence, aim: aim, hand: hand);
+        return session.Commands.Attack(controller: controller, sequence: sequence, aim: aim, hand: hand,
+                heavy: heavy);
+    }
+
+    internal static CombatOutcome Shove(this FoundationSession session, ItemActionController controller,
+            long sequence, CombatAim aim)
+    {
+        return session.Commands.Shove(controller: controller, sequence: sequence, aim: aim);
     }
 
     internal static CombatOutcome AttackUncontrolled(this FoundationSession session, string survivorId,

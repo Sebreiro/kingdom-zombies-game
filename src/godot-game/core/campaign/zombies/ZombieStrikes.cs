@@ -91,7 +91,7 @@ internal static class ZombieStrikes
     private static RunPublication LandAll(RunPublication frame)
     {
         foreach (RunSurvivor zombie in frame.Population.Survivors.Where(predicate: row =>
-                row.LandsAt <= frame.ElapsedMilliseconds && row.Health > 0)
+                row.Hostile && row.LandsAt <= frame.ElapsedMilliseconds && row.Health > 0)
                 .OrderBy(keySelector: row => row.Id, comparer: StringComparer.Ordinal).ToArray())
         {
             frame = Land(frame: frame, zombie: zombie);

@@ -26,30 +26,26 @@ internal sealed class SessionCommands
 
     /// <summary>
     /// Attacks with the survivor that the controller leads: with the one <paramref name="hand"/>, or with the whole
-    /// body when no hand is named.
+    /// body when no hand is named. A <paramref name="heavy"/> blow of the hand is accepted and paid now and hits later,
+    /// so its outcome has no hits.
     /// </summary>
     internal CombatOutcome Attack(ItemActionController controller, long sequence, CombatAim? aim = null,
-            CombatHand? hand = null)
+            CombatHand? hand = null, bool heavy = false)
     {
-        lock (Gate)
-        {
-            RunPublication current = Publication;
-            ControlLease? lease = CurrentControl(current: current, controller: controller);
-            if (lease is null)
-            {
-                return new CombatOutcome(status: CombatStatus.AccessLost);
-            }
+        return Lead(controller: controller, sequence: sequence, turns: aim is not null, letsDown: true,
+                prepare: (current, attacker) => RunCombat.Prepare(current: current, attacker: attacker, aim: aim,
+                        hand: hand, heavy: heavy));
+    }
 
-            CombatOutcome outcome = AcceptAttack(current: current,
-                    attacker: current.Population.ForLease(lease: lease), generation: lease.Generation,
-                    sequence: sequence, aim: aim, hand: hand);
-            if (outcome is { Status: CombatStatus.Accepted, Replayed: false } && aim is not null)
-            {
-                _owner.Postures.Look(lease: lease, side: Publication.Population.ForLease(lease: lease).Facing);
-            }
-
-            return outcome;
-        }
+    /// <summary>
+    /// Kicks the nearest enemies back with the survivor that the controller leads. It shares its sequence with the
+    /// attacks, so a request to draw the bow that is older than the kick is stale. A refused shove changes nothing, and
+    /// a drawn bow stays drawn.
+    /// </summary>
+    internal CombatOutcome Shove(ItemActionController controller, long sequence, CombatAim aim)
+    {
+        return Lead(controller: controller, sequence: sequence, turns: true, letsDown: false,
+                prepare: (current, survivor) => RunShove.Prepare(current: current, survivor: survivor, aim: aim));
     }
 
     internal CombatOutcome AttackUncontrolled(string survivorId, long sequence, CombatAim? aim = null)
@@ -65,8 +61,9 @@ internal sealed class SessionCommands
                 return new CombatOutcome(status: CombatStatus.AccessLost);
             }
 
-            return AcceptAttack(current: current, attacker: attacker, generation: 0, sequence: sequence, aim: aim,
-                    hand: null);
+            return AcceptAttack(current: current, attacker: attacker, generation: 0, sequence: sequence,
+                    letsDown: true, prepare: (root, body) => RunCombat.Prepare(current: root, attacker: body,
+                            aim: aim));
         }
     }
 
@@ -257,8 +254,41 @@ internal sealed class SessionCommands
     /// <summary>Is true while the session is active and the run has not ended.</summary>
     private bool Open => _owner.Active && !_owner.Publication.Campaign.Ended;
 
+    /// <summary>
+    /// Attacks with the survivor that the controller leads. After an accepted attack that <paramref name="turns"/> the
+    /// survivor, a held movement looks to the same side.
+    /// </summary>
+    private CombatOutcome Lead(ItemActionController controller, long sequence, bool turns, bool letsDown,
+            Func<RunPublication, RunSurvivor, (CombatStatus status, CombatCandidate? candidate)> prepare)
+    {
+        lock (Gate)
+        {
+            RunPublication current = Publication;
+            ControlLease? lease = CurrentControl(current: current, controller: controller);
+            if (lease is null)
+            {
+                return new CombatOutcome(status: CombatStatus.AccessLost);
+            }
+
+            CombatOutcome outcome = AcceptAttack(current: current,
+                    attacker: current.Population.ForLease(lease: lease), generation: lease.Generation,
+                    sequence: sequence, letsDown: letsDown, prepare: prepare);
+            if (turns && outcome is { Status: CombatStatus.Accepted, Replayed: false })
+            {
+                _owner.Postures.Look(lease: lease, side: Publication.Population.ForLease(lease: lease).Facing);
+            }
+
+            return outcome;
+        }
+    }
+
+    /// <summary>
+    /// Answers one attack at most once for its sequence. A refused attack that <paramref name="letsDown"/> also lets
+    /// the string of a drawn bow down.
+    /// </summary>
     private CombatOutcome AcceptAttack(RunPublication current, RunSurvivor attacker, long generation,
-            long sequence, CombatAim? aim, CombatHand? hand)
+            long sequence, bool letsDown,
+            Func<RunPublication, RunSurvivor, (CombatStatus status, CombatCandidate? candidate)> prepare)
     {
         if (sequence <= 0)
         {
@@ -274,14 +304,13 @@ internal sealed class SessionCommands
                     replayed: replayed);
         }
 
-        (CombatStatus status, CombatCandidate? candidate) = RunCombat.Prepare(current: current,
-                attacker: attacker, aim: aim, hand: hand);
+        (CombatStatus status, CombatCandidate? candidate) = prepare(arg1: current, arg2: attacker);
         if (candidate is not null && !PublishAttack(current: current, candidate: candidate))
         {
             status = CombatStatus.Rejected;
         }
 
-        if (status != CombatStatus.Accepted && attacker.Draw is not null)
+        if (letsDown && status != CombatStatus.Accepted && attacker.Draw is not null)
         {
             _ = _owner.Revisions.TryPublish(participants: current.Snapshot.Participants,
                     population: current.Population.Replace(previous: attacker, current: attacker with { Draw = null }));

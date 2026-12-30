@@ -3,13 +3,14 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>One hit that a body took: when, with what, from which side and what it did to its stance.</summary>
 internal sealed record BodyHit
 {
-    internal BodyHit(decimal at, string by, int side, HitEffect effect, decimal push)
+    internal BodyHit(decimal at, string by, int side, HitEffect effect, decimal push, bool heavy = false)
     {
         At = at;
         By = by;
         Side = side;
         Effect = effect;
         Push = push;
+        Heavy = heavy;
     }
 
     internal decimal At { get; }
@@ -29,4 +30,7 @@ internal sealed record BodyHit
     /// than the force would.
     /// </summary>
     internal decimal Push { get; }
+
+    /// <summary>Gets whether the heavy blow of a player hit.</summary>
+    internal bool Heavy { get; }
 }

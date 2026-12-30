@@ -34,14 +34,14 @@ internal static class RunPosture
     }
 
     /// <summary>
-    /// Ends everything that a player holds: the string goes down, the shields come down and the bag closes. The same
-    /// instance when the survivor holds nothing.
+    /// Ends everything that a player holds: the string goes down, the shields come down, the bag closes and a heavy
+    /// blow in the air is cancelled. The same instance when the survivor holds nothing.
     /// </summary>
     internal static RunSurvivor Rest(RunSurvivor survivor, decimal now)
     {
         RunSurvivor closed = WithBag(survivor: survivor, open: false, now: now);
-        return closed.Draw is null && !closed.ShieldUp ? closed
-                : closed with { Draw = null, LeftShield = null, RightShield = null };
+        return closed.Draw is null && !closed.ShieldUp && closed.LandsAt is null ? closed
+                : closed with { Draw = null, LeftShield = null, RightShield = null, LandsAt = null };
     }
 
     /// <summary>

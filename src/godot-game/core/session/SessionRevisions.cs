@@ -249,8 +249,9 @@ internal sealed class SessionRevisions
     }
 
     /// <summary>
-    /// Runs the camp's post-tick action phase over one candidate root and applies deaths for the fatal hits it adds;
-    /// when it changes nothing, every instance stays the same and no death is applied.
+    /// Lands the due heavy blows of the players, runs the camp's post-tick action phase and the strikes of the zombies
+    /// over one candidate root, and applies deaths for the fatal hits they add; when they change nothing, every
+    /// instance stays the same and no death is applied.
     /// </summary>
     private static (CampBundle tick, LootState loot) ActCamp(RunPublication current,
             FoundationSnapshot snapshot, LootState loot, CampBundle tick, CampInterval interval)
@@ -259,6 +260,7 @@ internal sealed class SessionRevisions
                 definitions: current.Definitions, population: tick.Population, inventory: tick.Inventory,
                 combat: tick.Combat, loot: loot, succession: current.Succession, camp: tick.Camp,
                 campaign: current.Campaign);
+        root = RunHeavyBlow.LandAll(frame: root);
         CampBundle acted = CampActionPhase.Act(root: root, interval: interval);
         acted = ZombieStrikes.Act(root: RunCampPolicy.Frame(root: root, bundle: acted), interval: interval);
         int known = tick.Combat.FatalHits.Length;

@@ -14,9 +14,9 @@ using static KingdomZombies.Core.Projections.ItemProjections;
 namespace KingdomZombies.Core.Projections;
 
 /// <summary>
-/// Decodes and dispatches one living-control action request: movement, attacks, the drawn bow, the raised shield,
-/// the open bag, food, camp actions, the debug fixtures and the item actions. Requests are read with strict JSON
-/// options into private request rows.
+/// Decodes and dispatches one living-control action request: movement, attacks, shoves, the drawn bow, the raised
+/// shield, the open bag, food, camp actions, the debug fixtures and the item actions. Requests are read with strict
+/// JSON options into private request rows.
 /// </summary>
 internal static class RunActionDispatch
 {
@@ -37,6 +37,8 @@ internal static class RunActionDispatch
                         input: Read<MotionData>(request: request)),
                 "attack" => Attack(session: session, controller: controller, sequence: sequence,
                         input: Read<AttackData>(request: request)),
+                "shove" => Shove(session: session, controller: controller, sequence: sequence,
+                        input: Read<ShoveData>(request: request)),
                 "draw" => Draw(session: session, controller: controller, sequence: sequence,
                         input: Read<DrawData>(request: request)),
                 "guard" => Guard(session: session, controller: controller, sequence: sequence,
@@ -95,13 +97,23 @@ internal static class RunActionDispatch
             ItemActionController controller, long sequence, AttackData input)
     {
         CombatHand? hand = input.Hand is null ? null : RunHands.Named(name: input.Hand);
-        if (input.AimX.HasValue != input.AimY.HasValue || input.Hand is not null && hand is null)
+        if (input.AimX.HasValue != input.AimY.HasValue || input.Hand is not null && hand is null
+                || input.Heavy && hand is null)
         {
             return ("InvalidAction", false);
         }
 
         CombatAim? aim = input.AimX is { } x && input.AimY is { } y ? new CombatAim(x: x, y: y) : null;
-        CombatOutcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim, hand: hand);
+        CombatOutcome outcome = session.Attack(controller: controller, sequence: sequence, aim: aim, hand: hand,
+                heavy: input.Heavy);
+        return (outcome.Status.ToString(), outcome.Replayed);
+    }
+
+    private static (string status, bool replayed) Shove(FoundationSession session,
+            ItemActionController controller, long sequence, ShoveData input)
+    {
+        CombatOutcome outcome = session.Shove(controller: controller, sequence: sequence,
+                aim: new CombatAim(x: input.AimX, y: input.AimY));
         return (outcome.Status.ToString(), outcome.Replayed);
     }
 
@@ -315,6 +327,15 @@ internal static class RunActionDispatch
 
         // "left" or "right" for the attack of one hand; nothing for the attack of the whole body.
         public string? Hand { get; init; }
+
+        // A heavy blow needs its hand.
+        public bool Heavy { get; init; }
+    }
+
+    private sealed class ShoveData
+    {
+        public required double AimX { get; init; }
+        public required double AimY { get; init; }
     }
 
     private sealed class DrawData
