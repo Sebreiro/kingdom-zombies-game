@@ -129,7 +129,8 @@ internal static class SnapshotPopulationValidation
     {
         long now = root.ElapsedMilliseconds;
         return ValidSurvivorStats(root: root, survivor: survivor)
-                && ValidSurvivorTimers(root: root, survivor: survivor, now: now);
+                && ValidSurvivorTimers(root: root, survivor: survivor, now: now)
+                && ValidHands(survivor: survivor, now: now, nextItem: root.Inventory.NextItemId);
     }
 
     /// <summary>
@@ -192,6 +193,41 @@ internal static class SnapshotPopulationValidation
                 && (survivor.StrikeAim is null || survivor.StrikeAt.HasValue && survivor.StrikeAim.Valid)
                 && (survivor.StruckId is null || survivor.StrikeAt.HasValue && survivor.StrikeAim is null
                         && ValidId(id: survivor.StruckId));
+    }
+
+    /// <summary>
+    /// Checks that the last strike of each hand is possible and that the hands agree with the last strike of the
+    /// survivor, as <see cref="RunHands.Struck"/> leaves them. Without this a changed save could give the guests a
+    /// striking hand without a strike, which they refuse, or a hand that is ready before its blow is over.
+    /// </summary>
+    private static bool ValidHands(RunSurvivor survivor, long now, long nextItem)
+    {
+        if (!ValidHand(strike: survivor.LeftStrike, now: now, nextItem: nextItem)
+                || !ValidHand(strike: survivor.RightStrike, now: now, nextItem: nextItem))
+        {
+            return false;
+        }
+
+        (decimal at, decimal ready)? last = (survivor.StrikeHand, survivor.LeftStrike, survivor.RightStrike) switch
+        {
+            (CombatHand.Left, { } left, _) => (left.At, left.ReadyAt),
+            (CombatHand.Right, _, { } right) => (right.At, right.ReadyAt),
+            (CombatHand.Both, { } left, { } right) => (Math.Min(val1: left.At, val2: right.At),
+                    Math.Max(val1: left.ReadyAt, val2: right.ReadyAt)),
+            _ => null,
+        };
+        return last is { } strike ? survivor.StrikeAt == strike.at && survivor.AttackAvailableAt == strike.ready
+                : survivor.StrikeHand is null && survivor.LeftStrike is null && survivor.RightStrike is null;
+    }
+
+    /// <summary>
+    /// Is true for a hand that never struck, or for a strike of the past with an interval that a weapon can have. The
+    /// weapon may be gone since then, so only its number is checked: the run must have given it out.
+    /// </summary>
+    private static bool ValidHand(HandStrike? strike, long now, long nextItem)
+    {
+        return strike is null || ValidPast(time: strike.At, now: now) && ValidReady(time: strike.ReadyAt, now: now)
+                && strike.ReadyAt > strike.At && (strike.Item is null || strike.Item > 0 && strike.Item < nextItem);
     }
 
     private static bool ValidLease(RunPublication root, ControlLease lease)

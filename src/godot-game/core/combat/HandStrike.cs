@@ -2,8 +2,8 @@ namespace KingdomZombies.Core.Combat;
 
 /// <summary>
 /// The last attack that one hand made on its own: its start, the time when the hand is ready again, the number of the
-/// melee strikes that the hand made since the run was started or loaded, which chooses the blow that shows, and the
-/// weapon that the hand used.
+/// melee strikes that the hand made since the whole body attacked last, which chooses the blow that shows, and the
+/// weapon that the hand used. A save holds it, so a loaded run waits as the saved one.
 /// </summary>
 internal sealed record HandStrike
 {

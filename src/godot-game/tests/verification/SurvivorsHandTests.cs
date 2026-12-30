@@ -489,35 +489,44 @@ public sealed class SurvivorsHandTests
     }
 
     /// <summary>
-    /// A saved run does not hold the hands, and its format is the one of a run without them. After a load the
-    /// interval of the last strike holds both hands, so a load never makes a hand ready earlier.
+    /// A saved run holds the last strike of each hand. After a load each hand waits only for its own interval, as in
+    /// the run before.
     /// </summary>
     [Fact]
-    public void Save_HandStrike_KeepsOnlyTheBodyInterval()
+    public void Save_HandStrikes_ComeBackExactly()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
         SurvivorsMeleeTests.Enemy(session: session, id: "enemy", x: -7500);
-        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
+        InventoryItem club = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
         Status(session: session, hand: CombatHand.Right, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
+        session.Step(elapsedMilliseconds: 100);
+        Status(session: session, hand: CombatHand.Left, sequence: 2).ShouldBe(expected: CombatStatus.Accepted);
         byte[] saved = session.CaptureRunSnapshot();
-        Encoding(data: saved).ShouldNotContain(expected: "StrikeHand");
-        Encoding(data: saved).ShouldNotContain(expected: "RightStrike");
         FoundationSession loaded = SurvivorsMeleeTests.Start();
         loaded.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
         RunSurvivor survivor = SurvivorsMeleeTests.Survivor(session: loaded);
-        (survivor.StrikeAt, survivor.AttackAvailableAt, survivor.StrikeHand, survivor.RightStrike).ShouldBe(
-                expected: (0, 900, null, null));
+        (survivor.StrikeAt, survivor.AttackAvailableAt, survivor.StrikeHand).ShouldBe(
+                expected: (100, 800, CombatHand.Left));
+        survivor.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1, item: club.Id));
+        survivor.LeftStrike.ShouldBe(expected: new HandStrike(at: 100, readyAt: 800, turn: 1, item: null));
         loaded.CaptureRunSnapshot().ShouldBe(expected: saved);
-        loaded.Step(elapsedMilliseconds: 899);
-        foreach (CombatHand hand in new[] { CombatHand.Left, CombatHand.Right })
+        foreach ((long now, CombatStatus left, CombatStatus right) in new[]
         {
-            RunCombat.Prepare(current: CampSeamTests.Root(session: loaded), attacker: SurvivorsMeleeTests.Survivor(
-                    session: loaded), aim: null, hand: hand).status.ShouldBe(expected: CombatStatus.Cooldown);
+            (799L, CombatStatus.Cooldown, CombatStatus.Cooldown), (800L, CombatStatus.Accepted, CombatStatus.Cooldown),
+            (899L, CombatStatus.Accepted, CombatStatus.Cooldown), (900L, CombatStatus.Accepted, CombatStatus.Accepted),
+        })
+        {
+            loaded.Step(elapsedMilliseconds: now - loaded.Publication.ElapsedMilliseconds);
+            Ready(session: loaded, hand: CombatHand.Left).ShouldBe(expected: left);
+            Ready(session: loaded, hand: CombatHand.Right).ShouldBe(expected: right);
         }
+    }
 
-        loaded.Step(elapsedMilliseconds: 1);
-        RunCombat.Prepare(current: CampSeamTests.Root(session: loaded), attacker: SurvivorsMeleeTests.Survivor(
-                session: loaded), aim: null, hand: CombatHand.Left).status.ShouldBe(expected: CombatStatus.Accepted);
+    /// <summary>Asks what a strike of this hand would get now, without making it.</summary>
+    private static CombatStatus Ready(FoundationSession session, CombatHand hand)
+    {
+        return RunCombat.Prepare(current: CampSeamTests.Root(session: session), attacker: SurvivorsMeleeTests.Survivor(
+                session: session), aim: null, hand: hand).status;
     }
 
     private static CombatOutcome Attack(FoundationSession session, CombatHand? hand, long sequence,

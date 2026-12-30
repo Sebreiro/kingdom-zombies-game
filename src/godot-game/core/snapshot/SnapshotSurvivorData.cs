@@ -1,3 +1,4 @@
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.World;
 
 namespace KingdomZombies.Core.Snapshot;
@@ -28,6 +29,9 @@ internal sealed class SnapshotSurvivorData
     public int Strikes { get; init; }
     public SnapshotAimData? StrikeAim { get; init; }
     public string? StruckId { get; init; }
+    public required CombatHand? StrikeHand { get; init; }
+    public required SnapshotHandStrikeData? LeftStrike { get; init; }
+    public required SnapshotHandStrikeData? RightStrike { get; init; }
     public decimal? FlinchAt { get; init; }
     public decimal? EatAt { get; init; }
     public decimal? ReachAt { get; init; }

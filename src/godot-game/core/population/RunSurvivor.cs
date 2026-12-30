@@ -45,22 +45,19 @@ internal sealed record RunSurvivor
 
     internal decimal? FlinchAt { get; init; }
 
-    /// <summary>Gets the running bow draw, or null while the string rests.</summary>
+    /// <summary>
+    /// Gets the running bow draw, or null while the string rests. A save does not hold it, because nobody holds the
+    /// button after a load.
+    /// </summary>
     internal BowDraw? Draw { get; init; }
 
-    /// <summary>
-    /// Gets the hand that made the last attack; null when the whole body made it. A run on disk does not hold it.
-    /// </summary>
+    /// <summary>Gets the hand that made the last attack; null when the whole body made it.</summary>
     internal CombatHand? StrikeHand { get; init; }
 
-    /// <summary>
-    /// Gets the last attack that the left hand made on its own, or null. A run on disk does not hold it.
-    /// </summary>
+    /// <summary>Gets the last attack that the left hand made on its own, or null.</summary>
     internal HandStrike? LeftStrike { get; init; }
 
-    /// <summary>
-    /// Gets the last attack that the right hand made on its own, or null. A run on disk does not hold it.
-    /// </summary>
+    /// <summary>Gets the last attack that the right hand made on its own, or null.</summary>
     internal HandStrike? RightStrike { get; init; }
 
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>

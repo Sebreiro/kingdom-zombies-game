@@ -52,6 +52,7 @@ public sealed class SaveEnumTests
             "OrderAccepted", "OrderCompleted", "OrderEnded", "InterruptedDanger", "InterruptedNightfall",
             "AlarmRung", "AlarmEnded"]),
         ("CampInterruption", ["Danger", "Nightfall"]),
+        ("CombatHand", ["Left", "Right", "Both"]),
         ("CombatStatus", ["Accepted", "AccessLost", "StaleRequest", "Cooldown", "InsufficientStamina", "HandsBusy",
             "BrokenWeapon", "IncompatibleHands", "EmptyAmmo", "InvalidAim", "Rejected"]),
         ("DamageSourceKind", ["Survivor", "Structure"]),

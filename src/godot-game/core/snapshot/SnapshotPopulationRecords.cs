@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
@@ -123,6 +124,9 @@ internal static class SnapshotPopulationRecords
             Strikes = row.Strikes,
             StrikeAim = row.StrikeAim is { } aim ? SnapshotCombatRecords.Capture(row: aim) : null,
             StruckId = row.StruckId,
+            StrikeHand = row.StrikeHand,
+            LeftStrike = Capture(row: row.LeftStrike),
+            RightStrike = Capture(row: row.RightStrike),
             FlinchAt = row.FlinchAt,
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
@@ -151,12 +155,31 @@ internal static class SnapshotPopulationRecords
             Strikes = row.Strikes,
             StrikeAim = row.StrikeAim is { } aim ? SnapshotCombatRecords.Restore(row: aim) : null,
             StruckId = row.StruckId,
+            StrikeHand = row.StrikeHand,
+            LeftStrike = Restore(row: row.LeftStrike),
+            RightStrike = Restore(row: row.RightStrike),
             FlinchAt = row.FlinchAt,
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
             Hostile = row.Hostile,
             InsideId = row.InsideId,
         };
+    }
+
+    private static SnapshotHandStrikeData? Capture(HandStrike? row)
+    {
+        return row is null ? null : new SnapshotHandStrikeData
+        {
+            At = row.At,
+            ReadyAt = row.ReadyAt,
+            Turn = row.Turn,
+            Item = row.Item,
+        };
+    }
+
+    private static HandStrike? Restore(SnapshotHandStrikeData? row)
+    {
+        return row is null ? null : new HandStrike(at: row.At, readyAt: row.ReadyAt, turn: row.Turn, item: row.Item);
     }
 
     private static SnapshotWaitData Capture(SuccessionWait row)
