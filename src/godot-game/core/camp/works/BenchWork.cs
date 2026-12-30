@@ -68,7 +68,7 @@ internal static class BenchWork
                 && Workable(definitions: root.Definitions, bench: WorkshopBench.Of(state: root.Camp.Works,
                         siteId: structure.Id), capacity: level)
                 && Masters(world: root.World, definitions: root.Definitions, population: root.Population,
-                        people: root.Camp.People, structure: structure) > 0;
+                        people: root.Camp.People, structure: structure, now: root.ElapsedMilliseconds) > 0;
     }
 
     /// <summary>Is true for a survivor whose job crafts.</summary>
@@ -91,7 +91,8 @@ internal static class BenchWork
         foreach (WorkshopBench bench in candidate.Camp.Works.Benches)
         {
             works = WorkshopBench.Put(state: works, bench: Worked(candidate: candidate,
-                    definitions: interval.Definitions, bench: bench, daylight: daylight));
+                    definitions: interval.Definitions, bench: bench, daylight: daylight,
+                    since: interval.Previous));
         }
 
         RunCamp camp = candidate.Camp.WithWorks(works: works);
@@ -138,7 +139,7 @@ internal static class BenchWork
     /// once and the work above its time is not given to the next one.
     /// </summary>
     private static WorkshopBench Worked(CampBundle candidate, RunDefinitions definitions, WorkshopBench bench,
-            decimal daylight)
+            decimal daylight, decimal since)
     {
         if (RunCampSites.Find(state: candidate.Camp.Sites, id: bench.SiteId) is not { } workshop
                 || CampBuildingSites.Capacity(world: candidate.World, definitions: definitions, structure: workshop)
@@ -149,7 +150,7 @@ internal static class BenchWork
 
         decimal time = daylight <= 0 ? 0 : daylight * Math.Min(val1: level.Workers, val2: Masters(
                 world: candidate.World, definitions: definitions, population: candidate.Population,
-                people: candidate.Camp.People, structure: workshop));
+                people: candidate.Camp.People, structure: workshop, now: since));
         while (time > 0 && Workable(definitions: definitions, bench: bench, capacity: level)
                 && Recipe(definitions: definitions, productId: bench.Queue[0]) is { } recipe)
         {
@@ -167,17 +168,17 @@ internal static class BenchWork
     }
 
     /// <summary>
-    /// Counts the masters at the bench of the workshop: living survivors whose job crafts, that no player controls,
-    /// with a Crafting record at the bench that names the workshop, and that stand in reach of it. A master that waits
-    /// for room there counts too: as soon as the product can be worked on, it works.
+    /// Counts the masters at the bench of the workshop: living survivors on their feet whose job crafts, that no player
+    /// controls, with a Crafting record at the bench that names the workshop, and that stand in reach of it. A master
+    /// that waits for room there counts too: as soon as the product can be worked on, it works.
     /// </summary>
     private static int Masters(RunWorld world, RunDefinitions definitions, RunPopulation population,
-            CampPeopleState people, CampStructure structure)
+            CampPeopleState people, CampStructure structure, decimal now)
     {
         return population.Ordinary().Count(predicate: survivor => people.ActivityOf(survivorId: survivor.Id)
                 is { Kind: CampActivityKind.Crafting, Stage: >= CraftDuty.BenchStage } activity
                 && StringComparer.Ordinal.Equals(x: activity.TargetId, y: structure.Id)
-                && !population.Leased(survivorId: survivor.Id)
+                && !survivor.IsDown(now: now) && !population.Leased(survivorId: survivor.Id)
                 && Crafts(definitions: definitions, survivor: survivor)
                 && RunCampSites.InReach(world: world, definitions: definitions, survivor: survivor,
                         structure: structure));

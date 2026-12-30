@@ -26,7 +26,8 @@ internal static class RunShields
     /// Raises or lowers the shield of one hand of a survivor that a player leads; lowering without a hand lowers both.
     /// Raising costs nothing and closes an open bag. It needs a shield that works in that hand: a broken one answers
     /// <see cref="CombatStatus.BrokenWeapon"/>, every other thing and a free hand <see cref="CombatStatus.HandsBusy"/>,
-    /// and a survivor inside a building <see cref="CombatStatus.Rejected"/>. Lowering is always accepted.
+    /// and a survivor that is down or inside a building
+    /// <see cref="CombatStatus.Rejected"/>. Lowering is always accepted.
     /// </summary>
     internal static (CombatStatus status, RunSurvivor? survivor) Hold(RunPublication current, RunSurvivor survivor,
             CombatHand? hand, bool raised)
@@ -40,7 +41,8 @@ internal static class RunShields
             });
         }
 
-        if (hand is not (CombatHand.Left or CombatHand.Right) || survivor.Health <= 0 || survivor.InsideId is not null)
+        if (hand is not (CombatHand.Left or CombatHand.Right) || survivor.Health <= 0 || survivor.InsideId is not null
+                || survivor.IsDown(now: current.ElapsedMilliseconds))
         {
             return (CombatStatus.Rejected, null);
         }
@@ -64,14 +66,16 @@ internal static class RunShields
     /// in that hand and works.
     /// Everybody else holds a shield that works up while a living enemy outside a building is at most the raise range
     /// of that shield away, measured along the ground; what the other hand does changes nothing. Only a character
-    /// with a shield that works costs a look at the others.
+    /// with a shield that works costs a look at the others. With the time <paramref name="now"/> nobody holds one up
+    /// who is down.
     /// </summary>
     internal static (bool left, bool right) Raised(RunPopulation population, RunCombatDefinitions rules,
-            RunSurvivor survivor, InventoryItem? left, InventoryItem? right)
+            RunSurvivor survivor, InventoryItem? left, InventoryItem? right, decimal? now)
     {
         ShieldDefinition? leftRule = Usable(rules: rules, held: left);
         ShieldDefinition? rightRule = Usable(rules: rules, held: right);
-        if ((leftRule is null && rightRule is null) || survivor.Health <= 0 || survivor.InsideId is not null)
+        if ((leftRule is null && rightRule is null) || survivor.Health <= 0 || survivor.InsideId is not null
+                || survivor.ActsAt > now)
         {
             return (false, false);
         }
@@ -86,18 +90,22 @@ internal static class RunShields
         return (enemy <= leftRule?.RaiseRange, enemy <= rightRule?.RaiseRange);
     }
 
-    /// <summary>Gets which shields a character holds up now; it looks up the two hands itself.</summary>
+    /// <summary>
+    /// Gets which shields a character holds up; it looks up the two hands itself. Without a time it does not ask
+    /// whether the character is down.
+    /// </summary>
     internal static (bool left, bool right) Raised(RunPopulation population, RunInventory inventory,
-            RunCombatDefinitions rules, RunSurvivor survivor)
+            RunCombatDefinitions rules, RunSurvivor survivor, decimal? now = null)
     {
         return Raised(population: population, rules: rules, survivor: survivor,
                 left: inventory.Equipped(survivorId: survivor.Id, slot: Slot(hand: CombatHand.Left)),
-                right: inventory.Equipped(survivorId: survivor.Id, slot: Slot(hand: CombatHand.Right)));
+                right: inventory.Equipped(survivorId: survivor.Id, slot: Slot(hand: CombatHand.Right)), now: now);
     }
 
     /// <summary>
     /// Lowers the shields that a player no longer holds up: of a survivor that died, went inside a building or lost
-    /// its player, and of a hand whose shield left it or broke. The same population when nothing changes.
+    /// its player, and of a hand whose shield left it or broke. A survivor that is down lowered them when it fell. The
+    /// same population when nothing changes.
     /// </summary>
     internal static RunPopulation Settle(RunPopulation population, RunInventory inventory, RunCombatDefinitions rules)
     {
@@ -150,7 +158,7 @@ internal static class RunShields
         InventoryItem? left = frame.Inventory.Equipped(survivorId: target.Id, slot: Slot(hand: CombatHand.Left));
         InventoryItem? right = frame.Inventory.Equipped(survivorId: target.Id, slot: Slot(hand: CombatHand.Right));
         (bool leftUp, bool rightUp) = Raised(population: frame.Population, rules: rules, survivor: target, left: left,
-                right: right);
+                right: right, now: current.ElapsedMilliseconds);
         InventoryItem? shield = rightUp ? right : leftUp ? left : null;
         if (shield is null || Usable(rules: rules, held: shield) is not { } rule)
         {

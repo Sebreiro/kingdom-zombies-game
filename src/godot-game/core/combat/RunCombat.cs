@@ -1,9 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Definitions;
-using KingdomZombies.Core.Campaign.Portals;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -30,6 +30,11 @@ internal static class RunCombat
         if (attacker.InsideId is not null)
         {
             return (CombatStatus.Rejected, null);
+        }
+
+        if (RunImpact.Refusal(survivor: attacker, now: current.ElapsedMilliseconds) is { } held)
+        {
+            return (held, null);
         }
 
         if (RunHands.Bow(inventory: current.Inventory, survivorId: attacker.Id, hand: hand) is { } hands)
@@ -66,6 +71,11 @@ internal static class RunCombat
             return (CombatStatus.InvalidAim, null);
         }
 
+        if (RunImpact.Refusal(survivor: attacker, now: current.ElapsedMilliseconds) is { } held)
+        {
+            return (held, null);
+        }
+
         if (CoolingDown(current: current, attacker: attacker))
         {
             return (CombatStatus.Cooldown, null);
@@ -84,8 +94,8 @@ internal static class RunCombat
         SpitSettings rule = current.Definitions.Campaign.Zombies.Spit;
         return Pay(current: current, attacker: attacker, cost: rule.Stamina, interval: rule.Interval, aim: aim)
                 is not { } paid ? (CombatStatus.InsufficientStamina, null) : (CombatStatus.Accepted,
-                        new CombatCandidate(population: current.Population.Replace(previous: attacker,
-                                current: TurnToAim(world: current.World, survivor: paid, aim: aim)),
+                        new CombatCandidate(world: current.World, population: current.Population.Replace(
+                                previous: attacker, current: TurnToAim(world: current.World, survivor: paid, aim: aim)),
                                 inventory: current.Inventory, state: current.Combat.WithArrow(arrow: spit), hits: [],
                                 arrowId: spit.Id));
     }
@@ -109,6 +119,11 @@ internal static class RunCombat
             return (CombatStatus.Rejected, null, 0);
         }
 
+        if (RunImpact.Refusal(survivor: attacker, now: current.ElapsedMilliseconds) is { } held)
+        {
+            return (held, null, 0);
+        }
+
         (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) = PayStrikes(current: current,
                 attacker: attacker, goods: [], hand: null);
         if (paid is null)
@@ -123,6 +138,7 @@ internal static class RunCombat
         RunPopulation population = current.Population.Replace(previous: attacker, current: turned);
         RunInventory inventory = current.Inventory;
         ImmutableArray<DamageHit>.Builder hits = ImmutableArray.CreateBuilder<DamageHit>();
+        var blows = new List<Blow>();
         foreach (Strike strike in strikes)
         {
             if (body is null)
@@ -132,13 +148,15 @@ internal static class RunCombat
             }
 
             (inventory, RunSurvivor wounded) = Hit(current: current, inventory: inventory, attacker: turned,
-                    target: body, strike: strike, hits: hits);
+                    target: body, strike: strike, hits: hits, blows: blows);
             population = population.Replace(previous: body, current: wounded);
             body = wounded;
         }
 
+        (population, RunWorld world) = RunImpact.Act(current: current, population: population, attacker: turned,
+                blows: blows);
         ImmutableArray<DamageHit> applied = hits.ToImmutable();
-        return (CombatStatus.Accepted, new CombatCandidate(population: population, inventory: inventory,
+        return (CombatStatus.Accepted, new CombatCandidate(world: world, population: population, inventory: inventory,
                 state: current.Combat.WithHits(hits: applied), hits: applied),
                 body is null ? strikes.Sum(selector: strike => strike.Damage) : 0);
     }
@@ -255,8 +273,8 @@ internal static class RunCombat
         RunInventory? spent = RunItemTransfer.RemoveOne(inventory: current.Inventory,
                 expected: current.Inventory.PathTo(itemId: ammo.Id));
         return spent is null ? (CombatStatus.Rejected, null) : (CombatStatus.Accepted, new CombatCandidate(
-                population: current.Population.Replace(previous: attacker, current: TurnToAim(world: current.World,
-                        survivor: paid, aim: aim)),
+                world: current.World, population: current.Population.Replace(previous: attacker,
+                        current: TurnToAim(world: current.World, survivor: paid, aim: aim)),
                 inventory: RunDamage.Wear(inventory: spent, item: bow, amount: current.Definitions.Combat.BowWear),
                 state: current.Combat.WithArrow(arrow: arrow), hits: [], arrowId: arrow.Id));
     }
@@ -341,13 +359,13 @@ internal static class RunCombat
             if (hand is { Condition: > 0 } && !goods.Contains(item: hand.Id) && definitions.Weapons.TryGetValue(
                     key: hand.DefinitionId, value: out AttackDefinition? weapon) && weapon.Reach.HasValue)
             {
-                result.Add(item: new Strike(rule: weapon, damage: weapon.Damage * profile.WeaponFactor, item: hand));
+                result.Add(item: new Strike(rule: weapon, factor: profile.WeaponFactor, item: hand));
             }
         }
 
         if (result.Count == 0 && hands.Contains(item: null))
         {
-            result.Add(item: new Strike(rule: profile.Fists, damage: profile.Fists.Damage, item: null));
+            result.Add(item: new Strike(rule: profile.Fists, factor: 1, item: null));
         }
 
         return result.ToImmutable();
@@ -360,14 +378,16 @@ internal static class RunCombat
         RunInventory inventory = current.Inventory;
         CombatState state = current.Combat;
         ImmutableArray<DamageHit>.Builder hits = ImmutableArray.CreateBuilder<DamageHit>();
+        var blows = new List<Blow>();
         foreach (Strike strike in strikes)
         {
             decimal reach = strike.Rule.Reach.GetValueOrDefault();
-            RunSurvivor? target = PickTarget(world: current.World, population: population,
+            RunSurvivor? target = MeleeTargets.Body(world: current.World, population: population,
                     attacker: attacker, reach: reach);
             if (target is null)
             {
-                if (strike.Damage > 0 && PickPortal(current: current, attacker: attacker, reach: reach) is { } portal)
+                if (strike.Damage > 0 && MeleeTargets.Portal(current: current, attacker: attacker,
+                        reach: reach) is { } portal)
                 {
                     state = state.WithPortalHit(hit: new PortalHit(portalId: portal, sourceId: attacker.Id,
                             sourceKind: DamageSourceKind.Survivor, damage: strike.Damage,
@@ -379,18 +399,24 @@ internal static class RunCombat
             }
 
             (inventory, RunSurvivor wounded) = Hit(current: current, inventory: inventory, attacker: attacker,
-                    target: target, strike: strike, hits: hits);
+                    target: target, strike: strike, hits: hits, blows: blows);
             population = population.Replace(previous: target, current: wounded);
         }
 
+        (population, RunWorld world) = RunImpact.Act(current: current, population: population, attacker: attacker,
+                blows: blows);
         ImmutableArray<DamageHit> applied = hits.ToImmutable();
-        return new CombatCandidate(population: population, inventory: inventory,
+        return new CombatCandidate(world: world, population: population, inventory: inventory,
                 state: state.WithHits(hits: applied), hits: applied);
     }
 
-    /// <summary>Applies one strike to a body: armor, health, the hit row and the wear of the striking hand.</summary>
+    /// <summary>
+    /// Applies one strike to a body: armor, health, the hit row and the wear of the striking hand. A strike that took
+    /// health joins the blows that act on the stance afterwards.
+    /// </summary>
     private static (RunInventory inventory, RunSurvivor target) Hit(RunPublication current, RunInventory inventory,
-            RunSurvivor attacker, RunSurvivor target, Strike strike, ImmutableArray<DamageHit>.Builder hits)
+            RunSurvivor attacker, RunSurvivor target, Strike strike, ImmutableArray<DamageHit>.Builder hits,
+            List<Blow> blows)
     {
         RunCombatDefinitions rules = current.Definitions.Combat;
         (inventory, RunSurvivor wounded, DamageHit? receipt) = RunDamage.Apply(inventory: inventory,
@@ -402,6 +428,12 @@ internal static class RunCombat
         }
 
         hits.Add(item: receipt);
+        if (receipt.HealthAfter < receipt.HealthBefore)
+        {
+            blows.Add(item: new Blow(targetId: target.Id, by: strike.Item?.DefinitionId ?? RunImpact.Fists,
+                    force: strike.Force));
+        }
+
         return (WearHand(inventory: inventory, rules: rules, strike: strike), wounded);
     }
 
@@ -412,57 +444,13 @@ internal static class RunCombat
                 ? RunDamage.Wear(inventory: inventory, item: weapon, amount: rules.MeleeWear) : inventory;
     }
 
-    /// <summary>
-    /// Finds the nearest living portal that a strike reaches when no body is in reach. The way is measured on the
-    /// ground to the near face of the hit box, in the direction the attacker looks; an attacker inside the box touches
-    /// it. A zombie never hits a portal.
-    /// </summary>
-    private static string? PickPortal(RunPublication current, RunSurvivor attacker, decimal reach)
-    {
-        if (attacker.Hostile)
-        {
-            return null;
-        }
-
-        (decimal x, decimal y) origin = Contact(world: current.World, survivor: attacker);
-        return PortalDamage.Boxes(current: current)
-                .Select(selector: portal => (portal.id, face: origin.x <= portal.bounds.left ? portal.bounds.left
-                        : origin.x >= portal.bounds.right ? portal.bounds.right : origin.x,
-                        side: origin.x <= portal.bounds.left ? 1 : origin.x >= portal.bounds.right ? -1 : 0))
-                .Where(predicate: portal => portal.side != -attacker.Facing
-                        && Math.Abs(value: portal.face - origin.x) <= reach
-                        && !Obstructed(world: current.World, from: origin, to: (portal.face, origin.y)))
-                .OrderBy(keySelector: portal => Math.Abs(value: portal.face - origin.x))
-                .ThenBy(keySelector: portal => portal.id, comparer: StringComparer.Ordinal)
-                .Select(selector: portal => portal.id).FirstOrDefault();
-    }
-
-    private static RunSurvivor? PickTarget(RunWorld world, RunPopulation population,
-            RunSurvivor attacker, decimal reach)
-    {
-        (decimal x, decimal y) origin = Contact(world: world, survivor: attacker);
-        return population.Survivors.Where(predicate: target => target.Health > 0 && target.InsideId is null
-                && target.Hostile != attacker.Hostile)
-                .Select(selector: target =>
-                {
-                    (decimal x, decimal y) contact = Contact(world: world, survivor: target);
-                    decimal x = contact.x - origin.x;
-                    decimal y = contact.y - origin.y;
-                    return (target, contact, ahead: x * attacker.Facing >= 0, distance: x * x + y * y);
-                })
-                .Where(predicate: target => target.ahead && target.distance <= reach * reach
-                        && !Obstructed(world: world, from: origin, to: target.contact))
-                .OrderBy(keySelector: target => target.distance)
-                .ThenBy(keySelector: target => target.target.Id, comparer: StringComparer.Ordinal)
-                .Select(selector: target => target.target).FirstOrDefault();
-    }
-
     private sealed class Strike
     {
-        internal Strike(AttackDefinition rule, decimal damage, InventoryItem? item)
+        internal Strike(AttackDefinition rule, decimal factor, InventoryItem? item)
         {
             Rule = rule;
-            Damage = damage;
+            Damage = rule.Damage * factor;
+            Force = rule.Force * factor;
             Item = item;
         }
 
@@ -470,6 +458,9 @@ internal static class RunCombat
 
         /// <summary>The raw damage: a held weapon acts with the factor of the body, fists do not.</summary>
         internal decimal Damage { get; }
+
+        /// <summary>The force, with the same factor.</summary>
+        internal decimal Force { get; }
 
         internal InventoryItem? Item { get; }
     }

@@ -88,7 +88,10 @@ internal sealed class SessionPostures
         }
     }
 
-    /// <summary>Opens or closes the bag of the controlled survivor; false when the control is gone.</summary>
+    /// <summary>
+    /// Opens or closes the bag of the controlled survivor; false when the control is gone. The bag of a survivor that
+    /// is down stays closed.
+    /// </summary>
     internal bool Bag(ItemActionController controller, bool open)
     {
         lock (Gate)
@@ -101,7 +104,8 @@ internal sealed class SessionPostures
 
             RunSurvivor survivor = current.Population.ForLease(lease: lease);
             return Publish(current: current, before: survivor, after: RunPosture.WithBag(survivor: survivor,
-                    open: open, now: current.ElapsedMilliseconds));
+                    open: open && !survivor.IsDown(now: current.ElapsedMilliseconds),
+                    now: current.ElapsedMilliseconds));
         }
     }
 

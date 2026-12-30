@@ -295,7 +295,7 @@ internal sealed class SessionCommands
 
     private bool PublishAttack(RunPublication current, CombatCandidate candidate)
     {
-        LootFrame frame = RunDeathAndLoot.ApplyDeaths(world: current.World,
+        LootFrame frame = RunDeathAndLoot.ApplyDeaths(world: candidate.World,
                 population: candidate.Population, inventory: candidate.Inventory, state: current.Loot,
                 hits: candidate.Hits);
         if (!ReferenceEquals(objA: current.Inventory, objB: frame.Inventory)
@@ -336,6 +336,11 @@ internal sealed class SessionCommands
     private CampActionStatus CommitCamp(RunPublication current, RunSurvivor actor,
             Func<RunPublication, RunSurvivor, PreparedCampAction> prepare)
     {
+        if (actor.IsDown(now: current.ElapsedMilliseconds))
+        {
+            return CampActionStatus.Rejected;
+        }
+
         PreparedCampAction prepared;
         try
         {

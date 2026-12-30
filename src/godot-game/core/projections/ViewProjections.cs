@@ -129,7 +129,8 @@ internal static class ViewProjections
         bool striking = actor.StrikeAt.HasValue && actor.AttackAvailableAt > root.ElapsedMilliseconds;
         CombatAim? aim = actor.Draw?.Aim ?? (striking ? actor.StrikeAim : null);
         (bool left, bool right) shields = RunShields.Raised(population: root.Population,
-                rules: root.Definitions.Combat, survivor: actor, left: left, right: right);
+                rules: root.Definitions.Combat, survivor: actor, left: left, right: right,
+                now: root.ElapsedMilliseconds);
         return JsonSerializer.SerializeToElement(value: new
         {
             actor.Id,

@@ -79,7 +79,7 @@ internal static class HuntDuty
         RunPublication frame = root;
         foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
-            frame = Shoot(frame: frame, survivorId: survivor.Id);
+            frame = survivor.IsDown(now: interval.Now) ? frame : Shoot(frame: frame, survivorId: survivor.Id);
         }
 
         return RunCampPolicy.Of(root: frame);
@@ -121,7 +121,7 @@ internal static class HuntDuty
                         y: (double)((box.bottom + box.top) / 2)));
         return status != CombatStatus.Accepted || candidate is null ? frame : RunCampPolicy.Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
-                        inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
+                        inventory: candidate.Inventory, world: candidate.World, combat: candidate.Combat));
     }
 
     private static CampAnimal? Living(CampResourcesState state, string? id)

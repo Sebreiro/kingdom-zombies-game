@@ -72,7 +72,7 @@ internal static class ZombieExit
 
     /// <summary>
     /// Lists the living retreating zombies that stand exactly at their living portal. In a step over a dusk only those
-    /// count that were there by the dusk.
+    /// count that were there by the dusk. One that was down when the step began does not leave.
     /// </summary>
     private static HashSet<string> Arrived(CampaignFrame frame, Dictionary<string, long> portals)
     {
@@ -84,7 +84,8 @@ internal static class ZombieExit
             if (record.Mode == ZombieMode.Retreat && record.DestinationId is { } destination
                     && portals.TryGetValue(key: destination, value: out long portal)
                     && bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body)
-                    && origin + body.PositionSubunitsExact == portal)
+                    && origin + body.PositionSubunitsExact == portal
+                    && !body.IsDown(now: frame.Moment.Interval.Previous))
             {
                 _ = arrived.Add(item: record.Id);
             }

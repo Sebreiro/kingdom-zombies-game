@@ -86,6 +86,24 @@ internal sealed record RunSurvivor
     /// <summary>Gets whether the player holds at least one shield up; such a survivor does not sprint.</summary>
     internal bool ShieldUp => LeftShield.HasValue || RightShield.HasValue;
 
+    /// <summary>
+    /// Gets the last hit that the body took, or null. This and the three times below it are never saved: in a loaded
+    /// run nobody was hit, staggers or is down.
+    /// </summary>
+    internal BodyHit? LastHit { get; init; }
+
+    /// <summary>
+    /// Gets when the last stagger ends, or null. Until then the body starts no attack
+    /// (<see cref="RunImpact.Refusal"/>).
+    /// </summary>
+    internal decimal? StaggerUntil { get; init; }
+
+    /// <summary>Gets when the body was last thrown down, or null.</summary>
+    internal decimal? DownAt { get; init; }
+
+    /// <summary>Gets when the body acts again after it was last thrown down, or null.</summary>
+    internal decimal? ActsAt { get; init; }
+
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
     internal decimal? BagAt { get; init; }
 
@@ -106,4 +124,13 @@ internal sealed record RunSurvivor
     internal string? InsideId { get; init; }
 
     internal bool EligibleForControl => !Hostile && Health > 0;
+
+    /// <summary>
+    /// Is true while the body lies on the ground or gets up. Such a body does nothing at all. A rule that covers a
+    /// whole step asks with the time at which the step began, so the state ends between two steps.
+    /// </summary>
+    internal bool IsDown(decimal now)
+    {
+        return now < ActsAt;
+    }
 }

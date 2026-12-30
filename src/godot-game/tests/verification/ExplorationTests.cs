@@ -241,7 +241,7 @@ public sealed class ExplorationTests
 
     /// <summary>
     /// A player without a survivor explores nothing, wherever its dead survivor lies and whoever it watches. All other
-    /// survivors have a player and stand still.
+    /// survivors have a player and stand still. The club of the enemy pushed one of them 0.4 u to the left before.
     /// </summary>
     [Fact]
     public void Spectator_FollowingAnybody_ExploresNothing()
@@ -265,7 +265,7 @@ public sealed class ExplorationTests
         RunCampaign watched = Root(session: session).Campaign;
         session.Step(elapsedMilliseconds: 10_000);
         Root(session: session).Campaign.ShouldBeSameAs(expected: watched);
-        Spans(campaign: watched).ShouldBe(expected: [(-32_000, 16_000)]);
+        Spans(campaign: watched).ShouldBe(expected: [(-32_400, 16_000)]);
     }
 
     /// <summary>

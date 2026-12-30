@@ -19,7 +19,7 @@ internal static class ZombieStrikes
     /// ordinal ID order, and a later one sees what the earlier ones did. No zombie changes another one, so their bodies
     /// in the root stay the present ones. A zombie with a contact strikes or takes a better weapon, and every
     /// other one may shoot. On its way home a zombie shoots only at a person in the reach of its hands or at the wall
-    /// in its way. An empty interval gives no attack.
+    /// in its way. One that staggers or is down does nothing. An empty interval gives no attack.
     /// </summary>
     internal static CampBundle Act(RunPublication root, CampInterval interval)
     {
@@ -37,7 +37,8 @@ internal static class ZombieStrikes
         RunPublication frame = root;
         foreach (ZombieRecord record in root.Campaign.Zombies)
         {
-            if (!bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body))
+            if (!bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body)
+                    || RunImpact.Refusal(survivor: body, now: root.ElapsedMilliseconds) is not null)
             {
                 continue;
             }
@@ -91,7 +92,7 @@ internal static class ZombieStrikes
         }
 
         return RunCampPolicy.Frame(root: frame, bundle: new CampBundle(camp: camp, population: struck.Population,
-                inventory: struck.Inventory, world: Damaged(world: frame.World, id: targetId, damage: damage),
+                inventory: struck.Inventory, world: Damaged(world: struck.World, id: targetId, damage: damage),
                 combat: struck.Combat));
     }
 

@@ -46,4 +46,27 @@ internal static class HostileContacts
                 inventory: candidate.Inventory, world: world.WithHostiles(hostiles: moved.ToImmutable()),
                 combat: candidate.Combat);
     }
+
+    /// <summary>
+    /// Moves the contact of one hostile body that changed its place within a step. The same world comes back for
+    /// everybody else and for a body that kept its place.
+    /// </summary>
+    internal static RunWorld Follow(RunWorld world, RunSurvivor before, RunSurvivor after)
+    {
+        if (!after.Hostile || before.PositionSubunitsExact == after.PositionSubunitsExact)
+        {
+            return world;
+        }
+
+        for (int index = 0; index < world.Hostiles.Length; index++)
+        {
+            if (StringComparer.Ordinal.Equals(x: world.Hostiles[index].Id, y: after.Id))
+            {
+                return world.WithHostiles(hostiles: world.Hostiles.SetItem(index: index, item: new WorldHostile(
+                        id: after.Id, contact: world.ActorContact(survivor: after))));
+            }
+        }
+
+        return world;
+    }
 }

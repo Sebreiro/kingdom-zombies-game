@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -117,7 +118,8 @@ internal sealed class SessionRevisions
                     rules: current.Definitions.Combat);
 
             var snapshot = new FoundationSnapshot(sessionId: current.Snapshot.SessionId,
-                    revision: checked(current.Snapshot.Revision + 1), participants: assigned.Participants);
+                    revision: checked(current.Snapshot.Revision + 1), participants: Pushed(
+                            participants: assigned.Participants, before: current.Population, after: settled));
             Publication = new RunPublication(snapshot: snapshot, world: settledWorld,
                     elapsedMilliseconds: current.ElapsedMilliseconds, definitions: current.Definitions,
                     population: settled, inventory: items, combat: frame.Candidate.Combat,
@@ -201,10 +203,12 @@ internal sealed class SessionRevisions
                         ended: frame.Campaign.Ended));
         RunCampaign released = AssaultProgress.ReleaseControlled(campaign: frame.Campaign,
                 population: assigned.Population);
-        if (assigned.Participants != snapshot.Participants)
+        ImmutableArray<FoundationParticipantState> participants = Pushed(participants: assigned.Participants,
+                before: flight.Population, after: assigned.Population);
+        if (participants != snapshot.Participants)
         {
             snapshot = new FoundationSnapshot(sessionId: snapshot.SessionId, revision: snapshot.Revision,
-                    participants: assigned.Participants);
+                    participants: participants);
         }
 
         population = RunPosture.Settle(population: assigned.Population, inventory: tick.Inventory, now: elapsed);
@@ -313,9 +317,18 @@ internal sealed class SessionRevisions
                 : population;
     }
 
+    /// <summary>
+    /// Gets how a row moves in the step that begins now. A row that is down at its beginning does not move in all of
+    /// it.
+    /// </summary>
     private (FoundationHeldIntent? intent, long generation, decimal? stopX) MovementControl(
             RunPublication current, RunSurvivor survivor)
     {
+        if (survivor.IsDown(now: current.ElapsedMilliseconds))
+        {
+            return (null, 0, null);
+        }
+
         ControlLease? lease = current.Population.Leases.FirstOrDefault(predicate: live =>
                 StringComparer.Ordinal.Equals(x: live.SurvivorId, y: survivor.Id));
         if (lease is null)
@@ -328,6 +341,31 @@ internal sealed class SessionRevisions
                         value: out (long generation, FoundationHeldIntent intent) held)
                 && held.generation == lease.Generation ? held.intent : null;
         return (intent, lease.Generation, null);
+    }
+
+    /// <summary>
+    /// Puts the actor of each player whose survivor a blow pushed at the new place of the survivor. The movement of a
+    /// step placed the actors before. The same list comes back when nobody was pushed.
+    /// </summary>
+    private static ImmutableArray<FoundationParticipantState> Pushed(
+            ImmutableArray<FoundationParticipantState> participants, RunPopulation before, RunPopulation after)
+    {
+        foreach (FoundationParticipantState participant in participants)
+        {
+            if (participant.Ready && after.FindLivingControl(bindingId: participant.BindingId) is { } lease)
+            {
+                RunSurvivor survivor = after.ForLease(lease: lease);
+                if (before.Survivors.FirstOrDefault(predicate: row => StringComparer.Ordinal.Equals(x: row.Id,
+                        y: survivor.Id)) is { } stood
+                        && stood.PositionSubunitsExact != survivor.PositionSubunitsExact)
+                {
+                    participants = participants.Replace(oldValue: participant,
+                            newValue: participant.FollowControl(survivor: survivor));
+                }
+            }
+        }
+
+        return participants;
     }
 
     private static FoundationParticipantState AdvanceParticipant(FoundationParticipantState participant,

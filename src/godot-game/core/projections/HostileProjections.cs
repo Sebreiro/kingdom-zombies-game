@@ -157,7 +157,7 @@ internal static class HostileProjections
             (looks[at], InventoryItem? left, InventoryItem? right) = Look(items: worn[key: row.Id]);
             bits[at] = Bits(row: row, movement: Movement(row: row, now: now),
                     ready: Ready(left: left, right: right), shields: RunShields.Raised(population: root.Population,
-                            rules: root.Definitions.Combat, survivor: row, left: left, right: right));
+                            rules: root.Definitions.Combat, survivor: row, left: left, right: right, now: now));
             AddHeight(heights: heights, root: root, index: at, y: y);
             if (row.StrikeAt is { } since && row.AttackAvailableAt is { } until && until > now)
             {

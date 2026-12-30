@@ -21,9 +21,10 @@ internal static class ContactSlots
     /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
     /// gives the pairs in ordinal zombie ID order. The limits count everybody who strikes in the same interval. So a
     /// living zombie that cools down from a strike keeps its place at what it struck, in its reach or not, and gets no
-    /// pair. After a shot it keeps none. The free places go to zombies that can strike now: first to the target of the
-    /// zombie's record, then by the shorter way, the lower zombie ID, a person before a structure and the lower target
-    /// ID. A retreating zombie strikes people, and of the structures only the wall in its way.
+    /// pair. After a shot it keeps none, and one that staggers or is down after its interval has none.
+    /// The free places go to zombies that can strike now: first to the target of the zombie's record, then by the
+    /// shorter way, the lower zombie ID, a person before a structure and the lower target ID. A retreating zombie
+    /// strikes people, and of the structures only the wall in its way.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {
@@ -82,8 +83,7 @@ internal static class ContactSlots
                 continue;
             }
 
-            if (RunCombat.MeleeReach(definitions: root.Definitions, inventory: root.Inventory, survivor: body)
-                    is not { } reach)
+            if (Reach(root: root, body: body) is not { } reach)
             {
                 continue;
             }
@@ -113,6 +113,13 @@ internal static class ContactSlots
         }
 
         return contacts;
+    }
+
+    /// <summary>Gets how far the hands of a zombie reach now, or null when it cannot strike with them.</summary>
+    private static decimal? Reach(RunPublication root, RunSurvivor body)
+    {
+        return RunImpact.Refusal(survivor: body, now: root.ElapsedMilliseconds) is not null ? null
+                : RunCombat.MeleeReach(definitions: root.Definitions, inventory: root.Inventory, survivor: body);
     }
 
     private static int Compare(Contact left, Contact right)
