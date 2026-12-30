@@ -692,3 +692,23 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - The first and the second option only make the stall shorter. Without the throttle and without a pace of its own a weak link breaks down: with 300 KiB/s for three guests one guest got no state for 5.4 s. With a limit for reliable parts one guest still waited for 7.0 s on a link with 5 % loss.
   - One old assertion changed its meaning with this: `PublicFrames_Oversized_InstallTogetherWithoutDelayingPrivateFencing` said that the parts are reliable messages, and now it says that they are not.
 - **Follow-up:** this takes back U-77. The drivers no longer press a held key again. A guest that reads "The host does not answer" now fails its row with `HOST_SILENT`, unless the row stopped the host on purpose and said so with `silenceExpected`.
+
+## U-79: The number of the LAN protocol after the merge of dev
+
+- **Step:** execute, between plans 09-24 and 09-15, the merge of dev
+- **Kind:** design
+- **Question or problem:** Phase 9 and pull request 63 both changed the messages and both took the number 9. Two programs with the same number would try to play together and fail in the middle. dev also searches the LAN with its number, `KZ9?`, and phase 9 searches without one, `KZ?`.
+- **Options:** keep 9; take 10. For the search: with the number, as in dev; without it, as in phase 9
+- **Chosen:** 10, and the search without a number. A search with a number finds only games of the same version, and then the list cannot show the others with their reason, as E-39 of the phase specification wants. Section 17.14 keeps its text, and section 17.15 says what replaces it.
+- **Follow-up:** none
+
+## U-80: The strike of each hand in a save
+
+- **Step:** execute, between plans 09-24 and 09-15, the merge of dev
+- **Kind:** design
+- **Question or problem:** In dev a save holds only the interval of the whole body. After a load both hands waited for it, so a knife could wait for the interval of a club, and the wait of a weapon that had changed the hand was lost. A loaded run must go on like the saved one. No save of phase 9 has been given out yet.
+- **Options:** leave it out, as in dev; save the strikes and let an old save without them load; save them as fields that every save must have
+- **Chosen:** the third one. The run part has `StrikeHand`, `LeftStrike` and `RightStrike`, and its version stays 3. The load refuses a strike of the future, an interval that no weapon has, the number of an item that the run never gave out, and hands that do not agree with the last strike of the body. The item itself may be gone, because a player can drop or lose a weapon right after its strike.
+  - The drawn bow and the open bag stay out of the save, because nobody holds the button after a load. No arrow leaves the bow and none is lost.
+  - One old test said the opposite and was changed: `SurvivorsHandTests.Save_HandStrike_KeepsOnlyTheBodyInterval` is now `Save_HandStrikes_ComeBackExactly`. The old one struck with the right hand and let both hands wait until 900 ms after the load. The new one strikes with both hands, and each is ready at its own time, 800 and 900 ms.
+- **Follow-up:** none

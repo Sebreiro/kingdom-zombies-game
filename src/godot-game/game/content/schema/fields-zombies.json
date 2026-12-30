@@ -1154,7 +1154,7 @@
           "id": "zombies:/common/armor",
           "path": "/common/armor",
           "type": "string",
-          "meaning": "Fixed rule: armor protects a zombie by its condition, as it protects a survivor.",
+          "meaning": "Fixed rule: armor protects a zombie by its durability, as it protects a survivor.",
           "unit": "ordinal-policy-or-identity",
           "default": "actual-equipped-condition-and-common-combat-rules",
           "allowed": {
@@ -4721,7 +4721,7 @@
           "id": "zombie-loot:/generation/condition",
           "path": "/generation/condition",
           "type": "string",
-          "meaning": "Fixed rule: the condition of equipment lies between the lowest one of the quality and 100 percent.",
+          "meaning": "Fixed rule: the durability of equipment lies between the lowest one of the quality and 100 percent.",
           "unit": "ordinal-policy-or-identity",
           "default": "quality-minimum-through-100-percent",
           "allowed": {
@@ -5696,7 +5696,7 @@
           "id": "zombie-loot:/qualities/0/minimumConditionPercent",
           "path": "/qualities/0/minimumConditionPercent",
           "type": "number",
-          "meaning": "Lowest condition of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
+          "meaning": "Lowest durability of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
           "unit": "percent",
           "default": 60,
           "allowed": {
@@ -6200,7 +6200,7 @@
           "id": "zombie-loot:/qualities/1/minimumConditionPercent",
           "path": "/qualities/1/minimumConditionPercent",
           "type": "number",
-          "meaning": "Lowest condition of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
+          "meaning": "Lowest durability of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
           "unit": "percent",
           "default": 65,
           "allowed": {
@@ -6704,7 +6704,7 @@
           "id": "zombie-loot:/qualities/2/minimumConditionPercent",
           "path": "/qualities/2/minimumConditionPercent",
           "type": "number",
-          "meaning": "Lowest condition of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
+          "meaning": "Lowest durability of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
           "unit": "percent",
           "default": 70,
           "allowed": {
@@ -7208,7 +7208,7 @@
           "id": "zombie-loot:/qualities/3/minimumConditionPercent",
           "path": "/qualities/3/minimumConditionPercent",
           "type": "number",
-          "meaning": "Lowest condition of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
+          "meaning": "Lowest durability of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
           "unit": "percent",
           "default": 80,
           "allowed": {
@@ -7712,7 +7712,7 @@
           "id": "zombie-loot:/qualities/4/minimumConditionPercent",
           "path": "/qualities/4/minimumConditionPercent",
           "type": "number",
-          "meaning": "Lowest condition of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
+          "meaning": "Lowest durability of weapons and armor. A larger value makes zombies stronger and their equipment more useful for the camp.",
           "unit": "percent",
           "default": 90,
           "allowed": {

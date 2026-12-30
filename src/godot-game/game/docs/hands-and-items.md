@@ -14,7 +14,7 @@ A held button strikes again when the own interval of its hand is over. It reads 
 
 [SoundHands](../foundation/sound/characters/SoundHands.cs) and [RigStrike](../foundation/rig/RigStrike.cs) must agree about a strike. The public state names the hand of a player's strike. That hand is drawn and heard alone, with what it holds. When the state names both hands, both classes show one blow that began with the first hand: the right hand lands after 50 ms and the left one after 190 ms. This is for the picture and the sound only; each hand waits for its own interval. A strike without a named hand is the attack of the whole body of a character without a player.
 
-- **Interval.** The host keeps the last strike of each hand. The private HUD header sends the start and the end of each interval, and [FoundationHudState](../foundation/hud/FoundationHudState.cs) turns them into the shade of each hand tile. It also holds the notices of a refused attack, and `RefusedHands` tells which hand tile a notice marks.
+- **Interval.** The host keeps the last strike of each hand, and a save holds it, so a loaded run waits as the saved one. The private HUD header sends the start and the end of each interval, and [FoundationHudState](../foundation/hud/FoundationHudState.cs) turns them into the shade of each hand tile. It also holds the notices of a refused attack, and `RefusedHands` tells which hand tile a notice marks.
 - **Rest.** When a player leaves, `Release` in [RunPopulation](../../core/population/RunPopulation.cs) calls `Rest` in [RunPosture](../../core/population/RunPosture.cs), so the next player gets the survivor with the string down and the bag closed.
 
 ## Inventory facts
