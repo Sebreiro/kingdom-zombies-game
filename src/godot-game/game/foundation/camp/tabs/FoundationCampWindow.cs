@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -21,6 +22,12 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
+
+    public TargetRow? Aim
+    {
+        get => _model.Aim;
+        set => _model.Aim = _inventory.Aim = value;
+    }
 
     /// <summary>
     /// Routes Interact, Inventory and Escape through the model: the site panel's route first (UA-3: the main building,
@@ -106,16 +113,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
     internal string? CaptureReason => _model.CaptureId is { } id ? _copy.Text(id: id) : null;
 
-    /// <summary>
-    /// Gets the world hint reach line while every panel is closed (UA-6): the main building, otherwise the nearest
-    /// site in reach by its label.
-    /// </summary>
-    internal string? ReachHint => _model.ReachId switch
-    {
-        null => null,
-        Model.SiteHintCopy => _siteFlow.SiteHint(),
-        { } id => _copy.Text(id: id),
-    };
+    /// <summary>Gets the world hint reach line while every panel is closed (UA-6).</summary>
+    internal string? ReachHint => _siteFlow.ReachHint();
 
     /// <summary>
     /// Gets the campWindow observation: the open site panel's feedback ID, otherwise the active tab's selection,

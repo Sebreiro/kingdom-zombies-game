@@ -23,6 +23,7 @@ internal sealed class RootCampaign : IDisposable
     {
         _defeat.Dispose();
         _notices.Dispose();
+        _targets.Dispose();
         _outcome.Dispose();
         _map.Dispose();
         _rally.Dispose();
@@ -51,6 +52,7 @@ internal sealed class RootCampaign : IDisposable
         _rally = new RallyPanel(context: _context);
         _map = new MapWindow(context: _context);
         _outcome = new OutcomeCard(context: _context);
+        _targets = new TargetPanel(context: _context, rally: _rally);
         _notices = new NoticePanel(context: _context);
         _defeat = new DefeatScreen(context: _context);
         workspace.Changed = () =>
@@ -130,6 +132,7 @@ internal sealed class RootCampaign : IDisposable
         _rally.Observe(frame: shown);
         _map.Observe(frame: shown);
         _outcome.Observe(frame: shown);
+        _targets.Observe(frame: shown);
         _defeat.Observe(frame: shown);
     }
 
@@ -140,6 +143,7 @@ internal sealed class RootCampaign : IDisposable
         {
             Map = _map.Report,
             Rally = _rally.Report,
+            Targets = _targets.Report,
             Outcome = _outcome.Report,
             Sky = _backdrop.Report,
             Portal = _portal.Report,
@@ -152,7 +156,8 @@ internal sealed class RootCampaign : IDisposable
     /// </summary>
     internal bool Route(InputEvent input)
     {
-        return _defeat.Route(input: input) || _map.Route(input: input) || _outcome.Route(input: input);
+        return _defeat.Route(input: input) || _targets.Route(input: input) || _map.Route(input: input)
+                || _outcome.Route(input: input);
     }
 
     internal void Reset()
@@ -160,6 +165,7 @@ internal sealed class RootCampaign : IDisposable
         Workspace.Reset();
         _defeat.Reset();
         _notices.Reset();
+        _targets.Reset();
         _outcome.Reset();
         _map.Reset();
         _rally.Reset();
@@ -179,6 +185,7 @@ internal sealed class RootCampaign : IDisposable
     private readonly RallyPanel _rally;
     private readonly MapWindow _map;
     private readonly OutcomeCard _outcome;
+    private readonly TargetPanel _targets;
     private readonly NoticePanel _notices;
     private readonly DefeatScreen _defeat;
 }

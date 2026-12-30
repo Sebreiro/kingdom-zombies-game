@@ -90,7 +90,9 @@ internal sealed class CampSiteFlow : IDisposable
         AnnounceAlarm();
     }
 
-    /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
+    /// <summary>
+    /// Opens the site panel on the chosen site, else on the nearest one in reach (UA-3), with a fresh event watermark.
+    /// </summary>
     internal bool OpenSite()
     {
         if (!_model.SiteState.ShowSite(epoch: Epoch))
@@ -169,19 +171,18 @@ internal sealed class CampSiteFlow : IDisposable
         }
     }
 
-    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
-    internal string? SiteHint()
+    /// <summary>
+    /// Gets the world hint reach line while every panel is closed (UA-6): the main building, otherwise the nearest site
+    /// in reach by its label.
+    /// </summary>
+    internal string? ReachHint()
     {
-        try
+        return _model.ReachId switch
         {
-            return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
-                    arguments: [CampCopyArgument.Label(name: "site", value: CampRosterWording
-                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
-        }
-        catch (InvalidDataException)
-        {
-            return null;
-        }
+            null => null,
+            Model.SiteHintCopy => SiteHint(),
+            { } id => _copy.Text(id: id),
+        };
     }
 
     private readonly FoundationCampWindow _owner;
@@ -199,6 +200,21 @@ internal sealed class CampSiteFlow : IDisposable
     private FoundationRunReadback? Readback => _owner.Readback;
     private long Epoch => _owner.Epoch;
     private long Now => _owner.Now;
+
+    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
+    private string? SiteHint()
+    {
+        try
+        {
+            return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
+                    arguments: [CampCopyArgument.Label(name: "site", value: CampRosterWording
+                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Shows the notice of an alarm that started or ended, with a panel open or closed, also to a player without a

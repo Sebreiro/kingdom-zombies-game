@@ -30,13 +30,15 @@ internal sealed class OutcomeCard : IDisposable
     internal OutcomeReport Report { get; private set; } = new();
 
     /// <summary>
-    /// Gets whether the shown card or the Dismiss button of a notice covers a point of the window. The readers of the
-    /// raw mouse ask it; they know only the scene root, so the names of the nodes are the link.
+    /// Gets whether the shown card, the Dismiss button of a notice or the shield of the open list of targets covers a
+    /// point of the window. The shield is as large as the view. The readers of the raw mouse ask it; they know only the
+    /// scene root, so the names of the nodes are the link.
     /// </summary>
     internal static bool Covers(Control root, Vector2 point)
     {
         return Holds(root: root, path: "OutcomeCard", point: point)
-                || Holds(root: root, path: "Notices/Dismiss", point: point);
+                || Holds(root: root, path: "Notices/Dismiss", point: point)
+                || Holds(root: root, path: "TargetSelector/Shield", point: point);
     }
 
     /// <summary>Gets a point of the pointer as the inventory may use it, see <see cref="OutcomePointer.Allowed"/>.

@@ -1,0 +1,23 @@
+using System.Collections.Immutable;
+using System.Text.Json.Serialization;
+
+namespace KingdomZombies.Foundation.Campaign;
+
+/// <summary>Reports the targets in reach and the list that lets the player choose one of them.</summary>
+internal sealed record TargetReport
+{
+    [JsonInclude]
+    internal bool Open { get; init; }
+
+    /// <summary>Gets the index of the row with the focus.</summary>
+    [JsonInclude]
+    internal int Focus { get; init; }
+
+    /// <summary>Gets the rows of the open list; a closed one has none.</summary>
+    [JsonInclude]
+    internal ImmutableArray<TargetRow> Rows { get; init; } = [];
+
+    /// <summary>Gets how many targets an interaction finds now, also while the list is closed.</summary>
+    [JsonInclude]
+    internal int Count { get; init; }
+}

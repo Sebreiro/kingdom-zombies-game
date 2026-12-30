@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -16,6 +17,8 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open;
+
+    public TargetRow? Aim { get; set; }
 
     public bool Handle(InputWorkspaceCommand command)
     {

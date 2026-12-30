@@ -60,6 +60,9 @@ internal sealed class FoundationCampInteraction
     internal string? ReachId => Open || Site is not null || Current?.Rally is not null ? null
             : Current is { AtMainBuilding: true } ? HintCopy : !Sites.IsEmpty ? SiteHintCopy : null;
 
+    /// <summary>Gets or sets the target that the player chose for the next Interact, or null.</summary>
+    internal TargetRow? Aim { get; set; }
+
     /// <summary>Gets the action request lifetime: the request in flight and the last result of each tab.</summary>
     internal CampWindowRequests Requests { get; } = new();
 
@@ -88,6 +91,17 @@ internal sealed class FoundationCampInteraction
     /// </summary>
     internal static CampWindowSignal? Read(FoundationRunReadback? readback, long epoch, string? survivor = null)
     {
+        return AtMain(readback: readback, epoch: epoch) is not { } at ? null
+                : new CampWindowSignal(epoch: epoch, atMainBuilding: at)
+                {
+                    Rally = RallyReach.Winner(readback: readback, epoch: epoch, survivor: survivor),
+                };
+    }
+
+    /// <summary>Gets whether the camp scope of the control says that the player stands at the main building; null when
+    /// it says nothing about it.</summary>
+    internal static bool? AtMain(FoundationRunReadback? readback, long epoch)
+    {
         if (epoch <= 0 || readback is null || !readback.Views.TryGetValue(key: CampScope,
                 value: out FoundationRunView? view) || view.Epoch != epoch
                 || view.Header.ValueKind is not JsonValueKind.Object
@@ -97,10 +111,7 @@ internal sealed class FoundationCampInteraction
             return null;
         }
 
-        return new CampWindowSignal(epoch: epoch, atMainBuilding: at.ValueKind is JsonValueKind.True)
-        {
-            Rally = RallyReach.Winner(readback: readback, epoch: epoch, survivor: survivor),
-        };
+        return at.ValueKind is JsonValueKind.True;
     }
 
     /// <summary>
@@ -181,14 +192,15 @@ internal sealed class FoundationCampInteraction
     /// public People row decides (<paramref name="worldAtMainBuilding"/>), so the window opens in its opening state
     /// rather than the Phase 6 nearby workspace (D-30). That path needs a live session: while disconnected the cached
     /// row never opens the window. Every other command keeps its delivered Phase 6 route. Open, E is consumed and I
-    /// closes (D-03).
+    /// closes (D-03). A chosen target decides in place of the signal: only the main building opens the window.
     /// </summary>
     internal CampWindowRoute Decide(InputWorkspaceCommand command, bool workspaceOpen,
             bool worldAtMainBuilding = false)
     {
         if (!Open)
         {
-            bool atMain = Current is { AtMainBuilding: true } || Current is null && Connected && worldAtMainBuilding;
+            bool atMain = Aim is { } aim ? aim.Kind is TargetKind.Camp : Current is { AtMainBuilding: true }
+                    || Current is null && Connected && worldAtMainBuilding;
             return command is InputWorkspaceCommand.Interact && !workspaceOpen && atMain
                     ? CampWindowRoute.Open : CampWindowRoute.Delegate;
         }
@@ -207,7 +219,8 @@ internal sealed class FoundationCampInteraction
     /// Routes E, I and Escape for the site panel before <see cref="Decide"/> (UA-3). Open, the panel answers every
     /// command: E is consumed, I closes and Escape steps. Closed, E opens it only away from the main building, with
     /// the camp window and the own workspace closed, at least one site in reach and no rally that wins over it; every
-    /// other case gives None, so the window's route (main building, then the nearby workspace) keeps the rest.
+    /// other case gives None, so the window's route (main building, then the nearby workspace) keeps the rest. A chosen
+    /// site opens it also at the main building and beside a rally, and another chosen target never does.
     /// </summary>
     internal CampWindowSiteRoute DecideSite(InputWorkspaceCommand command, bool workspaceOpen)
     {
@@ -222,7 +235,8 @@ internal sealed class FoundationCampInteraction
         }
 
         return command is InputWorkspaceCommand.Interact && !Open && !workspaceOpen
-                && Current is { AtMainBuilding: false, Rally: null } && !Sites.IsEmpty ? CampWindowSiteRoute.Open
+                && !Sites.IsEmpty && (Aim is { } aim ? aim.Kind is TargetKind.Site
+                        : Current is { AtMainBuilding: false, Rally: null }) ? CampWindowSiteRoute.Open
                 : CampWindowSiteRoute.None;
     }
 

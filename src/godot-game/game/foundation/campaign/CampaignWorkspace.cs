@@ -4,12 +4,12 @@ namespace KingdomZombies.Foundation.Campaign;
 
 /// <summary>
 /// Owns the keys of the campaign screens. It stands between the in-run menu, which takes every key itself while it is
-/// open, and the panels. A lost run takes every key, then an open map, then an open panel, and the world comes last.
-/// The victory card owns no key: play goes on beside it.
+/// open, and the panels. A lost run takes every key, then the list of targets, an open map and an open panel, and the
+/// world comes last. The victory card owns no key: play goes on beside it.
 /// </summary>
 internal sealed class CampaignWorkspace : IInputWorkspace
 {
-    public bool CapturesWorld => Covers || _panels.CapturesWorld;
+    public bool CapturesWorld => _pulse || Covers || _panels.CapturesWorld;
 
     /// <summary>
     /// Gives the command to its one owner. The map command never reaches the panels, because the camp window hands a
@@ -20,6 +20,11 @@ internal sealed class CampaignWorkspace : IInputWorkspace
         if (Defeated)
         {
             return true;
+        }
+
+        if (Choice.Open)
+        {
+            return Pick(command: command);
         }
 
         if (MapOpen)
@@ -53,7 +58,11 @@ internal sealed class CampaignWorkspace : IInputWorkspace
     {
         _panels = panels;
         _interrupt = interrupt;
+        Choice.Changed = Pulse;
     }
+
+    /// <summary>Gets the list of the targets that an interaction can use. It leaves the world to the player.</summary>
+    internal TargetChoice Choice { get; } = new();
 
     internal bool MapOpen { get; private set; }
 
@@ -133,6 +142,17 @@ internal sealed class CampaignWorkspace : IInputWorkspace
         }
     }
 
+    /// <summary>
+    /// Uses a chosen target: the panels get Interact together with it. A bag that opens stops by itself.
+    /// </summary>
+    internal void Use(TargetRow row)
+    {
+        _panels.Aim = row;
+        _ = _panels.Handle(command: InputWorkspaceCommand.Interact);
+        _panels.Aim = null;
+        Changed?.Invoke();
+    }
+
     /// <summary>Asks the scene root for something. The first request stays until it is taken.</summary>
     internal void Ask(CampaignRequest request)
     {
@@ -161,6 +181,7 @@ internal sealed class CampaignWorkspace : IInputWorkspace
         _control = default;
         _request = CampaignRequest.None;
         _lost = null;
+        Choice.Reset();
     }
 
     private readonly IInputWorkspace _panels;
@@ -169,6 +190,36 @@ internal sealed class CampaignWorkspace : IInputWorkspace
     private bool _connected;
     private CampaignWorld? _lost;
     private CampaignRequest _request;
+
+    /// <summary>Whether the world counts as covered for one moment, so all held buttons end.</summary>
+    private bool _pulse;
+
+    /// <summary>
+    /// Ends every held button when the list of targets opens or closes. The list itself does not cover the world, so a
+    /// new press of a direction moves the survivor at once.
+    /// </summary>
+    private void Pulse()
+    {
+        _pulse = true;
+        Changed?.Invoke();
+        _pulse = false;
+        Changed?.Invoke();
+    }
+
+    /// <summary>Gives a command to the open list. Only Escape and Interact do something there.</summary>
+    private bool Pick(InputWorkspaceCommand command)
+    {
+        if (command is InputWorkspaceCommand.Escape)
+        {
+            Choice.Close();
+        }
+        else if (command is InputWorkspaceCommand.Interact)
+        {
+            _ = Interact?.Invoke();
+        }
+
+        return true;
+    }
 
     private bool OpenMap()
     {

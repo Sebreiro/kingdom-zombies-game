@@ -10,15 +10,14 @@ using KingdomZombies.Foundation.Style;
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
-/// Owns the prompt of the rally point, the node <c>RallyPanel</c>, and the one button that sends its command. The panel
-/// only shows: it has no controls, takes no focus and lets the mouse through.
+/// Owns the prompt of the rally point, the node <c>RallyPanel</c>, and sends its command when <see cref="TargetPanel"/>
+/// says so. The panel only shows: it has no controls, takes no focus and lets the mouse through.
 /// </summary>
 internal sealed class RallyPanel : IDisposable
 {
     public void Dispose()
     {
         _context.Gateway.RequireThread();
-        _context.Workspace.Interact = null;
         _layout.Retire(node: _notice);
         _notice = null;
         _layout.Retire(node: _surface);
@@ -27,41 +26,67 @@ internal sealed class RallyPanel : IDisposable
         _art = null;
     }
 
-    /// <summary>
-    /// Takes the interaction before the camp window. The scene is read only from the first frame on.
-    /// </summary>
+    /// <summary>Makes the prompt. The scene is read only from the first frame on.</summary>
     internal RallyPanel(SurfaceContext context)
     {
         _context = context;
         _layout = new FoundationCampLayout(gateway: context.Gateway);
-        _prompt = new RallyPrompt(copy: context.Copy);
-        context.Workspace.Interact = Press;
+        Prompt = new RallyPrompt(copy: context.Copy);
     }
 
     /// <summary>Gets the prompt that shows, or null.</summary>
     internal RallyReport? Report { get; private set; }
 
+    /// <summary>Gets the offer of the rally in reach for its row in the list of targets, without a key.</summary>
+    internal RallyView? Offer => Prompt.Show(now: _now, several: true);
+
+    /// <summary>Gets the model of the prompt, which also words the notice slot.</summary>
+    internal RallyPrompt Prompt { get; }
+
     /// <summary>
-    /// Shows the offer of the rally that an interaction uses now. The prompt keeps following it behind an open panel,
-    /// the map or the victory card, so a request goes on there; only the wait after a changed offer stands still.
+    /// Shows the offer of the rally in reach. The prompt keeps following it behind an open panel, the map or the
+    /// victory card, so a request goes on there; only the wait after a changed offer stands still. The list of targets
+    /// shows the offer too, so while it is open the wait goes on.
     /// </summary>
     internal void Observe(CampaignViewFrame frame)
     {
         _context.Gateway.RequireThread();
         _now = frame.Now;
-        _rally = frame is { Connected: true, Spectator: false, World.Defeated: false } ? RallyReach.Winner(
+        _rally = frame is { Connected: true, Spectator: false, World.Defeated: false } ? RallyReach.InReach(
                 readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor) : null;
-        _shown = frame.PromptFree;
-        _prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
+        bool free = frame.PromptFree;
+        _shown = free || _context.Workspace.Choice.Open;
+        Prompt.Observe(offer: RallyOfferView.Read(world: frame.World, readback: frame.Readback,
                 epoch: frame.Generation, survivor: frame.Survivor, rally: _rally), control: frame.Generation,
                 now: _now, shown: _shown);
-        _prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
+        Prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
-        Draw(view: _shown && _prompt.Show(now: _now) is { } view
+        Draw(view: free && Prompt.Show(now: _now) is { } view
                 ? view with { Action = _context.Names.InText(text: view.Action) } : null);
-        Report = _shown ? _prompt.Report(now: _now) : null;
+        Report = free ? Prompt.Report(now: _now) : null;
         DrawNotice();
         Settle(view: frame.View);
+    }
+
+    /// <summary>
+    /// Sends the shown command. The press is used whenever a rally is in reach, also when there is nothing to send, so
+    /// no other window opens in place of a blocked offer.
+    /// </summary>
+    internal bool Press()
+    {
+        _context.Gateway.RequireThread();
+        if (_rally is null)
+        {
+            return false;
+        }
+
+        if (_shown && Prompt.Press(now: _now) is { } terms)
+        {
+            Prompt.Track(terms: terms, receipt: _context.Coordinator()?.SubmitRunAction(kind: terms.Kind,
+                    request: terms.Request), now: _now);
+        }
+
+        return true;
     }
 
     /// <summary>Hides the prompt and forgets the run.</summary>
@@ -69,7 +94,7 @@ internal sealed class RallyPanel : IDisposable
     {
         _context.Gateway.RequireThread();
         _rally = null;
-        _prompt.Reset();
+        Prompt.Reset();
         Draw(view: null);
         Report = null;
         DrawNotice();
@@ -86,7 +111,6 @@ internal sealed class RallyPanel : IDisposable
 
     private readonly SurfaceContext _context;
     private readonly FoundationCampLayout _layout;
-    private readonly RallyPrompt _prompt;
     private readonly List<Control> _rows = [];
     private FoundationInventoryArt? _art;
     private Panel? _surface;
@@ -98,27 +122,6 @@ internal sealed class RallyPanel : IDisposable
     private string? _rally;
     private bool _shown;
     private long _now;
-
-    /// <summary>
-    /// Sends the shown command. The button is used whenever the rally wins, also when there is nothing to send, so no
-    /// other window opens in place of a blocked offer.
-    /// </summary>
-    private bool Press()
-    {
-        _context.Gateway.RequireThread();
-        if (_rally is null)
-        {
-            return false;
-        }
-
-        if (_shown && _prompt.Press(now: _now) is { } terms)
-        {
-            _prompt.Track(terms: terms, receipt: _context.Coordinator()?.SubmitRunAction(kind: terms.Kind,
-                    request: terms.Request), now: _now);
-        }
-
-        return true;
-    }
 
     /// <summary>Puts the panel below everything that reaches into its place in this frame.</summary>
     private void Settle((int width, int height) view)
@@ -295,12 +298,12 @@ internal sealed class RallyPanel : IDisposable
     private void DrawNotice()
     {
         _context.Gateway.RequireThread();
-        if (_prompt.Notice(now: _now) is not null && SlotNotices().Any(predicate: other => other != _notice))
+        if (Prompt.Notice(now: _now) is not null && SlotNotices().Any(predicate: other => other != _notice))
         {
-            _prompt.DropNotice();
+            Prompt.DropNotice();
         }
 
-        string? text = _prompt.Notice(now: _now);
+        string? text = Prompt.Notice(now: _now);
         if (_notice is not null && !StringComparer.Ordinal.Equals(x: _notice.Text, y: text))
         {
             _layout.Retire(node: _notice);

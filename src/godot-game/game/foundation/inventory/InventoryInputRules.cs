@@ -24,12 +24,25 @@ internal static class InventoryInputRules
 
     /// <summary>
     /// Gets the nearby inventories to choose from: all in reach, or only the loot when the window was opened as the own
-    /// inventory.
+    /// inventory. A window for people and items alone leaves out the stash, which belongs to the main building.
     /// </summary>
     internal static ImmutableArray<(string kind, string id)> Offered(bool loot,
-            IEnumerable<(string kind, string id)> nearby)
+            IEnumerable<(string kind, string id)> nearby, bool people = false)
     {
-        return [.. nearby.Where(predicate: target => !loot || target.kind is "Pile" or "Corpse")];
+        return [.. nearby.Where(predicate: target => (!loot || target.kind is "Pile" or "Corpse")
+                && (!people || target.kind is not "Stash"))];
+    }
+
+    /// <summary>Gets how many nearby inventories there are to choose from on all pages.</summary>
+    /// <param name="loot">Whether the window offers only the loot. Its list has one page.</param>
+    /// <param name="people">Whether the window offers only people and items.</param>
+    /// <param name="nearby">The targets of the present page.</param>
+    /// <param name="total">The number that the host gives for all pages, with the stash.</param>
+    internal static int Count(bool loot, bool people, IEnumerable<(string kind, string id)> nearby, int total)
+    {
+        ImmutableArray<(string kind, string id)> page = [.. nearby];
+        return loot ? Offered(loot: true, nearby: page, people: people).Length
+                : total - (page.Length - Offered(loot: false, nearby: page, people: people).Length);
     }
 
     /// <summary>

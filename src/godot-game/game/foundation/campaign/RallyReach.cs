@@ -29,7 +29,8 @@ internal static class RallyReach
     /// </summary>
     internal static string? Winner(FoundationRunReadback? readback, long epoch, string? survivor)
     {
-        if (readback is null || Offered(readback: readback, epoch: epoch) is not { IsEmpty: false } offered)
+        if (readback is null || FoundationCampInteraction.AtMain(readback: readback, epoch: epoch) is not false
+                || Offered(readback: readback, epoch: epoch) is not { IsEmpty: false } offered)
         {
             return null;
         }
@@ -47,21 +48,49 @@ internal static class RallyReach
     }
 
     /// <summary>
-    /// Gets the rallies with a row in the camp scope of the control. There is none at the main building, and none
-    /// while the scope does not say whether the player stands there.
+    /// Gets the rally in reach, or null. The host decides the reach: a rally counts when the camp scope of this control
+    /// has a row for it. Of two the nearer one counts, and at the same distance the ordinally smaller ID. A malformed
+    /// scope or world gives null, as it does for the building sites.
+    /// </summary>
+    internal static string? InReach(FoundationRunReadback? readback, long epoch, string? survivor)
+    {
+        if (readback is null || Offered(readback: readback, epoch: epoch) is not { IsEmpty: false } offered)
+        {
+            return null;
+        }
+
+        try
+        {
+            return Reader.Actor(world: readback.World, survivor: survivor) is not { } actor ? null
+                    : Reader.Collection(world: readback.World, name: "Rallies")
+                            .Select(selector: row => (id: Reader.Text(row: row, name: "Id"), away: Math.Abs(
+                                    value: Reader.Field(row: row, name: "X").GetDecimal() - actor.X)))
+                            .Where(predicate: rally => offered.Contains(item: rally.id,
+                                    equalityComparer: StringComparer.Ordinal))
+                            .OrderBy(keySelector: rally => rally.away)
+                            .ThenBy(keySelector: rally => rally.id, comparer: StringComparer.Ordinal)
+                            .Select(selector: rally => rally.id).FirstOrDefault();
+        }
+        catch (Exception error) when (error is InvalidDataException or JsonException or KeyNotFoundException
+                or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Gets the rallies with a row in the camp scope of the control. There is none while the scope does not say whether
+    /// the player stands at the main building.
     /// </summary>
     private static ImmutableArray<string> Offered(FoundationRunReadback readback, long epoch)
     {
-        if (epoch <= 0 || !readback.Views.TryGetValue(key: FoundationCampInteraction.CampScope,
-                value: out FoundationRunView? scope) || scope.Epoch != epoch
-                || scope.Header.ValueKind is not JsonValueKind.Object
-                || !scope.Header.TryGetProperty(propertyName: "AtMainBuilding", value: out JsonElement main)
-                || main.ValueKind is not JsonValueKind.False)
+        if (FoundationCampInteraction.AtMain(readback: readback, epoch: epoch) is null)
         {
             return [];
         }
 
-        return [.. scope.Rows.Where(predicate: row => Named(row: row, name: "Kind") is SendKind or RecallKind)
+        return [.. readback.Views[key: FoundationCampInteraction.CampScope].Rows
+                .Where(predicate: row => Named(row: row, name: "Kind") is SendKind or RecallKind)
                 .Select(selector: row => Named(row: row, name: "TargetId")).OfType<string>()];
     }
 

@@ -16,6 +16,10 @@ internal sealed record CampaignObservation
     [JsonInclude]
     internal RallyReport? Rally { get; init; }
 
+    /// <summary>Gets what an interaction finds and the list of it.</summary>
+    [JsonInclude]
+    internal TargetReport Targets { get; init; } = new();
+
     [JsonInclude]
     internal OutcomeReport Outcome { get; init; } = new();
 

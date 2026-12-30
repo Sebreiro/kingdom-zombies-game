@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Foundation.Campaign;
 
 namespace KingdomZombies.Foundation.Inventory;
 
@@ -10,6 +11,12 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class FoundationBagWorkspace : IInputWorkspace
 {
     public bool CapturesWorld => _panels.CapturesWorld;
+
+    public TargetRow? Aim
+    {
+        get => _panels.Aim;
+        set => _panels.Aim = value;
+    }
 
     public bool Handle(InputWorkspaceCommand command)
     {

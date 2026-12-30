@@ -848,16 +848,18 @@ public sealed partial class CampaignHudTests
         bright.Concat(second: dark).Where(predicate: SkyCycle.Tinted).ShouldBe(expected: dark);
     }
 
-    /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>
+    /// <summary>The frame record has exactly nine parts with their fields, also while nothing is drawn.</summary>
     [Fact]
     public void CampaignObservation_Record_HasEveryPart()
     {
         JsonElement empty = JsonSerializer.SerializeToElement(value: new CampaignObservation());
-        Names(part: empty).ShouldBe(expected: ["Map", "Rally", "Outcome", "Sky", "Portal", "Effect", "Crowd", "Wire"]);
+        Names(part: empty).ShouldBe(expected: ["Map", "Rally", "Targets", "Outcome", "Sky", "Portal", "Effect", "Crowd",
+            "Wire"]);
         JsonElement full = JsonSerializer.SerializeToElement(value: new CampaignObservation
         {
             Map = new MapReport { Markers = [new MapMarkerReport()] },
             Rally = new RallyReport(),
+            Targets = new TargetReport { Rows = [new TargetRow { Kind = TargetKind.Rally }] },
             Portal = [new PortalReport()],
         });
         (string Part, string[] Fields)[] parts =
@@ -865,6 +867,7 @@ public sealed partial class CampaignHudTests
             ("Map", ["Open", "Explored", "Markers"]),
             ("Rally", ["Id", "Action", "State", "Stationed", "Ready", "Needed", "Melee", "Archers", "Unarmed", "Out",
                 "OnTheWay", "Price", "Next", "Order", "Target", "Reason", "Message"]),
+            ("Targets", ["Open", "Focus", "Rows", "Count"]),
             ("Outcome", ["Card", "Screen", "Day", "Causes", "EarlierVictoryDay", "MayContinue"]),
             ("Sky", ["Body", "X", "Y"]),
             ("Effect", ["Spits", "Splashes", "Bursts", "Stains"]),
@@ -878,6 +881,9 @@ public sealed partial class CampaignHudTests
 
         Names(part: full.GetProperty(propertyName: "Map").GetProperty(propertyName: "Markers")[index: 0])
                 .ShouldBe(expected: ["Kind", "Id", "X"]);
+        JsonElement row = full.GetProperty(propertyName: "Targets").GetProperty(propertyName: "Rows")[index: 0];
+        Names(part: row).ShouldBe(expected: ["Kind", "Id", "Text", "Enabled"]);
+        row.GetProperty(propertyName: "Kind").GetString().ShouldBe(expected: "Rally");
         Names(part: full.GetProperty(propertyName: "Portal")[index: 0]).ShouldBe(expected: ["Id", "Stage",
             "Debris", "Rocks"]);
         empty.GetProperty(propertyName: "Rally").ValueKind.ShouldBe(expected: JsonValueKind.Null);
