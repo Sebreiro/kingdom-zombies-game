@@ -127,7 +127,7 @@ internal sealed class FightPreview : IDisposable
             Size = new Vector2(x: FightPanel.Right - 4, y: FightPanel.Top),
             ClipText = true,
         });
-        Start();
+        Begin(rules: rules);
     }
 
     /// <summary>
@@ -136,18 +136,13 @@ internal sealed class FightPreview : IDisposable
     private void Pressed(string id)
     {
         _gateway.RequireThread();
-        if (_run is not { } run)
-        {
-            return;
-        }
-
         switch (id)
         {
-            case FightPanel.Play:
+            case FightPanel.Play when _run is { } run:
                 _playing = !_playing;
                 Describe(run: run);
                 break;
-            case FightPanel.Step when !_playing:
+            case FightPanel.Step when !_playing && _run is { } run:
                 _elapsed += StepMilliseconds;
                 Turn(run: run);
                 break;
@@ -172,16 +167,40 @@ internal sealed class FightPreview : IDisposable
     }
 
     /// <summary>
-    /// Begins the chosen situation with new figures. The time of the run only goes on, because the figures of the
-    /// game refuse an older state.
+    /// Begins the chosen situation. When the numbers of the content files do not fit it, the status line of the page
+    /// says why and nothing plays; another situation or Reset tries again.
     /// </summary>
     private void Start()
     {
+        _gateway.RequireThread();
         if (_rules is not { } rules)
         {
             return;
         }
 
+        try
+        {
+            Begin(rules: rules);
+        }
+        catch (Exception error) when (Wrong(error: error))
+        {
+            _run = null;
+            _playing = false;
+            _stage.Clear();
+            _panel.Playing(playing: false);
+            _root.SetMeta(name: "playing", value: false);
+            _root.SetMeta(name: "effect", value: "error");
+            _root.GetNode<Label>(path: "Status").Text = Report(error: error);
+        }
+    }
+
+    /// <summary>
+    /// Begins the chosen situation with new figures. The time of the run only goes on, because the figures of the
+    /// game refuse an older state.
+    /// </summary>
+    private void Begin(FightRules rules)
+    {
+        _gateway.RequireThread();
         FightSituation situation = _panel.Chosen;
         _number++;
         _run = new FightRun(situation: situation, outcome: rules.Outcome(situation: situation), number: _number,
