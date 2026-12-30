@@ -1338,6 +1338,22 @@ test('RunStart_FrameStandsStill_IsJudgedByItsOwnLimit', async t => {
   });
 });
 
+test('FightPicture_WithoutBlood_IsRejected', () => {
+  const {bloody} = require(soloFile).helpers;
+  const draw = extra => ({appearance: [{id: 'zombie-000001', kind: 'Hostiles', visible: true},
+    {id: 'fight', kind: 'FightEffects', visible: true, drops: 0, spots: 0, ...extra}]});
+  assert.equal(bloody(draw({drops: 3})), true, 'drops in the air');
+  assert.equal(bloody(draw({spots: 2})), true, 'spots on the ground');
+  assert.equal(bloody(draw()), false, 'only dust and sparks');
+  assert.equal(bloody(draw({drops: 3, visible: false})), false, 'a hidden layer');
+  assert.equal(bloody(draw({drops: undefined})), false, 'a record without counts');
+  assert.equal(bloody({appearance: []}), false, 'no layer');
+  const members = ['id', 'kind', 'visible', 'drops', 'spots'];
+  const source = fs.readFileSync(path.join(__dirname, '../../game/foundation/automation/FoundationDrawFigures.cs'), 'utf8');
+  const [, record] = source.match(/new\s*\{([^}]*"FightEffects"[^}]*)\}/);
+  assert.deepEqual(record.split(',').map(part => part.trim().split(' ')[0]), members, 'the game writes these members');
+});
+
 test('FightRounds_Late_AreRepeatedAndNamed', async t => {
   const {Late, rounds} = require('./survivors-fights.cjs');
   const printed = t.mock.method(console, 'log', () => {});

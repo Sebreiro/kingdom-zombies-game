@@ -367,9 +367,11 @@ async function life(state) {
     [dead, gate, transferred, cleanup, distant.dead, distant.live]);
 }
 
-// Whether the figure of a zombie is drawn, and whether hits left something in the picture.
+// Whether the figure of a zombie is drawn, and whether blood is in the picture: drops in the air or spots on the ground.
+// The layer of the effects alone is no proof, because sparks and dust are in it too and it stays when it is empty.
 const seen = (draw, id) => draw.appearance.some(entry => entry.id === id && entry.visible);
-const marked = draw => draw.appearance.some(entry => entry.kind === 'FightEffects' && entry.visible);
+const bloody = draw => draw.appearance.some(entry => entry.kind === 'FightEffects' && entry.visible
+  && entry.drops + entry.spots > 0);
 
 // The fight of the fixture fight-group. Four shamblers stand at one place on the right, where the bat and the kick
 // reach them, and a lone one stands on the left.
@@ -390,7 +392,7 @@ async function fight(state) {
   const down = await shot(state, peer, 'fight-down', (row, draw) => {
     const {Hit, Fall} = zombie(row, thrown);
     return Fall && Hit?.Heavy && Hit.Effect === 'down' && row.survivors.World.Elapsed - Fall.At >= 300
-      && seen(draw, thrown) && marked(draw);
+      && seen(draw, thrown) && bloody(draw);
   }, raised.draw.drawFrame);
   const beforeKick = run.last(peer).drawFrame;
   await run.tap(state, peer, key.shove);
@@ -440,7 +442,7 @@ async function farHandover(state, peer) {
 }
 
 module.exports = {open: context => run.open(context, ['solo']), reset: run.reset, close: run.close, endFiles: run.endFiles,
-  helpers: {screenKept, hudBack}, cases: {
+  helpers: {screenKept, hudBack, bloody}, cases: {
   'survivors.solo.world': world,
   'survivors.solo.movement': movement,
   'survivors.solo.inventory': inventory,
