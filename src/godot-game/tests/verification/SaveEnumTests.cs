@@ -59,7 +59,7 @@ public sealed class SaveEnumTests
         ("FoodStatus", ["Consumed", "AccessLost", "StaleRequest", "InvalidFood", "StaleFood", "Cooldown",
             "Rejected"]),
         ("ItemActionStatus", ["Ready", "NoTargets", "Applied", "AccessLost", "StaleRequest", "StaleItem",
-            "Incompatible", "Capacity", "InvalidPage"]),
+            "Incompatible", "Capacity", "InvalidPage", "Rejected"]),
         ("LocomotionBlock", ["None", "Overloaded", "InsufficientStamina", "Airborne"]),
         ("ProjectileKind", ["Terrain", "Defense", "Survivor", "Wildlife", "Portal"]),
         ("ProjectileType", ["Arrow", "Spit"]),

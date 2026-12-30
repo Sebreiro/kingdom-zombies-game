@@ -168,7 +168,11 @@ public sealed class CampaignTableExtremesTests
                 actorId: "actor", definitions: tables);
     }
 
-    /// <summary>Plays one run to the second before the first scheduled dusk and to the fight at the camp.</summary>
+    /// <summary>
+    /// Plays one run to the second before the first scheduled dusk and to the fight at the camp. These starts are
+    /// loaded with other tables, and a blow in the air fits only the wind-up of its own ones, so the fight begins
+    /// without one.
+    /// </summary>
     private static (byte[] dusk, byte[] fight) Prepare()
     {
         FoundationSession run = Siege(tables: _tables.Value);
@@ -176,6 +180,7 @@ public sealed class CampaignTableExtremesTests
         Walk(run: run, to: Dusk - 1000, step: 10_000);
         byte[] dusk = run.CaptureRunSnapshot();
         Walk(run: run, to: Dusk + 90_000, step: 1000);
+        FightDriver.Calm(session: run);
         return (dusk, run.CaptureRunSnapshot());
     }
 
