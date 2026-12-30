@@ -1838,6 +1838,11 @@ async function nights(state) {
   await withdraw(state, peer, 1);
   const gatherer = await recruitOne(state, peer, content);
   await assignJob(state, peer, content, gatherer, gathererRole);
+  // A quiet day goes in steps of minutes, and a walk goes past its plant in one of them. So the gatherer takes
+  // something before the first long step.
+  const full = content.map.plants.map(({id, dawnStock}) => ({Id: id, Stock: dawnStock}));
+  await settle(state, peer, 'the gatherer takes something from a plant', ({world}) => full.some(({Id, Stock}) =>
+    world.Plants.find(plant => plant.Id === Id)?.Stock < Stock), 60_000, 500);
 
   await fightTo(state, peer, Day + 1000, edges);
   const looks = [await shown(1, true, 0, 'night 1')];
@@ -1848,7 +1853,7 @@ async function nights(state) {
   requireRule('nightWaves', nightWaves(nightOf(content, auditRows(peer), 1, expected)));
   requireRule('dawnOnce', dawnOnce({until: reading(peer).now, events: told.events(), days: [{Day: 2, At: dawnOf(2)}]}));
   const morning = reading(peer).world;
-  const plants = {dawn: dawnOf(2), full: content.map.plants.map(({id, dawnStock}) => ({Id: id, Stock: dawnStock})),
+  const plants = {dawn: dawnOf(2), full,
     rows: told.plants().filter(row => row.Elapsed <= dawnOf(2) + 10_500)};
   requireRule('plantsRefilled', plantsRefilled(plants));
   assert(morning.Wildlife.some(entry => !wild.includes(entry.Id)), 'the dawn brings wildlife');
