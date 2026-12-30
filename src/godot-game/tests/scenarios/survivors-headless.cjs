@@ -365,11 +365,56 @@ async function action(state, peer, kind, request, expected) {
 const sides = {[key.left]: {x: 0, y: 360}, [key.right]: {x: 1279, y: 360}};
 const look = (state, peer, code) => inject(state, peer, {action: 'point-world', ...sides[code]});
 
+// A guest that reads that its host does not answer lets go of everything, and its survivor stands until a new press
+// (09-24). Each call gives whether such a silence ended since the last call and none has begun again.
+function silenceEnds(peer) {
+  if (!/^guest/.test(peer.role ?? '')) return () => false;
+  const read = recordsAfter(peer, current(peer));
+  let silent = false;
+  return () => {
+    let ended = false;
+    for (const row of read()) {
+      const now = (row.persistence?.Notices ?? []).some(({Type}) => Type === 'HostSilent');
+      ended ||= silent && !now;
+      silent = now;
+    }
+    return ended && !silent;
+  };
+}
+
+// Presses a held key again, as a player does after a silence. The log of the row names each time.
+async function pressAgain(state, peer, code, label, press = hold) {
+  console.log('HOST_SILENT ' + peer.role + ' pressed key ' + code + ' again: ' + label);
+  await press(state, peer, code, false);
+  await press(state, peer, code, true);
+}
+
+const SilencesInAWalk = 3;
+
+// Waits with a held key. `see` waits for a record as `observe` does. Only the end of a silence presses the key again,
+// so a walk that stops for any other reason still fails.
+async function heldUntil(state, peer, code, predicate, label, see, press = hold) {
+  const ends = silenceEnds(peer);
+  for (let silences = 0; ; silences++) {
+    let ended = false;
+    const row = await see(row => {
+      if (predicate(row)) return true;
+      ended = ends();
+      return ended;
+    });
+    if (!ended) return row;
+    if (silences === SilencesInAWalk) throw new Error('HOST_SILENT ' + peer.role + ' too often: ' + label);
+    await pressAgain(state, peer, code, label, press);
+  }
+}
+
 async function move(state, peer, code, predicate, label) {
   await look(state, peer, code);
   await hold(state, peer, code, true);
   let reached;
-  try { reached = await observe(state, peer, predicate, label); }
+  try {
+    reached = await heldUntil(state, peer, code, predicate, label, test => observe(state, peer, test, label));
+  }
   finally { await hold(state, peer, code, false); }
   // The stop is a request of its own, and a request given in the same frame would lose its receipt to it.
   await observe(state, peer, row => row.direction === 0, label + ' stopped');
@@ -974,5 +1019,6 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, nativeError, ended, key, current, actor, own, nearby, external, item, wait,
   observe, launch, seed, enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
-  profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
+  profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked,
+  silenceEnds, pressAgain, heldUntil}};
 

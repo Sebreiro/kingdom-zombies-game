@@ -2467,3 +2467,37 @@ test('RenderedMenu_FailedStart_StaysOnTheSettingsWithTheFocusOnStart', () => {
     assert.equal(recoverable({...good, ...change}), false, JSON.stringify(change));
   }
 });
+
+// A guest that reads "The host does not answer" lets go of a held key, and its player must press again. The drivers do
+// so once after each silence that the guest really read. A walk that stops for another reason stays stopped.
+test('HeldUntil_HostWasSilent_PressesAgainOnlyThen', async t => {
+  const silent = {Notices: [{Type: 'HostSilent', Text: 'x', Place: 'x'}]}, quiet = {Notices: []};
+  const walk = async (role, notices, limit = Infinity) => {
+    const peer = {role, directory: scratch(t)}, presses = [];
+    let frame = 0;
+    const write = persistence => fs.appendFileSync(path.join(peer.directory, 'frames.ndjson'),
+      JSON.stringify({frame: ++frame, persistence}) + '\n');
+    write(quiet);
+    const queue = [...notices];
+    const see = async test => {
+      for (let looks = 0; looks < 40; looks++) {
+        const row = {frame, there: presses.length >= limit};
+        if (test(row)) return row;
+        if (queue.length) write(queue.shift());
+      }
+      throw new Error('SUBJECT_TIMEOUT');
+    };
+    const press = async (state, who, code, pressed) => presses.push([code, pressed]);
+    let error = null;
+    await native.heldUntil({}, peer, 65, row => row.there, 'a walk', see, press).catch(caught => { error = caught.message; });
+    return {error, presses};
+  };
+  const once = [[65, false], [65, true]];
+  assert.deepEqual(await walk('guest-1', [quiet, silent, silent, quiet], 2), {error: null, presses: once});
+  assert.deepEqual(await walk('guest-1', [silent, quiet, silent, quiet], 4), {error: null, presses: [...once, ...once]});
+  assert.deepEqual(await walk('guest-1', [quiet, quiet]), {error: 'SUBJECT_TIMEOUT', presses: []});
+  assert.deepEqual(await walk('guest-1', [silent, silent]), {error: 'SUBJECT_TIMEOUT', presses: []});
+  assert.deepEqual(await walk('host', [silent, quiet]), {error: 'SUBJECT_TIMEOUT', presses: []});
+  const often = await walk('guest-1', Array(5).fill([silent, quiet]).flat());
+  assert.deepEqual(often, {error: 'HOST_SILENT guest-1 too often: a walk', presses: [...once, ...once, ...once]});
+});

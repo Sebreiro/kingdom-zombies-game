@@ -666,3 +666,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** send the name as it is; clean and shorten it at the host
 - **Chosen:** the second one. The list shows the same name that a guest reads after joining: one line, at most 40 letters and 160 bytes, and the name of the host when nothing is left. The form allows no more than 40 letters, so only names of letters with many parts look shorter than before.
 - **Follow-up:** none
+
+## U-77: What a driver does when a guest lets go of a held key after a silence
+
+- **Step:** execute, plan 09-24, final runs
+- **Kind:** test
+- **Question or problem:** Since this plan a guest lets go of everything when its host is silent for more than 2 s, and its survivor stands until a new press. Two LAN rows failed because of this. Their driver held the key and waited, and in `campaign.headless.lan.waves` the PC was not busy. The host published 26 states in that time, and the guest got all of them 2.5 s later. So the connection stood still, and the notice was true. Page 09-14 names such a stall too, before this rule existed.
+- **Options:** run the rows again until no stall comes; let the game press held keys again by itself; let the driver press again, as a player does
+- **Chosen:** the third one. The second one is against the plan. The driver presses only after a silence that the guest really read in its records, three times at most in a wait of `move`, and writes a line `HOST_SILENT` each time. A walk that stops for any other reason still fails.
+- **Follow-up:** the stall of the connection itself needs its own look. The summary of 09-24 has the draft of an issue.
