@@ -1596,6 +1596,27 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
     assert.equal(hold(frames(now => kickedTo(15730, -1.94, now))), false);
     assert.equal(hold(frames(now => kickedTo(15900, -1.94, now), 16100)), false);
   });
+  await t.test('the frame at the touch is not a frame before it', () => {
+    const draws = frames(now => kickedTo(15714, -1.94, now));
+    draws[1].input.survivors.World.Elapsed = blow.contact;
+    assert.equal(hold(draws), false);
+  });
+  await t.test('a kick starts 50 ms after the frame before the touch at the latest, and not 51 ms', () => {
+    const times = [15650, 15700, 15716, 15732, 15748, 15764, 15780, 15796, 15812, 15828, 15844, 15860];
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15700, -1.94, now)))), true);
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15701, -1.94, now)))), false);
+  });
+  await t.test('a kick does not start before the frame before the touch', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now)), {...blow, contact: 900}), false);
+  });
+  await t.test('a hold that begins late in the kick is a hold', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now)).filter(draw => draw.drawFrame >= 15767)), true);
+  });
+  await t.test('a hold that begins after the touch gets its kick within a long frame', () => {
+    const late = place => frames(place).filter(draw => draw.drawFrame >= 15698);
+    assert.equal(hold(late(now => kickedTo(15746, -1.94, now))), true);
+    assert.equal(hold(late(now => kickedTo(15762, -1.94, now))), false);
+  });
   await t.test('a picture that fades faster or slower than a kick is no hold', () => {
     assert.equal(hold(frames(now => kickedTo(15667, -1, now, 135))), false);
     assert.equal(hold(frames(now => kickedTo(15680, -1.9, now, 165))), false);
@@ -1624,11 +1645,35 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
     assert.equal(hold(draws), false);
     assert.equal(hold([heldDraw(10, -129, -8000)]), false);
   });
+  await t.test('a picture that rests beside the camera is no hold', () => {
+    const beside = draws => draws.map(draw => ({...draw, cameraX: draw.cameraX + 500}));
+    assert.equal(lan.cameraHold(beside([...measured, ...still]), 'survivor-02', 1150, blow), false);
+    assert.equal(lan.cameraHold(beside([heldDraw(10, -128, -8000), heldDraw(20, -128, -6850)]), 'survivor-02', 1150),
+      false);
+  });
   await t.test('one still draw after the kick is no hold', () => {
     assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow),
       false);
     assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16300, -128, -7400),
       clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow), true);
+  });
+});
+
+test('Succession_KillingBlow_TellsTheSideAndTheTouch', async t => {
+  const row = (struckX, facing) => ({survivors: {World: {
+    Corpses: [{Id: 'run.corpse.1', SurvivorId: 'survivor-01', X: -8000, At: 753}],
+    Actors: [{Id: 'survivor-02', X: -8000}, {Id: 'fixture.melee-a', X: struckX, Facing: facing}]}}});
+  await t.test('the picture goes away from the one who struck, and the blow touches 50 ms after the death', () => {
+    assert.deepEqual(lan.killingBlow(row(-7110, -1), 'survivor-01', 'fixture.melee-a'), {way: -1, contact: 803});
+    assert.deepEqual(lan.killingBlow(row(-8890, 1), 'survivor-01', 'fixture.melee-a'), {way: 1, contact: 803});
+  });
+  await t.test('at one place the picture goes the way the one who struck faces', () => {
+    assert.equal(lan.killingBlow(row(-8000, -1), 'survivor-01', 'fixture.melee-a').way, -1);
+    assert.equal(lan.killingBlow(row(-8000, 1), 'survivor-01', 'fixture.melee-a').way, 1);
+  });
+  await t.test('a body or a striker that is not there is refused', () => {
+    assert.throws(() => lan.killingBlow(row(-7110, -1), 'survivor-03', 'fixture.melee-a'));
+    assert.throws(() => lan.killingBlow(row(-7110, -1), 'survivor-01', 'fixture.melee-b'));
   });
 });
 

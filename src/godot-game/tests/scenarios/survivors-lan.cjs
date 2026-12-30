@@ -309,13 +309,7 @@ async function succession(state, id) {
   assert(gate, 'Respawn stays disabled before one second after death and is enabled after it (AC-02)');
 
   const initial = actor(death.draw.input, identities[1].actor).X;
-  // The blow that killed: its kick moves the picture away from the stand-in, or the way the stand-in faces when both
-  // stand at one place, and the drawn blow touches one lead after the death.
-  const fallen = death.draw.input.survivors.World.Corpses.find(entry => entry.SurvivorId === previous.actor);
-  const striker = actor(death.draw.input, 'fixture.melee-a');
-  assert(striker, 'the stand-in that killed stands in the world at the death');
-  const killing = {way: Math.sign(fallen.X - striker.X) || striker.Facing,
-    contact: fallen.At + strikeLeadMilliseconds};
+  const killing = killingBlow(death.draw.input, previous.actor, 'fixture.melee-a');
   await run.focus(state, guests[0]);
   await run.moveUntil(state, guests[0], key.right, row => actor(row)?.X > initial + 1150,
     'living teammate separates from retired camera');
@@ -476,10 +470,12 @@ function kicked(held, rest, blow) {
     const left = 1 - (clock(draw) - start) / kickMilliseconds;
     return left > 0 && left <= 1 ? left * left : 0;
   };
-  // The kick starts within one long frame after the last frame whose game time is before the touch.
-  const before = held.findLast(draw => draw.input.survivors.World.Elapsed < blow.contact) ?? held[0];
-  const latest = Math.min(clock(held[first]), clock(before) + kickFrameMilliseconds);
-  for (let start = latest; start > clock(held[first]) - kickMilliseconds; start--) {
+  // The kick starts after the last frame whose game time is before the touch, within one long frame. A hold that
+  // begins later has no such frame: its kick starts at most one long frame after its first draw.
+  const before = held.findLast(draw => draw.input.survivors.World.Elapsed < blow.contact);
+  const latest = Math.min(clock(held[first]), clock(before ?? held[0]) + kickFrameMilliseconds);
+  const earliest = Math.max(clock(held[first]) - kickMilliseconds + 1, before ? clock(before) : -Infinity);
+  for (let start = latest; start >= earliest; start--) {
     const from = ways[first] / share(held[first], start);
     if (Math.abs(from) <= kickPixels + kickTolerance && Math.sign(from) === blow.way
       && held.every((draw, index) => Math.abs(ways[index] - from * share(draw, start)) < kickTolerance)) return true;
@@ -490,13 +486,25 @@ function kicked(held, rest, blow) {
 // D-33/D-34: a held camera keeps one pose over at least two distinct committed draws while a teammate deliberately
 // moves at least `distance` subunits between the first and the last of them. A single draw or a moving camera fails.
 // A null teammate judges the pose alone, for a host whose only teammate has left (host and one guest, D-49).
-// The camera itself keeps its place in every draw. Only the hold after the blow that killed the player (`blow`) may
-// show the kick of that blow first: its still draws are those after the last draw that the kick moves.
+// The blow that killed a survivor, for the hold after it. Its kick moves the picture away from the one who struck, or
+// the way that one faces when both stand at one place (FightHits.Kill), and the drawn blow touches one lead after
+// the death.
+function killingBlow(row, victim, striker) {
+  const fallen = row.survivors.World.Corpses.find(entry => entry.SurvivorId === victim);
+  const struck = actor(row, striker);
+  assert(fallen && struck, 'the body and the one who struck stand in the world at the death');
+  return {way: Math.sign(fallen.X - struck.X) || struck.Facing, contact: fallen.At + strikeLeadMilliseconds};
+}
+
+// The camera itself keeps its place in every draw, and the picture at rest stands where that camera is. Only the hold
+// after the blow that killed the player (`blow`) may show the kick of that blow first: its still draws are those
+// after the last draw that the kick moves.
 function cameraHold(span, teammate, distance, blow = null) {
   const held = span.filter(draw => draw?.input?.spectator?.Visible && !draw.input.spectator.Followed);
   if (held.length !== span.length || held.length === 0) return false;
   const [first] = held, last = held.at(-1);
   if (!held.every(draw => draw.input.spectator.Camera === first.input.spectator.Camera)) return false;
+  if (!(Math.abs(last.cameraX - last.input.spectator.Camera) < 0.02)) return false;
   const beside = blow ? held.findLastIndex(draw => !stableCamera(last, draw)) : -1;
   const still = held.slice(beside + 1);
   if (new Set(still.map(draw => draw.drawFrame)).size < 2) return false;
@@ -544,6 +552,6 @@ const bodies = {population, conflicts, succession};
 module.exports = {open: context => run.open(context, rolesFor(context.selectedCases ?? [])), reset: run.reset,
   close: run.close, endFiles: run.endFiles, cases: native.tracked(Object.fromEntries(['', variant].flatMap(suffix => Object.entries(bodies)
     .map(([name, body]) => ['survivors.lan.' + name + suffix, state => body(state, 'survivors.lan.' + name + suffix)])))),
-  helpers: {formed, rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, respawnGate, handover, eligible,
-    choicesMatch, rolesFor, othersUnchanged, awaitsFollow, losingEnd}};
+  helpers: {formed, rosterMatches, spread, nameGaps, namesOver, namesKept, cameraHold, killingBlow, respawnGate, handover,
+    eligible, choicesMatch, rolesFor, othersUnchanged, awaitsFollow, losingEnd}};
 

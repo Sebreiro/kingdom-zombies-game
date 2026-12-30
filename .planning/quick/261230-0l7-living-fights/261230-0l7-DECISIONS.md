@@ -408,13 +408,15 @@ Rule: docs/workflow/unattended-decisions.md
   uses the law of the game's kick. The camera keeps its value in every draw. Only the hold after the killing blow
   may show a kick. Every draw has to stand where one kick puts it, within 0.005 px: at its place before the start,
   `size × (1 − age / 0.15 s)²` beside it after the start, and at its place again after 0.15 seconds. The size is
-  2 px of the world at most, the picture goes away from the one who struck, and the kick starts at most 50 ms after
-  the last frame whose game time is before the touch of the drawn blow. After the kick at least two distinct draws
-  show the same picture. The two other holds of the case, which no blow begins, are judged as before. The size and
-  the length come from `blood.cameraKick` of the content. Fourteen new self-tests hold these limits: seventeen
-  changes of the check, one for each limit, each make at least one of them fail. The stored draws pass the new
-  check from the draw with the body and from each of the next two, and fail it without the blow or with the blow
-  from the other side.
+  2 px of the world at most, the picture goes away from the one who struck, and the kick starts after the last
+  frame whose game time is before the touch of the drawn blow, at most 50 ms after it. After the kick at least two
+  distinct draws show the same picture. The two other holds of the case, which no blow begins, may show no kick, as
+  before. The reviewer also saw that no hold compared the picture at rest with the camera, so every hold now asks
+  that it stands where the camera is. The size and the length come from `blood.cameraKick` of the content.
+  Twenty-three new self-tests hold the limits. 27 deliberate changes of the check were tried (a limit removed, a
+  wrong side, a wrong unit, a number that is one off), and each makes at least one self-test fail. The stored draws
+  pass the new check from the draw with the body and from each of the next two, and fail it without the blow or
+  with the blow from the other side.
 - **Follow-up:** The check copies two numbers of the code, 50 ms from the start of a drawn blow to its touch
   (`RigStrike.LeadMilliseconds`) and 50 ms for a long frame (`CameraKick.FrameMilliseconds`). A change of one of
   them needs the same change in `survivors-lan.cjs`.
@@ -422,7 +424,7 @@ Rule: docs/workflow/unattended-decisions.md
 ## U-31: One timeout of the LAN browser case in the window run
 - **Step:** 12
 - **Kind:** problem
-- **Question or problem:** `lan-checks.rendered.browser` ended once with `DRIVER_ACK_TIMEOUT` as the last of ten
+- **Question or problem:** `lan-checks.rendered.browser` ended once with `DRIVER_ACK_TIMEOUT` as the second of ten
   cases of its group. It stopped while the input helper typed the long name of a camp, about 460 characters, into
   the menu of the host: the helper did not answer within 8 seconds. No session was hosted or found at that moment.
   This task does touch what the case uses later: the tag of the search for sessions is `KZ10?` now, and the menu
