@@ -2,9 +2,9 @@
 
 [sub_resource type="StyleBoxFlat" id="MarkerBacking"]
 bg_color = Color(0.094, 0.145, 0.169, 1)
-content_margin_left = 4.0
+content_margin_left = 8.0
 content_margin_top = 4.0
-content_margin_right = 4.0
+content_margin_right = 8.0
 content_margin_bottom = 4.0
 
 [node name="World" type="Node2D"]
@@ -40,6 +40,6 @@ offset_bottom = -80.0
 theme_override_font_sizes/font_size = 16
 theme_override_styles/normal = SubResource("MarkerBacking")
 horizontal_alignment = 1
+autowrap_mode = 3
 mouse_filter = 2
-text = "P1 · You"
 

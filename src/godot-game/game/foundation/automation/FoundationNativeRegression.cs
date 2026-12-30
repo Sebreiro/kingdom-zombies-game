@@ -80,6 +80,7 @@ internal static class FoundationNativeRegression
     internal static void Projection(Control root, MainThreadGateway gateway)
     {
         gateway.RequireThread();
+        FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         using PackedScene fixture = GD.Load<PackedScene>(path: "res://foundation/FoundationWorld.tscn");
         Node2D world = fixture.Instantiate<Node2D>();
         world.Name = "RegressionWorld";
@@ -88,14 +89,18 @@ internal static class FoundationNativeRegression
         int children = world.GetChildCount();
         foreach ((FoundationSnapshot Snapshot, string[] Ids) sample in OpaqueSnapshots())
         {
-            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", gateway: gateway);
-            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", gateway: gateway);
+            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", copy: copy,
+                    gateway: gateway);
+            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", copy: copy,
+                    gateway: gateway);
             Require(value: world.GetChildCount() == children + 3,
                     message: "OPAQUE_ACTOR_PROJECTION_COLLISION");
             foreach (string id in sample.Ids)
             {
                 Require(value: world.GetNode<Node2D>(path: FoundationActorNode.Name(actorId: id)).Position.Y
-                        == WorldCamera.GroundWorldPixels, message: "OPAQUE_ACTOR_PROJECTION");
+                        == WorldCamera.GroundWorldPixels && !world.GetNode<Label>(
+                                path: FoundationActorNode.Name(actorId: id) + "/Marker").Visible,
+                        message: "OPAQUE_ACTOR_PROJECTION");
             }
         }
 
@@ -114,27 +119,14 @@ internal static class FoundationNativeRegression
         double camera = WorldCamera.At(worldOffsetX: world.Position.X);
         Require(value: world.Position.IsFinite() && camera >= -FoundationSpectator.CameraLimitPixels
                 && camera <= FoundationSpectator.CameraLimitPixels, message: "FINITE_CAMERA_RECOVERY");
-        foreach ((FoundationSnapshot Snapshot, string Binding) sample in MarkerCases())
+        foreach ((FoundationSnapshot snapshot, string binding) in MarkerCases())
         {
-            world.RemoveMeta(name: "projection_tick");
-            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: sample.Binding,
-                    gateway: gateway);
-            foreach (FoundationParticipantState actor in sample.Snapshot.Participants)
-            {
-                bool own = StringComparer.Ordinal.Equals(x: actor.BindingId, y: sample.Binding);
-                Label marker = world.GetNode<Label>(path: (own ? "Player"
-                        : FoundationActorNode.Name(actorId: actor.Actor.ActorId)) + "/Marker");
-                float left = marker.GetGlobalTransformWithCanvas().Origin.X;
-                Require(value: left >= 0 && left + marker.Size.X <= world.GetViewportRect().Size.X,
-                        message: "WORLD_EDGE_MARKER_CLIPPED");
-                Require(value: StringComparer.Ordinal.Equals(x: marker.Text,
-                        y: "P" + actor.Slot + (own ? " · You" : "")), message: "WORLD_EDGE_MARKER_IDENTITY");
-            }
+            LabelsAtTheEdge(world: world, copy: copy, gateway: gateway, snapshot: snapshot, binding: binding);
         }
 
         foreach (string binding in new[] { "local", "binding2" })
         {
-            NamesOverFigures(world: world, gateway: gateway, binding: binding);
+            NamesOverFigures(world: world, copy: copy, gateway: gateway, binding: binding);
         }
 
         root.RemoveChild(node: world);
@@ -142,9 +134,41 @@ internal static class FoundationNativeRegression
     }
 
     /// <summary>
+    /// Four players stand on one spot at an edge of the world. Each label is whole inside the screen, a long name is
+    /// cut, and each higher number stands one level above the one before.
+    /// </summary>
+    private static void LabelsAtTheEdge(Node2D world, FoundationCampCopy copy, MainThreadGateway gateway,
+            FoundationSnapshot snapshot, string binding)
+    {
+        world.RemoveMeta(name: "projection_tick");
+        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, copy: copy,
+                gateway: gateway, drawn: Drawn(origin: 0, figures: [.. snapshot.Participants.Select(
+                        selector: actor => (actor, actor.Actor.PositionSubunits))]));
+        float above = float.NaN;
+        foreach (FoundationParticipantState actor in snapshot.Participants)
+        {
+            bool own = StringComparer.Ordinal.Equals(x: actor.BindingId, y: binding);
+            Label marker = world.GetNode<Label>(path: (own ? "Player"
+                    : FoundationActorNode.Name(actorId: actor.Actor.ActorId)) + "/Marker");
+            Vector2 place = marker.GetGlobalTransformWithCanvas().Origin;
+            Require(value: place.X >= 0 && place.X + marker.Size.X <= world.GetViewportRect().Size.X
+                    && marker.Size.X <= 240, message: "WORLD_EDGE_MARKER_CLIPPED");
+            string start = "P" + actor.Slot + (own ? " · You" : " · Actor");
+            bool cut = !own && actor.Label.Length > 40;
+            Require(value: marker.Visible && (cut ? marker.Text.StartsWith(value: start,
+                    comparisonType: StringComparison.Ordinal) && marker.Text.EndsWith(value: '…')
+                    : StringComparer.Ordinal.Equals(x: marker.Text, y: start)), message: "WORLD_EDGE_MARKER_IDENTITY");
+            Require(value: float.IsNaN(f: above) || Math.Abs(value: above - place.Y - 28) < 0.5f,
+                    message: "WORLD_EDGE_MARKER_LEVEL");
+            above = place.Y;
+        }
+    }
+
+    /// <summary>
     /// A guest draws moving figures behind the newest places of their actors, and every name stays with its figure.
     /// </summary>
-    private static void NamesOverFigures(Node2D world, MainThreadGateway gateway, string binding)
+    private static void NamesOverFigures(Node2D world, FoundationCampCopy copy, MainThreadGateway gateway,
+            string binding)
     {
         const long Origin = 3000;
         (FoundationParticipantState Actor, long At)[] figures = [
@@ -152,14 +176,9 @@ internal static class FoundationNativeRegression
             (Participant(id: "behind", slot: 2, position: -2000), -1500)];
         var snapshot = new FoundationSnapshot(sessionId: "native-regression", revision: 1,
                 participants: [.. figures.Select(selector: figure => figure.Actor)]);
-        var drawn = new EquipmentProjectionFrame(revision: 1, elapsed: 1, origin: Origin, ground: 0,
-                actors: [.. figures.Select(selector: figure => new EquipmentProjectionSubject(
-                        id: "survivor-0" + figure.Actor.Slot, body: "CH-01", at: (Origin + figure.At, 0), facing: 1,
-                        layers: [], crowned: true, hostile: false, movement: "walk")
-                { Binding = figure.Actor.BindingId })], corpses: [], arrows: []);
         world.RemoveMeta(name: "projection_tick");
-        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, gateway: gateway,
-                drawn: drawn);
+        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, copy: copy,
+                gateway: gateway, drawn: Drawn(origin: Origin, figures: figures));
         foreach ((FoundationParticipantState actor, long at) in figures)
         {
             Label marker = world.GetNode<Label>(path: (StringComparer.Ordinal.Equals(x: actor.BindingId, y: binding)
@@ -168,6 +187,16 @@ internal static class FoundationNativeRegression
             float figure = (world.GetGlobalTransformWithCanvas() * new Vector2(x: at * 0.016f, y: 0)).X;
             Require(value: Math.Abs(value: name - figure) < 0.5f, message: "NAME_AWAY_FROM_ITS_FIGURE");
         }
+    }
+
+    /// <summary>Gets a drawn frame with a living survivor of each player.</summary>
+    private static EquipmentProjectionFrame Drawn(long origin, (FoundationParticipantState Actor, long At)[] figures)
+    {
+        return new EquipmentProjectionFrame(revision: 1, elapsed: 1, origin: origin, ground: 0,
+                actors: [.. figures.Select(selector: figure => new EquipmentProjectionSubject(
+                        id: "survivor-0" + figure.Actor.Slot, body: "CH-01", at: (origin + figure.At, 0), facing: 1,
+                        layers: [], crowned: true, hostile: false, movement: "walk")
+                { Binding = figure.Actor.BindingId })], corpses: [], arrows: []);
     }
 
     private static void Observe(Control root, MainThreadGateway gateway, SessionAdvertisement[] rows,
@@ -210,10 +239,11 @@ internal static class FoundationNativeRegression
         Require(value: identity.Create() && identity.Selected is not null, message: "PROFILE_ERROR_RECOVERY");
     }
 
-    private static FoundationParticipantState Participant(string id, int slot, long? position = null)
+    private static FoundationParticipantState Participant(string id, int slot, long? position = null,
+            string label = "Actor")
     {
         return new FoundationParticipantState(bindingId: slot == 1 ? "local" : "binding" + slot,
-                label: "Actor", slot: slot, ready: true, actor: new FoundationActorState(
+                label: label, slot: slot, ready: true, actor: new FoundationActorState(
                         sessionId: "native-regression", playerId: "player" + slot, actorId: id,
                         positionSubunits: position ?? slot * 100, facing: 1, elapsedMilliseconds: 0));
     }
@@ -374,7 +404,8 @@ internal static class FoundationNativeRegression
         foreach (long edge in new[] { -Edge, Edge })
         {
             FoundationParticipantState[] actors = [.. Enumerable.Range(start: 1, count: 4).Select(selector: slot =>
-                    Participant(id: "edge" + slot, slot: slot, position: edge))];
+                    Participant(id: "edge" + slot, slot: slot, position: edge,
+                            label: "Actor" + new string(c: 'W', count: slot == 3 ? 60 : 0)))];
             var snapshot = new FoundationSnapshot(sessionId: "native-regression", revision: 1, participants: actors);
             foreach (FoundationParticipantState local in actors)
             {

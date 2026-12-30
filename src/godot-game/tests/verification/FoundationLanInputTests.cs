@@ -179,7 +179,8 @@ public sealed class FoundationLanInputTests
                 bindingId: "guest-binding") ?? throw new System.InvalidOperationException(message: "LOCAL");
         local.Actor.ActorId.ShouldBe(expected: "guest-actor");
         FoundationPresentation.Local(snapshot: session.Snapshot, bindingId: "old-binding").ShouldBeNull();
-        FoundationPresentation.LabelOffset(snapshot: session.Snapshot, participant: local).ShouldBe(expected: 28);
+        FoundationPresentation.LabelOffset(boxes: Boxes(snapshot: session.Snapshot), slot: local.Slot).ShouldBe(
+                expected: 28);
         session.RemoveParticipant(bindingId: "guest-binding").ShouldBeTrue();
         session.AddParticipant(bindingId: "replacement", playerId: "new", actorId: "new-actor", label: "Equal")
                 .ShouldBeTrue();
@@ -198,9 +199,16 @@ public sealed class FoundationLanInputTests
                                 playerId: "player" + slot, actorId: "actor" + slot,
                                 positionSubunits: slot * 5000, facing: 1, elapsedMilliseconds: 0)))];
         var snapshot = new FoundationSnapshot(sessionId: "s", revision: 1, participants: actors);
-        FoundationPresentation.LabelOffset(snapshot: snapshot, participant: actors[0]).ShouldBe(expected: 0);
-        FoundationPresentation.LabelOffset(snapshot: snapshot, participant: actors[1]).ShouldBe(expected: 28);
-        FoundationPresentation.LabelOffset(snapshot: snapshot, participant: actors[2]).ShouldBe(expected: 0);
+        FoundationPresentation.LabelOffset(boxes: Boxes(snapshot: snapshot), slot: 1).ShouldBe(expected: 0);
+        FoundationPresentation.LabelOffset(boxes: Boxes(snapshot: snapshot), slot: 2).ShouldBe(expected: 28);
+        FoundationPresentation.LabelOffset(boxes: Boxes(snapshot: snapshot), slot: 3).ShouldBe(expected: 0);
+    }
+
+    /// <summary>Gets the widest labels of all players in the middle of the screen, 40 px for each unit.</summary>
+    private static (int slot, float left, float width, float height)[] Boxes(FoundationSnapshot snapshot)
+    {
+        return [.. snapshot.Participants.Select(selector: player => (player.Slot,
+                player.Actor.PositionSubunits * 0.04f, 240f, 32f))];
     }
 
     private static void CheckMarkerBounds()
