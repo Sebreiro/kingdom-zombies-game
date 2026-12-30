@@ -151,3 +151,17 @@ Rule: docs/workflow/unattended-decisions.md
   Where U-05, U-07 and U-12 name a shield or version 11, this decision replaces them.
 - **Follow-up:** the creator will discuss the shield later; whoever lands after another protocol change takes the
   next number
+
+## U-15: What the public state, the rig and the sounds decided inside their steps
+- **Step:** 3, 6 and 8
+- **Kind:** design
+- **Question or problem:** The design left cases open that the code has to answer.
+- **Options:** as listed under Chosen, each against its opposite
+- **Chosen:** A survivor walks, turns, jumps and shoves freely while a heavy blow winds up, and the side faced at
+  the landing counts. A lost connection cancels a heavy blow. A heavy blow never joins the other hand's strike as
+  one blow. A shove marks lying bodies and hits no portal. Each body counts its hits, so every machine tells a new
+  hit from an old one; a hit shows for one second. Other players see that a stagger began, not when it ends. A
+  stumble ends earlier blows in the drawn motion. Arrows and spit keep the plain flinch. A hit on a lying body
+  jolts it. Hurt zombies only limp, runners half as much. A body gets up into its guard. Arrows, spits and deaths
+  also sound a blood splat. A heavy hit is 1.2 times as loud. Hits on one body at the same moment sound as one.
+- **Follow-up:** none
