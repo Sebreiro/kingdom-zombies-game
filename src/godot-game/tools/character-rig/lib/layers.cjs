@@ -6,6 +6,7 @@
 const {BRACE} = require('./clips.cjs');
 const {tones} = require('./bodies.cjs');
 const {drawArm, drawExpressions, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
+const {drawn} = require('./draw.cjs');
 const {mesh, weights} = require('./rig.cjs');
 const {
   armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt
@@ -28,6 +29,9 @@ const BEND = 0.2;
 // of the outer side, so it moves less than the middle of the inner side.
 const TURNED = [-1, -0.32, 0.32, 1];
 const OUTER = [0, 0.24, 0.56, 1];
+
+// How far a drawn line may stand out of its points.
+const LINE = 3;
 
 const grow = (box, by) => ({x1: Math.floor(box.x1 - by), y1: Math.floor(box.y1 - by), x2: Math.ceil(box.x2 + by),
   y2: Math.ceil(box.y2 + by)});
@@ -55,9 +59,8 @@ function layersOf(painter, spec, J) {
   // A grid mesh over a cell, moved by `offset` in rig space.
   const grid = (name, cellName, box, weightAt, options = {}) => {
     const offset = options.offset ?? [0, 0];
-    // A bigger body has bigger cells, not more of them.
-    const grid = [14, 9].map((cell) => cell * Math.max(1, spec.scale * spec.depth ** 0.25));
-    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step ?? grid);
+    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step,
+      options.step ? box : grow(drawn(cells.find((entry) => entry.name === cellName).svg), LINE));
     layers.push({
       name, cell: cellName, quads: built.quads, bones: built.bones,
       vertices: built.vertices.map(([x, y]) => [x + offset[0], y + offset[1]]),

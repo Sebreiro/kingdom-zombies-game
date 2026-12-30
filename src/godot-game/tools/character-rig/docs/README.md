@@ -46,6 +46,7 @@ The output is deterministic: the same tool gives the same bytes. After `--write`
 | [lib/sheet.cjs](../lib/sheet.cjs), [lib/layers.cjs](../lib/layers.cjs) | Packing the parts into the sheet; the layer list and its draw order |
 | [lib/rig.cjs](../lib/rig.cjs) | Bones, meshes and bone weights |
 | [lib/flesh.cjs](../lib/flesh.cjs) | How thick each body is around its bones, for the fall of a dead body |
+| [lib/silhouette.cjs](../lib/silhouette.cjs) | The drawn outline of a body in any pose, so a falling, lying or striking body stays on the ground |
 | [lib/pose.cjs](../lib/pose.cjs), [lib/keys.cjs](../lib/keys.cjs) | The joint channels of a pose; key curves and easing |
 | [lib/solve.cjs](../lib/solve.cjs) | Turns an authored pose into joint angles of one body: feet on the ground, hands on a spot, head on the target |
 | [lib/gaits.cjs](../lib/gaits.cjs), [lib/stances.cjs](../lib/stances.cjs) | Walk, jog, run and walking backward; idles, fidgets, turn, skid, jump, landing |

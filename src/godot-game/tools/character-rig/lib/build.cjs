@@ -137,7 +137,7 @@ function build(spec, options) {
       skeleton: nodePath('../../Skeleton'),
       polygon: places(layer.vertices),
       uv: places(layer.uvs.map(([x, y]) => [(cell.x + x) * TEXTURE_SCALE, (cell.y + y) * TEXTURE_SCALE])),
-      polygons: layer.quads.map((quad) => corners(quad)),
+      polygons: raw('[' + layer.quads.map((quad) => corners(quad).raw).join(',') + ']'),
       bones: skin,
     });
     if (layer.slot) properties['metadata/slot'] = layer.slot;

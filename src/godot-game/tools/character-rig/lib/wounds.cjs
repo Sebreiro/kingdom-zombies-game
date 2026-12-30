@@ -9,7 +9,6 @@
 const {blank} = require('./pose.cjs');
 const {STAND} = require('./stances.cjs');
 
-
 // Each entry names what it adds.
 const LAYERS = {
   // A fist in the face: the head flies back, the chest follows it, the hands come up late.
@@ -22,13 +21,14 @@ const LAYERS = {
   hit_turn: {hipsX: -7, hipsY: 8, hips: -5, spine: 3, chest: 9, neck: 9, head: 17, twist: 21, turn: 6, shrug: 7,
   shF: -34, elF: 26, shB: 32, elB: 26, foF: 0.12},
   // A blow from behind: the belly and the chest shoot forward, head and arms stay behind.
-  hit_back: {hipsX: 13, hipsY: 6, hips: -9, spine: -11, chest: -15, neck: -6, head: -13, shrug: 5, shF: -34, elF: 14,
-    shB: -28, elB: 14},
+  hit_back: {hipsX: 17, hipsY: 7, hips: -10, spine: -12, chest: -16, neck: -5, head: -12, shrug: 5, shF: -92, elF: 22,
+    shB: -70, elB: 20},
   // Badly hurt: bent over the wound, the knees soft, the head low.
   hurt: {hipsX: -3, hipsY: 6, hips: 4, spine: 9, chest: 8, neck: 2, head: 3, shrug: 4, twist: -3},
-  // Before a dead body strikes: it rears up and leans away, and the head stays on its prey. The strike
-  // under it draws the arm back.
-  windup: {hipsX: -16, hipsY: 9, hips: -9, spine: -14, chest: -15, neck: 15, head: 21, shrug: 9},
+  // Before a dead body strikes: it rears up and leans away, and the head stays on its prey. The strike under it draws
+  // the arm back and has begun its step. The slow wind-up of a zombie would stand still in that step, so this layer
+  // puts the far foot down again.
+  windup: {hipsX: -5, hipsY: 2, By: -4.5, hips: -13, spine: -14, chest: -15, neck: 16, head: 23, shrug: 9},
 };
 
 function wounds(solver, guard) {

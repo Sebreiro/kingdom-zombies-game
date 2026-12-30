@@ -602,15 +602,15 @@
   "bindings": [
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "092b715a15671bc74496da195bda042985ff34daf14e49569273b11eb7a31957"
+      "sha256": "5d25711127a84285bbce987cf5637c8da893d03a9e4320490da64fe617c6b896"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "6354c386d67c0d69188eddb5867c9bac3896d679493649894f88cd16c860e45a"
+      "sha256": "ec6c668e9d5d6d66e018429d3d7fa25ec7db33271e58811607c162541ba64cb1"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "b1791ec19e8b11b909ffc0a3e7a25a77b42f2055ed0f339216cdb3f23e8c9393"
+      "sha256": "8ce7c4cae9ecc93cb1dfe8394259313df3836aaceb4eeab222c5ab227e5ebc20"
     }
   ],
   "acceptance": {

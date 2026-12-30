@@ -54,8 +54,6 @@ function tree(scene, filters, arms) {
     const properties = {xfade_time: fade, input_count: inputs.length};
     inputs.forEach((input, index) => {
       properties['input_' + index + '/name'] = input;
-      properties['input_' + index + '/auto_advance'] = false;
-      properties['input_' + index + '/break_loop_at_end'] = false;
       properties['input_' + index + '/reset'] = false;
     });
     return scene.sub('AnimationNodeTransition', id, properties);
@@ -175,8 +173,8 @@ function animation(scene, clip) {
     properties[prefix + 'path'] = nodePath(track.path);
     properties[prefix + 'keys'] = {
       times: raw('PackedFloat32Array(' + track.keys.map(([time]) => short(time, 1000)).join(',') + ')'),
-      values: track.keys.map(([, value]) => (Array.isArray(value)
-        ? raw('Vector2(' + short(value[0], 100) + ',' + short(value[1], 100) + ')') : raw(real(value)))),
+      values: raw('[' + track.keys.map(([, value]) => (Array.isArray(value)
+        ? 'Vector2(' + short(value[0], 100) + ',' + short(value[1], 100) + ')' : real(value))).join(',') + ']'),
     };
   });
   return scene.sub('Animation', 'clip_' + clip.name, properties);

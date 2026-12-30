@@ -7,7 +7,8 @@
 // may stay in the held part for as long as the host counts the wind-up. Arm angles are world directions, as in
 // strikes.cjs.
 
-const {timeline} = require('./keys.cjs');
+const {clamp, timeline} = require('./keys.cjs');
+const {silhouette} = require('./silhouette.cjs');
 
 // The heavy blow: the part of the clip that is the held wind-up, the moment the blow lands and the length.
 const HEAVY = {held: [0.2, 0.32], contact: 0.4, length: 1.2};
@@ -74,11 +75,11 @@ function heavies(guard) {
     // The overhead smash: the weapon hangs down the back, the body is an arched bow, and all of it comes down.
     right_swing: [stamp(g, 36, 20, 58), [
       [0, g],
-      [WOUND, {hipsX: -12, hipsY: 5, hips: -7, spine: -9, chest: -12, twist: -9, turn: -4, shrug: 9, look: -2, shF: 158,
-        elF: 84, wrF: 14, shB: 132, elB: 46, wrB: 0}],
+      [WOUND, {hipsX: -12, hipsY: 5, hips: -7, spine: -9, chest: -12, twist: -9, turn: -4, shrug: 9, look: -2, shF: 191,
+        elF: 64, wrF: 14, shB: 132, elB: 46, wrB: 0}],
       [LOOSE, {hipsX: -15, hipsY: 7, hips: -8, spine: -11, chest: -15, twist: -11, turn: -5, shrug: 11, look: -2,
-        shF: 166, elF: 96, wrF: 22, shB: 142, elB: 40}],
-      [0.365, {shF: 142, elF: 48, wrF: 0, shB: 110, elB: 50}],
+        shF: 197, elF: 67, wrF: 22, shB: 142, elB: 40}],
+      [0.365, {shF: 150, elF: 46, wrF: 0, shB: 110, elB: 50}],
       [LAND, {hipsX: 19, hipsY: 21, hips: 11, spine: 14, chest: 12, twist: 12, turn: 6, shrug: 4, look: 0, shF: 84,
         elF: 8, wrF: -40, shB: 44, elB: 44}],
       [0.45, {hipsX: 25, hipsY: 36, hips: 20, spine: 25, chest: 18, twist: 14, look: 12, shF: 30, elF: 8, wrF: -34,
@@ -218,4 +219,34 @@ function staggers(guard) {
   };
 }
 
-module.exports = {HEAVY, KICK, STAGGER, heavies, kick, staggers};
+// The longest thing a hand swings, in pixels of a survivor, and how far it points beyond the hand, in degrees.
+const BAT = {length: 94, beyond: 65};
+
+// A smash of a body with long arms and short legs would go into the ground. The arm stops above it, and the hand turns
+// up until the bat lies along the ground.
+function overGround(spec, J, solver) {
+  const {depth} = silhouette(spec, J, [...solver.map.values()]);
+  const {scale} = solver;
+  const degree = 180 / Math.PI;
+  return (authored) => {
+    const pose = solver.solve(authored);
+    for (const [side, name] of [['F', 'Front'], ['B', 'Back']]) {
+      for (let pass = 0; pass < 6; pass++) {
+        const world = solver.forward(pose);
+        const deep = depth(world, 'Hand' + name) + 4 * scale;
+        const across = world.point('Hand' + name, [2 * scale, 12 * scale])[0] - world.get('Arm' + name + 'Upper').x;
+        if (deep <= 0 || across < 10 * scale) break;
+        pose['sh' + side] += deep / across * degree;
+      }
+      const world = solver.forward(pose);
+      const over = -world.point('Hand' + name, [2 * scale, 12 * scale])[1] - 5 * scale;
+      const angle = BAT.beyond - world.get('Hand' + name).a * degree;
+      const flat = Math.acos(clamp(over / (BAT.length * scale), -1, 1)) * degree;
+      const turned = angle - 360 * Math.round(angle / 360);
+      if (Math.abs(turned) < flat) pose['wr' + side] += (turned < 0 ? -flat : flat) - turned;
+    }
+    return pose;
+  };
+}
+
+module.exports = {HEAVY, KICK, STAGGER, heavies, overGround, kick, staggers};

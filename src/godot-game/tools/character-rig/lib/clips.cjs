@@ -8,7 +8,7 @@ const {AIM_LIMIT, BRACE, DRAW, STAGES, STEPS, bowPoses} = require('./bow.cjs');
 const {DIGS, FORAGE, GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions} = require('./actions.cjs');
 const {ADDITIVE, death} = require('./falls.cjs');
 const {GAITS, gaits} = require('./gaits.cjs');
-const {HEAVY, KICK, STAGGER, heavies, kick, staggers} = require('./heavies.cjs');
+const {HEAVY, KICK, STAGGER, heavies, kick, overGround, staggers} = require('./heavies.cjs');
 const {GRIP, solver} = require('./solve.cjs');
 const {IDLE, guards, stances} = require('./stances.cjs');
 const {CONTACT, DRAWN, FOLLOW, strikes} = require('./strikes.cjs');
@@ -92,12 +92,16 @@ function library(spec, J, bones) {
   add('gather', GATHER, true, act.gather, {fps: 20});
   add('forage', FORAGE, true, act.forage, {fps: 40, marks: DIGS});
   add('death', 1, false, death(spec, J, solve), {fps: 48, solved: true});
+  const over = overGround(spec, J, solve);
   for (const [name, pose] of Object.entries(heavies(stand.ready))) {
-    add(name, HEAVY.length, false, pose, {fps: 50, marks: [...HEAVY.held, HEAVY.contact], ...COARSE});
+    const swung = name.endsWith('_swing');
+    add(name, HEAVY.length, false, swung ? (t) => over(pose(t)) : pose, {fps: 50, solved: swung,
+      marks: [...HEAVY.held, HEAVY.contact], ...COARSE});
   }
   add('kick', KICK.length, false, kick(stand.ready), {fps: 50, marks: [KICK.contact], ...COARSE});
-  for (const [name, pose] of Object.entries(staggers(stand.ready))) add(name, STAGGER, false, pose, {fps: 40,
-    ...COARSE});
+  for (const [name, pose] of Object.entries(staggers(stand.ready))) {
+    add(name, STAGGER, false, (t) => over(pose(t)), {fps: 40, solved: true, ...COARSE});
+  }
   for (const [name, pose] of Object.entries(tumbles(spec, J, solve, stand.ready))) {
     add(name, name.startsWith('fall_') ? FALL : RISE, false, pose, {fps: 50, solved: true, ...COARSE});
   }

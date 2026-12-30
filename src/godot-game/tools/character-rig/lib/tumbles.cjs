@@ -14,31 +14,37 @@
 
 const {ankleOf, blank} = require('./pose.cjs');
 const {clamp, timeline} = require('./keys.cjs');
-const {flesh} = require('./flesh.cjs');
+const {silhouette} = require('./silhouette.cjs');
 
 const FALL = 0.8;
 const RISE = 0.6;
 const DEGREE = 180 / Math.PI;
-// The seat of a sitting body is drawn thicker than the pelvis of a standing one.
-const SEAT = 1.14;
-// What a hand may hold, as [length, how far it points beyond the hand]: a bat or another swung weapon, and a knife.
-const HELD = [[92, 65], [44, 20]];
+// What a hand may hold, as [length, how far it points beyond the hand, how far its tip may go into the ground]: a bat
+// or another swung weapon, and a knife, which may stick in the soil a little.
+const HELD = [[92, 65, 0], [38, 20, 5]];
 // How far the trunk may tip and the head may bend to find the ground, in degrees.
 const TIP = 16;
 const NOD = 38;
+// How a body lies over a belly as big as that of the bloater, in degrees: the pelvis sinks behind it, the back is
+// round, and the chest comes down in front of it.
+const DRAPE = {hips: -13, spine: 8, chest: 18, neck: 14, head: -24};
+const BIG = 30;
+// How near the ground counts as on it, in pixels of a survivor, and how short an arm may be drawn that props the body.
+const TOUCH = 1;
+const PROPPED = 0.6;
 
 // Flat on the back: the near knee stands up, the far leg is stretched, one arm lies at the side, one over the head.
 const BACK = {
   hipsX: -52, up: 18, rest: 1, nod: 1, limp: 1, hips: -88, spine: 0, chest: 0, neck: 0, head: 0, twist: 0, turn: 0,
-  shrug: 0, Fx: 26, Fy: 0, Ft: 6, Bx: 62, By: 0, Bt: 62, 'F@soil': 1, soilFx: -66, soilFy: 0, whF: 48, shF: 14,
+  shrug: 0, Fx: 26, Fy: 0, Ft: 6, Bx: 62, By: 0, Bt: 62, 'F@soil': 1, soilFx: -66, soilFy: 0, whF: 36, shF: 14,
   elF: 14, foF: 0, 'B@soil': 1, soilBx: -204, soilBy: 0, whB: -138, shB: 152, elB: 22,
 };
 
 // Flat on the face: the near hand lies beside the shoulder, the far arm is stretched out past the head.
 const FACE = {
   hipsX: 40, up: 20, rest: 1, nod: 1, limp: 1, hips: 89, spine: 0, chest: 0, neck: -6, head: -16, twist: 0, turn: 0,
-  shrug: 0, Fx: -84, Fy: 0, Ft: -138, Bx: -78, By: 0, Bt: -128, 'F@soil': 1, soilFx: 166, soilFy: 0, whF: 56, shF: 120,
-  elF: 60, foF: 0.5, 'B@soil': 1, soilBx: 196, soilBy: 0, whB: 62, shB: 150, elB: 20,
+  shrug: 0, Fx: -84, Fy: 0, Ft: -138, Bx: -78, By: 0, Bt: -128, 'F@soil': 1, soilFx: 166, soilFy: 0, whF: 36, shF: 120,
+  elF: 60, foF: 0.5, 'B@soil': 1, soilBx: 196, soilBy: 0, whB: 36, shB: 150, elB: 20,
 };
 
 function tumbles(spec, J, solver, guard) {
@@ -228,28 +234,39 @@ function tumbles(spec, J, solver, guard) {
 // trunk that rests on its belly until the chest comes down, bends the neck, and keeps the hands out of the ground.
 function grounded(spec, J, solver, height) {
   const {scale, leg} = solver;
-  const spots = flesh(spec, J);
-  spots.Hips = [spots.Hips[0], spots.Hips[1], spots.Hips[2] * SEAT];
-  // How deep the lowest spot of a bone is under the ground; below zero it hangs over the ground.
-  const depth = (world, bone) => {
-    const list = spots[bone];
-    let deepest = -Infinity;
-    for (let index = 0; index < list.length; index += 3) {
-      deepest = Math.max(deepest, world.point(bone, [list[index], list[index + 1]])[1] + list[index + 2]);
-    }
-    return deepest;
-  };
-  const trunk = (world) => Math.max(...['Hips', 'Spine', 'Chest'].map((bone) => depth(world, bone)));
+  const {depth} = silhouette(spec, J, [...solver.map.values()]);
+  const belly = clamp((spec.belly - 5) / (BIG - 5));
+  const trunk = (world) => depth(world, 'Hips', 'Spine', 'Chest');
+  const legs = ['LegFrontUpper', 'LegFrontLower', 'LegBackUpper', 'LegBackLower'];
 
-  // Turns an arm at the shoulder until its hand is out of the ground.
+  // Lifts a head and the arms that the smoothing pushed into the ground out of it again. An arm turns at the shoulder
+  // until the elbow is free, and then at the elbow until the hand is.
   const clear = (pose) => {
+    for (let pass = 0; pass < 6; pass++) {
+      const world = solver.forward(pose);
+      const deep = depth(world, 'Head');
+      const across = world.point('Head', [-4 * scale, -15 * scale])[0] - world.get('Neck').x;
+      if (deep <= 0 || Math.abs(across) < 8 * scale) break;
+      const turn = clamp(deep / across, -0.2, 0.2) * DEGREE;
+      pose.neck -= turn * 0.7;
+      pose.head -= turn * 0.3;
+    }
     for (const [side, name] of [['F', 'Front'], ['B', 'Back']]) {
-      for (let pass = 0; pass < 3; pass++) {
-        const world = solver.forward(pose);
-        const deep = depth(world, 'Hand' + name);
-        const across = world.point('Hand' + name, [2 * scale, 12 * scale])[0] - world.get('Arm' + name + 'Upper').x;
-        if (deep <= scale || Math.abs(across) < 12 * scale) break;
-        pose['sh' + side] += clamp(deep / across, -0.3, 0.3) * DEGREE;
+      for (const [joint, bone, end, parts] of [
+        ['sh', 'Arm' + name + 'Upper', ['Arm' + name + 'Lower', [0, 0]],
+          ['Arm' + name + 'Upper', 'Arm' + name + 'Lower']],
+        ['el', 'Arm' + name + 'Lower', ['Hand' + name, [2 * scale, 12 * scale]], ['Hand' + name]],
+      ]) {
+        for (let pass = 0; pass < 8; pass++) {
+          const world = solver.forward(pose);
+          const deep = depth(world, ...parts);
+          const across = world.point(...end)[0] - world.get(bone).x;
+          if (deep <= 0 || Math.abs(across) < 4 * scale) break;
+          const turn = clamp(deep / across, -0.2, 0.2) * DEGREE;
+          pose[joint + side] += turn;
+          // The forearm keeps its direction when the elbow is lifted.
+          if (joint === 'sh') pose['el' + side] -= turn;
+        }
       }
     }
     return pose;
@@ -266,6 +283,7 @@ function grounded(spec, J, solver, height) {
     // Only a trunk that is nearly level tips and lets its head sink.
     const level = clamp((Math.abs(pose.hips) - 55) / 25);
     const weight = level * clamp(rest * 2 - 1);
+    if (down > 0) for (const [key, turn] of Object.entries(DRAPE)) pose[key] += turn * belly * weight;
     for (const side of ['F', 'B']) {
       const tilt = pose[side + 't'];
       const lies = clamp((-tilt - 50) / 50);
@@ -278,26 +296,30 @@ function grounded(spec, J, solver, height) {
       solved = solver.solve(pose);
       const world = solver.forward(solved);
       const sunk = trunk(world);
-      const knees = Math.max(depth(world, 'LegFrontLower'), depth(world, 'LegBackLower'));
+      const knees = depth(world, ...legs);
       hangs ??= Math.min(0, sunk) * (1 - rest);
       const lift = Math.max(sunk - (rest > 0 ? hangs : Math.min(0, sunk)), knees);
       pose.hipsY -= lift / scale;
       // The chest of a body that lies on its belly comes down too.
       const gap = -depth(world, 'Chest') + Math.max(0, sunk);
       const span = Math.hypot(world.get('Neck').x - world.get('Hips').x, world.get('Neck').y - world.get('Hips').y);
-      const tip = clamp(gap / span * DEGREE * 0.8, 0, TIP * weight - tipped);
+      const tip = clamp(gap / span * DEGREE * 0.8, 0, TIP * weight * (1 - belly) - tipped);
       if (tip > 0.05) {
         tipped += tip;
         pose.hips += down * tip;
       }
     }
-    // An elbow that the ground stops pushes the hand away, until the arm lies nearly straight.
-    for (let pass = 0; pass < 14; pass++) {
+    // An elbow that the ground stops goes out to the side, and then pushes the hand away.
+    for (let pass = 0; pass < 24; pass++) {
       const world = solver.forward(solved);
       const low = [['F', 'Front'], ['B', 'Back']].filter(([side, name]) => pose[side + '@soil'] > 0
-        && depth(world, 'Arm' + name + 'Lower') > scale);
+        && depth(world, 'Arm' + name + 'Upper', 'Arm' + name + 'Lower') > TOUCH * scale);
       if (low.length === 0) break;
       for (const [side, name] of low) {
+        if (pose['fo' + side] < PROPPED) {
+          pose['fo' + side] = Math.min(PROPPED, pose['fo' + side] + 0.08);
+          continue;
+        }
         const away = Math.sign(pose['soil' + side + 'x'] * leg - world.get('Arm' + name + 'Upper').x);
         pose['soil' + side + 'x'] += away * 3 * pose[side + '@soil'];
       }
@@ -310,7 +332,7 @@ function grounded(spec, J, solver, height) {
       const want = deep > 0 ? deep : deep * nod * level;
       if (Math.abs(want) < 0.2) break;
       const neck = world.get('Neck');
-      const middle = world.point('Head', [spots.Head[0], spots.Head[1]]);
+      const middle = world.point('Head', [-4 * scale, -15 * scale]);
       const turn = -down * clamp(want / Math.hypot(middle[0] - neck.x, middle[1] - neck.y), -NOD / DEGREE,
         NOD / DEGREE) * DEGREE;
       pose.neck += turn * 0.7;
@@ -338,7 +360,8 @@ function grounded(spec, J, solver, height) {
       const now = -world.get('Hand' + name).a * DEGREE;
       const free = 180 * Math.round(now / 360) * 2;
       const angle = now - free;
-      const flat = HELD.map(([size, beyond]) => [Math.acos(clamp(over / (size * scale))) * DEGREE, beyond]);
+      const flat = HELD.map(([size, beyond, sticks]) =>
+        [Math.acos(clamp(over / scale + sticks, 0, size) / size) * DEGREE, beyond]);
       const ahead = Math.max(...flat.map(([least, beyond]) => least - beyond));
       const behind = Math.min(...flat.map(([least, beyond]) => -least - beyond));
       if (angle >= ahead || angle <= behind) continue;
@@ -358,11 +381,11 @@ function grounded(spec, J, solver, height) {
 const STEPS_PER_SECOND = 100;
 // How long the arms, the neck and the head take to follow the ground, in steps to either side.
 const FOLLOW = 4;
-const LOOSE = ['shF', 'elF', 'wrF', 'shB', 'elB', 'wrB', 'neck', 'head'];
+const LOOSE = ['shF', 'elF', 'wrF', 'foF', 'shB', 'elB', 'wrB', 'foB', 'neck', 'head'];
 
 // Runs through a clip and takes the jerks out of the parts that the ground pushes about. Every angle goes the short way
 // from one moment to the next: away from the guard in a fall, and into the guard at the end of a rise. The first and
-// the last pose stay as they are.
+// the last pose are not mixed with others.
 function smooth(pose, length, rising, clear) {
   const count = Math.round(length * STEPS_PER_SECOND);
   const poses = Array.from({length: count + 1}, (_, step) => pose(step / STEPS_PER_SECOND));
@@ -385,7 +408,7 @@ function smooth(pose, length, rising, clear) {
       }
       next[key] = sum / weight;
     }
-    return reach > 0 ? clear(next) : next;
+    return clear(next);
   });
   return (t) => result[Math.round(t * STEPS_PER_SECOND)];
 }
