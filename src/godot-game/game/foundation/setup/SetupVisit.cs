@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
@@ -94,10 +95,11 @@ internal sealed class SetupVisit
     }
 
     /// <summary>
-    /// Takes the error of a run that did not open. The values stay on the screen. Only a save that cannot be opened
-    /// leads to the opener, and a host whose network fails can try the same save again.
+    /// Takes the error of a run that did not open. The values stay on the screen, and Start can try the save again.
+    /// Only a save that cannot be opened leads to the opener. That is an <see cref="InvalidDataException"/> while
+    /// <paramref name="opening"/> says that the saved run was being opened. No other error blames the save.
     /// </summary>
-    internal void Fail(Exception error)
+    internal void Fail(Exception error, bool opening)
     {
         Report(error: error);
         if (Model is not { } model)
@@ -106,15 +108,15 @@ internal sealed class SetupVisit
             return;
         }
 
-        bool network = model.Hosted && (error.Message is FoundationServices.VersionMissing
-                || error.Message.StartsWith(value: "ENET_ERROR:", comparisonType: StringComparison.Ordinal));
-        if (_entry is { } entry && !network)
+        if (_entry is { } entry && opening && error is InvalidDataException)
         {
             Model = null;
             Refuse(entry: entry, opener: _opener, reason: SaveReason.Changed);
             return;
         }
 
+        bool network = model.Hosted && (error.Message is FoundationServices.VersionMissing
+                || error.Message.StartsWith(value: "ENET_ERROR:", comparisonType: StringComparison.Ordinal));
         model.Stop(failure: network ? "run-settings.error.network" : OtherFailure);
     }
 

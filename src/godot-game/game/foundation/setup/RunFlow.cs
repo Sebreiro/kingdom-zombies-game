@@ -104,6 +104,7 @@ internal sealed class RunFlow
     {
         _tools.Gateway.RequireThread();
         _tools.Input.Clear();
+        bool opening = false;
         try
         {
             _tools.Runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
@@ -122,7 +123,9 @@ internal sealed class RunFlow
             _coordinator.Admission.SessionName = run.Name;
             if (saved is not null)
             {
+                opening = true;
                 _coordinator.Resume(host: run.Hosted, port: RootPlaces.Port(), saved: saved);
+                opening = false;
             }
             else
             {
@@ -146,7 +149,7 @@ internal sealed class RunFlow
         catch (Exception error)
         {
             Clear();
-            Screens.Fail(error: error);
+            Screens.Fail(error: error, opening: opening);
         }
     }
 
@@ -197,11 +200,11 @@ internal sealed class RunFlow
         };
     }
 
-    /// <summary>Shows the saved runs.</summary>
+    /// <summary>Shows the saved runs. Like every way into a run it needs a good profile name.</summary>
     internal void OpenLoad()
     {
         _tools.Gateway.RequireThread();
-        if (_coordinator is null)
+        if (_coordinator is null && Menu.CommitName())
         {
             Screens.OpenLoad();
         }
@@ -210,12 +213,15 @@ internal sealed class RunFlow
     /// <summary>
     /// Reads a save and shows its values. Start there goes on with its run, alone or as a host. The mode is the choice
     /// of now and not that of the save. Every later save goes on with the numbers of the same run. A failure and Back
-    /// lead to <paramref name="opener"/>.
+    /// lead to <paramref name="opener"/>. The Load screen has asked for the profile name when it opened.
     /// </summary>
     internal void Load(SaveEntry entry, bool hosted, SetupOpener opener)
     {
         _tools.Gateway.RequireThread();
-        Screens.Load(entry: entry, hosted: hosted, opener: opener);
+        if (opener is SetupOpener.Load || Menu.CommitName())
+        {
+            Screens.Load(entry: entry, hosted: hosted, opener: opener);
+        }
     }
 
     /// <summary>

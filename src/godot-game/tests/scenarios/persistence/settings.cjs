@@ -1,7 +1,7 @@
 'use strict';
 
-// The settings of a run: a new run with changed values, its save with the locked form after a file was edited, a
-// broken file, a host whose port another program holds, and the settings after a defeat.
+// The settings of a run: a new run with changed values, Load game without a name, the save with the locked form after a
+// file was edited, a broken file, a host whose port another program holds, and the settings after a defeat.
 
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -31,6 +31,7 @@ const RunName = 'Case camp';
 const HostName = 'Case camp for all';
 const EditedSeconds = 300;
 const WrongLength = 'five';
+const NoName = 'Enter a display name to continue.';
 // 10 percent of the 6 or 12 zombies of a wave, rounded to a whole number.
 const Smallest = 1;
 // A host tells its session once a second, so this is long enough to hear one that should not be there.
@@ -252,6 +253,20 @@ async function lookLocked(state, peer, save) {
   await menu(state, peer);
 }
 
+// Load game asks for a name like New run and Join. Without one the main menu stays and says so, and no save is blamed.
+async function emptyName(state, peer) {
+  const {profile} = session.newest(peer);
+  await session.fill(state, peer, 'Menu/Name', '');
+  await activate(state, peer, 'Menu/Load');
+  const {frame} = session.newest(peer);
+  const row = await session.seen(state, peer, entry => entry.frame > frame + 1, 'frames after Load game');
+  assert.deepEqual([row.persistence.Screen, row.profileError], ['Menu', NoName], 'Load game without a name');
+  await session.fill(state, peer, 'Menu/Name', profile.DisplayName);
+  await session.openLoad(state, peer);
+  await session.press(state, peer, session.keys.escape);
+  await menu(state, peer);
+}
+
 // A text in the place of the day length. The press of Start reads the files again, so the corrected one opens the run.
 async function brokenFile(state, peer, time, roots) {
   time.write(WrongLength);
@@ -374,6 +389,7 @@ async function run(state) {
 
     time.write(EditedSeconds);
     const files = hashes(folder);
+    await emptyName(state, peer);
     await lookLocked(state, peer, save);
     assert.deepEqual(hashes(folder), files, 'looking at a save writes nothing');
     const loaded = await loadLocked(state, peer, save);

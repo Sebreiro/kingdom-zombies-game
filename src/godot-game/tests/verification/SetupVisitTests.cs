@@ -298,6 +298,39 @@ public sealed class SetupVisitTests : IDisposable
         _begun.Count.ShouldBe(expected: 2);
     }
 
+    /// <summary>
+    /// The profile of the player cannot be used, or the pictures of the world are missing. The save is not at fault, so
+    /// no text says so. The form stays with the save, and the next press of Start opens it.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Start_LockedFailsOutsideTheSave_KeepsTheForm(bool hosted)
+    {
+        Open(row: 0, hosted: hosted);
+        SetupModel model = _visit.Model.ShouldNotBeNull();
+        foreach (Exception failure in new Exception[]
+        {
+            new InvalidOperationException(message: "Enter a display name to continue."),
+            new InvalidDataException(message: "RUN_APPEARANCE_RESOURCE_MISSING"),
+        })
+        {
+            _failure = failure;
+            _opening = false;
+            Start();
+            _visit.Model.ShouldBeSameAs(expected: model);
+            model.Side.Lines.ShouldBe(expected: ["The world could not be opened. Press Start to try again."]);
+            (model.CanStart, model.Focus, _load.Shown).ShouldBe(expected: (true, SetupFocus.Start, false));
+            _log[^1].ShouldBe(expected: "Recoverable scene entry: " + failure.Message);
+        }
+
+        _home.ShouldBeEmpty();
+        _failure = null;
+        Start();
+        _begun[^1].saved.ShouldNotBeNull();
+        _load.Model.Message.ShouldBeEmpty();
+    }
+
     private readonly SaveServiceBench _bench = new();
     private readonly LoadVisit _load;
     private readonly SetupVisit _visit;
@@ -306,6 +339,9 @@ public sealed class SetupVisitTests : IDisposable
     private readonly List<string> _log = [];
     private SetupFiles _files = SetupModelTests.Files();
     private Exception? _failure;
+
+    /// <summary>Whether the failure comes while the saved run is opened.</summary>
+    private bool _opening = true;
 
     /// <summary>Writes a wrong length of the night into the rules of a save and makes its check sums right.</summary>
     private static byte[] Broken(byte[] file)
@@ -342,7 +378,7 @@ public sealed class SetupVisitTests : IDisposable
         _begun.Add(item: (run, documents, saved));
         if (_failure is not null)
         {
-            _visit.Fail(error: _failure);
+            _visit.Fail(error: _failure, opening: _opening);
         }
     }
 

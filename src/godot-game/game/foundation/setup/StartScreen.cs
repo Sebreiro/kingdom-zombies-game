@@ -67,10 +67,13 @@ internal sealed class StartScreen
         _visit.Load(entry: entry, hosted: hosted, opener: opener);
     }
 
-    /// <summary>Takes the error of a run that did not open.</summary>
-    internal void Fail(Exception error)
+    /// <summary>
+    /// Takes the error of a run that did not open. <paramref name="opening"/> says that it came while the saved run was
+    /// opened.
+    /// </summary>
+    internal void Fail(Exception error, bool opening)
     {
-        _visit.Fail(error: error);
+        _visit.Fail(error: error, opening: opening);
         Show();
     }
 
