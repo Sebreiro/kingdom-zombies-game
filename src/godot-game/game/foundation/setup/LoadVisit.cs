@@ -73,11 +73,12 @@ internal sealed class LoadVisit
     }
 
     /// <summary>
-    /// Reads a save. The run comes only while the visit of now goes on. A failure goes to <paramref name="fail"/>
-    /// with the error of a wrong rule file, and without it the screen shows the reason.
+    /// Reads a save. The run comes only while the visit of now goes on and no other save was asked for. A failure goes
+    /// to <paramref name="fail"/> with the error of a wrong rule file, and without it the screen shows the reason.
     /// </summary>
     internal void Read(SaveEntry entry, Action<SavedRun> start, Action<SaveReason, InvalidDataException?>? fail = null)
     {
+        _number++;
         Action<(SavedRun? run, SaveReason reason, InvalidDataException? error)> answer = Answer(
                 take: ((SavedRun? run, SaveReason reason, InvalidDataException? error) result) =>
                 {

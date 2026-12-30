@@ -33,9 +33,13 @@ internal sealed class SetupVisit
     /// <summary>Gets what the screen shows, or null while it is hidden.</summary>
     internal SetupModel? Model { get; private set; }
 
-    /// <summary>Opens the settings of a new run with the values that the files have at this moment.</summary>
+    /// <summary>
+    /// Opens the settings of a new run with the values that the files have at this moment. A save that is still being
+    /// read opens nothing any more.
+    /// </summary>
     internal void New(bool hosted, string profile)
     {
+        _load.Close();
         _opener = SetupOpener.Menu;
         _saved = null;
         _entry = null;

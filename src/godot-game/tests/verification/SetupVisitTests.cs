@@ -45,6 +45,49 @@ public sealed class SetupVisitTests : IDisposable
         _bench.Dispose();
     }
 
+    /// <summary>
+    /// The player asks for the last save in the main menu and opens the settings of a new run before it is read. The
+    /// late answer changes nothing, good or bad: the typed name stays, and no message comes.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void New_WhileASaveIsRead_KeepsTheNewForm(bool gone)
+    {
+        Ask();
+        if (gone)
+        {
+            Directory.Delete(path: _bench.Folder, recursive: true);
+        }
+
+        _visit.New(hosted: true, profile: "Player 1");
+        SetupModel model = _visit.Model.ShouldNotBeNull();
+        model.Rename(text: "North");
+        _bench.Settle();
+        _visit.Model.ShouldBeSameAs(expected: model);
+        (model.Form.Name, _home.Count, _log.Count).ShouldBe(expected: ("North", 0, 0));
+    }
+
+    /// <summary>
+    /// Another screen of the main menu drops the answer by closing the visit. After two requests only the last one
+    /// opens a form.
+    /// </summary>
+    [Fact]
+    public void Load_AskedAgainOrLeft_OnlyTheLastAnswerCounts()
+    {
+        Ask();
+        _load.Close();
+        _bench.Settle();
+        _visit.Model.ShouldBeNull();
+        SaveEntry first = _bench.Store.List().Runs.Single().Saves[^1];
+        _visit.Load(entry: first, hosted: true, opener: SetupOpener.Recovery);
+        _visit.Load(entry: _bench.Service.Report.Last.ShouldNotBeNull(), hosted: false, opener: SetupOpener.Recovery);
+        _bench.Settle();
+        _visit.Model.ShouldBeNull();
+        _bench.Settle();
+        _visit.Model.ShouldNotBeNull().Hosted.ShouldBeFalse();
+    }
+
     /// <summary>Start opens a run with the typed values. Nothing is written about it.</summary>
     [Fact]
     public void Start_TypedValues_AreInTheFilesOfTheRun()
@@ -287,6 +330,13 @@ public sealed class SetupVisitTests : IDisposable
         return SaveFileTests.Joined(header: Encoding.UTF8.GetBytes(s: header.ToJsonString()), packed: packed);
     }
 
+    /// <summary>Asks for the last save from the main menu. The worker has not read it yet.</summary>
+    private void Ask()
+    {
+        _load.Close();
+        _visit.Load(entry: _bench.Service.Report.Last.ShouldNotBeNull(), hosted: false, opener: SetupOpener.Recovery);
+    }
+
     private void Begin(OpenRun run, RunDocuments? documents, SavedRun? saved)
     {
         _begun.Add(item: (run, documents, saved));
@@ -322,8 +372,7 @@ public sealed class SetupVisitTests : IDisposable
 
     private void Recover()
     {
-        _load.Close();
-        _visit.Load(entry: _bench.Service.Report.Last.ShouldNotBeNull(), hosted: false, opener: SetupOpener.Recovery);
+        Ask();
         _bench.Settle();
     }
 

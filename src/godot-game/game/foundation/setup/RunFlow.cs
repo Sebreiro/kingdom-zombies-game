@@ -47,7 +47,7 @@ internal sealed class RunFlow
                     }
                 });
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
-                entries:
+                drop: Screens.Close, entries:
         [
             ("Start", () => NewRun(hosted: false)),
             ("Host", () => NewRun(hosted: true)),

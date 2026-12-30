@@ -15,14 +15,18 @@ namespace KingdomZombies.Foundation.Menu;
 /// </summary>
 internal sealed class MenuHomePane
 {
-    /// <summary>Each entry is the name of a button below Menu with what a press on it does.</summary>
+    /// <summary>
+    /// Each entry is the name of a button below Menu with what a press on it does. <paramref name="drop"/> runs before
+    /// each of them and ends what an earlier press still waits for, so nothing late takes the place of its screen.
+    /// </summary>
     internal MenuHomePane(Control root, MainThreadGateway gateway, FoundationCampCopy copy, MenuProfilePane profile,
-            ImmutableArray<(string name, Action use)> entries)
+            Action drop, ImmutableArray<(string name, Action use)> entries)
     {
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
         _profile = profile;
+        _drop = drop;
         _entries = [.. entries.Select(selector: entry => (entry.name, new Action(() => Use(name: entry.name,
                 use: entry.use))))];
         foreach ((string name, string id) in _texts)
@@ -132,6 +136,7 @@ internal sealed class MenuHomePane
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly MenuProfilePane _profile;
+    private readonly Action _drop;
     private readonly ImmutableArray<(string name, Action use)> _entries;
     private readonly List<(string name, Action use)> _attached = [];
     private string _opener = First;
@@ -140,6 +145,7 @@ internal sealed class MenuHomePane
     {
         _opener = name;
         Say(text: "");
+        _drop();
         use();
     }
 }
