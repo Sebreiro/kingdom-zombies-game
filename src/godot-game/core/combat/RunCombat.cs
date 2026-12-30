@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
@@ -100,67 +99,6 @@ internal static class RunCombat
                                 arrowId: spit.Id));
     }
 
-    /// <summary>
-    /// Strikes once with every hand that can strike at one named target, which the caller found in reach. A bow
-    /// counts as a hand that cannot strike. The attacker pays once and turns to the target. A person loses health
-    /// here; for a structure, which only a hostile attacker can hit, the caller applies the returned raw damage. A
-    /// missing, dead or allied target and a survivor inside a building are rejected, and that costs nothing.
-    /// </summary>
-    internal static (CombatStatus status, CombatCandidate? candidate, decimal structureDamage) StrikeAt(
-            RunPublication current, RunSurvivor attacker, string targetId)
-    {
-        RunSurvivor? body = current.Population.Survivors.FirstOrDefault(predicate: row => row.Health > 0
-                && row.InsideId is null && row.Hostile != attacker.Hostile
-                && StringComparer.Ordinal.Equals(x: row.Id, y: targetId));
-        WorldDefense? structure = body is null && attacker.Hostile
-                ? RunCampSites.DefenseOf(world: current.World, id: targetId) : null;
-        if (body is null && structure is not { Living: true })
-        {
-            return (CombatStatus.Rejected, null, 0);
-        }
-
-        if (RunImpact.Refusal(survivor: attacker, now: current.ElapsedMilliseconds) is { } held)
-        {
-            return (held, null, 0);
-        }
-
-        (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) = PayStrikes(current: current,
-                attacker: attacker, goods: [], hand: null);
-        if (paid is null)
-        {
-            return (status, null, 0);
-        }
-
-        decimal place = body is null ? structure.GetValueOrDefault().Contact.X
-                : Contact(world: current.World, survivor: body).x;
-        RunSurvivor turned = RunLocomotion.Turn(survivor: paid with { StruckId = targetId },
-                side: Math.Sign(value: place - Contact(world: current.World, survivor: attacker).x));
-        RunPopulation population = current.Population.Replace(previous: attacker, current: turned);
-        RunInventory inventory = current.Inventory;
-        ImmutableArray<DamageHit>.Builder hits = ImmutableArray.CreateBuilder<DamageHit>();
-        var blows = new List<Blow>();
-        foreach (Strike strike in strikes)
-        {
-            if (body is null)
-            {
-                inventory = WearHand(inventory: inventory, rules: current.Definitions.Combat, strike: strike);
-                continue;
-            }
-
-            (inventory, RunSurvivor wounded) = Hit(current: current, inventory: inventory, attacker: turned,
-                    target: body, strike: strike, hits: hits, blows: blows);
-            population = population.Replace(previous: body, current: wounded);
-            body = wounded;
-        }
-
-        (population, RunWorld world) = RunImpact.Act(current: current, population: population, attacker: turned,
-                blows: blows);
-        ImmutableArray<DamageHit> applied = hits.ToImmutable();
-        return (CombatStatus.Accepted, new CombatCandidate(world: world, population: population, inventory: inventory,
-                state: current.Combat.WithHits(hits: applied), hits: applied),
-                body is null ? strikes.Sum(selector: strike => strike.Damage) : 0);
-    }
-
     /// <summary>Turns a survivor to the side of a valid aim; an aim straight above or below keeps its side.</summary>
     internal static RunSurvivor TurnToAim(RunWorld world, RunSurvivor survivor, CombatAim aim)
     {
@@ -207,7 +145,7 @@ internal static class RunCombat
 
     /// <summary>
     /// Is true while the last attack of the survivor, or of one of its hands, still keeps the whole body from the
-    /// next one.
+    /// next one. A blow that did not land yet does so too.
     /// </summary>
     internal static bool CoolingDown(RunPublication current, RunSurvivor attacker)
     {
@@ -219,6 +157,84 @@ internal static class RunCombat
     {
         return world.Blockers.Any(predicate: blocker => RunWorldGeometry.FirstContact(start: from, end: to,
                 bounds: (blocker.Minimum.X, blocker.Minimum.Y, blocker.Maximum.X, blocker.Maximum.Y)).HasValue);
+    }
+
+    /// <summary>
+    /// Finds the strikes of the hands, or of the one <paramref name="hand"/>, and pays them once. No strike is made
+    /// with a held thing of <paramref name="goods"/>. Without a paid attacker the status says why it cannot strike now.
+    /// </summary>
+    internal static (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) PayStrikes(
+            RunPublication current, RunSurvivor attacker, ImmutableHashSet<long> goods, CombatHand? hand)
+    {
+        InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
+        InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
+        if (RunHands.Cooling(attacker: attacker, hand: hand, now: current.ElapsedMilliseconds,
+                held: (hand is CombatHand.Left ? left : right)?.Id))
+        {
+            return (CombatStatus.Cooldown, [], null);
+        }
+
+        ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, profile: ActorProfile.Of(
+                definitions: current.Definitions, survivor: attacker), goods: goods, hands: hand switch
+                {
+                    CombatHand.Left => [left],
+                    CombatHand.Right => [right],
+                    _ => [left, right],
+                });
+        if (strikes.IsEmpty)
+        {
+            return (RunHands.Refusal(weapons: current.Definitions.Combat.Weapons, left: left, right: right,
+                    hand: hand), strikes, null);
+        }
+
+        RunSurvivor? paid = Pay(current: current, attacker: attacker,
+                cost: strikes.Sum(selector: strike => strike.Rule.Stamina),
+                interval: strikes.Max(selector: strike => strike.Rule.Interval), hand: hand,
+                item: hand is null ? null : strikes[0].Item?.Id);
+        return (paid is null ? CombatStatus.InsufficientStamina : CombatStatus.Accepted, strikes, paid);
+    }
+
+    /// <summary>Lists the strikes of both hands of a survivor that holds nothing as its cargo.</summary>
+    internal static ImmutableArray<Strike> HandStrikes(RunDefinitions definitions, RunInventory inventory,
+            RunSurvivor survivor)
+    {
+        return Strikes(definitions: definitions.Combat, profile: ActorProfile.Of(definitions: definitions,
+                survivor: survivor), goods: [], hands: [inventory.Equipped(survivorId: survivor.Id,
+                        slot: "left-hand"), inventory.Equipped(survivorId: survivor.Id, slot: "right-hand")]);
+    }
+
+    /// <summary>
+    /// Applies one strike to a body: armor, health, the hit row and the wear of the striking hand. A strike that took
+    /// health joins the blows that act on the stance afterwards.
+    /// </summary>
+    internal static (RunInventory inventory, RunSurvivor target) Hit(RunPublication current, RunInventory inventory,
+            RunSurvivor attacker, RunSurvivor target, Strike strike, ImmutableArray<DamageHit>.Builder hits,
+            List<Blow> blows)
+    {
+        RunCombatDefinitions rules = current.Definitions.Combat;
+        (inventory, RunSurvivor wounded, DamageHit? receipt) = RunDamage.Apply(inventory: inventory,
+                definitions: rules, survivor: target, sourceId: attacker.Id, sourceHostile: attacker.Hostile,
+                raw: strike.Damage, at: current.ElapsedMilliseconds);
+        if (receipt is null)
+        {
+            return (inventory, target);
+        }
+
+        hits.Add(item: receipt);
+        if (receipt.HealthAfter < receipt.HealthBefore)
+        {
+            blows.Add(item: new Blow(targetId: target.Id, by: strike.Item?.DefinitionId ?? RunImpact.Fists,
+                    force: strike.Force));
+        }
+
+        return (WearHand(inventory: inventory, rules: rules, strike: strike), wounded);
+    }
+
+    /// <summary>Wears the weapon of a strike that did damage. Fists do not wear.</summary>
+    internal static RunInventory WearHand(RunInventory inventory, RunCombatDefinitions rules, Strike strike)
+    {
+        return strike.Damage > 0 && strike.Item is { } weapon
+                ? RunDamage.Wear(inventory: inventory, item: weapon, amount: rules.MeleeWear) : inventory;
     }
 
     /// <summary>
@@ -280,41 +296,6 @@ internal static class RunCombat
     }
 
     /// <summary>
-    /// Finds the strikes of the hands, or of the one <paramref name="hand"/>, and pays them once. No strike is made
-    /// with a held thing of <paramref name="goods"/>. Without a paid attacker the status says why it cannot strike now.
-    /// </summary>
-    private static (CombatStatus status, ImmutableArray<Strike> strikes, RunSurvivor? paid) PayStrikes(
-            RunPublication current, RunSurvivor attacker, ImmutableHashSet<long> goods, CombatHand? hand)
-    {
-        InventoryItem? left = current.Inventory.Equipped(survivorId: attacker.Id, slot: "left-hand");
-        InventoryItem? right = current.Inventory.Equipped(survivorId: attacker.Id, slot: "right-hand");
-        if (RunHands.Cooling(attacker: attacker, hand: hand, now: current.ElapsedMilliseconds,
-                held: (hand is CombatHand.Left ? left : right)?.Id))
-        {
-            return (CombatStatus.Cooldown, [], null);
-        }
-
-        ImmutableArray<Strike> strikes = Strikes(definitions: current.Definitions.Combat, profile: ActorProfile.Of(
-                definitions: current.Definitions, survivor: attacker), goods: goods, hands: hand switch
-                {
-                    CombatHand.Left => [left],
-                    CombatHand.Right => [right],
-                    _ => [left, right],
-                });
-        if (strikes.IsEmpty)
-        {
-            return (RunHands.Refusal(weapons: current.Definitions.Combat.Weapons, left: left, right: right,
-                    hand: hand), strikes, null);
-        }
-
-        RunSurvivor? paid = Pay(current: current, attacker: attacker,
-                cost: strikes.Sum(selector: strike => strike.Rule.Stamina),
-                interval: strikes.Max(selector: strike => strike.Rule.Interval), hand: hand,
-                item: hand is null ? null : strikes[0].Item?.Id);
-        return (paid is null ? CombatStatus.InsufficientStamina : CombatStatus.Accepted, strikes, paid);
-    }
-
-    /// <summary>
     /// Takes the stamina of an attack and starts its interval; null when the attacker has too little stamina. The
     /// item is the weapon of an attack of one hand.
     /// </summary>
@@ -335,15 +316,6 @@ internal static class RunCombat
                     StruckId = null,
                     Strikes = aim is null ? unchecked(attacker.Strikes + 1) : attacker.Strikes,
                 });
-    }
-
-    /// <summary>Lists the strikes of both hands of a survivor that holds nothing as its cargo.</summary>
-    private static ImmutableArray<Strike> HandStrikes(RunDefinitions definitions, RunInventory inventory,
-            RunSurvivor survivor)
-    {
-        return Strikes(definitions: definitions.Combat, profile: ActorProfile.Of(definitions: definitions,
-                survivor: survivor), goods: [], hands: [inventory.Equipped(survivorId: survivor.Id,
-                        slot: "left-hand"), inventory.Equipped(survivorId: survivor.Id, slot: "right-hand")]);
     }
 
     /// <summary>
@@ -408,60 +380,5 @@ internal static class RunCombat
         ImmutableArray<DamageHit> applied = hits.ToImmutable();
         return new CombatCandidate(world: world, population: population, inventory: inventory,
                 state: state.WithHits(hits: applied), hits: applied);
-    }
-
-    /// <summary>
-    /// Applies one strike to a body: armor, health, the hit row and the wear of the striking hand. A strike that took
-    /// health joins the blows that act on the stance afterwards.
-    /// </summary>
-    private static (RunInventory inventory, RunSurvivor target) Hit(RunPublication current, RunInventory inventory,
-            RunSurvivor attacker, RunSurvivor target, Strike strike, ImmutableArray<DamageHit>.Builder hits,
-            List<Blow> blows)
-    {
-        RunCombatDefinitions rules = current.Definitions.Combat;
-        (inventory, RunSurvivor wounded, DamageHit? receipt) = RunDamage.Apply(inventory: inventory,
-                definitions: rules, survivor: target, sourceId: attacker.Id, sourceHostile: attacker.Hostile,
-                raw: strike.Damage, at: current.ElapsedMilliseconds);
-        if (receipt is null)
-        {
-            return (inventory, target);
-        }
-
-        hits.Add(item: receipt);
-        if (receipt.HealthAfter < receipt.HealthBefore)
-        {
-            blows.Add(item: new Blow(targetId: target.Id, by: strike.Item?.DefinitionId ?? RunImpact.Fists,
-                    force: strike.Force));
-        }
-
-        return (WearHand(inventory: inventory, rules: rules, strike: strike), wounded);
-    }
-
-    /// <summary>Wears the weapon of a strike that did damage. Fists do not wear.</summary>
-    private static RunInventory WearHand(RunInventory inventory, RunCombatDefinitions rules, Strike strike)
-    {
-        return strike.Damage > 0 && strike.Item is { } weapon
-                ? RunDamage.Wear(inventory: inventory, item: weapon, amount: rules.MeleeWear) : inventory;
-    }
-
-    private sealed class Strike
-    {
-        internal Strike(AttackDefinition rule, decimal factor, InventoryItem? item)
-        {
-            Rule = rule;
-            Damage = rule.Damage * factor;
-            Force = rule.Force * factor;
-            Item = item;
-        }
-
-        internal AttackDefinition Rule { get; }
-
-        /// <summary>The raw damage: a held weapon acts with the factor of the body, fists do not.</summary>
-        internal decimal Damage { get; }
-
-        /// <summary>The force, with the same factor.</summary>
-        internal decimal Force { get; }
-
-        internal InventoryItem? Item { get; }
     }
 }

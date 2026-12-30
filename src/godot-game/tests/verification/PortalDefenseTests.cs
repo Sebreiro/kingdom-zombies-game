@@ -25,7 +25,7 @@ public sealed class PortalDefenseTests
     /// <summary>
     /// A player shoots the nearest portal on day 1 and gets six defenders after two seconds. Later one arrow destroys
     /// the portal, and in the same publication both nearest living portals send their first zombie. A restore at any
-    /// point changes nothing.
+    /// point changes nothing. The short states of a fight, which a restore ends, end in every run before the last one.
     /// </summary>
     [Fact]
     public void PortalDefense_Tracer_HitThenDestruction()
@@ -78,6 +78,11 @@ public sealed class PortalDefenseTests
         ]);
         root.Campaign.Zombies.Skip(count: 6).Select(selector: row => (row.SourceId, Place(root: root, id: row.Id)))
                 .ShouldBe(expected: [("left.portal.1", -102_000), ("right.portal.2", 192_000)]);
+        foreach (FoundationSession run in runs)
+        {
+            FightDriver.Calm(session: run);
+        }
+
         runs = [.. runs, Restored(session: session)];
         Each(runs: runs, milliseconds: 15_000);
         CampSeamTests.Root(session: session).Campaign.Zombies.Length.ShouldBe(expected: 10);

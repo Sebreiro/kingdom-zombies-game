@@ -104,6 +104,13 @@ internal sealed record RunSurvivor
     /// <summary>Gets when the body acts again after it was last thrown down, or null.</summary>
     internal decimal? ActsAt { get; init; }
 
+    /// <summary>
+    /// Gets when the melee blow that the body winds up lands on <see cref="StruckId"/>, or null when no blow is in the
+    /// air. The blow began at <see cref="StrikeAt"/>. Until it lands the body stands still and begins no attack. A
+    /// stagger, a fall and death cancel it. It is never saved: in a loaded run no blow is in the air.
+    /// </summary>
+    internal decimal? LandsAt { get; init; }
+
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
     internal decimal? BagAt { get; init; }
 

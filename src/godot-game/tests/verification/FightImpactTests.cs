@@ -75,25 +75,26 @@ public sealed class FightImpactTests
     }
 
     /// <summary>
-    /// The fists of a brute throw a person down in the step of the blow, and the player on the published snapshot
-    /// stands where the push put the person. The fists of an armored zombie do nothing, because its force is only the
-    /// weight.
+    /// The fists of a brute throw a person down in the step in which the blow lands, and the player on the published
+    /// snapshot stands where the push put the person. The fists of an armored zombie do nothing, because its force is
+    /// only the weight.
     /// </summary>
     [Theory]
-    [InlineData("brute", 1200, HitEffect.Down)]
-    [InlineData("armored", 0, HitEffect.None)]
-    public void ZombieFists_HaveTheForceOfTheKind(string kind, int push, object effect)
+    [InlineData("brute", 700, 1200, HitEffect.Down)]
+    [InlineData("armored", 500, 0, HitEffect.None)]
+    public void ZombieFists_HaveTheForceOfTheKind(string kind, int windUp, int push, object effect)
     {
         FoundationSession session = SpitAndAcidTests.Field(person: 20_000);
         _ = SpitAndAcidTests.Add(session: session, archetype: kind, at: 20_500);
         session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: windUp);
         RunSurvivor person = Body(session: session, id: Person);
         person.Health.ShouldBeLessThan(expected: 100);
         person.PositionSubunitsExact.ShouldBe(expected: SpitAndAcidTests.Local(at: 20_000) - push);
-        person.LastHit.ShouldBe(expected: new BodyHit(at: 16, by: RunImpact.Fists, side: 1,
+        person.LastHit.ShouldBe(expected: new BodyHit(at: 16 + windUp, by: RunImpact.Fists, side: 1,
                 effect: (HitEffect)effect, push: push));
-        person.ActsAt.ShouldBe(expected: push == 0 ? null : 1416);
-        person.DownAt.ShouldBe(expected: push == 0 ? null : 16);
+        person.ActsAt.ShouldBe(expected: push == 0 ? null : 1416 + windUp);
+        person.DownAt.ShouldBe(expected: push == 0 ? null : 16 + windUp);
         Actor(session: session).ShouldBe(expected: person.PositionSubunits);
     }
 
@@ -336,6 +337,14 @@ public sealed class FightImpactTests
         loaded.CaptureRunSnapshot().ShouldBe(expected: saved);
     }
 
+    /// <summary>Gives the text of a saved run without the number of its revision.</summary>
+    internal static string WithoutRevision(byte[] saved)
+    {
+        JsonObject root = JsonNode.Parse(json: Encoding.UTF8.GetString(bytes: saved)).ShouldNotBeNull().AsObject();
+        root.Remove(propertyName: "Revision").ShouldBeTrue();
+        return root.ToJsonString();
+    }
+
     private const string Person = SpitAndAcidTests.Person;
     private const string Enemy = "enemy";
 
@@ -361,12 +370,5 @@ public sealed class FightImpactTests
         (record.By, record.Side, record.Effect, record.Push).ShouldBe(expected: (by, side, HitEffect.None, 0));
         (hit.PositionSubunitsExact, hit.StaggerUntil, hit.DownAt, hit.ActsAt).ShouldBe(expected: (x, null, null,
                 null));
-    }
-
-    private static string WithoutRevision(byte[] saved)
-    {
-        JsonObject root = JsonNode.Parse(json: Encoding.UTF8.GetString(bytes: saved)).ShouldNotBeNull().AsObject();
-        root.Remove(propertyName: "Revision").ShouldBeTrue();
-        return root.ToJsonString();
     }
 }

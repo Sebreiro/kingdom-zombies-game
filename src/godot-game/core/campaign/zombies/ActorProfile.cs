@@ -75,6 +75,15 @@ internal readonly record struct ActorProfile
     }
 
     /// <summary>
+    /// Gets how long a body winds up a melee blow, in milliseconds. A body without a DT-12 row needs no time.
+    /// </summary>
+    internal static decimal WindUpOf(RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return survivor.Hostile && definitions.Campaign.Zombies.Archetypes.TryGetValue(key: survivor.Role,
+                value: out ArchetypeSettings? archetype) ? archetype.WindUp : 0;
+    }
+
+    /// <summary>
     /// Gets the highest health a restored row can have. For a zombie this is the highest value a table can hold and not
     /// the value of the present table: a changed table must never refuse a saved run.
     /// </summary>

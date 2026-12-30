@@ -205,7 +205,7 @@ public sealed class FightDownTests
     }
 
     /// <summary>
-    /// A zombie that staggers or is down does not strike the person beside it, and its blow comes in the first step
+    /// A zombie that staggers or is down does not strike the person beside it, and its blow begins in the first step
     /// that ends after the state. In reach it does not walk either way.
     /// </summary>
     [Theory]
@@ -218,11 +218,13 @@ public sealed class FightDownTests
         Hold(session: session, id: zombie, down: down, length: length);
         for (int at = 0; at < length; at += 100)
         {
-            Body(session: session).Health.ShouldBe(expected: 100);
+            SurvivorsMeleeTests.Survivor(session: session, id: zombie).Strikes.ShouldBe(expected: 0);
             session.Step(elapsedMilliseconds: 100);
         }
 
-        session.Step(elapsedMilliseconds: 100);
+        SurvivorsMeleeTests.Survivor(session: session, id: zombie).StrikeAt.ShouldBe(expected: length);
+        Body(session: session).Health.ShouldBe(expected: 100);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         Body(session: session).Health.ShouldBe(expected: 92);
     }
 
@@ -260,7 +262,7 @@ public sealed class FightDownTests
         RunPublication root = CampOrderTests.Root(session: session);
         RunCombat.PrepareSpit(current: root, attacker: CampSafetyTests.Find(root: root, id: zombie),
                 aim: new CombatAim(x: 20_000, y: 1000)).status.ToString().ShouldBe(expected: answer);
-        RunCombat.StrikeAt(current: root, attacker: CampSafetyTests.Find(root: root, id: zombie), targetId: Owner)
+        RunWindUp.Begin(current: root, attacker: CampSafetyTests.Find(root: root, id: zombie), targetId: Owner)
                 .status.ToString().ShouldBe(expected: answer);
         session.Step(elapsedMilliseconds: 1000);
         CampOrderTests.Root(session: session).Combat.Arrows.ShouldBeEmpty();

@@ -20,11 +20,11 @@ internal static class ContactSlots
     /// <summary>
     /// Pairs zombies with living people and structures in the reach of their hands, at most one target for each, and
     /// gives the pairs in ordinal zombie ID order. The limits count everybody who strikes in the same interval. So a
-    /// living zombie that cools down from a strike keeps its place at what it struck, in its reach or not, and gets no
-    /// pair. After a shot it keeps none, and one that staggers or is down after its interval has none.
-    /// The free places go to zombies that can strike now: first to the target of the zombie's record, then by the
-    /// shorter way, the lower zombie ID, a person before a structure and the lower target ID. A retreating zombie
-    /// strikes people, and of the structures only the wall in its way.
+    /// living zombie that winds up a blow or cools down from it keeps its place at the target of the blow, in its
+    /// reach or not, and gets no pair. After a shot it keeps none, and one that staggers or is down after its interval
+    /// has none. The free places go to zombies that can strike now: first to the target of the zombie's record, then
+    /// by the shorter way, the lower zombie ID, a person before a structure and the lower target ID. A retreating
+    /// zombie strikes people, and of the structures only the wall in its way.
     /// </summary>
     internal static ImmutableArray<(string zombieId, string targetId)> Grant(RunPublication root)
     {

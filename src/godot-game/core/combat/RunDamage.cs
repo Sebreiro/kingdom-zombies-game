@@ -10,7 +10,8 @@ internal static class RunDamage
     /// <summary>
     /// Applies one hit from the named source; <paramref name="sourceKind"/> tells a survivor source from an intrinsic
     /// structural guard slot and is carried into the receipt for death attribution. A survivor that is inside a
-    /// building takes no hit and gives no receipt (specification 17.9: inside means not attackable).
+    /// building takes no hit and gives no receipt (specification 17.9: inside means not attackable). A blow that the
+    /// dead had in the air never lands.
     /// </summary>
     internal static (RunInventory inventory, RunSurvivor survivor, DamageHit? receipt) Apply(
             RunInventory inventory, RunCombatDefinitions definitions, RunSurvivor survivor, string sourceId,
@@ -39,6 +40,7 @@ internal static class RunDamage
         {
             Health = health,
             FlinchAt = at,
+            LandsAt = health > 0 ? survivor.LandsAt : null,
         };
         var hit = new DamageHit(sourceId: sourceId, targetId: survivor.Id, raw: raw, damage: harm, healthBefore:
                 survivor.Health, healthAfter: health, at: at, sourceKind: sourceKind);

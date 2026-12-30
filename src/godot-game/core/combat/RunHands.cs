@@ -80,7 +80,7 @@ internal static class RunHands
     /// Is true while the hand cannot attack yet. A hand waits for its own interval, and for the interval of the last
     /// attack when the whole body made it. It also waits while the weapon that it holds now, <paramref name="held"/>,
     /// still recovers from its last attack in the other hand: a weapon that changes the hand keeps its interval. The
-    /// whole body waits for every hand.
+    /// whole body waits for every hand and for its blow in the air, also when the interval is shorter than the wind-up.
     /// </summary>
     internal static bool Cooling(RunSurvivor attacker, CombatHand? hand, decimal now, long? held = null)
     {
@@ -93,7 +93,7 @@ internal static class RunHands
                     || right && held.HasValue && attacker.RightStrike?.Item == held,
             CombatHand.Right => right || attacker.StrikeHand is null && body
                     || left && held.HasValue && attacker.LeftStrike?.Item == held,
-            _ => left || right || body,
+            _ => left || right || body || attacker.LandsAt.HasValue,
         };
     }
 

@@ -408,6 +408,7 @@ public sealed class ZombieAmmunitionTests
         session.Step(elapsedMilliseconds: 16);
         SpitAndAcidTests.Body(session: session, id: SpitAndAcidTests.Person).Health.ShouldBe(expected: 100);
         session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         SpitAndAcidTests.Body(session: session, id: SpitAndAcidTests.Person).Health.ShouldBe(expected: 100 - damage);
         CampOrderTests.RoundTrip(session: session);
     }

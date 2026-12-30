@@ -130,6 +130,7 @@ public sealed class CampaignTableExtremesTests
             copy.CaptureRunSnapshot().AsSpan().SequenceEqual(other: saved).ShouldBeTrue(customMessage: name);
             foreach (FoundationSession session in new[] { run, copy })
             {
+                FightDriver.Calm(session: session);
                 session.Step(elapsedMilliseconds: 16);
                 session.Step(elapsedMilliseconds: 2000);
             }

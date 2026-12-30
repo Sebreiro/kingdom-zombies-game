@@ -73,7 +73,7 @@ internal static class RunImpact
 
     /// <summary>
     /// Lets one blow act on one body. A dead body only gets the record, and so does one that is down or stood up a
-    /// moment ago.
+    /// moment ago. A body that staggers or falls loses the blow that it has in the air.
     /// </summary>
     private static RunSurvivor Land(RunPublication current, RunSurvivor attacker, RunSurvivor target, Blow blow)
     {
@@ -90,8 +90,8 @@ internal static class RunImpact
                     push: 0));
         }
 
-        RunSurvivor pushed = RunLocomotion.Push(survivor: target, definitions: current.Definitions,
-                world: current.World, direction: -side,
+        RunSurvivor pushed = RunLocomotion.Push(survivor: target with { LandsAt = null },
+                definitions: current.Definitions, world: current.World, direction: -side,
                 distance: Math.Min(val1: margin * rule.PushPerPoint, val2: rule.PushMaximum));
         decimal end = now + Math.Min(val1: margin * rule.StaggerPerPoint, val2: rule.StaggerMaximum);
         RunSurvivor shaken = thrown ? RunPosture.Rest(survivor: pushed, now: now) with

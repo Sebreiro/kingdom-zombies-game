@@ -36,6 +36,20 @@ internal static class MeleeTargets
     }
 
     /// <summary>
+    /// Is true when a strike of the attacker reaches the place of the target now: in front of it, at or within the
+    /// reach, and without terrain between them.
+    /// </summary>
+    internal static bool Reaches(RunWorld world, RunSurvivor attacker, RunSurvivor target, decimal reach)
+    {
+        (decimal x, decimal y) origin = RunCombat.Contact(world: world, survivor: attacker);
+        (decimal x, decimal y) contact = RunCombat.Contact(world: world, survivor: target);
+        decimal x = contact.x - origin.x;
+        decimal y = contact.y - origin.y;
+        return x * attacker.Facing >= 0 && x * x + y * y <= reach * reach
+                && !RunCombat.Obstructed(world: world, from: origin, to: contact);
+    }
+
+    /// <summary>
     /// Finds the nearest living enemy in front of the attacker within the reach, or null. Terrain between them hides
     /// it, and a survivor inside a building is no target.
     /// </summary>
