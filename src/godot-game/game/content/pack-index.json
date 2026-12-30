@@ -34,8 +34,8 @@
     {
       "id": "file.07a922775910e09a6967",
       "path": "docs/content/windows-inspection.md",
-      "bytes": 2517,
-      "sha256": "df30343d699c61072b4f6dd684733e106643adc2864a90b4a02ce4a34debab48",
+      "bytes": 3079,
+      "sha256": "a5dbf32837e6c4b42aefba4901efaaa6bbdaae4814f897fdfc612fd1b65395e7",
       "version": 1,
       "role": "source-support"
     },
@@ -786,8 +786,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 98292,
-      "sha256": "7826c98716d04357d12c3dee6e3044cb4f9f69c770fb54d23de60da111f590fc",
+      "bytes": 98858,
+      "sha256": "12061b896ecf78f525e8e0dbd78eec5c65206bd0753d772d4ca3c12366c71a95",
       "version": 1,
       "role": "runtime"
     },
