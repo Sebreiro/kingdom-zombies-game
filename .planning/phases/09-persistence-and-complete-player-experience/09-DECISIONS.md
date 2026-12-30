@@ -712,3 +712,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - The drawn bow and the open bag stay out of the save, because nobody holds the button after a load. No arrow leaves the bow and none is lost.
   - One old test said the opposite and was changed: `SurvivorsHandTests.Save_HandStrike_KeepsOnlyTheBodyInterval` is now `Save_HandStrikes_ComeBackExactly`. The old one struck with the right hand and let both hands wait until 900 ms after the load. The new one strikes with both hands, and each is ready at its own time, 800 and 900 ms.
 - **Follow-up:** none
+
+## U-81: Where the rule files of a run begin to count
+
+- **Step:** execute 09-15
+- **Kind:** design
+- **Question or problem:** the plan lets `RunFlow.Step` call `Rules.Use` before the world shows, and the end of a run call `Drop`. An own run does not wait for `Step`: `RunFlow.Begin` shows its world at once. With the call only in `Step`, its first picture would be drawn with the files of the game.
+- **Options:** two calls in `RunFlow`; one call in `RunStage`, directly before the world is made, and `Drop` in `RunStage.Clear`, after it is gone
+- **Chosen:** the second one. There is only one place that makes a world and one that removes it, so no way into a run can miss it. `RunFlow` gets no new line for it.
+- **Follow-up:** none
+
+## U-82: A wrong part of the rule files ends the join and is not only dropped
+
+- **Step:** execute 09-15
+- **Kind:** design
+- **Question or problem:** a message with a wrong form is counted and dropped before anybody sees it. A guest would then wait for the missing file until its time limit and read a text about the address. The plan wants the join to end at once with "This attempt has ended. Join again."
+- **Options:** let the check of the message refuse it and look at the gap in the next part; let the message pass and check its content where the files are collected
+- **Chosen:** the second one. The check of the message looks only at the identity and the head. `DocumentParts` checks everything else and gives the reason. A host that receives such a message counts it as before.
+- **Follow-up:** none
