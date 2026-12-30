@@ -211,6 +211,11 @@ public sealed partial class FoundationRoot : Control
 
     internal IInputWorkspace? WorkspaceInput { get; set; }
 
+    /// <summary>
+    /// Gets the scene of the running game. Only the observer of the tests reads it, and it changes nothing.
+    /// </summary>
+    internal RootScene Scene => _scene;
+
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();
     private readonly RootScene _scene;

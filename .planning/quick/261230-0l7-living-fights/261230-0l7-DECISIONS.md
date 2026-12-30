@@ -274,3 +274,22 @@ Rule: docs/workflow/unattended-decisions.md
   shows; when a stagger and a weaker hit land in two different steps between two states a machine receives, only
   the last one is drawn.
 - **Follow-up:** none
+
+## U-23: The fight scenarios repeat a round that lost a race with the clock, and the start of a run has its own limit
+- **Step:** 11
+- **Kind:** problem
+- **Question or problem:** Three of the new scenarios had to do several things within one wind-up of 0.4 to 0.7
+  seconds and failed for good when the test was late, although the game was right. The LAN fight scenario once
+  ended with `SUBJECT_TIMEOUT input ack host key` (U-20): the focus, Enter down and Enter up shared one limit of 5
+  seconds, and the host cannot answer while it starts a run. Measured without a window on a busy computer, a start
+  takes 1.7 to 4.8 seconds on the base branch and 1.8 to 5.8 seconds on this branch (10 starts each), so this
+  change did not slow it in a way that counts.
+- **Options:** (a) raise the limits; (b) repeat only what lost a race with the clock, keep every assertion about the
+  game, and give the start of a run a limit and a name of its own.
+- **Chosen:** (b). A round that was late is repeated at most three times and named in the output as `LATE ROUND`;
+  every assertion stays for the round that counts. Each key has its own limit. The start of a run may take 12
+  seconds, about twice the slowest measured start, and fails as `RUN_START_SLOW`. A failed write of an input
+  answer is written again in the next frames. The window scenario of a staged fight now needs blood drops or spots
+  in the draw record at its picture `fight-down`, not only an effect layer. The hub situation "Blow on a helmet"
+  needed no change: a punch always goes to the head.
+- **Follow-up:** none. U-20 is closed by this.

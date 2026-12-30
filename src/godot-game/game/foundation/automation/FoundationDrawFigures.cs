@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Hud;
@@ -89,16 +88,9 @@ internal static class FoundationDrawFigures
     private static object Effects(Node2D layer, FoundationRoot root, MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        (int drops, int spots, _, _) = Scene(root: root).Fight.Counts;
+        (int drops, int spots, _, _) = root.Scene.Fight.Counts;
         return new { id = "fight", kind = "FightEffects", visible = layer.IsVisibleInTree(), drops, spots };
     }
-
-    /// <summary>
-    /// Reads the scene of the running game, which keeps it for itself. Only this observer looks at it, and it changes
-    /// nothing.
-    /// </summary>
-    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_scene")]
-    private static extern ref readonly RootScene Scene(FoundationRoot root);
 
     private static IEnumerable<object> Zombies(JsonElement state, Node2D figures, double camera,
             MainThreadGateway gateway)
