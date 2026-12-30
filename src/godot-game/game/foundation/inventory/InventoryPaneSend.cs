@@ -116,6 +116,7 @@ internal sealed class InventoryPaneSend
             "Cooldown" => "Food cooling down.",
             "NoFreeSlot" => "No free slot for this item.",
             "NoDestination" => "Nothing to move this item to.",
+            "Rejected" => "Knocked down. Wait until you stand.",
             _ => "Item does not fit. Rotate it or choose another grid.",
         };
     }
