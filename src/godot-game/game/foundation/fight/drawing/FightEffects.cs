@@ -113,6 +113,7 @@ internal sealed class FightEffects : IDisposable
         _gateway.RequireThread();
         (_now, _elapsed) = (now, elapsed);
         _ledger.Show(elapsed: elapsed);
+        Stains.Fade(elapsed: elapsed);
         if (_layer is null)
         {
             if (_ledger.Ground.Count + _ledger.Air.Count == 0)
