@@ -438,7 +438,9 @@ function validateResources(context) {
     'assets/ui/InspectionTheme.tres','assets/common/donor-kit.png','assets/ui/Fallback.ttf',
     'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/characters/rig/icons.svg',
     'assets/characters/rig/arrow-stuck.svg','assets/ui/camp/last-camp.svg']:[];
-  const inputs=[project,...new Set([...Object.values(roles),...foundation,...inspection].map(file=>game+file)),
+  // The one content file that Foundation names in full. The game makes the identity of its pictures and sounds from it.
+  const content=['content/pack-index.json'];
+  const inputs=[project,...new Set([...Object.values(roles),...foundation,...content,...inspection].map(file=>game+file)),
     'src/godot-game/tools/gameplay-checks/windows-input.ps1',
     'src/godot-game/tools/gameplay-checks/linux-input.sh'];
   const resources=[];
@@ -460,10 +462,10 @@ function validateResources(context) {
       }
     }
   }
-  // Foundation may name only its own files and, in the current project, the declared inspection resources copied
-  // above, such as the shared inventory theme and icon sheet. Without the inspection roles those resources are
-  // neither declared nor copied, so a Foundation reference to them is rejected.
-  validateReferences(foundation,current?[...foundation,...inspection]:foundation);
+  // Foundation may name only its own files, the declared content file and, in the current project, the declared
+  // inspection resources copied above, such as the shared inventory theme and icon sheet. Without the inspection roles
+  // those resources are neither declared nor copied, so a Foundation reference to them is rejected.
+  validateReferences(foundation,[...foundation,...content,...(current?inspection:[])]);
   // The inspection scene and theme declare their static dependencies. InspectionRoot owns its dynamic pack separately.
   if(current)validateReferences(['inspection/Inspection.tscn','assets/ui/InspectionTheme.tres'],inspection);
   for(const resource of resources) {

@@ -8,7 +8,7 @@ namespace KingdomZombies.Foundation;
 /// </summary>
 internal static class ShippedFile
 {
-    /// <summary>Gets the bytes of a file by its path below <c>res://</c>.</summary>
+    /// <summary>Gets the bytes of a file by its path in the folder of the game.</summary>
     internal static byte[] Read(string path)
     {
         using Stream stream = typeof(ShippedFile).Assembly.GetManifestResourceStream(name: path)
