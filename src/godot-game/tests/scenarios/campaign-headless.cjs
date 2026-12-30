@@ -660,7 +660,7 @@ const PlaceSlack = 100;
 
 // The step of a zombie between two points of its trail as text, when it is longer than its walk and the pushes of that
 // time explain. A push goes to one side, so it explains no way to the other side. A point without a push stands between
-// two that have one: it can lie before or after every push between them.
+// two that have one: it can lie before, after or in the middle of the pushes between them.
 function strayed(last, point, speed) {
   const [least, most] = [point.Least - last.Most, point.Most - last.Least];
   const [way, time] = [point.X - last.X, point.Elapsed - last.Elapsed];
@@ -675,12 +675,24 @@ function overPushed(last, point, pushMost) {
   return way <= pushMost * hits + Rounding ? null : ' was pushed ' + way + ' by ' + hits + ' hits until ' + point.Elapsed;
 }
 
-// The points of a trail with the least and the most that the pushes before them can have moved the zombie.
-function pushedTrail(trail) {
+// How far pushes can carry a zombie beyond both ends of their whole way and back again. Some of the hits push it out,
+// and the others push it back over that way too. A single hit has nothing left for a way back.
+function pushedBeyond(way, hits, pushMost) {
+  return Math.max(0, ...Array.from({length: Math.max(0, hits)}, (_, out) =>
+    Math.min(out * pushMost, (hits - out) * pushMost - way)));
+}
+
+// The points of a trail with the least and the most that the pushes before them can have moved the zombie. After the
+// last audit row nothing tells of more hits, so there the pushes until this row count.
+function pushedTrail(trail, pushMost) {
+  const told = ({Pushed}) => Pushed !== null;
   return trail.map((point, index) => {
-    const near = point.Pushed !== null ? [point.Pushed] : [trail.slice(0, index).findLast(({Pushed}) => Pushed !== null),
-      trail.slice(index).find(({Pushed}) => Pushed !== null)].filter(Boolean).map(({Pushed}) => Pushed);
-    return {...point, Least: Math.min(...near), Most: Math.max(...near)};
+    if (told(point)) return {...point, Least: point.Pushed, Most: point.Pushed};
+    const before = trail.slice(0, index).findLast(told);
+    const after = trail.slice(index).find(told) ?? before;
+    const [least, most] = [Math.min(before.Pushed, after.Pushed), Math.max(before.Pushed, after.Pushed)];
+    const beyond = pushedBeyond(most - least, after.Hits - before.Hits, pushMost);
+    return {...point, Least: least - beyond, Most: most + beyond};
   });
 }
 
@@ -705,7 +717,7 @@ harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX
     if (Math.abs(trail[0].X - trail[0].Pushed - spawnX) > speed * SeenWithinMs + PlaceSlack) {
       return Id + ' began at ' + trail[0].X;
     }
-    const points = pushedTrail(trail);
+    const points = pushedTrail(trail, pushMost);
     const jump = steps => first(steps.slice(1), (point, index) => strayed(steps[index], point, speed));
     const far = jump(points.filter(({Pushed}) => Pushed !== null)) ?? jump(points);
     return far && Id + far;

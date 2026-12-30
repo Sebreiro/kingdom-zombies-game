@@ -993,6 +993,14 @@ test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
   for (const X of [-38_300, -39_200]) assert.equal(judged(judge, pushed(-39_299.5, -800, met(X))), null, String(X));
   for (const X of [-37_500, -40_000]) refuses(judge, pushed(-39_299.5, -800, met(X)), /pushed -800 to 0$/, String(X));
   refuses(judge, pushed(-39_999, -800, met(-39_200)), /to -39999 in 241 ms, pushed -800$/, 'one push counts once');
+  // Two hits can push it out and back again between the two rows. The walk until the point is 370 at most.
+  for (const X of [-38_350.2 + 800, -38_350.2 - 800, -38_350.2 - 2369]) {
+    assert.equal(judged(judge, pushed(-38_350.2, 0, met(X), 2)), null, String(X));
+    refuses(judge, pushed(-38_350.2, 0, met(X), 1), /pushed 0$/, 'one hit does not push it out and back, ' + X);
+  }
+  refuses(judge, pushed(-38_350.2, 0, met(-38_350.2 - 2371), 2), /pushed -2000 to 2000$/, 'farther than one hit pushes');
+  assert.equal(judged(judge, pushed(-39_150.2, -800, met(-38_350.2 + 1569), 2)), null, 'out by 1200 and back by 2000');
+  refuses(judge, pushed(-39_150.2, -800, met(-38_350.2 + 1571), 2), /pushed -2000 to 1200$/);
   const early = (Pushed, Hits = 5) => sample => {
     for (const point of sample.zombies[0].trail) Object.assign(point, {X: point.X - 9000, Pushed, Hits});
   };
