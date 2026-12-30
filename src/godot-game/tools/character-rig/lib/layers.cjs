@@ -55,7 +55,9 @@ function layersOf(painter, spec, J) {
   // A grid mesh over a cell, moved by `offset` in rig space.
   const grid = (name, cellName, box, weightAt, options = {}) => {
     const offset = options.offset ?? [0, 0];
-    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step);
+    // A bigger body has bigger cells, not more of them.
+    const grid = [14, 9].map((cell) => cell * Math.max(1, spec.scale * spec.depth ** 0.25));
+    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step ?? grid);
     layers.push({
       name, cell: cellName, quads: built.quads, bones: built.bones,
       vertices: built.vertices.map(([x, y]) => [x + offset[0], y + offset[1]]),

@@ -99,7 +99,7 @@ function weights(spec, J) {
 
 // A grid mesh over a box in rig space. Returns vertices, quads and per-bone weight arrays, with the weight function
 // evaluated at every vertex. Cells are at most `step` pixels.
-function mesh(box, weightAt, step = [14, 9]) {
+function mesh(box, weightAt, step) {
   const columns = Math.max(1, Math.ceil((box.x2 - box.x1) / step[0]));
   const rows = Math.max(1, Math.ceil((box.y2 - box.y1) / step[1]));
   const vertices = [];

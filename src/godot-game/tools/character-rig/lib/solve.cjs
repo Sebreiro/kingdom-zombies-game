@@ -11,6 +11,7 @@
 //   aim                       true: the arm angles are measured in the world instead of from the leaning chest
 //   F@<spot>, B@<spot>        how far (0 to 1) a hand goes to a spot of the body, for example F@mouth
 //   whF, whB                  the world direction of the hand (0 down, 90 forward), instead of the wrist angle
+//   ownF, ownB                0 to 1: how much of the wrist angle stays all the same, for a hand that comes or goes
 //   F@soil with soilFx, soilFy, whF (and the same for B)   the hand goes to this place over the ground: its middle
 //                             forward from the feet, its lowest drawn point up from the ground line, the hand held in
 //                             the world direction whF
@@ -51,6 +52,8 @@ function solver(spec, J, bones) {
     strap: (world) => world.point('Chest', [12 * wide, -17 * scale]),
     shield: (world, side) => world.point('Chest', [30 * wide + (side === 'B' ? 27 : 21) * scale, -11 * scale]),
     belly: (world) => world.point('Spine', [22 * wide, 2 * scale]),
+    wound: (world, side) => world.point('Spine', side === 'B' ? [27 * wide + spec.belly * 0.8 * scale, 8 * scale]
+      : [15 * wide + spec.belly * 0.6 * scale, 8 * scale]),
     belt: (world) => world.point('Hips', [15 * wide, -8 * scale]),
     pocket: (world) => world.point('Hips', [7 * wide, 6 * scale]),
     rear: (world) => world.point('Hips', [-15 * wide, 4 * scale]),
@@ -113,7 +116,9 @@ function solver(spec, J, bones) {
     const ground = side === 'B' ? J.back[1] : 0;
     const wrist = [pose['soil' + side + 'x'] * leg - middle,
       ground - pose['soil' + side + 'y'] * scale - lowest];
-    const [a, b] = reach(upperArm, forearm, [wrist[0] - shoulder.x, wrist[1] - shoulder.y], world.get('Chest').a, -1);
+    const short = 1 - (pose['fo' + side] ?? 0);
+    const [a, b] = reach([upperArm[0] * short, upperArm[1] * short], forearm, [wrist[0] - shoulder.x,
+      wrist[1] - shoulder.y], world.get('Chest').a, -1);
     return [-a / RAD, -b / RAD];
   }
 
@@ -161,7 +166,10 @@ function solver(spec, J, bones) {
       pose['sh' + side] = (mixed[0] + free[0] * Math.max(0, 1 - total)) / over;
       pose['el' + side] = Math.max(-3, (mixed[1] + free[1] * Math.max(0, 1 - total)) / over);
       if (pose['wh' + side] !== undefined) {
-        pose['wr' + side] = pose['wh' + side] + lean(pose) - pose['sh' + side] - pose['el' + side];
+        const wanted = pose['wh' + side] + lean(pose) - pose['sh' + side] - pose['el' + side];
+        const turn = wanted - pose['wr' + side];
+        const own = pose['own' + side] ?? 0;
+        pose['wr' + side] = own > 0 ? pose['wr' + side] + (turn - 360 * Math.round(turn / 360)) * (1 - own) : wanted;
       }
     }
     return pose;

@@ -4,10 +4,12 @@
 // the parameter names below, so the names are a contract with the runtime (RigNames in the game code).
 //
 //   Loco (transition)      what the legs do: idle, move, back, air, land, skid, turn or a fidget
+//   Limp                   the walk with a hurt leg over the gaits, in their phase
 //   Act -> UpperMix        an arm action over the legs, upper-body bones only
 //   Full -> FullMix        an action or state of the whole body; it holds the arm actions too, for a body that stands
+//   PressLeft, PressRight  a hand on a wound, the joints of that arm only
 //   GuardLeft, GuardRight  the raised shield of a hand over everything before it, the joints of that arm only
-//   Lean, Tired, Flinch    additive layers on top of everything
+//   Lean, Tired, Hurt, Windup, Flinch, HitHead, HitFold, HitTurn, HitBack   additive layers on top of everything
 //
 // Every clip is positioned by a TimeSeek node, so the game clock decides the pose and nothing drifts. The Act and
 // Full transitions sit under a seek and switch at once; the two mix amounts fade an action in and out.
@@ -19,9 +21,14 @@ const IDLE_POINTS = [['idle_tired', -1], ['idle', 0], ['idle_ready', 1]];
 const GAIT_POINTS = [['walk', 0], ['jog', 1], ['run', 2]];
 const LOCO = ['idle', 'move', 'air', 'back', 'land', 'skid', 'turn', 'fidget'];
 const LOCO_FADE = 0.1;
-const ADDITIVE = ['Lean', 'Tired', 'Flinch'];
+// The additive layers in their order: the node and its clip.
+const ADDITIVE = [['Lean', 'lean'], ['Tired', 'tired'], ['Hurt', 'hurt'], ['Windup', 'windup'], ['Flinch', 'flinch'],
+  ['HitHead', 'hit_head'], ['HitFold', 'hit_fold'], ['HitTurn', 'hit_turn'], ['HitBack', 'hit_back']];
 
-// The guard of each hand: the node, its clip and the arm whose joints it takes.
+// A hand on a wound: the node, its clip and the arm whose joints it takes.
+const PRESSES = [['PressLeft', 'press_left', 'Back'], ['PressRight', 'press_right', 'Front']];
+
+// The guard of each hand, in the same words. It lies over a hand on a wound.
 const GUARDS = [['GuardLeft', 'guard_left', 'Back'], ['GuardRight', 'guard_right', 'Front']];
 
 // The filters are the bone tracks of the upper body and, for each arm, the tracks that a raised shield takes.
@@ -90,9 +97,22 @@ function tree(scene, filters, arms) {
     return name + 'Seek';
   };
 
+  // The gaits, and the walk with a hurt leg over them in the same phase, under one seek.
+  const walking = () => {
+    place('Gait', space('gait', GAIT_POINTS));
+    place('LimpPose', animation('limp'));
+    place('Limp', scene.sub('AnimationNodeBlend2', 'limp', {}));
+    connect('Limp', 0, 'Gait');
+    connect('Limp', 1, 'LimpPose');
+    place('GaitSeek', seek('gait'));
+    connect('GaitSeek', 0, 'Limp');
+    line();
+    return 'GaitSeek';
+  };
+
   const legs = {
     idle: sought('Idle', space('idle', IDLE_POINTS)),
-    move: sought('Gait', space('gait', GAIT_POINTS)),
+    move: walking(),
     air: sought('Jump', animation('jump')),
     back: sought('Back', animation('back')),
     land: sought('Land', animation('land')),
@@ -122,15 +142,15 @@ function tree(scene, filters, arms) {
   line();
 
   let last = 'FullMix';
-  for (const [name, clip, side] of GUARDS) {
+  for (const [name, clip, side] of [...PRESSES, ...GUARDS]) {
     place(name + 'Pose', animation(clip));
     place(name, scene.sub('AnimationNodeBlend2', clip, {filter_enabled: true, filters: arms[side]}));
     connect(name, 0, last);
     connect(name, 1, name + 'Pose');
     last = name;
   }
-  for (const name of ADDITIVE) {
-    place(name + 'Pose', animation(name.toLowerCase()));
+  for (const [name, clip] of ADDITIVE) {
+    place(name + 'Pose', animation(clip));
     place(name, scene.sub('AnimationNodeAdd2', name.toLowerCase(), {}));
     connect(name, 0, last);
     connect(name, 1, name + 'Pose');
@@ -154,10 +174,9 @@ function animation(scene, clip) {
     properties[prefix + 'type'] = 'value';
     properties[prefix + 'path'] = nodePath(track.path);
     properties[prefix + 'keys'] = {
-      times: raw('PackedFloat32Array(' + track.keys.map(([time]) => short(time, 1000)).join(', ') + ')'),
-      update: 0,
+      times: raw('PackedFloat32Array(' + track.keys.map(([time]) => short(time, 1000)).join(',') + ')'),
       values: track.keys.map(([, value]) => (Array.isArray(value)
-        ? raw('Vector2(' + short(value[0], 100) + ', ' + short(value[1], 100) + ')') : raw(real(value)))),
+        ? raw('Vector2(' + short(value[0], 100) + ',' + short(value[1], 100) + ')') : raw(real(value)))),
     };
   });
   return scene.sub('Animation', 'clip_' + clip.name, properties);
@@ -196,4 +215,4 @@ function reduce(keys, tolerance, marks = []) {
   return kept;
 }
 
-module.exports = {ADDITIVE, GAIT_POINTS, GUARDS, IDLE_POINTS, LOCO, LOCO_FADE, animation, reduce, tree};
+module.exports = {ADDITIVE, GAIT_POINTS, GUARDS, IDLE_POINTS, LOCO, LOCO_FADE, PRESSES, animation, reduce, tree};
