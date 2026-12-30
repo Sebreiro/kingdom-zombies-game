@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -200,6 +201,9 @@ internal sealed class FoundationHostAdmission
     /// <summary>What happened to the guests and was not taken yet.</summary>
     private readonly List<SessionNotice> _notices = [];
     private long _lastNotice;
+
+    /// <summary>The rule files of this session as message bodies. They are made once, for the first guest.</summary>
+    private ImmutableArray<JsonElement> _rules;
     private FoundationSession? Session => _owner.Session;
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunRouter Router => _owner.Router;
@@ -252,7 +256,7 @@ internal sealed class FoundationHostAdmission
             if (StringComparer.Ordinal.Equals(x: previous.PlayerId, y: envelope.PlayerId)
                     && StringComparer.Ordinal.Equals(x: previous.Baseline.AttemptId, y: envelope.AttemptId))
             {
-                Link.Send(peer: sender, envelope: previous.Baseline);
+                Deliver(sender: sender, peer: previous);
             }
             else
             {
@@ -368,12 +372,39 @@ internal sealed class FoundationHostAdmission
                 sessionName: JoinedState.NameOf(run: SessionName, host: Link.Label),
                 entry: JoinedState.Word(entry: Session is { } session
                         ? SessionEntry.Of(session: session, bindingId: binding) : null));
-        Link.Peers.Add(key: sender, value: new FoundationPeerBinding(bindingId: binding, playerId: hello.PlayerId,
+        var peer = new FoundationPeerBinding(bindingId: binding, playerId: hello.PlayerId,
                 actorId: actor, baselineRevision: state.Revision, baseline: baseline, startedAt: Link.Now(),
-                connectionGeneration: Link.Connection?.PeerGeneration(peer: sender) ?? ""));
+                connectionGeneration: Link.Connection?.PeerGeneration(peer: sender) ?? "");
+        Link.Peers.Add(key: sender, value: peer);
         AdmissionHistory(sender: sender).Outcomes[key: hello.AttemptId] = baseline;
-        Link.Send(peer: sender, envelope: baseline);
+        Deliver(sender: sender, peer: peer);
         Link.RecordEvent(value: "baseline-offered:" + binding);
+    }
+
+    /// <summary>
+    /// Sends the first message of a visit and behind it the rule files of the run, which the guest must have before it
+    /// plays. A guest that already plays has them.
+    /// </summary>
+    private void Deliver(int sender, FoundationPeerBinding peer)
+    {
+        Link.Send(peer: sender, envelope: peer.Baseline);
+        if (peer.Ready || Session is not { } session)
+        {
+            return;
+        }
+
+        if (_rules.IsDefault)
+        {
+            _rules = DocumentParts.Of(documents: session.Documents);
+        }
+
+        foreach (JsonElement part in _rules)
+        {
+            Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "document-part",
+                    sessionId: peer.Baseline.SessionId, playerId: peer.PlayerId, actorId: peer.ActorId,
+                    bindingId: peer.BindingId, attemptId: peer.Baseline.AttemptId,
+                    game: new FoundationRunFrame { Body = part }));
+        }
     }
 
     /// <summary>Refuses a greeting for good. One that waited for a silent connection waits no longer.</summary>

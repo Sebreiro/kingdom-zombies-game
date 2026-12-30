@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
@@ -58,6 +59,11 @@ internal sealed class FoundationCoordinator
     /// </summary>
     internal EntryKind? Entry => _session is { } session ? SessionEntry.Of(session: session, bindingId: BindingId)
             : Replica.Joined?.Entry;
+    /// <summary>
+    /// Gets the files whose rules count in this session: those of the own run, or for a guest those of its host. It is
+    /// null while a guest does not have all of them.
+    /// </summary>
+    internal RunDocuments? Rules => _session?.Documents ?? Replica.Rules;
     internal long InstalledRevision { get; set; } = -1;
     internal long AcceptedIntents => Router.AcceptedIntents;
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;

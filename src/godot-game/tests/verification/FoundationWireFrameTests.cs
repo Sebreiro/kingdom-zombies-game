@@ -3,9 +3,12 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -24,6 +27,7 @@ internal static class FoundationWireFrameTests
         frame[3].ShouldBe(expected: (byte)1);
         FoundationWireFrame.Decode(frame: frame).ShouldBe(expected: payload);
         CheckCompressed(frame: frame);
+        CheckDocument();
     }
 
     /// <summary>Expects a payload to come back equal and compressed; returns the length of its frame.</summary>
@@ -33,6 +37,30 @@ internal static class FoundationWireFrameTests
         frame[3].ShouldBe(expected: (byte)1);
         FoundationWireFrame.Decode(frame: frame).ShouldBe(expected: payload);
         return frame.Length;
+    }
+
+    /// <summary>A rule file part of the largest size, with bytes that do not pack, fits into one message.</summary>
+    private static void CheckDocument()
+    {
+        byte[] data = new byte[DocumentParts.MaximumPartBytes];
+        new Random(Seed: 15).NextBytes(buffer: data);
+        string longest = RunDocuments.RulePaths.MaxBy(keySelector: path => path.Length).ShouldNotBeNull();
+        string id = "x".PadLeft(totalWidth: 128, paddingChar: 'x');
+        byte[] payload = FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "document-part",
+                sessionId: id, playerId: id, actorId: id, bindingId: id, attemptId: id, game: new FoundationRunFrame
+                {
+                    Body = JsonSerializer.SerializeToElement(value: new
+                    {
+                        File = longest,
+                        Index = 4,
+                        Count = 5,
+                        Data = Convert.ToBase64String(inArray: data),
+                    }),
+                }));
+        payload.Length.ShouldBeInRange(from: 21336, to: 32768);
+        CheckPayload(payload: payload).ShouldBeLessThan(expected: payload.Length);
+        FoundationProtocol.Decode(bytes: payload).Game.ShouldNotBeNull().Body.ShouldNotBeNull()
+                .GetProperty(propertyName: "Data").GetBytesFromBase64().ShouldBe(expected: data);
     }
 
     private static void CheckRaw()

@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Proofs;
 
@@ -12,6 +15,18 @@ namespace KingdomZombies.Foundation;
 /// <summary>Reads the packaged resources a run needs from the native resource tree.</summary>
 internal static class RootResources
 {
+    /// <summary>
+    /// Gets the one place that says which rule files count now. It is one for the process, because screens that live
+    /// longer than a run ask it.
+    /// </summary>
+    internal static RuleSource Rules { get; } = new(packaged: Packaged);
+
+    /// <summary>Gets the numbers of the items by the rules that count now.</summary>
+    internal static InventoryItemFacts Facts => _facts.Value;
+
+    /// <summary>Gets the names of the items by the rules that count now.</summary>
+    internal static FrozenDictionary<string, string> Names => _names.Value;
+
     /// <summary>
     /// Reads each file once. A file that cannot be opened or that ends early gives null, an empty one an empty array,
     /// and one above the limit an array with one byte more than the limit, without a read. The core names the reason.
@@ -58,5 +73,24 @@ internal static class RootResources
         gateway.RequireThread();
         Dictionary<string, byte[]?> resources = Load(gateway: gateway);
         return SetupFiles.Of(read: (path, _) => resources.GetValueOrDefault(key: path));
+    }
+
+    private static readonly RuleCache<InventoryItemFacts> _facts = new(source: Rules, build: () =>
+            InventoryRules.Facts(rules: Rules));
+    private static readonly RuleCache<FrozenDictionary<string, string>> _names = new(source: Rules, build: () =>
+            InventoryRules.Names(rules: Rules));
+
+    /// <summary>Reads a whole file of the game. One that is missing or that ends early gives null.</summary>
+    private static byte[]? Packaged(string path)
+    {
+        using var file = Godot.FileAccess.Open(path: "res://" + path, flags: Godot.FileAccess.ModeFlags.Read);
+        if (file is null)
+        {
+            return null;
+        }
+
+        ulong length = file.GetLength();
+        byte[] bytes = length is 0 ? [] : file.GetBuffer(length: checked((long)length));
+        return (ulong)bytes.Length == length ? bytes : null;
     }
 }

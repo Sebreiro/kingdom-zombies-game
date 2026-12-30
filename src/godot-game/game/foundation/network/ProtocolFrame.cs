@@ -21,12 +21,16 @@ internal static class ProtocolFrame
                 : envelope.SessionName.Length == 0 && envelope.Entry.Length == 0;
     }
 
+    /// <summary>
+    /// Checks the frame of an envelope. The content of a "document-part" is left to <see cref="DocumentParts"/>,
+    /// because a wrong one must end the join and not only be dropped.
+    /// </summary>
     internal static bool ValidRunFrame(FoundationEnvelope envelope, bool identity)
     {
         if (envelope.Game is not { } frame)
         {
             return envelope.Kind is not ("action" or "action-result" or "view-part" or "view-revoke" or "world-part"
-                    or "notice");
+                    or "notice" or "document-part");
         }
 
         if (BadFrame(envelope: envelope, frame: frame))
@@ -43,6 +47,7 @@ internal static class ProtocolFrame
             "state" or "baseline" => StateFrame(frame: frame),
             "world-part" => ValidPublicPart(frame: frame),
             "notice" => identity && ProtocolNotice.Valid(frame: frame),
+            "document-part" => identity,
             _ => false,
         };
     }

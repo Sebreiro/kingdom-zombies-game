@@ -64,6 +64,10 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal required ImmutableArray<SessionObservation> Sessions { get; init; }
 
+    /// <summary>Gets the rule files that count when the record is written.</summary>
+    [JsonInclude]
+    internal required RulesObservation Rules { get; init; }
+
     /// <summary>
     /// Gets the notices that stand on the screen. They are drawn after the rest of the frame, so they are read only
     /// when the record is written.
@@ -78,6 +82,7 @@ internal sealed record PersistenceObservation
         return this with
         {
             Entry = new EntryObservation(entry: coordinator?.Entry, text: spectator?.TransferNotice ?? ""),
+
         };
     }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
@@ -24,6 +25,9 @@ public sealed class RunDocuments
     /// <summary>Gets the paths of the files with the rules of the game: all but the session file.</summary>
     public static ImmutableArray<string> RulePaths { get; } = [.. RunDefinitions.DocumentPaths.Where(
             predicate: path => !StringComparer.Ordinal.Equals(x: path, y: SessionPath))];
+
+    /// <summary>Gets the files that are built into the game. A session without files of its own has these.</summary>
+    public static RunDocuments Embedded => _embedded.Value;
 
     /// <summary>Gets the values of the session file.</summary>
     public SessionSettings Session => Definitions.Session;
@@ -75,8 +79,23 @@ public sealed class RunDocuments
                 : Bytes(path: name, limit: limit));
     }
 
-    /// <summary>Gets the files that are built into the game. A session without files of its own has these.</summary>
-    internal static RunDocuments Embedded => _embedded.Value;
+
+    /// <summary>
+    /// Gets a set with the rule files of somebody else and the session file of this one. There must be exactly one file
+    /// for each of <see cref="RulePaths"/>. The new set passes the same checks as any other one; a wrong set is refused
+    /// with an <see cref="InvalidDataException"/>.
+    /// </summary>
+    public RunDocuments WithRules(IReadOnlyDictionary<string, byte[]> rules)
+    {
+        ArgumentNullException.ThrowIfNull(argument: rules);
+        if (rules.Count != RulePaths.Length || RulePaths.Any(predicate: path => !rules.ContainsKey(key: path)))
+        {
+            throw new InvalidDataException(message: "RUN_DEFINITION_INVALID rules: exactly the rule files");
+        }
+
+        return Read(read: (path, limit) => rules.TryGetValue(key: path, value: out byte[]? bytes) ? bytes
+                : Bytes(path: path, limit: limit));
+    }
 
     /// <summary>Gets the values that the run reads from the files.</summary>
     internal RunDefinitions Definitions { get; }

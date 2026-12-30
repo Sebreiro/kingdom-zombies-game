@@ -144,6 +144,7 @@ internal static class FoundationServiceSubstitutionProof
         host.Update(elapsedMilliseconds: 0);
         FoundationEnvelope baseline = hostPort.Sent.Last(predicate: row => row.Envelope.Kind is "baseline").Envelope;
         guestPort.Enqueue(sender: 1, envelope: baseline);
+        DocumentPartsTests.HandOn(host: hostPort, guest: guestPort);
         guest.Update(elapsedMilliseconds: 0);
         FoundationEnvelope ack = guestPort.Sent.Last(predicate: row => row.Envelope.Kind is "ack").Envelope;
         hostPort.Enqueue(sender: 7, envelope: ack);

@@ -311,8 +311,12 @@ public sealed class FoundationLanAuthorityTests
         guest.Update(elapsedMilliseconds: 0);
         hostPort.Enqueue(sender: 2, envelope: guestPort.Sent.Single().Envelope);
         host.Update(elapsedMilliseconds: 0);
-        guestPort.Enqueue(sender: 1, envelope: hostPort.Sent.Single().Envelope);
+        hostPort.Sent.Select(selector: row => row.Envelope.Kind).ShouldBe(expected: ["baseline",
+            .. Enumerable.Repeat(element: "document-part", count: 16)]);
+        guestPort.Enqueue(sender: 1, envelope: hostPort.Sent[index: 0].Envelope);
+        DocumentPartsTests.HandOn(host: hostPort, guest: guestPort);
         guest.Update(elapsedMilliseconds: 0);
+        guestPort.Sent.Skip(count: 1).Select(selector: row => row.Envelope.Kind).ShouldBe(expected: ["ack"]);
         hostPort.Enqueue(sender: 2, envelope: guestPort.Sent.Last().Envelope);
         host.Update(elapsedMilliseconds: 0);
         FoundationEnvelope ready = hostPort.Sent.Last().Envelope;

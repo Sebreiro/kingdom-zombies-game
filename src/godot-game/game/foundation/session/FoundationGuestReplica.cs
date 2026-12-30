@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -32,6 +33,9 @@ internal sealed class FoundationGuestReplica
     /// <summary>Gets what the host said about the join, or null before the baseline.</summary>
     internal JoinedState? Joined { get; private set; }
 
+    /// <summary>Gets the rule files of the host with the own session file, or null before all of them passed.</summary>
+    internal RunDocuments? Rules { get; private set; }
+
     internal FoundationPublicWorld PublicWorld => _publicWorld;
     internal string LocalActorId { get => _localActor; set => _localActor = value; }
     internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
@@ -42,7 +46,8 @@ internal sealed class FoundationGuestReplica
     /// </summary>
     internal void ReceiveGuest(FoundationEnvelope envelope)
     {
-        if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
+        if (envelope.AttemptId.Length > 0 ? !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt)
+                : envelope.Kind is not ("state" or "world-part" or "reject"))
         {
             Link.RejectedPackets++;
             return;
@@ -58,11 +63,6 @@ internal sealed class FoundationGuestReplica
             return;
         }
 
-        if (envelope.AttemptId.Length == 0 && envelope.Kind is not ("state" or "world-part"))
-        {
-            Link.RejectedPackets++;
-            return;
-        }
 
         switch (envelope.Kind)
         {
@@ -71,6 +71,9 @@ internal sealed class FoundationGuestReplica
                 return;
             case "notice":
                 ReceiveNotice(envelope: envelope);
+                return;
+            case "document-part":
+                ReceiveRules(envelope: envelope);
                 return;
             case "end":
                 ReceiveHostEnd(envelope: envelope);
@@ -131,6 +134,7 @@ internal sealed class FoundationGuestReplica
     private string _localActor = "";
     private string _hostPeerGeneration = "";
     private readonly FoundationPublicWorld _publicWorld = new();
+    private readonly DocumentParts _parts = new();
     private FoundationSnapshot? _remote;
     private string _expectedSession = "";
     private long _heartbeatSequence;
@@ -325,7 +329,44 @@ internal sealed class FoundationGuestReplica
         InstalledRevision = candidate.Revision;
         Lifetime.LastResponse = Link.Now();
         Link.RecordEvent(value: "baseline-installed:" + BindingId);
-        Acknowledge(revision: candidate.Revision);
+    }
+
+    /// <summary>
+    /// Takes a part of the rule files of the host. With the last one the whole set passes the checks of a new run, and
+    /// only then this guest says that it is ready. Files that would not pass end the attempt. Later parts change
+    /// nothing.
+    /// </summary>
+    private void ReceiveRules(FoundationEnvelope envelope)
+    {
+        if (!IsCurrentHostMessage(envelope: envelope) || envelope.Game is not { } frame)
+        {
+            Link.RejectedPackets++;
+            return;
+        }
+
+        if (Rules is not null || Ready)
+        {
+            return;
+        }
+
+        Lifetime.LastResponse = Link.Now();
+        try
+        {
+            if (_parts.Offer(frame: frame) is not { } files)
+            {
+                return;
+            }
+
+            Rules = RunDocuments.Embedded.WithRules(rules: files);
+        }
+        catch (InvalidDataException error)
+        {
+            Link.RecordEvent(value: "rules-refused:" + error.Message);
+            Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.Closed));
+            return;
+        }
+
+        Acknowledge(revision: InstalledRevision);
         Link.RecordEvent(value: "baseline-acknowledged:" + BindingId);
     }
 }

@@ -15,9 +15,10 @@ internal sealed class RunStage
 
     /// <summary>
     /// Projects the world, the panels and the HUD. A guest that waits for its first world keeps the join screen, so the
-    /// first picture of the world has its characters. The world cue overlay follows the appearance projection (UIC-11),
-    /// then the committed work sounds and the camp window's interface requests play through the one camp player
-    /// (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
+    /// first picture of the world has its characters. Before there is a world the rule files of the run begin to count,
+    /// so nothing of it is drawn with the files of the game. The world cue overlay follows the appearance projection
+    /// (UIC-11), then the committed work sounds and the camp window's interface requests play through the one camp
+    /// player (A-15). Bars and markers need the local living survivor; interruption cues also show to spectators.
     /// </summary>
     internal void Show(FoundationCoordinator coordinator)
     {
@@ -34,6 +35,11 @@ internal sealed class RunStage
             if (readback?.World is null)
             {
                 return;
+            }
+
+            if (coordinator.Rules is { } rules)
+            {
+                RootResources.Rules.Use(documents: rules);
             }
 
             world = Raise();
@@ -55,7 +61,10 @@ internal sealed class RunStage
         coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }
 
-    /// <summary>Removes the world and hides everything that belongs to a run or to the join screen.</summary>
+    /// <summary>
+    /// Removes the world and hides everything that belongs to a run or to the join screen. After that the files of the
+    /// game count again.
+    /// </summary>
     internal void Clear()
     {
         _tools.Gateway.RequireThread();
@@ -69,6 +78,7 @@ internal sealed class RunStage
         _tools.Root.GetNode<Control>(path: "Browser").Visible = false;
         _tools.Root.GetNode<Control>(path: "Hint").Visible = false;
         _tools.Root.GetNode<Control>(path: "Roster").Visible = false;
+        RootResources.Rules.Drop();
     }
 
     private readonly RunTools _tools;

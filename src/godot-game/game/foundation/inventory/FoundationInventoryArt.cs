@@ -49,11 +49,7 @@ internal sealed class FoundationInventoryArt : IDisposable
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
         Figure = new InventoryPaneFigure(gateway: gateway);
-        JsonElement definitions = InventoryDocuments.Read(gateway: gateway, path: InventoryDocuments.Items)
-                .GetProperty(propertyName: "definitions");
-        _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
-                item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
-                        item.GetProperty(propertyName: "name").GetString() ?? "", comparer: StringComparer.Ordinal);
+
     }
 
     /// <summary>
@@ -66,13 +62,18 @@ internal sealed class FoundationInventoryArt : IDisposable
     internal InventoryPaneFigure Figure { get; }
 
     /// <summary>
-    /// Gets the numbers of the items: the damage, the stamina cost, the armor and what a food gives. The combat and
-    /// the food document are read at the first use and not when the art is created: the HUD, the camp window and the
-    /// spectator panel create the art too, and they must start without these documents.
+    /// Gets the numbers of the items: the damage, the stamina cost, the armor and what a food gives, by the rules of
+    /// the present run. The combat and the food document are read at the first use and not when the art is created: the
+    /// HUD, the camp window and the spectator panel create the art too, and they must start without these documents.
     /// </summary>
-    internal InventoryItemFacts Facts => _facts ??= InventoryItemFacts.Read(combat: InventoryDocuments.Read(
-            gateway: _gateway, path: InventoryDocuments.Combat), food: InventoryDocuments.Read(gateway: _gateway,
-                    path: InventoryDocuments.Food));
+    internal InventoryItemFacts Facts
+    {
+        get
+        {
+            _gateway.RequireThread();
+            return RootResources.Facts;
+        }
+    }
 
     internal string Name(InventoryModelItem item)
     {
@@ -81,7 +82,8 @@ internal sealed class FoundationInventoryArt : IDisposable
 
     internal string Name(string definition)
     {
-        return _names.GetValueOrDefault(key: definition, defaultValue: definition);
+        _gateway.RequireThread();
+        return RootResources.Names.GetValueOrDefault(key: definition, defaultValue: definition);
     }
 
     /// <summary>
@@ -105,7 +107,7 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        return _names.ContainsKey(key: definition) && Row(definition: definition) is { } row
+        return RootResources.Names.ContainsKey(key: definition) && Row(definition: definition) is { } row
                 && row.GetProperty(propertyName: "key").GetString() is { } key
                 ? Icon(definition: definition, icon: key) : null;
     }
@@ -117,7 +119,8 @@ internal sealed class FoundationInventoryArt : IDisposable
     internal Texture2D? Icon(InventoryModelItem item)
     {
         _gateway.RequireThread();
-        return _names.ContainsKey(key: item.Definition) ? Icon(definition: item.Definition, icon: item.Icon) : null;
+        return RootResources.Names.ContainsKey(key: item.Definition)
+                ? Icon(definition: item.Definition, icon: item.Icon) : null;
     }
 
     /// <summary>
@@ -147,10 +150,9 @@ internal sealed class FoundationInventoryArt : IDisposable
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
 
     private readonly MainThreadGateway _gateway;
-    private readonly Dictionary<string, string> _names;
+
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
     private JsonElement? _iconTable;
-    private InventoryItemFacts? _facts;
 
     private JsonElement IconTable => _iconTable ??= InventoryDocuments.Icons(gateway: _gateway);
 

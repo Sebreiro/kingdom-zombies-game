@@ -354,11 +354,22 @@ public sealed class FoundationLanProtocolTests
             long initial = sessionId is "fresh-session" ? 0 : long.MaxValue - 1;
             FoundationSnapshot baseline = TimedSnapshot(sessionId: sessionId, revision: 0, host: initial,
                     local: initial, ready: false);
-            port.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "baseline", sessionId: sessionId,
+            var first = new FoundationEnvelope(kind: "baseline", sessionId: sessionId,
                     playerId: "guest", actorId: "a2", bindingId: "b2", revision: 0, snapshot: baseline,
-                    attemptId: attempt, sessionName: "Run", entry: "assigned"));
+                    attemptId: attempt, sessionName: "Run", entry: "assigned");
+            ImmutableArray<FoundationEnvelope> rules = DocumentPartsTests.Crafted(baseline: first);
+            port.Enqueue(sender: 1, envelope: first);
+            foreach (FoundationEnvelope part in rules[..^1])
+            {
+                port.Enqueue(sender: 1, envelope: part);
+            }
+
             guest.Update(elapsedMilliseconds: 0);
             guest.InstalledRevision.ShouldBe(expected: 0);
+            guest.Ready.ShouldBeFalse();
+            port.Sent.Count(predicate: row => row.Envelope.Kind is "ack").ShouldBe(expected: 0);
+            port.Enqueue(sender: 1, envelope: rules[^1]);
+            guest.Update(elapsedMilliseconds: 0);
             guest.Ready.ShouldBeFalse();
             port.Sent.Count(predicate: row => row.Envelope.Kind is "ack").ShouldBe(expected: 1);
             if (initial > 0)

@@ -412,6 +412,7 @@ internal sealed class RunFlow
         {
             End = new EndObservation(refusal: _tools.Runtime.End),
             Browser = browser,
+            Rules = new RulesObservation(rules: RootResources.Rules, facts: () => RootResources.Facts),
             Sessions = browser is null ? [] : SessionObservation.Of(services: _services),
         };
     }
