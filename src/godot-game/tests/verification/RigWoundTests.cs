@@ -49,6 +49,7 @@ public sealed class RigWoundTests
                 strike: time < 2000 ? null : 2000, hand: time < 2000 ? null : (hand, 1)));
         frames[1990].PressLeft.ShouldBe(expected: 1);
         frames[2100].PressLeft.ShouldBe(expected: pressed);
+        frames[2020].Hurt.ShouldBe(expected: 0);
         frames[2100].Hurt.ShouldBe(expected: 0);
     }
 

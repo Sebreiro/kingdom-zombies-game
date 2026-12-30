@@ -32,7 +32,7 @@ internal sealed class RigWounds
                 min: 0, max: 1)) : 0, step: step);
         double bend = person ? Bend(subject: subject, act: act, stance: stance) : 0;
         Hurt = Math.Min(val1: share, val2: Toward(current: Hurt, goal: bend,
-                step: step * (act is null ? 1 : LetGo)));
+                step: step * (act is null ? 1 : Straighten)));
         bool right = person && share >= 1 && Free(hand: subject.Right, act: act, other: "strike_left_");
         bool left = person && share >= 1 && !right && subject.Right.Item is not "Empty"
                 && Free(hand: subject.Left, act: act, other: "strike_right_");
@@ -46,8 +46,11 @@ internal sealed class RigWounds
     /// <summary>How much of the bend shows on guard and in a step; a blow shows none of it.</summary>
     private const double BusyShare = 0.35;
 
-    /// <summary>How much faster a hand leaves the wound than it goes there, and the bend a blow.</summary>
+    /// <summary>How much faster a hand leaves the wound than it goes there.</summary>
     private const double LetGo = 4;
+
+    /// <summary>How much faster the bend goes when an act begins: before the legs of the act carry the body.</summary>
+    private const double Straighten = 12;
 
     private static double Bend(EquipmentProjectionSubject subject, RigAct? act, double stance)
     {
