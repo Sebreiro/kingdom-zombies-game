@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text;
@@ -5,8 +7,11 @@ using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Foundation.Session;
 
-/// <summary>What a guest learns about its join from the first message of the run.</summary>
-internal sealed record JoinedState
+/// <summary>
+/// What a guest learns about its join from the first message of the run, and what the host tells it about the other
+/// players from then on.
+/// </summary>
+internal sealed class JoinedState
 {
     internal JoinedState(string sessionName, EntryKind entry)
     {
@@ -19,6 +24,29 @@ internal sealed record JoinedState
 
     /// <summary>Gets which survivor the guest got, and why.</summary>
     internal EntryKind Entry { get; }
+
+    /// <summary>
+    /// Keeps a notice until somebody takes it. False means that its number is not above the last one, so it is old.
+    /// </summary>
+    internal bool Keep(SessionNotice notice)
+    {
+        if (notice.Number <= _last)
+        {
+            return false;
+        }
+
+        _last = notice.Number;
+        _notices.Add(item: notice);
+        return true;
+    }
+
+    /// <summary>Gets the notices that nobody took yet, each one once.</summary>
+    internal ImmutableArray<SessionNotice> Take()
+    {
+        ImmutableArray<SessionNotice> taken = [.. _notices];
+        _notices.Clear();
+        return taken;
+    }
 
     /// <summary>Gets the word of an entry in a message, or an empty text without an entry.</summary>
     internal static string Word(EntryKind? entry)
@@ -101,4 +129,8 @@ internal sealed record JoinedState
 
     private const int MostNameBytes = 160;
     private const int MostNameLetters = 40;
+    private readonly List<SessionNotice> _notices = [];
+
+    /// <summary>The number of the last notice of the host.</summary>
+    private long _last;
 }

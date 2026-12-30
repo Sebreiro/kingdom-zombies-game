@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Notices;
 
 namespace KingdomZombies.Foundation.Session;
 
@@ -140,6 +142,41 @@ internal sealed class FoundationHostAdmission
         }
     }
 
+    /// <summary>
+    /// Tells this player and every other guest what happened to the player of <paramref name="bindingId"/>. A guest
+    /// that joins later learns nothing of it, because a notice is sent once. While the session closes and after a lost
+    /// run nobody is told anything.
+    /// </summary>
+    internal void Announce(NoticeKind kind, string name, string bindingId)
+    {
+        if (!_owner.Active || Session is not { Ended: false } session)
+        {
+            return;
+        }
+
+        var notice = new SessionNotice { Number = checked(++_lastNotice), Kind = kind, Name = name };
+        _notices.Add(item: notice);
+        foreach ((int sender, FoundationPeerBinding peer) in Link.Peers)
+        {
+            if (Link.CurrentReadyPeer(sender: sender) is not null
+                    && !StringComparer.Ordinal.Equals(x: peer.BindingId, y: bindingId))
+            {
+                Link.Send(peer: sender, envelope: new FoundationEnvelope(kind: "notice",
+                        sessionId: session.Snapshot.SessionId, playerId: peer.PlayerId, actorId: peer.ActorId,
+                        bindingId: peer.BindingId, attemptId: peer.Baseline.AttemptId,
+                        game: ProtocolNotice.Frame(notice: notice)));
+            }
+        }
+    }
+
+    /// <summary>Gets what happened to the guests since the last call, for the screen of the host.</summary>
+    internal ImmutableArray<SessionNotice> TakeNotices()
+    {
+        ImmutableArray<SessionNotice> taken = [.. _notices];
+        _notices.Clear();
+        return taken;
+    }
+
     internal void ExpireAdmissions(long now)
     {
         foreach ((int sender, FoundationAdmissionHistory history) in _admissions.ToArray())
@@ -162,6 +199,10 @@ internal sealed class FoundationHostAdmission
 
     /// <summary>The players who came back over a silent connection, at most one for each sender.</summary>
     private readonly Dictionary<int, (FoundationEnvelope hello, string generation, bool seen)> _returns = [];
+
+    /// <summary>What happened to the guests and was not taken yet.</summary>
+    private readonly List<SessionNotice> _notices = [];
+    private long _lastNotice;
     private FoundationSession? Session => _owner.Session;
     private FoundationPeerLink Link => _owner.Link;
     private FoundationRunRouter Router => _owner.Router;

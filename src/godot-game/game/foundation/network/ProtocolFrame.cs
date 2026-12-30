@@ -25,7 +25,8 @@ internal static class ProtocolFrame
     {
         if (envelope.Game is not { } frame)
         {
-            return envelope.Kind is not ("action" or "action-result" or "view-part" or "view-revoke" or "world-part");
+            return envelope.Kind is not ("action" or "action-result" or "view-part" or "view-revoke" or "world-part"
+                    or "notice");
         }
 
         if (BadFrame(envelope: envelope, frame: frame))
@@ -41,8 +42,21 @@ internal static class ProtocolFrame
             "view-revoke" => ViewRevokeFrame(frame: frame, identity: identity),
             "state" or "baseline" => StateFrame(frame: frame),
             "world-part" => ValidPublicPart(frame: frame),
+            "notice" => identity && ProtocolNotice.Valid(frame: frame),
             _ => false,
         };
+    }
+
+    /// <summary>Gets whether a frame names no view and no part of one.</summary>
+    internal static bool NoViewScope(FoundationRunFrame frame)
+    {
+        return frame.Scope.Length == 0 && frame.View == 0 && frame.Token == 0 && frame.Part == 0 && frame.Parts == 0;
+    }
+
+    /// <summary>Gets whether a frame names no action and no answer to one.</summary>
+    internal static bool NoActionFields(FoundationRunFrame frame)
+    {
+        return frame.Action.Length == 0 && frame.Status.Length == 0 && frame.Survivor.Length == 0 && !frame.Replayed;
     }
 
     private static bool BadFrame(FoundationEnvelope envelope, FoundationRunFrame frame)
@@ -87,16 +101,6 @@ internal static class ProtocolFrame
     {
         return frame.Body is { } body && frame.Rows.IsEmpty && NoActionFields(frame: frame)
                 && NoViewScope(frame: frame) && frame.Epoch == 0 && FoundationProtocol.ValidateWorld(body: body);
-    }
-
-    private static bool NoViewScope(FoundationRunFrame frame)
-    {
-        return frame.Scope.Length == 0 && frame.View == 0 && frame.Token == 0 && frame.Part == 0 && frame.Parts == 0;
-    }
-
-    private static bool NoActionFields(FoundationRunFrame frame)
-    {
-        return frame.Action.Length == 0 && frame.Status.Length == 0 && frame.Survivor.Length == 0 && !frame.Replayed;
     }
 
     private static bool ValidAction(FoundationRunFrame frame)

@@ -308,7 +308,7 @@ internal static class FoundationProtocol
     {
         if (envelope.Kind is not ("hello" or "baseline" or "ack" or "state" or "ping" or "bye"
                 or "end" or "end-ack" or "cancel" or "reject" or "action" or "action-result" or "view-part"
-                or "view-revoke" or "world-part") || envelope.Sequence < 0 || envelope.Revision < 0
+                or "view-revoke" or "world-part" or "notice") || envelope.Sequence < 0 || envelope.Revision < 0
                 || envelope.Direction is < -1 or > 1 || envelope.Label.EnumerateRunes().Count() > 256
                 || new[] { envelope.SessionId, envelope.PlayerId, envelope.ActorId, envelope.BindingId,
                     envelope.AttemptId }

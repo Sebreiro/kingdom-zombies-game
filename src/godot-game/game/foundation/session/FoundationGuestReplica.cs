@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -63,16 +64,17 @@ internal sealed class FoundationGuestReplica
             return;
         }
 
-        if (envelope.Kind is "action-result" or "view-part" or "view-revoke")
+        switch (envelope.Kind)
         {
-            ReceiveGuestRun(envelope: envelope);
-            return;
-        }
-
-        if (envelope.Kind is "end")
-        {
-            ReceiveHostEnd(envelope: envelope);
-            return;
+            case "action-result" or "view-part" or "view-revoke":
+                ReceiveGuestRun(envelope: envelope);
+                return;
+            case "notice":
+                ReceiveNotice(envelope: envelope);
+                return;
+            case "end":
+                ReceiveHostEnd(envelope: envelope);
+                return;
         }
 
         if (envelope.Kind is not ("baseline" or "state" or "world-part")
@@ -100,6 +102,12 @@ internal sealed class FoundationGuestReplica
         {
             InstallState(candidate: candidate, world: envelope.Game?.Body, parts: 1);
         }
+    }
+
+    /// <summary>Gets what the host told about the other players since the last call.</summary>
+    internal ImmutableArray<SessionNotice> TakeNotices()
+    {
+        return Joined?.Take() ?? [];
     }
 
     internal bool IsKnownHostGeneration(string generation)
@@ -236,6 +244,18 @@ internal sealed class FoundationGuestReplica
         }
 
         RefreshGuestReadback();
+    }
+
+    /// <summary>
+    /// Keeps a notice about another player. It is no sign of life, because only the state of the run is one.
+    /// </summary>
+    private void ReceiveNotice(FoundationEnvelope envelope)
+    {
+        if (!IsCurrentHostMessage(envelope: envelope) || envelope.Game is not { } frame
+                || Joined?.Keep(notice: ProtocolNotice.Read(frame: frame)) != true)
+        {
+            Link.RejectedPackets++;
+        }
     }
 
     private bool CurrentReceipt(FoundationRunFrame frame)

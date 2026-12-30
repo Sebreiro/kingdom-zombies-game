@@ -1056,11 +1056,11 @@ public sealed class SurvivorsPublicationTests
         }
 
         /// <summary>Opens the connection of a player. Its first message is not on its way yet.</summary>
-        internal FoundationCoordinator Knock(int sender, string? player = null)
+        internal FoundationCoordinator Knock(int sender, string? player = null, string label = "Guest")
         {
             var port = new FoundationHarnessConnection();
             _ports[key: sender] = port;
-            var guest = new FoundationCoordinator(playerId: player ?? "guest" + sender, label: "Guest",
+            var guest = new FoundationCoordinator(playerId: player ?? "guest" + sender, label: label,
                     connection: port, nowMilliseconds: () => Time);
             _guests[key: sender] = guest;
             guest.Join(address: "test-local", port: 24680);

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Foundation.Session;
@@ -69,6 +70,10 @@ internal sealed class FoundationConnectionLifetime
         }
     }
 
+    /// <summary>
+    /// Removes a guest from the run. The others learn why, except about a guest that never came in. The name is the one
+    /// of the player, because after a replacement its old binding is gone and the player stands there with the new one.
+    /// </summary>
     internal void RemovePeer(int sender, FoundationPeerBinding peer, string reason)
     {
         if (!Link.Peers.TryGetValue(key: sender, value: out FoundationPeerBinding? current)
@@ -87,8 +92,22 @@ internal sealed class FoundationConnectionLifetime
             history.Outcomes[key: peer.Baseline.AttemptId] = new FoundationEnvelope(kind: "reject",
                     attemptId: peer.Baseline.AttemptId, reason: SessionRefusal.Code(reason: SessionReason.Closed));
         }
+
+        NoticeKind? kind = reason switch
+        {
+            "left" => NoticeKind.Left,
+            "response-timeout" or "connection-replaced" => NoticeKind.Lost,
+            _ => null,
+        };
+        string? name = Session?.Snapshot.Participants.FirstOrDefault(predicate: participant =>
+                StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: peer.PlayerId))?.Label;
         Session?.RemoveParticipant(bindingId: peer.BindingId);
         Link.RecordEvent(value: "departed:" + peer.BindingId + ":" + reason);
+        if (peer.Ready && kind is { } known && name is not null)
+        {
+            Admission.Announce(kind: known, name: name, bindingId: peer.BindingId);
+        }
+
         Publisher.BroadcastState();
     }
 
