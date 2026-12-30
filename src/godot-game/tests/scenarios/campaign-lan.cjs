@@ -305,6 +305,7 @@ async function contestedSend(state, host, guest, road) {
   const mark = drawMark(guest);
   await after(guest, (row, draw) => takesKey(draw), 'the last offer before the race');
   let won, lost;
+  native.silenceExpected(guest);
   road.hold();
   try {
     won = await pressOffer(state, host, SendKind);
@@ -334,6 +335,7 @@ async function refusedAway(state, host, guest, road) {
     && offer(guest).State === 'Out', 'the recall of the guest', 0));
   await run.look(state, guest, key.right);
   let asked, heldMs;
+  native.silenceExpected(guest);
   road.hold();
   try {
     await run.press(state, guest, key.right, true);

@@ -208,9 +208,72 @@ function begin(state, id) {
   state.interleaved = [];
 }
 
-// The scenario group runs a case through this wrapper, which starts its receipt record.
-const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]) => [id,
-  (state, context) => { begin(state, id); return run(state, context); }]));
+// How much a peer has written into its record file.
+const framesFile = peer => path.join(peer.directory ?? '', 'frames.ndjson');
+const written = peer => peer.directory && fs.existsSync(framesFile(peer)) ? fs.statSync(framesFile(peer)).size : 0;
+
+// The first record of a peer in which it reads that its host does not answer, or null. It must lie between two places
+// in the file. The record at the first place may have begun before it, so it does not count. The files are large, so
+// this looks for the word and reads only the one record.
+const Silence = 'HostSilent';
+async function firstSilence(peer, from, to) {
+  if (to <= from) return null;
+  let carry = Buffer.alloc(0), begun = from === 0;
+  const span = {start: Math.max(0, from - 1), end: to - 1, highWaterMark: SearchBytes};
+  for await (const added of fs.createReadStream(framesFile(peer), span)) {
+    let bytes = Buffer.concat([carry, added]);
+    if (!begun) {
+      begun = bytes.includes(10);
+      bytes = bytes.subarray(begun ? bytes.indexOf(10) + 1 : bytes.length);
+    }
+    const end = bytes.lastIndexOf(10) + 1;
+    for (let found = bytes.indexOf('"' + Silence + '"'); found >= 0 && found < end;) {
+      const next = bytes.indexOf(10, found);
+      const row = JSON.parse(bytes.toString('utf8', bytes.lastIndexOf(10, found) + 1, next));
+      if ((row.persistence?.Notices ?? []).some(({Type}) => Type === Silence)) return row;
+      found = bytes.indexOf('"' + Silence + '"', next);
+    }
+    carry = bytes.subarray(end);
+  }
+  return null;
+}
+
+// A row that stops the host or its messages on purpose says so before, for each guest that will read of it.
+function silenceExpected(peer) {
+  peer.silentFrom = written(peer);
+}
+
+// A guest that reads that its host does not answer lets go of everything, and its player must press again. When nobody
+// stopped the host, this is a fault of the connection. The answer names every such guest, or is empty.
+function silences(state) {
+  const start = new Map((state.peers ?? []).map(peer => [peer, written(peer)]));
+  for (const peer of start.keys()) delete peer.silentFrom;
+  return async () => {
+    const found = [];
+    for (const peer of (state.peers ?? []).filter(({role}) => /^guest/.test(role ?? ''))) {
+      const row = await firstSilence(peer, start.get(peer) ?? 0, peer.silentFrom ?? written(peer));
+      if (row) found.push('HOST_SILENT ' + peer.role + ' frame ' + row.frame);
+    }
+    return found.join(', ');
+  };
+}
+
+// The scenario group runs a case through this wrapper, which starts its receipt record. A silence of the host fails the
+// case, also when the case itself saw nothing of it. When the case fails for another reason, its message names both.
+const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]) => [id, async (state, context) => {
+  begin(state, id);
+  const silent = silences(state);
+  let result;
+  try { result = await run(state, context); }
+  catch (error) {
+    const heard = await silent();
+    if (heard) error.message = heard + ': ' + error.message;
+    throw error;
+  }
+  const heard = await silent();
+  if (heard) throw new Error(heard);
+  return result;
+}]));
 
 async function reset(state) {
   state.interleaved = [];
@@ -365,56 +428,11 @@ async function action(state, peer, kind, request, expected) {
 const sides = {[key.left]: {x: 0, y: 360}, [key.right]: {x: 1279, y: 360}};
 const look = (state, peer, code) => inject(state, peer, {action: 'point-world', ...sides[code]});
 
-// A guest that reads that its host does not answer lets go of everything, and its survivor stands until a new press
-// (09-24). Each call gives whether such a silence ended since the last call and none has begun again.
-function silenceEnds(peer) {
-  if (!/^guest/.test(peer.role ?? '')) return () => false;
-  const read = recordsAfter(peer, current(peer));
-  let silent = false;
-  return () => {
-    let ended = false;
-    for (const row of read()) {
-      const now = (row.persistence?.Notices ?? []).some(({Type}) => Type === 'HostSilent');
-      ended ||= silent && !now;
-      silent = now;
-    }
-    return ended && !silent;
-  };
-}
-
-// Presses a held key again, as a player does after a silence. The log of the row names each time.
-async function pressAgain(state, peer, code, label, press = hold) {
-  console.log('HOST_SILENT ' + peer.role + ' pressed key ' + code + ' again: ' + label);
-  await press(state, peer, code, false);
-  await press(state, peer, code, true);
-}
-
-const SilencesInAWalk = 3;
-
-// Waits with a held key. `see` waits for a record as `observe` does. Only the end of a silence presses the key again,
-// so a walk that stops for any other reason still fails.
-async function heldUntil(state, peer, code, predicate, label, see, press = hold) {
-  const ends = silenceEnds(peer);
-  for (let silences = 0; ; silences++) {
-    let ended = false;
-    const row = await see(row => {
-      if (predicate(row)) return true;
-      ended = ends();
-      return ended;
-    });
-    if (!ended) return row;
-    if (silences === SilencesInAWalk) throw new Error('HOST_SILENT ' + peer.role + ' too often: ' + label);
-    await pressAgain(state, peer, code, label, press);
-  }
-}
-
 async function move(state, peer, code, predicate, label) {
   await look(state, peer, code);
   await hold(state, peer, code, true);
   let reached;
-  try {
-    reached = await heldUntil(state, peer, code, predicate, label, test => observe(state, peer, test, label));
-  }
+  try { reached = await observe(state, peer, predicate, label); }
   finally { await hold(state, peer, code, false); }
   // The stop is a request of its own, and a request given in the same frame would lose its receipt to it.
   await observe(state, peer, row => row.direction === 0, label + ' stopped');
@@ -1019,6 +1037,6 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, nativeError, ended, key, current, actor, own, nearby, external, item, wait,
   observe, launch, seed, enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
-  profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked,
-  silenceEnds, pressAgain, heldUntil}};
+  profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, tracked,
+  silenceExpected}};
 

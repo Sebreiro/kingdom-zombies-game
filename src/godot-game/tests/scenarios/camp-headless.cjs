@@ -13,7 +13,7 @@ const native = require('./survivors-headless.cjs');
 const {copy} = require('./survivors-rendered.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  recordsAfter, framesAfter, begin, endRun, heldUntil} = native.helpers;
+  recordsAfter, framesAfter, endRun} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -265,9 +265,7 @@ const stopped = (state, peer, label) => sample(state, peer, row => row.direction
 async function move(state, peer, code, predicate, label) {
   await hold(state, peer, code, true);
   let reached;
-  try {
-    reached = await heldUntil(state, peer, code, predicate, label, test => sample(state, peer, test, label, 60_000));
-  }
+  try { reached = await sample(state, peer, predicate, label, 60_000); }
   finally { await hold(state, peer, code, false); }
   await stopped(state, peer, label);
   return reached;
@@ -3244,12 +3242,12 @@ function budgetMs(ids) {
   return total;
 }
 
-// Each case starts with an empty step log and its own receipt record.
-const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]) => [id, (state, context) => {
-  state.steps = [];
-  begin(state, id);
-  return run(state, context);
-}]));
+// Each case starts with an empty step log and with what every case has.
+const tracked = cases => native.helpers.tracked(Object.fromEntries(Object.entries(cases).map(([id, run]) => [id,
+  (state, context) => {
+    state.steps = [];
+    return run(state, context);
+  }])));
 
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,

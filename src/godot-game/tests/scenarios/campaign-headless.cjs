@@ -15,7 +15,7 @@ const camp = require('./camp-headless.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
 const {contains, textsOf, newsSince, placesOf: placesInRecord, HalfStep} = require('./campaign-records.cjs');
 
-const {key, wait, inject, receipt, endRun, recordsAfter, framesAfter, silenceEnds, pressAgain} = native.helpers;
+const {key, wait, inject, receipt, endRun, recordsAfter, framesAfter} = native.helpers;
 const {NearStepMs, FarStepMs} = camp;
 const {nextStep, step, advance, sample, enter, campAction, withdraw, hold, toMain, header, money, rolePrice,
   recruitPrice, unassigned, tracked} = camp.helpers;
@@ -1085,10 +1085,8 @@ async function walk(state, peer, x, label, done = null, options = {}) {
   await inject(state, peer, {action: 'point-world', x: direction < 0 ? 0 : 1279, y: 360});
   const code = direction < 0 ? key.left : key.right;
   await hold(state, peer, code, true);
-  const ends = silenceEnds(peer);
   try {
     while (!arrived()) {
-      if (ends()) await pressAgain(state, peer, code, label);
       if (reading(peer).now - from.now > limitMs) throw new Error('CAMPAIGN_WALK ' + label + ' stopped at ' + place());
       const size = Math.min(near, Math.floor((Math.abs(x - place()) - SubunitsPerUnit) / WalkSpeed));
       if (size >= 100) {

@@ -2468,36 +2468,45 @@ test('RenderedMenu_FailedStart_StaysOnTheSettingsWithTheFocusOnStart', () => {
   }
 });
 
-// A guest that reads "The host does not answer" lets go of a held key, and its player must press again. The drivers do
-// so once after each silence that the guest really read. A walk that stops for another reason stays stopped.
-test('HeldUntil_HostWasSilent_PressesAgainOnlyThen', async t => {
-  const silent = {Notices: [{Type: 'HostSilent', Text: 'x', Place: 'x'}]}, quiet = {Notices: []};
-  const walk = async (role, notices, limit = Infinity) => {
-    const peer = {role, directory: scratch(t)}, presses = [];
-    let frame = 0;
-    const write = persistence => fs.appendFileSync(path.join(peer.directory, 'frames.ndjson'),
-      JSON.stringify({frame: ++frame, persistence}) + '\n');
-    write(quiet);
-    const queue = [...notices];
-    const see = async test => {
-      for (let looks = 0; looks < 40; looks++) {
-        const row = {frame, there: presses.length >= limit};
-        if (test(row)) return row;
-        if (queue.length) write(queue.shift());
-      }
-      throw new Error('SUBJECT_TIMEOUT');
-    };
-    const press = async (state, who, code, pressed) => presses.push([code, pressed]);
-    let error = null;
-    await native.heldUntil({}, peer, 65, row => row.there, 'a walk', see, press).catch(caught => { error = caught.message; });
-    return {error, presses};
+// A guest that reads "The host does not answer" is a fault of the connection, unless the row stopped the host.
+test('HostSilent_NobodyStoppedTheHost_FailsTheRow', async t => {
+  const silent = {Notices: [{Type: 'HostSilent', Text: 'x', Place: 'x'}]};
+  const write = (peer, frame, persistence = {Notices: []}, more = {}) => fs.appendFileSync(path.join(peer.directory,
+    'frames.ndjson'), JSON.stringify({frame, persistence, ...more}) + '\n');
+  const row = async (body, role = 'guest-1') => {
+    const peer = {role, directory: scratch(t)};
+    const state = {peers: [{role: 'host', directory: scratch(t)}, peer]};
+    write(peer, 1, silent);
+    write(peer, 2);
+    const cases = native.tracked({row: current => body(peer, current)});
+    return cases.row(state).then(result => result, error => error.message);
   };
-  const once = [[65, false], [65, true]];
-  assert.deepEqual(await walk('guest-1', [quiet, silent, silent, quiet], 2), {error: null, presses: once});
-  assert.deepEqual(await walk('guest-1', [silent, quiet, silent, quiet], 4), {error: null, presses: [...once, ...once]});
-  assert.deepEqual(await walk('guest-1', [quiet, quiet]), {error: 'SUBJECT_TIMEOUT', presses: []});
-  assert.deepEqual(await walk('guest-1', [silent, silent]), {error: 'SUBJECT_TIMEOUT', presses: []});
-  assert.deepEqual(await walk('host', [silent, quiet]), {error: 'SUBJECT_TIMEOUT', presses: []});
-  const often = await walk('guest-1', Array(5).fill([silent, quiet]).flat());
-  assert.deepEqual(often, {error: 'HOST_SILENT guest-1 too often: a walk', presses: [...once, ...once, ...once]});
+  assert.equal(await row(peer => { write(peer, 3); return 'evidence'; }), 'evidence', 'a silence before the row');
+  assert.equal(await row(peer => { write(peer, 3, silent); write(peer, 4); }), 'HOST_SILENT guest-1 frame 3');
+  assert.equal(await row(peer => { write(peer, 3, silent); throw new Error('SUBJECT_TIMEOUT'); }),
+    'HOST_SILENT guest-1 frame 3: SUBJECT_TIMEOUT');
+  assert.equal(await row(() => { throw new Error('SUBJECT_TIMEOUT'); }), 'SUBJECT_TIMEOUT');
+  assert.equal(await row(peer => { write(peer, 3, undefined, {typed: 'HostSilent'}); return 'other'; }), 'other');
+  assert.equal(await row(peer => { write(peer, 3, undefined, {typed: 'HostSilent'}); write(peer, 4, silent); }),
+    'HOST_SILENT guest-1 frame 4');
+  assert.equal(await row(peer => { write(peer, 3, silent); return 'host'; }, 'host'), 'host');
+  assert.equal(await row(peer => { native.silenceExpected(peer); write(peer, 3, silent); return 'stopped'; }), 'stopped');
+  assert.equal(await row(peer => { write(peer, 3, silent); write(peer, 4); native.silenceExpected(peer); }),
+    'HOST_SILENT guest-1 frame 3', 'a silence before the stop');
+  const half = JSON.stringify({frame: 3, persistence: silent});
+  const cut = async rest => {
+    const peer = {role: 'guest-1', directory: scratch(t)}, file = path.join(peer.directory, 'frames.ndjson');
+    fs.writeFileSync(file, JSON.stringify({frame: 2}) + '\n' + half.slice(0, 20));
+    const cases = native.tracked({row: () => fs.appendFileSync(file, half.slice(20) + '\n' + rest)});
+    return cases.row({peers: [peer]}).then(() => null, error => error.message);
+  };
+  assert.equal(await cut(''), null, 'a record that began before the row');
+  assert.equal(await cut(JSON.stringify({frame: 4, persistence: silent}) + '\n'), 'HOST_SILENT guest-1 frame 4');
+  const late = await row((peer, state) => {
+    const next = {role: 'guest-2', directory: scratch(t)};
+    state.peers.push(next);
+    write(next, 1, silent);
+    write(peer, 3, silent);
+  });
+  assert.equal(late, 'HOST_SILENT guest-1 frame 3, HOST_SILENT guest-2 frame 1', 'a guest of this row');
 });
