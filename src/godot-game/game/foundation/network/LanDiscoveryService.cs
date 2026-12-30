@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -14,16 +15,25 @@ internal sealed class LanDiscoveryService : IDiscoveryService
     public string Generation { get; } = Guid.NewGuid().ToString(format: "N");
     public string FailureReason { get; private set; } = "";
 
+    /// <summary>
+    /// Announces a session, or none. A new session looks for new adapters at once and then every few seconds, so a
+    /// network that comes later finds it too.
+    /// </summary>
     public void Advertise(SessionAdvertisement? advertisement)
     {
         if (!StringComparer.Ordinal.Equals(x: _advertisement?.SessionId, y: advertisement?.SessionId))
         {
             _nextAdvertisement = 0;
+            if (advertisement is not null)
+            {
+                _line.Look();
+            }
         }
 
         _advertisement = advertisement;
     }
 
+    /// <summary>Asks for sessions again, through the network adapters that this computer has now.</summary>
     public void Refresh()
     {
         if (_disposed)
@@ -32,12 +42,8 @@ internal sealed class LanDiscoveryService : IDiscoveryService
         }
 
         _query = true;
-        if (FailureReason.Length > 0)
-        {
-            _socket?.Dispose();
-            _socket = null;
-            FailureReason = "";
-        }
+        _line.Renew();
+        FailureReason = "";
     }
 
     public IReadOnlyList<SessionAdvertisement> Update(long nowMilliseconds)
@@ -49,19 +55,13 @@ internal sealed class LanDiscoveryService : IDiscoveryService
 
         try
         {
-            Open();
-            if (_query)
+            if (_line.Step(now: nowMilliseconds, repeat: _advertisement is not null))
             {
-                Send(bytes: _question);
-                _query = false;
+                FailureReason = "";
             }
 
+            Speak(now: nowMilliseconds);
             Drain(now: nowMilliseconds);
-            if (_advertisement is not null && nowMilliseconds >= _nextAdvertisement)
-            {
-                Send(bytes: DiscoveryCodec.Encode(advertisement: _advertisement));
-                _nextAdvertisement = checked(nowMilliseconds + 1000);
-            }
         }
         catch (Exception error) when (error is SocketException or NetworkInformationException
                 or InvalidOperationException or ArgumentException)
@@ -83,117 +83,70 @@ internal sealed class LanDiscoveryService : IDiscoveryService
         if (!_disposed)
         {
             _disposed = true;
-            _socket?.Dispose();
-            _socket = null;
+            _line.Dispose();
             _sessions.Clear();
         }
     }
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LanDiscoveryService"/> class. Without arguments it uses the network
+    /// of this computer.
+    /// </summary>
+    /// <param name="read">Reads the addresses of the network adapters.</param>
+    /// <param name="open">Opens the socket.</param>
+    /// <param name="run">Runs that reading beside the main thread.</param>
+    internal LanDiscoveryService(Func<ImmutableArray<IPAddress>>? read = null,
+            Func<IMulticastSocket>? open = null, Action<Action>? run = null)
+    {
+        _line = new DiscoveryLine(read: read, open: open, run: run);
+    }
+
     /// <summary>Asks for sessions. It has no version, so that hosts of every version answer.</summary>
     private static readonly byte[] _question = [.. "KZ?"u8];
-    private static readonly IPAddress _group = IPAddress.Parse(ipString: "239.255.77.77");
     private readonly Dictionary<string, (SessionAdvertisement Advertisement, long Seen)> _sessions
             = new(comparer: StringComparer.Ordinal);
-    private readonly List<IPAddress> _interfaces = [];
-    private readonly byte[] _receive = new byte[4097];
-    private Socket? _socket;
+    private readonly DiscoveryLine _line;
+    private readonly byte[] _receive = new byte[DiscoveryLine.MostBytes + 1];
     private SessionAdvertisement? _advertisement;
     private long _nextAdvertisement;
     private bool _query = true;
     private bool _disposed;
 
-    private void Open()
+    /// <summary>
+    /// Sends the question and the advert when it is time. The next time is set before the send, so a send that fails
+    /// waits like one that works.
+    /// </summary>
+    private void Speak(long now)
     {
-        if (_socket is not null)
+        if (!_line.Works)
         {
             return;
         }
 
-        var socket = new Socket(addressFamily: AddressFamily.InterNetwork, socketType: SocketType.Dgram,
-                protocolType: ProtocolType.Udp);
-        try
+        if (_query)
         {
-            socket.ExclusiveAddressUse = false;
-            socket.SetSocketOption(optionLevel: SocketOptionLevel.Socket, optionName: SocketOptionName.ReuseAddress,
-                    optionValue: true);
-            socket.Bind(localEP: new IPEndPoint(address: IPAddress.Any, port: 47777));
-            socket.SetSocketOption(optionLevel: SocketOptionLevel.IP, optionName: SocketOptionName.MulticastTimeToLive,
-                    optionValue: 1);
-            socket.MulticastLoopback = true;
-            socket.Blocking = false;
-            JoinInterfaces(socket: socket);
-            _socket = socket;
-        }
-        catch
-        {
-            socket.Dispose();
-            throw;
-        }
-    }
-
-    private void JoinInterfaces(Socket socket)
-    {
-        _interfaces.Clear();
-        foreach (IPAddress address in NetworkInterface.GetAllNetworkInterfaces().Where(predicate: item =>
-                item.OperationalStatus == OperationalStatus.Up).SelectMany(selector: item =>
-                        item.GetIPProperties().UnicastAddresses).Select(selector: item => item.Address)
-                .Where(predicate: address => address.AddressFamily == AddressFamily.InterNetwork)
-                .Distinct())
-        {
-            try
-            {
-                socket.SetSocketOption(optionLevel: SocketOptionLevel.IP, optionName: SocketOptionName.AddMembership,
-                        optionValue: new MulticastOption(group: _group, mcint: address));
-                _interfaces.Add(item: address);
-            }
-            catch (SocketException)
-            {
-            }
+            _query = false;
+            _line.Send(bytes: _question);
         }
 
-        if (_interfaces.Count == 0)
+        if (_advertisement is not null && now >= _nextAdvertisement)
         {
-            throw new InvalidOperationException(message: "DISCOVERY_NO_INTERFACE");
-        }
-    }
-
-    private void Send(byte[] bytes)
-    {
-        if (bytes.Length > 4096 || _socket is null)
-        {
-            return;
-        }
-
-        foreach (IPAddress address in _interfaces)
-        {
-            _socket.SetSocketOption(optionLevel: SocketOptionLevel.IP, optionName: SocketOptionName.MulticastInterface,
-                    optionValue: address.GetAddressBytes());
-            _socket.SendTo(buffer: bytes, remoteEP: new IPEndPoint(address: _group, port: 47777));
+            _nextAdvertisement = checked(now + 1000);
+            _line.Send(bytes: DiscoveryCodec.Encode(advertisement: _advertisement));
         }
     }
 
     private void Drain(long now)
     {
-        for (int index = 0; index < 32 && _socket?.Poll(microSeconds: 0, mode: SelectMode.SelectRead) == true; index++)
+        for (int index = 0; index < 32 && _line.Receive(buffer: _receive) is { } message; index++)
         {
-            EndPoint sender = new IPEndPoint(address: IPAddress.Any, port: 0);
-            int count;
-            try
-            {
-                count = _socket.ReceiveFrom(buffer: _receive, remoteEP: ref sender);
-            }
-            catch (SocketException error) when (error.SocketErrorCode is SocketError.MessageSize)
-            {
-                continue;
-            }
-
-            if (_receive.AsSpan(start: 0, length: count).SequenceEqual(other: _question))
+            if (_receive.AsSpan(start: 0, length: message.Count).SequenceEqual(other: _question))
             {
                 _nextAdvertisement = 0;
             }
-            else if (count <= 4096 && sender is IPEndPoint endpoint
-                    && DiscoveryCodec.Decode(bytes: _receive.AsMemory(start: 0, length: count),
-                            address: endpoint.Address.ToString()) is SessionAdvertisement advertisement
+            else if (message.Count <= DiscoveryLine.MostBytes
+                    && DiscoveryCodec.Decode(bytes: _receive.AsMemory(start: 0, length: message.Count),
+                            address: message.Address) is SessionAdvertisement advertisement
                     && (_sessions.Count < 256 || _sessions.ContainsKey(key: advertisement.SessionId)))
             {
                 _sessions[key: advertisement.SessionId] = (advertisement, now);

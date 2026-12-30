@@ -648,3 +648,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** close it at the first error; let it wait as long as it always may, and close it then
 - **Chosen:** the second one: at most 1.5 s for a host and 0.25 s for a guest, as without an error. One bad message must not cut the farewell to the other guests. The errors go the way of U-72. Each session tells the same error once and at most 16. When different errors come in one frame, they come out together as one error that holds them all.
 - **Follow-up:** none
+
+## U-75: When the game looks for new network adapters
+
+- **Step:** execute, repairs after the early review
+- **Kind:** design
+- **Question or problem:** The LAN search kept the network adapters of the game start. A network that came later was never used. To read the adapters took 140 ms on the development PC, and up to 660 ms. When may that happen?
+- **Options:** in each frame of the LAN screen; only with Refresh; with Refresh, at the start of a hosted run and every few seconds while it is open
+- **Chosen:** the third one, every 5 seconds, always on another thread. A guest presses Refresh or opens the LAN screen again. A host has no such button, so its game looks by itself. A search that nobody uses reads nothing.
+- **Follow-up:** none
+
+## U-76: Which name of a run the LAN list shows
+
+- **Step:** execute, repairs after the early review
+- **Kind:** design
+- **Question or problem:** An advert with a line break in a name is dropped now. A changed save or profile can hold such a name, and then the own run would vanish from every list. A very long name could also make the message too long, and then it was not sent.
+- **Options:** send the name as it is; clean and shorten it at the host
+- **Chosen:** the second one. The list shows the same name that a guest reads after joining: one line, at most 40 letters and 160 bytes, and the name of the host when nothing is left. The form allows no more than 40 letters, so only names of letters with many parts look shorter than before.
+- **Follow-up:** none
