@@ -110,9 +110,8 @@ internal sealed class SessionPostures
             if (Open && current.Population.FindLivingControl(bindingId: bindingId) is { } lease)
             {
                 RunSurvivor survivor = current.Population.ForLease(lease: lease);
-                RunSurvivor closed = RunPosture.WithBag(survivor: survivor, open: false,
-                        now: current.ElapsedMilliseconds);
-                _ = Publish(current: current, before: survivor, after: closed with { Draw = null });
+                _ = Publish(current: current, before: survivor, after: RunPosture.Rest(survivor: survivor,
+                        now: current.ElapsedMilliseconds));
             }
         }
     }

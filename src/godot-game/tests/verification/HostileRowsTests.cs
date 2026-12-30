@@ -124,8 +124,8 @@ public sealed class HostileRowsTests
         JsonElement actor = Rows(world: world, name: "Actors").Single(predicate: row => Is(row: row, id: "stand-in"));
         actor.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
                 ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Movement", "StrikeAt", "StrikeUntil", "Strike",
-                    "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen", "EatAt", "ReachAt", "Fatigue",
-                    "FlinchAt", "ArrowReady", "Equipment"]);
+                    "StrikeHand", "StrikeTurn", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen", "EatAt",
+                    "ReachAt", "Fatigue", "FlinchAt", "ArrowReady", "Equipment"]);
         Rows(world: world, name: "Actors").Length.ShouldBe(expected: 6);
         JsonElement corpse = Rows(world: world, name: "Corpses").ShouldHaveSingleItem();
         corpse.EnumerateObject().Select(selector: member => member.Name).ShouldBe(expected:
@@ -306,12 +306,12 @@ public sealed class HostileRowsTests
     [Fact]
     public void Version_PreviousNumber_IsRefused()
     {
-        FoundationProtocol.Version.ShouldBe(expected: 8);
+        FoundationProtocol.Version.ShouldBe(expected: 9);
         JsonNode hello = JsonNode.Parse(utf8Json: FoundationProtocol.Encode(envelope: new FoundationEnvelope(
                 kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
         FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
                 expected: "hello");
-        hello["ProtocolVersion"] = 7;
+        hello["ProtocolVersion"] = 8;
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(
                 bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)));
     }

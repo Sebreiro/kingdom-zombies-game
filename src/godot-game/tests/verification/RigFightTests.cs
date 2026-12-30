@@ -50,6 +50,73 @@ public sealed class RigFightTests
     }
 
     /// <summary>
+    /// The strike of a player names its hand, and that hand alone shows its blow: the one of its weapon, or a punch
+    /// when it is free, whatever the other hand holds. The blow changes with the number of the hand's own strike.
+    /// Hands that struck together show the blow of two weapons; with a fist among them the right hand strikes first.
+    /// </summary>
+    [Theory]
+    [InlineData("IT-04", "IT-03", "right", "strike_right_swing_a", "strike_right_swing_b", "strike_right_swing_a")]
+    [InlineData("IT-04", "IT-03", "left", "strike_left_thrust_a", "strike_left_thrust_b", "strike_left_thrust_a")]
+    [InlineData("IT-04", "IT-03", "both", "strike_both_swing_thrust", "strike_both_swing_thrust")]
+    [InlineData("IT-07", "Empty", "left", "strike_left_punch_a", "strike_left_punch_b")]
+    [InlineData("Empty", "IT-05", "right", "strike_right_punch_a", "strike_right_punch_b")]
+    [InlineData("IT-04!", "IT-05", "right", "strike_right_punch_a", "strike_right_punch_b")]
+    [InlineData("Empty", "Empty", "both", "strike_right_punch_a", "strike_right_punch_b")]
+    [InlineData("IT-04", "Empty", "both", "strike_right_swing_a", "strike_right_swing_b")]
+    [InlineData("Empty", "IT-03", "both", "strike_right_punch_a", "strike_right_punch_b")]
+    public void Strike_OfAHand_ShowsTheBlowOfThatHand(string right, string left, string hand,
+            params string[] expected)
+    {
+        EquipmentProjectionLayer near = Layer(slot: "right", item: right.TrimEnd(trimChar: '!'),
+                broken: right.EndsWith(value: '!'));
+        EquipmentProjectionLayer far = Layer(slot: "left", item: left);
+        string[] clips = [.. expected.Select(selector: (_, turn) => RigStrike.Choose(left: far, right: near,
+                strike: turn + 1, hand: hand).Clip)];
+        clips.ShouldBe(expected: expected);
+    }
+
+    /// <summary>
+    /// Hands that struck together without a blow in common show two blows: the right hand first, and the left hand
+    /// when the second blow of two weapons would land. A strike of one hand that the other hand joins changes to that
+    /// picture, and a machine that first sees the actor in the middle of the strike shows the same.
+    /// </summary>
+    [Fact]
+    public void Strike_OfBothHandsWithAFist_ShowsOneBlowAfterTheOther()
+    {
+        EquipmentProjectionLayer club = Layer(slot: "right", item: "IT-04");
+        EquipmentProjectionLayer knife = Layer(slot: "left", item: "IT-03");
+        EquipmentProjectionLayer free = Layer(slot: "left", item: "Empty");
+        RigStrike.Follow(left: free, right: club, strike: 1, hand: "both").ShouldBe(
+                expected: ("strike_left_punch_a", "punch"));
+        RigStrike.Follow(left: free, right: club, strike: 2, hand: "both").ShouldBe(
+                expected: ("strike_left_punch_b", "punch"));
+        RigStrike.Follow(left: knife, right: Layer(slot: "right", item: "Empty"), strike: 1, hand: "both")
+                .ShouldBe(expected: ("strike_left_thrust_a", "thrust"));
+        RigStrike.Follow(left: knife, right: club, strike: 1, hand: "both").ShouldBeNull();
+        foreach (string? single in new[] { "left", "right", null })
+        {
+            RigStrike.Follow(left: free, right: club, strike: 1, hand: single).ShouldBeNull();
+        }
+
+        RigStrike.FollowMilliseconds.ShouldBe(expected: 140);
+        RigMotion motion = Motion();
+        List<RigFrame> alone = Play(motion: motion, from: 1000, until: 1030, step: 10, actor: _ => Actor(
+                strike: (1000, 1700), strikes: 1, hand: ("left", 1)));
+        alone.ShouldAllBe(elementPredicate: frame => frame.Act == "strike_left_punch_a");
+        EquipmentProjectionSubject joined = Actor(strike: (1000, 1716), strikes: 2, hand: ("both", 1));
+        List<RigFrame> first = Play(motion: motion, from: 1040, until: 1130, step: 10, actor: _ => joined);
+        first.ShouldAllBe(elementPredicate: frame => frame.Act == "strike_right_punch_a");
+        List<RigFrame> then = Play(motion: motion, from: 1140, until: 1700, step: 10, actor: _ => joined);
+        then.ShouldAllBe(elementPredicate: frame => frame.Act == "strike_left_punch_a");
+        then[0].ActSeek.ShouldBeLessThan(expected: then[5].ActSeek);
+        then[^1].ActSeek.ShouldBeGreaterThan(expected: 0.9);
+        foreach ((long at, string clip) in new[] { (1100L, "strike_right_punch_a"), (1300L, "strike_left_punch_a") })
+        {
+            Motion().Advance(subject: joined, elapsed: at, cursor: null, work: null).Act.ShouldBe(expected: clip);
+        }
+    }
+
+    /// <summary>
     /// Fists take turns from one strike to the next, whatever time lies between two strikes. The hand follows from the
     /// public count of the strikes alone, so an actor first seen in the middle of the fight shows the same hand, and so
     /// does its sound.

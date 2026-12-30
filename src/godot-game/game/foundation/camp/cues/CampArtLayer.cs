@@ -33,4 +33,10 @@ internal sealed record CampArtLayer
 
     /// <summary>Gets whether the art is flipped left to right inside the layer's drawn box.</summary>
     internal bool Mirrored { get; init; }
+
+    /// <summary>
+    /// Gets whether the layer is a hall with a dark inside behind it (<see cref="CampArtInside"/>): its door, its
+    /// windows and the holes of its damage do not show the hills behind the camp.
+    /// </summary>
+    internal bool Inside { get; init; }
 }

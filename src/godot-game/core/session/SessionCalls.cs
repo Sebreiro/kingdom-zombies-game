@@ -45,9 +45,9 @@ internal static class SessionCalls
     }
 
     internal static CombatOutcome Attack(this FoundationSession session, ItemActionController controller,
-            long sequence, CombatAim? aim = null)
+            long sequence, CombatAim? aim = null, CombatHand? hand = null)
     {
-        return session.Commands.Attack(controller: controller, sequence: sequence, aim: aim);
+        return session.Commands.Attack(controller: controller, sequence: sequence, aim: aim, hand: hand);
     }
 
     internal static CombatOutcome AttackUncontrolled(this FoundationSession session, string survivorId,

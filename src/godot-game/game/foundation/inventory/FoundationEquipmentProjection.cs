@@ -127,10 +127,18 @@ internal static class FoundationEquipmentProjection
         double? drawAt = Number(data: data, field: "DrawAt");
         double? drawUntil = Number(data: data, field: "DrawUntil");
         int fatigue = data.GetProperty(propertyName: "Fatigue").GetInt32();
+        double? strikeAt = Number(data: data, field: "StrikeAt");
+        JsonElement hand = data.GetProperty(propertyName: "StrikeHand");
+        JsonElement turn = data.GetProperty(propertyName: "StrikeTurn");
         if (binding.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)
                 || movement is not ("idle" or "walk" or "back" or "faster" or "jump") || aimX.HasValue != aimY.HasValue
                 || drawAt.HasValue != drawUntil.HasValue || drawAt.HasValue && (drawUntil <= drawAt || !aimX.HasValue)
-                || fatigue is not (0 or 50 or 60 or 70 or 80 or 90 or 100))
+                || fatigue is not (0 or 50 or 60 or 70 or 80 or 90 or 100)
+                || hand.ValueKind is not (JsonValueKind.String or JsonValueKind.Null)
+                || hand.GetString() is not (null or "left" or "right" or "both")
+                || hand.ValueKind is JsonValueKind.String && !strikeAt.HasValue
+                || turn.ValueKind != (hand.ValueKind is JsonValueKind.String ? JsonValueKind.Number
+                        : JsonValueKind.Null))
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_ACTOR");
         }
@@ -138,7 +146,7 @@ internal static class FoundationEquipmentProjection
         return new EquipmentProjectionSubject(id: id, body: RigBodies.For(archetype: null, hostile: hostile),
                 at: Contact(data: data), facing: Facing(data: data), layers: Layers(data: data),
                 crowned: binding.ValueKind is JsonValueKind.String && !hostile, hostile: hostile,
-                movement: movement, strikeAt: Number(data: data, field: "StrikeAt"),
+                movement: movement, strikeAt: strikeAt,
                 strikeUntil: Number(data: data, field: "StrikeUntil"), aim: aimX.HasValue && aimY.HasValue
                         ? (aimX.Value, aimY.Value) : null, flinchAt: Number(data: data, field: "FlinchAt"),
                 arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean())
@@ -151,6 +159,8 @@ internal static class FoundationEquipmentProjection
             EatAt = Number(data: data, field: "EatAt"),
             ReachAt = Number(data: data, field: "ReachAt"),
             Strike = data.GetProperty(propertyName: "Strike").GetInt32(),
+            StrikeHand = hand.GetString(),
+            StrikeTurn = turn.ValueKind is JsonValueKind.Number ? turn.GetInt32() : null,
             Stamina = 100 - fatigue,
         };
     }

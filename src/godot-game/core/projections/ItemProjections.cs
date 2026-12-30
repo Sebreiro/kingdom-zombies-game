@@ -13,7 +13,8 @@ namespace KingdomZombies.Core.Projections;
 
 /// <summary>
 /// Builds the private item rows of the inventory windows: each item with its display rule, its location and the
-/// SHA-256 stamp of its visible container path, which item requests send back.
+/// SHA-256 stamp of its visible container path, which item requests send back. The row of a container also tells how
+/// many items lie directly inside it, so its icon can show that it is not empty while it is closed.
 /// </summary>
 internal static class ItemProjections
 {
@@ -61,6 +62,8 @@ internal static class ItemProjections
             item.Condition,
             StorageWidth = item.StorageGrid?.Width,
             StorageHeight = item.StorageGrid?.Height,
+            ContentCount = item.StorageGrid is null ? (int?)null
+                    : root.Inventory.InContainer(containerId: item.Id).Count(),
             FootprintWidth = display.Footprint.Width,
             FootprintHeight = display.Footprint.Height,
             display.Appearance.CanonicalIcon,

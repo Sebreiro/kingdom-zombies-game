@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "8d9bb58fb0e692ee38dc94df82b708e7dd230822f3b3984cdd0a912e89558d83",
+  "sourceSha256": "42fdc09fb3f084220e8208bf9d359b0dbdbb6bf837d6a62d90fe003273ac3891",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -6716,7 +6716,9 @@
               ],
               "sprint": "Shift",
               "jump": "Space",
-              "attack": "MouseLeft",
+              "rightHand": "MouseLeft",
+              "leftHand": "MouseRight",
+              "cancelShot": "Q",
               "aim": "mouse-position",
               "interact": "E",
               "inventory": "I",
@@ -7874,7 +7876,9 @@
             ],
             "sprint": "Shift",
             "jump": "Space",
-            "attack": "MouseLeft",
+            "rightHand": "MouseLeft",
+            "leftHand": "MouseRight",
+            "cancelShot": "Q",
             "aim": "mouse-position",
             "interact": "E",
             "inventory": "I",
@@ -8087,15 +8091,59 @@
           "referenceKind": "none"
         },
         {
-          "id": "survivors.controls.attack",
-          "path": "/controls/attack",
+          "id": "survivors.controls.rightHand",
+          "path": "/controls/rightHand",
           "type": "string",
-          "meaning": "Manual attack/fire binding",
+          "meaning": "Binding of the right hand: strike or bow",
           "unit": "binding",
           "default": "MouseLeft",
           "allowed": {
             "choices": [
               "MouseLeft"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.leftHand",
+          "path": "/controls/leftHand",
+          "type": "string",
+          "meaning": "Binding of the left hand: strike or bow",
+          "unit": "binding",
+          "default": "MouseRight",
+          "allowed": {
+            "choices": [
+              "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.cancelShot",
+          "path": "/controls/cancelShot",
+          "type": "string",
+          "meaning": "Binding that lets a drawn bow down without a shot",
+          "unit": "binding",
+          "default": "Q",
+          "allowed": {
+            "choices": [
+              "Q"
             ]
           },
           "dependencies": [

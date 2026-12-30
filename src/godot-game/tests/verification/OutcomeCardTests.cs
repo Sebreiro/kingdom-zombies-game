@@ -11,6 +11,7 @@ using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
@@ -307,33 +308,36 @@ public sealed class OutcomeCardTests
         foreach (string weapon in new[] { "IT-07", "IT-03" })
         {
             var input = new FoundationInput();
-            var attack = new FoundationAttackInput();
+            var attack = new FoundationHandInput(right: true);
             Press(input: input, x: 500, y: 200);
             input.TakeClick(world: true).ShouldBeFalse(customMessage: weapon);
             for (int frame = 0; frame < 30; frame++)
             {
-                attack.Hold(held: input.AttackHeld, aim: (frame, 0), actor: Fighter(weapon: weapon),
-                        elapsed: frame * 16, now: frame * 16).ShouldBeNull(customMessage: weapon);
+                attack.Hold(held: input.Held(action: ControlAction.RightHand), aim: (frame, 0),
+                        actor: Fighter(weapon: weapon), elapsed: frame * 16, now: frame * 16)
+                        .ShouldBeNull(customMessage: weapon);
             }
 
             input.Mouse(pressed: false);
-            attack.Hold(held: input.AttackHeld, aim: (1, 2), actor: Fighter(weapon: weapon), elapsed: 500, now: 500)
-                    .ShouldBeNull(customMessage: weapon);
+            attack.Hold(held: input.Held(action: ControlAction.RightHand), aim: (1, 2),
+                    actor: Fighter(weapon: weapon), elapsed: 500, now: 500).ShouldBeNull(customMessage: weapon);
             Press(input: input, x: 900, y: 200);
             input.TakeClick(world: true).ShouldBeTrue(customMessage: weapon);
-            input.AttackHeld.ShouldBeTrue(customMessage: weapon);
+            input.Held(action: ControlAction.RightHand).ShouldBeTrue(customMessage: weapon);
         }
 
-        var blade = new FoundationAttackInput();
-        blade.Press(aim: (1, 2), actor: Fighter(weapon: "IT-03"), now: 0).kind.ShouldBe(expected: "attack");
-        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03", strike: (0, 600)), elapsed: 100, now: 100)
-                .ShouldBeNull();
-        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03"), elapsed: 600, now: 600)
-                .ShouldBe(expected: ("attack", (3, 4)));
-        var bow = new FoundationAttackInput();
-        bow.Press(aim: (1, 2), actor: Fighter(weapon: "IT-07"), now: 0).kind.ShouldBe(expected: "draw");
+        var blade = new FoundationHandInput(right: true);
+        blade.Press(aim: (1, 2), actor: Fighter(weapon: "IT-03"), now: 0).ShouldNotBeNull().kind
+                .ShouldBe(expected: "attack");
+        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03", strike: (0, 600)), elapsed: 100, now: 100,
+                own: (0, 600)).ShouldBeNull();
+        blade.Hold(held: true, aim: (3, 4), actor: Fighter(weapon: "IT-03"), elapsed: 600, now: 600, own: (0, 600))
+                .ShouldBe(expected: ("attack", "right", (3, 4)));
+        var bow = new FoundationHandInput(right: true);
+        bow.Press(aim: (1, 2), actor: Fighter(weapon: "IT-07"), now: 0).ShouldNotBeNull().kind
+                .ShouldBe(expected: "draw");
         bow.Hold(held: false, aim: (3, 4), actor: Fighter(weapon: "IT-07"), elapsed: 600, now: 600)
-                .ShouldBe(expected: ("attack", (3, 4)));
+                .ShouldBe(expected: ("attack", "right", (3, 4)));
     }
 
     /// <summary>Each true cause has its line, the main building first, and the day is the day of the defeat.</summary>
@@ -792,7 +796,7 @@ public sealed class OutcomeCardTests
     private static EquipmentProjectionSubject Fighter(string weapon, (double start, double end)? strike = null)
     {
         return new EquipmentProjectionSubject(id: "survivor-01", body: "CH-01", at: (0, 0), facing: 1,
-                layers: [new EquipmentProjectionLayer(slot: "left", item: weapon, broken: false)], crowned: false,
+                layers: [new EquipmentProjectionLayer(slot: "right", item: weapon, broken: false)], crowned: false,
                 hostile: false, movement: "idle", strikeAt: strike?.start, strikeUntil: strike?.end,
                 arrowReady: weapon is "IT-07");
     }

@@ -28,7 +28,9 @@ public sealed class ControlBindingsTests
             [ControlAction.MoveRight] = new(primary: 68, secondary: 4_194_321),
             [ControlAction.Sprint] = new(primary: 4_194_325),
             [ControlAction.Jump] = new(primary: 32),
-            [ControlAction.Attack] = new(primary: -1),
+            [ControlAction.RightHand] = new(primary: -1),
+            [ControlAction.LeftHand] = new(primary: -2),
+            [ControlAction.CancelShot] = new(primary: 81),
             [ControlAction.Interact] = new(primary: 69),
             [ControlAction.Inventory] = new(primary: 73),
             [ControlAction.Rotate] = new(primary: 82),
@@ -79,7 +81,9 @@ public sealed class ControlBindingsTests
         shared.InWorld(code: 32).ShouldBe(expected: ControlAction.Jump);
         shared.InWorld(code: 82).ShouldBeNull();
         shared.InWorld(code: 73).ShouldBe(expected: ControlAction.Inventory);
-        shared.InWorld(code: -1).ShouldBe(expected: ControlAction.Attack);
+        shared.InWorld(code: -1).ShouldBe(expected: ControlAction.RightHand);
+        shared.InWorld(code: -2).ShouldBe(expected: ControlAction.LeftHand);
+        shared.InWorld(code: 81).ShouldBe(expected: ControlAction.CancelShot);
         shared.Assign(action: ControlAction.Inventory, field: ControlField.Primary, code: 32).lost.ShouldBe(
                 expected: [ControlAction.Jump, ControlAction.Rotate]);
     }
@@ -118,6 +122,68 @@ public sealed class ControlBindingsTests
         cleared.InWorld(code: 32).ShouldBeNull();
     }
 
+    /// <summary>
+    /// Each hand has its own action, the left mouse button for the right hand and the right one for the left hand, and
+    /// the shot is cancelled with Q. All three work in the world, can be changed, and have their names on the page.
+    /// </summary>
+    [Fact]
+    public void ControlHands_EachHand_HasItsOwnButton()
+    {
+        ControlAction[] hands = [ControlAction.RightHand, ControlAction.LeftHand, ControlAction.CancelShot];
+        hands.Select(selector: ControlCopy.Action).ShouldBe(expected: ["Right hand", "Left hand", "Cancel shot"]);
+        hands.ShouldAllBe(elementPredicate: action => ControlBindings.ContextOf(action: action)
+                == ControlContext.World);
+        ControlBindings.Actions.IndexOf(item: ControlAction.RightHand).ShouldBe(expected: 4);
+        ControlBindings.Actions.Skip(count: 4).Take(count: 3).ShouldBe(expected: hands);
+        ControlBindings.Defaults.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.LeftMouse));
+        ControlBindings.Defaults.Of(action: ControlAction.LeftHand).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.RightMouse));
+        ControlBindings.Defaults.Of(action: ControlAction.CancelShot).ShouldBe(expected: new ControlBinding(
+                primary: 'Q'));
+        (ControlBindings changed, IReadOnlyList<ControlAction> lost) = ControlBindings.Defaults.Assign(
+                action: ControlAction.LeftHand, field: ControlField.Primary, code: ControlButton.LeftMouse);
+        lost.ShouldBe(expected: [ControlAction.RightHand]);
+        changed.InWorld(code: ControlButton.LeftMouse).ShouldBe(expected: ControlAction.LeftHand);
+        changed.InWorld(code: ControlButton.RightMouse).ShouldBeNull();
+        changed.Unset.ShouldBe(expected: [ControlAction.RightHand]);
+        ControlCopy.Note(listening: ControlAction.LeftHand, saveFailed: false, unset: []).ShouldBe(
+                expected: "Press a key or a mouse button for Left hand. Esc cancels.");
+        var input = new FoundationInput();
+        input.Mouse(pressed: true, button: ControlButton.RightMouse);
+        input.TakeAction(world: true, button: ControlButton.RightMouse).ShouldBe(expected: ControlAction.LeftHand);
+        input.Held(action: ControlAction.LeftHand).ShouldBeTrue();
+        input.Held(action: ControlAction.RightHand).ShouldBeFalse();
+        input.Mouse(pressed: true);
+        input.TakeAction(world: true, button: ControlButton.LeftMouse).ShouldBe(expected: ControlAction.RightHand);
+        input.Held(action: ControlAction.RightHand).ShouldBeTrue();
+        input.Mouse(pressed: false, button: ControlButton.RightMouse);
+        input.Held(action: ControlAction.LeftHand).ShouldBeFalse();
+        input.Held(action: ControlAction.RightHand).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// A file that gives another action the button of a new action leaves the new action without one, and the page
+    /// names it; a default never takes a button from a stored choice.
+    /// </summary>
+    [Fact]
+    public void ControlHands_StoredButtonOfANewAction_StaysWithItsOwner()
+    {
+        var repaired = ControlBindings.Repair(stored: new Dictionary<ControlAction, ControlBinding>
+        {
+            [ControlAction.Jump] = new(primary: ControlButton.RightMouse),
+            [ControlAction.Sprint] = new(primary: 'Q'),
+        });
+        repaired.Of(action: ControlAction.Jump).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.RightMouse));
+        repaired.Unset.ShouldBe(expected: [ControlAction.LeftHand, ControlAction.CancelShot]);
+        repaired.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.LeftMouse));
+        ControlCopy.Note(listening: null, saveFailed: false, unset: repaired.Unset).ShouldBe(
+                expected: "Not set: Left hand, Cancel shot.");
+        Valid(bindings: repaired).ShouldBeTrue();
+    }
+
     /// <summary>Walking, sprinting and drawing the bow follow the new buttons, and the old ones do nothing.</summary>
     [Fact]
     public void ControlInput_ChangedBindings_DriveTheHeldActions()
@@ -127,7 +193,8 @@ public sealed class ControlBindingsTests
         _ = settings.Assign(action: ControlAction.MoveRight, field: ControlField.Secondary,
                 code: ControlButton.FourthMouse);
         _ = settings.Assign(action: ControlAction.Sprint, field: ControlField.Primary, code: 75);
-        _ = settings.Assign(action: ControlAction.Attack, field: ControlField.Primary, code: 70);
+        _ = settings.Assign(action: ControlAction.RightHand, field: ControlField.Primary, code: 70);
+        _ = settings.Assign(action: ControlAction.LeftHand, field: ControlField.Primary, code: 71);
         var input = new FoundationInput(controls: settings);
         foreach (int old in new[] { 65, 4_194_321, ControlButton.Shift })
         {
@@ -135,9 +202,11 @@ public sealed class ControlBindingsTests
         }
 
         input.Mouse(pressed: true);
+        input.Mouse(pressed: true, button: ControlButton.RightMouse);
         input.Direction.ShouldBe(expected: 0);
         input.Held(action: ControlAction.Sprint).ShouldBeFalse();
-        input.AttackHeld.ShouldBeFalse();
+        input.Held(action: ControlAction.RightHand).ShouldBeFalse();
+        input.Held(action: ControlAction.LeftHand).ShouldBeFalse();
         input.Set(key: 74, pressed: true);
         input.Direction.ShouldBe(expected: -1);
         input.Mouse(pressed: true, button: ControlButton.FourthMouse);
@@ -145,10 +214,14 @@ public sealed class ControlBindingsTests
         input.Set(key: 75, pressed: true);
         input.Held(action: ControlAction.Sprint).ShouldBeTrue();
         input.Set(key: 70, pressed: true);
-        input.AttackHeld.ShouldBeTrue();
+        input.Held(action: ControlAction.RightHand).ShouldBeTrue();
+        input.Held(action: ControlAction.LeftHand).ShouldBeFalse();
+        input.Set(key: 71, pressed: true);
+        input.Held(action: ControlAction.LeftHand).ShouldBeTrue();
         input.Release(down: _ => false);
         input.Direction.ShouldBe(expected: 1);
-        input.AttackHeld.ShouldBeFalse();
+        input.Held(action: ControlAction.RightHand).ShouldBeFalse();
+        input.Held(action: ControlAction.LeftHand).ShouldBeFalse();
     }
 
     /// <summary>A press of any mouse button is taken once, by its own button; the wheel is no button.</summary>

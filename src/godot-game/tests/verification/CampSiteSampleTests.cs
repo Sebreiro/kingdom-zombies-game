@@ -142,6 +142,7 @@ public sealed class CampSiteSampleTests
     private static ImmutableArray<string> ItemLines(string item)
     {
         using var combat = JsonDocument.Parse(utf8Json: Samples.Content(file: "config/combat.json"));
-        return InventoryItemFacts.Read(combat: combat.RootElement).Lines(definition: item);
+        using var food = JsonDocument.Parse(utf8Json: Samples.Content(file: "config/food-wildlife.json"));
+        return InventoryItemFacts.Read(combat: combat.RootElement, food: food.RootElement).Lines(definition: item);
     }
 }

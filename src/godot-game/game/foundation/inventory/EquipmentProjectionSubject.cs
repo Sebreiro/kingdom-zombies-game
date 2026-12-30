@@ -71,6 +71,19 @@ internal sealed class EquipmentProjectionSubject
     /// </summary>
     internal int Strike { get; init; }
 
+    /// <summary>
+    /// Gets the hand of the running strike: "left" or "right" for a hand that a player used on its own, "both" when
+    /// the two followed each other so closely that they count as one blow. None means the attack of the whole body,
+    /// where the held things and the number of the strike choose the blow.
+    /// </summary>
+    internal string? StrikeHand { get; init; }
+
+    /// <summary>
+    /// Gets the number of the running strike among the melee strikes of its hand; none for the attack of the whole
+    /// body. It chooses the blow of that hand, so a hand that strikes again and again changes its blow each time.
+    /// </summary>
+    internal int? StrikeTurn { get; init; }
+
     /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
     internal string? Binding { get; init; }
 
@@ -102,6 +115,8 @@ internal sealed class EquipmentProjectionSubject
             ReachAt = ReachAt,
             Archetype = Archetype,
             Strike = Strike,
+            StrikeHand = StrikeHand,
+            StrikeTurn = StrikeTurn,
             Survivor = Survivor,
             Stamina = Stamina,
         };

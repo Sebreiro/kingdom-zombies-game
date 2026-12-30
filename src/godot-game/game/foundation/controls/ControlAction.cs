@@ -10,7 +10,15 @@ internal enum ControlAction
     MoveRight,
     Sprint,
     Jump,
-    Attack,
+
+    /// <summary>Uses what the right hand holds: strikes, or draws and shoots the bow.</summary>
+    RightHand,
+
+    /// <summary>Uses what the left hand holds.</summary>
+    LeftHand,
+
+    /// <summary>Lets the string of a drawn bow down without a shot.</summary>
+    CancelShot,
     Interact,
     Inventory,
     Rotate,
