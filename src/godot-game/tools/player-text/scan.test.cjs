@@ -81,6 +81,7 @@ test('the exceptions are no text', () => {
     'x = text.Replace("The camp fell", "The camp stands");', 'x = text.Split("The camp fell");',
     'throw fields.Refuse(field: "id", reason: "names no action");', '_log("The camp fell: " + x);',
     'ok = part.ValueEquals(text: "cloud");', 'GetNode<Label>("The camp fell");', 'row.GetProperty("The camp fell");', 'row.GetProperty(propertyName: "The camp");',
+    'row.TryGetProperty(propertyName: "People here", value: out x);',
     'new Label { Name = "The camp fell" };', 'Add(name: "The camp fell");', 'x = y switch { "The camp fell" => 1 };',
     'x = y switch { ("The camp", "fell now") => 1 };', 'x = y is "The camp fell" or "The camp stands";',
     'x = y switch { "The camp fell" or "The camp stands" when ok => 1 };',

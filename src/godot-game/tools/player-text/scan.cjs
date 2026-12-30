@@ -15,7 +15,7 @@ const TEXT_FILES = /(?:Copy|Labels|Facts|Notices)\.cs$/;
 const WIRE_FILES = /(?:Protocol|Reader)\.cs$/;
 const SCENE_NAMES = ['text', 'placeholder_text', 'tooltip_text', 'accessibility_name', 'accessibility_description', 'title'];
 const READS = new Set(['StartsWith', 'EndsWith', 'Contains', 'Replace', 'Split', 'GetNode', 'GetProperty',
-  'ValueEquals']);
+  'TryGetProperty', 'ValueEquals']);
 // The keys of these folders name sounds and no texts.
 const SOUNDS = [GAME + 'sound/', GAME + 'camp/audio/'];
 const FIELDS = new Set(['propertyName', 'path', 'prefix']);
