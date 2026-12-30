@@ -4,9 +4,11 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Sound.Characters;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
@@ -99,6 +101,26 @@ public sealed class FightHubTests
                     front: front, offset: RigBodies.Hash(text: name) % 1000 / 1000.0);
             down.ShouldBe(expected: wire.GetProperty(propertyName: "Clip").GetString());
             up.ShouldBe(expected: wire.GetProperty(propertyName: "Rise").GetString());
+        }
+    }
+
+    /// <summary>
+    /// The blow on a helmet meets the helmet in every playing: it is a punch, which always goes to the head. The
+    /// picture throws sparks there, and the sound is the one of plate.
+    /// </summary>
+    [Fact]
+    public void Wire_BlowOnAHelmet_MeetsTheHelmetEveryTime()
+    {
+        for (int number = 1; number <= 20; number++)
+        {
+            JsonElement wire = Wire(id: "armor.helmet", age: 0, number: number);
+            string? name = wire.GetProperty(propertyName: "Target").GetString();
+            EquipmentProjectionSubject target = Frame(wire: wire).Actors.Single(predicate: row =>
+                    StringComparer.Ordinal.Equals(x: row.Id, y: name));
+            EquipmentProjectionHit hit = target.Hit.ShouldNotBeNull();
+            FightPlaces.Wear(actor: target, place: FightPlaces.Of(kind: hit.Kind, number: hit.Number)).ShouldBe(
+                    expected: FightWear.Helmet);
+            SoundWear.Armor(actor: target, kind: hit.Kind).ShouldBe(expected: "plate");
         }
     }
 
