@@ -81,3 +81,43 @@ run is named.
 - `.planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md` still says that the last call in
   `campaign.headless.archetypes` is before 280,000. It is 290,000 now.
 - No change of the specification, of content files or of pinned documents is needed.
+
+## Review of the repairs
+
+A reviewer read the commits above and found places where a judge was weaker than it should be. The audit got the facts
+that were missing. One limit became wider, for a point between two audit rows, and only as far as the hits allow.
+
+- **A cancelled blow kept its landing time.** Fixed.
+  - The audit gives each strike `LandsAt` while the blow is in the air and `LandedAt` after it landed. A cancelled blow
+    has neither.
+  - `blowBook` collects what the records and the audit tell about each blow. `combatSpan` and `chronicle` ask it when
+    the fight is read, not when the record comes, because the audit can tell a cancel later than the record of the
+    harm.
+  - A blow is cancelled when the audit or a record says so, when its zombie staggers or falls before the landing, when
+    it begins another attack before the landing, and when it dies before the landing.
+  - Without such a fact the planned landing counts. So a blow that the audit does not know yet still explains a loss.
+- **`waveWalks` accepted a push of any size.** Fixed. The audit gives each zombie its number of `Hits`. Each new hit
+  explains a push of 2 u at most, which is the maximum in the content. A push without a new hit is a failure. The
+  pushes before the first audit row of a zombie have the same limit.
+- **A point between two audit rows could be refused wrongly.** Fixed. Two hits can push a zombie out and back between
+  the rows. The limit is a little tighter than the reviewer proposed. The reviewer divided the whole way of all hits.
+  The judge now splits the hits into those that push out and those that push back. So a single hit allows no way out
+  and back.
+- **Gaps in the tests.** Closed.
+  - Three self-tests judge a blow of a brute with a knife that was cancelled, that landed, or whose zombie died. All
+    three fail on the code before the repair.
+  - `FightAuditTests` lets a spitter strike and then really spit. It also proves the landing times, a cancel, and a
+    push that a wall or an end of the world stops.
+- **`dieByClub` in `campaign-lan.cjs`.** It reads the place of the stand-in each time. It was not run, because it is a
+  window case.
+- **The comment at `LastCall`.** Corrected. 290 s, 2 s of delay, up to 10 s of release and a walk of 254 u at 1 u/s
+  give 556 s. That is 34 s before the end. The bloaters in three stored runs walked 1.000 u/s.
+
+What stays open:
+
+- The game reads the audit at most each 100 ms. A blow stays in doubt when its zombie is hit in the air and begins its
+  next attack after the planned landing, or dies after it, before the audit is read again. A complete record that shows
+  the hit closes this doubt. Without one the planned landing counts.
+- After the last audit row of a zombie nothing tells of more hits. A public point there gets only the pushes until that
+  row, so a push in this gap can still refuse it. The judge is strict there, not weak.
+- `helpless` reads only the last hit, and `dieByClub` does not check its walk back. The reviewer asked for no change.
