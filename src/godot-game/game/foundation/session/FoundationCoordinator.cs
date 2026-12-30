@@ -74,7 +74,8 @@ internal sealed class FoundationCoordinator
             Requests.RunActionFeedback;
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback =>
             Requests.CampActionFeedback;
-    internal (long epoch, long at, string kind, string text)? ActionHudFeedback => Requests.ActionHudFeedback;
+    internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback =>
+            Requests.ActionHudFeedback;
     internal (long epoch, long at, string kind, string text)? VitalsHudFeedback => Requests.VitalsHudFeedback;
     internal FoundationPeerLink Link => _link;
     internal FoundationRunRequests Requests => _requests;

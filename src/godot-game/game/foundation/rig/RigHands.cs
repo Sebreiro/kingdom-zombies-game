@@ -6,7 +6,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// <summary>
 /// Chooses what the arms of a rigged actor do now. A blow comes before the bow in use, and both come before the bag,
 /// eating, reaching, a bow that is still up, and camp work. A blow keeps the weapon it began with: hands that change in
-/// the middle of it do not turn it into another one.
+/// the middle of it do not turn it into another one. Only a second hand that joins the blow of the first one makes it
+/// the blow of both.
 /// </summary>
 internal sealed class RigHands
 {
@@ -75,8 +76,11 @@ internal sealed class RigHands
     /// <summary>The food a hand held last: a bite that uses it up still shows it.</summary>
     private string? _food;
 
-    /// <summary>The start of the running blow and what it is.</summary>
-    private (double At, string Clip, string Style)? _blow;
+    /// <summary>
+    /// The start and the hand of the running blow, what it is, and the blow of the left hand that follows it when
+    /// both hands struck together without a clip in common.
+    /// </summary>
+    private (double At, string? Hand, (string Clip, string Style) First, (string Clip, string Style)? Then)? _blow;
 
     /// <summary>
     /// Gets the blow or the spit of a running strike. A strike with an aim but without a bow is the spit of a zombie; a
@@ -89,15 +93,27 @@ internal sealed class RigHands
             return subject.Hostile ? Spit(age: elapsed - start) : null;
         }
 
-        if (_blow?.At != start)
+        if (_blow is not { } blow || blow.At != start
+                || !StringComparer.Ordinal.Equals(x: blow.Hand, y: subject.StrikeHand))
         {
-            (string clip, string style) = RigStrike.Choose(left: subject.Left, right: subject.Right,
-                    strike: subject.Strike);
-            _blow = (start, clip, style);
+            int number = subject.StrikeTurn ?? subject.Strike;
+            blow = (start, subject.StrikeHand, RigStrike.Choose(left: subject.Left, right: subject.Right,
+                    strike: number, hand: subject.StrikeHand), RigStrike.Follow(left: subject.Left,
+                            right: subject.Right, strike: number, hand: subject.StrikeHand));
+            _blow = blow;
         }
 
-        return RigStrike.Act(clip: _blow.Value.Clip, style: _blow.Value.Style, age: elapsed - start,
-                span: (subject.StrikeUntil ?? start) - start, facts: _facts);
+        double age = elapsed - start;
+        double span = (subject.StrikeUntil ?? start) - start;
+        (string clip, string style) = blow.First;
+        if (blow.Then is { } then && age >= RigStrike.FollowMilliseconds)
+        {
+            (clip, style) = then;
+            age -= RigStrike.FollowMilliseconds;
+            span -= RigStrike.FollowMilliseconds;
+        }
+
+        return RigStrike.Act(clip: clip, style: style, age: age, span: span, facts: _facts);
     }
 
     /// <summary>

@@ -197,8 +197,8 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
   await field('MoveRight', 'Secondary', 'Delete clears the field', menu => menu.Bindings.MoveRight[1] === null);
   await tap('enter');
   await click(5, 5);
-  const mouse = await field('MoveRight', 'Secondary', 'a mouse button is taken from the attack', menu => !menu.Listening
-    && menu.Bindings.MoveRight[1] === -1 && menu.Bindings.Attack[0] === null);
+  const mouse = await field('MoveRight', 'Secondary', 'a mouse button is taken from the right hand',
+    menu => !menu.Listening && menu.Bindings.MoveRight[1] === -1 && menu.Bindings.RightHand[0] === null);
   await tap('enter');
   await tap('escape');
   await field('MoveRight', 'Secondary', 'Escape only ends the waiting', menu => !menu.Listening);
@@ -207,7 +207,7 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
   await tap('up');
   await tap('enter');
   const reset = await shown('Controls', 'Reset', 'Reset restores the shipped buttons',
-    row => row.runMenu.Bindings.Attack[0] === -1);
+    row => row.runMenu.Bindings.RightHand[0] === -1);
   assert.ok(inWindow(opened.runMenu.Area) && inWindow(reset.runMenu.Area), 'CONTROLS_PAGE_FITS_THE_WINDOW');
   assert.deepEqual(reset.runMenu.Bindings, opened.runMenu.Bindings, 'RESET_CONTROLS');
   assert.deepEqual(saved(), opened.runMenu.Bindings, 'RESET_CONTROLS_FILE');
@@ -519,7 +519,7 @@ async function verifyMapButton(peer, subject, deadline, awaitRow) {
   await mapField('Primary', true, [otherKey, null], 'the map waits for a mouse button');
   await click(5, 5);
   const mouse = await mapField('Primary', false, [-1, null], 'the map has the left mouse button');
-  assert.equal(mouse.runMenu.Bindings.Attack[0], null, 'MAP_BUTTON_LEAVES_THE_ATTACK');
+  assert.equal(mouse.runMenu.Bindings.RightHand[0], null, 'MAP_BUTTON_LEAVES_THE_RIGHT_HAND');
   await tap(GODOT_KEYS.right);
   await tap(GODOT_KEYS.enter);
   await mapField('Secondary', true, [-1, null], 'the second field waits');

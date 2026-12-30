@@ -17,7 +17,7 @@ namespace KingdomZombies.Foundation.Network;
 internal static class FoundationProtocol
 {
     internal const int MaximumBytes = 32768;
-    internal const int Version = 9;
+    internal const int Version = 10;
     internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
@@ -216,8 +216,8 @@ internal static class FoundationProtocol
         string[] fields = collection switch
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
-                "StrikeAt", "StrikeUntil", "Strike", "AimX", "AimY", "DrawAt", "DrawUntil", "BagAt", "BagOpen",
-                "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady"],
+                "StrikeAt", "StrikeUntil", "Strike", "StrikeHand", "StrikeTurn", "AimX", "AimY", "DrawAt",
+                "DrawUntil", "BagAt", "BagOpen", "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady"],
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind", "Items"],

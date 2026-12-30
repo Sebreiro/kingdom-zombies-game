@@ -431,7 +431,7 @@ A picture is taken only when the older rules of a settled view hold and no campa
 | `campaign-rally-portal-beam`, `-beam-late`, `-ruin` | The beam to the right of the left portal, 1.3 s and 2.9 s after the destruction, and the ruin without it |
 | `campaign-victory-card` | The card over the world with its two buttons |
 | `campaign-victory-pointer-beside`, `-over` | The aim cross beside the card, and none over it |
-| `campaign-victory-controls-1`, `-2` (more if fewer than eight rows fit) | The rows of the controls page with their buttons, down to "Expand / close map" |
+| `campaign-victory-controls-1`, `-2`, `-3` (at most five) | The rows of the controls page with their buttons, down to "Expand / close map" |
 | `campaign-victory-bag`, `-camp`, `-map`, `-site` | The card over the open panel. Nothing of the panel is drawn over it |
 | `campaign-victory-menu`, `-leave` | The in-run menu over the card, and its question |
 | `campaign-victory-end-left`, `-end-right` | The background at both ends of the map without a gap |

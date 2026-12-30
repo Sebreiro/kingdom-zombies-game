@@ -184,7 +184,7 @@ internal sealed class InventoryScenes
                 id: InventoryJson.Text(value: item, key: "definition"));
         int[] size = _checks.ItemSize(item: item);
         JsonElement maximum = definition.GetProperty(propertyName: "conditionMaximum");
-        string condition = maximum.ValueKind == JsonValueKind.Null ? "No condition wear"
+        string condition = maximum.ValueKind == JsonValueKind.Null ? "No durability"
                 : item.GetProperty(propertyName: "current") + " / " + maximum
                         + (item.GetProperty(propertyName: "current").GetInt32() == 0 ? " · X Broken" : " · Usable");
         return InventoryJson.Text(value: item, key: "label") + " · " + InventoryJson.Text(value: item, key: "id")

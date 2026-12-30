@@ -39,7 +39,24 @@ internal sealed class FoundationHudState
     internal bool RightAttack { get; private init; }
     internal int? Ammo { get; private init; }
     internal decimal? FlinchAt { get; private init; }
-    internal decimal AttackShade { get; private init; }
+
+    /// <summary>
+    /// Gets how much of the attack interval of the left hand is left, from 1 to 0: its own strike, or the attack of
+    /// the whole body when the hand took part in it.
+    /// </summary>
+    internal decimal LeftShade { get; private init; }
+
+    /// <summary>Gets how much of the attack interval of the right hand is left, from 1 to 0.</summary>
+    internal decimal RightShade { get; private init; }
+
+    /// <summary>
+    /// Gets when the last strike of the left hand alone began and when that hand is ready again, in the time of the
+    /// run. Null before its first strike and after an attack of the whole body.
+    /// </summary>
+    internal (decimal at, decimal ready)? LeftStrike { get; private init; }
+
+    /// <summary>Gets when the last strike of the right hand alone began and when that hand is ready again.</summary>
+    internal (decimal at, decimal ready)? RightStrike { get; private init; }
     internal decimal FoodShade { get; private init; }
     internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
@@ -79,6 +96,12 @@ internal sealed class FoundationHudState
         }
 
         long elapsed = header.GetProperty(propertyName: "RootTime").GetInt64();
+        bool leftAttack = hud.GetProperty(propertyName: nameof(LeftAttack)).GetBoolean();
+        bool rightAttack = hud.GetProperty(propertyName: nameof(RightAttack)).GetBoolean();
+        decimal body = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "AttackAt"),
+                due: Optional(value: hud, field: "AttackReady"));
+        (decimal at, decimal ready)? left = Strike(hud: hud, hand: "Left");
+        (decimal at, decimal ready)? right = Strike(hud: hud, hand: "Right");
         return new FoundationHudState
         {
             Survivor = survivor,
@@ -99,12 +122,16 @@ internal sealed class FoundationHudState
             Money = hud.GetProperty(propertyName: nameof(Money)).GetInt64(),
             Left = ReadItem(value: hud.GetProperty(propertyName: nameof(Left))),
             Right = ReadItem(value: hud.GetProperty(propertyName: nameof(Right))),
-            LeftAttack = hud.GetProperty(propertyName: nameof(LeftAttack)).GetBoolean(),
-            RightAttack = hud.GetProperty(propertyName: nameof(RightAttack)).GetBoolean(),
+            LeftAttack = leftAttack,
+            RightAttack = rightAttack,
             Ammo = (int?)Optional(value: hud, field: "Ammo"),
             FlinchAt = Optional(value: hud, field: "FlinchAt"),
-            AttackShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "AttackAt"),
-                    due: Optional(value: hud, field: "AttackReady")),
+            LeftShade = Math.Max(val1: leftAttack ? body : 0, val2: Sweep(elapsed: elapsed, from: left?.at,
+                    due: left?.ready)),
+            RightShade = Math.Max(val1: rightAttack ? body : 0, val2: Sweep(elapsed: elapsed, from: right?.at,
+                    due: right?.ready)),
+            LeftStrike = left,
+            RightStrike = right,
             FoodShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "FoodAt"),
                     due: Optional(value: hud, field: "FoodReady")),
             Food = [.. hud.GetProperty(propertyName: nameof(Food)).EnumerateArray().Select(selector: ReadItem)],
@@ -196,14 +223,35 @@ internal sealed class FoundationHudState
         return Ammo == 0 && (left ? Right?.Definition : Left?.Definition) is "IT-07";
     }
 
+    /// <summary>
+    /// Gets which hand tiles the notice of a refused attack marks. The attack of one hand marks the tile of that hand
+    /// alone, whatever it holds. An attack of the whole body and a draw of the bow name no hand: they mark the hands
+    /// that take part in an attack of the whole body, which is the hand with the bow for an archer. A notice about
+    /// food, or no notice, marks no hand.
+    /// </summary>
+    internal (bool left, bool right) RefusedHands(string? kind, string? hand)
+    {
+        if (kind is not "attack")
+        {
+            return (false, false);
+        }
+
+        return hand switch
+        {
+            "left" => (true, false),
+            "right" => (false, true),
+            _ => (LeftAttack, RightAttack),
+        };
+    }
+
     internal static string? BlockedNotice(string kind, string status)
     {
         return (kind, status) switch
         {
             ("attack", "Cooldown") => "Attack cooling down.",
             ("attack", "InsufficientStamina") => "Not enough stamina to attack.",
-            ("attack", "BrokenWeapon") => "Weapon broken. Free a hand or change weapons.",
-            ("attack", "HandsBusy" or "IncompatibleHands") => "Hands incompatible. Check your equipped items.",
+            ("attack", "BrokenWeapon") => "Weapon broken. Free that hand or change weapons.",
+            ("attack", "HandsBusy" or "IncompatibleHands") => "That hand holds no weapon.",
             ("food", "Cooldown") => "Food cooling down.",
             ("food", "StaleFood" or "InvalidFood") => "Food stack unavailable. Assign carried food.",
             ("jump", "Overloaded") => "Too much weight to jump.",
@@ -222,6 +270,13 @@ internal sealed class FoundationHudState
     private static string Band(decimal weight, decimal soft, decimal severe)
     {
         return weight >= severe ? "Overloaded" : weight > soft ? "Heavy" : "Normal";
+    }
+
+    /// <summary>Reads the last strike of one hand, "Left" or "Right"; null while the status tells none.</summary>
+    private static (decimal at, decimal ready)? Strike(JsonElement hud, string hand)
+    {
+        return Optional(value: hud, field: hand + "At") is { } at
+                && Optional(value: hud, field: hand + "Ready") is { } ready ? (at, ready) : null;
     }
 
     private static decimal Sweep(long elapsed, decimal? from, decimal? due)

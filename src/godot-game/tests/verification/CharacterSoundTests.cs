@@ -138,6 +138,41 @@ public sealed class CharacterSoundTests
     }
 
     /// <summary>
+    /// A second hand that joins the blow of the first one adds its own swing and its own hit and repeats nothing. Each
+    /// hand is heard once: the right hand at the first contact, and the left hand at the second one unless it struck
+    /// first and was heard already.
+    /// </summary>
+    [Theory]
+    [InlineData("right", 16)]
+    [InlineData("right", 48)]
+    [InlineData("left", 32)]
+    public void Strike_JoinedByTheOtherHand_SoundsOncePerHand(string first, int gap)
+    {
+        var stage = new SoundStage(seed: 5);
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02");
+        _ = stage.Play(milliseconds: 200);
+        _ = stage.Take();
+        double start = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: "IT-04", strikeAt: start,
+                interval: 900, hand: first);
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02", flinchAt: start);
+        _ = stage.Play(milliseconds: gap);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: "IT-04", strikeAt: start,
+                interval: 900, hand: "both");
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02",
+                flinchAt: start + gap);
+        _ = stage.Play(milliseconds: 900 - gap);
+        string[] heard = [.. stage.Heard.Select(selector: item => item.Play.Cue)];
+        heard.Where(predicate: cue => cue.StartsWith(value: "swing.", comparisonType: StringComparison.Ordinal))
+                .ShouldBe(expected: ["swing.club.right", "swing.fist.left"], ignoreOrder: true);
+        heard.Count(predicate: cue => cue is "hit.flesh.blunt").ShouldBe(expected: 1);
+        heard.Count(predicate: cue => cue is "hit.flesh.fist").ShouldBe(expected: 1);
+        stage.After(cue: "hit.flesh.blunt", moment: start).ShouldBeInRange(from: 48, to: 66);
+        double second = first is "left" ? 0 : 140;
+        stage.After(cue: "hit.flesh.fist", moment: start).ShouldBeInRange(from: 48 + second, to: 66 + second);
+    }
+
+    /// <summary>
     /// A zombie that strikes a structure is heard on its boards or plates at the drawn contact, once for each blow,
     /// also when the structure falls by it and when the news of the loss comes a little before or after the strike.
     /// </summary>
@@ -364,6 +399,33 @@ public sealed class CharacterSoundTests
     }
 
     /// <summary>
+    /// A hand that joins the blow of the other hand at a portal lands with its own sound, and the first hand is not
+    /// heard again.
+    /// </summary>
+    [Fact]
+    public void Blow_AtAPortal_JoinedByTheOtherHand_LandsOncePerHand()
+    {
+        SoundStage stage = AtThePortal(x: -1_500);
+        double start = stage.Elapsed + 1;
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: -1_500, right: "IT-04", left: "IT-03",
+                strikeAt: start, hand: "right");
+        stage.Terrain = Portal(health: 180);
+        _ = stage.Play(milliseconds: 32);
+        stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, x: -1_500, right: "IT-04", left: "IT-03",
+                strikeAt: start, hand: "both");
+        stage.Terrain = Portal(health: 170);
+        _ = stage.Play(milliseconds: 600);
+        double[] blows = [.. stage.Heard.Where(predicate: heard => heard.Play.Cue is "hit.wall.metal")
+                .Select(selector: heard => heard.At - start)];
+        blows.Length.ShouldBe(expected: 2);
+        blows[0].ShouldBeInRange(from: 48, to: 66);
+        blows[1].ShouldBeInRange(from: 188, to: 206);
+        string[] swings = [.. stage.Heard.Select(selector: heard => heard.Play.Cue).Where(predicate: cue =>
+                cue.StartsWith(value: "swing.", comparisonType: StringComparison.Ordinal))];
+        swings.ShouldBe(expected: ["swing.club.right", "swing.knife.left"], ignoreOrder: true);
+    }
+
+    /// <summary>
     /// Nothing at a portal sounds like a blow on it without a survivor who strikes at it from its reach in the moment
     /// in which it loses health. A blow that meets a zombie beside it is heard on the body only.
     /// </summary>
@@ -488,6 +550,25 @@ public sealed class CharacterSoundTests
         Hands(right: "Empty", left: "Empty", strikes: 2).ShouldBe(expected: ["left fist 50"]);
         Hands(right: "Empty", left: "Empty", strikes: 3).ShouldBe(expected: ["right fist 50"]);
         Hands(right: "Empty", left: "Empty", strikes: 4).ShouldBe(expected: ["left fist 50"]);
+    }
+
+    /// <summary>
+    /// The strike of a player names its hand: that hand strikes alone with what it holds or with its fist, and hands
+    /// that struck together strike one after the other, right then left, also with a fist among them.
+    /// </summary>
+    [Fact]
+    public void Hands_OfAPlayersStrike_FollowTheNamedHand()
+    {
+        Hands(right: "IT-05", left: "IT-03", hand: "right").ShouldBe(expected: ["right machete 50"]);
+        Hands(right: "IT-05", left: "IT-03", hand: "left").ShouldBe(expected: ["left knife 50"]);
+        Hands(right: "IT-05", left: "IT-03", hand: "both").ShouldBe(expected: ["right machete 50",
+            "left knife 190"]);
+        Hands(right: "Empty", left: "IT-04", hand: "right").ShouldBe(expected: ["right fist 50"]);
+        Hands(right: "IT-07", left: "Empty", hand: "left").ShouldBe(expected: ["left fist 50"]);
+        Hands(right: "IT-04!", left: "IT-06", hand: "right").ShouldBe(expected: ["right fist 50"]);
+        Hands(right: "Empty", left: "Empty", hand: "both").ShouldBe(expected: ["right fist 50", "left fist 190"]);
+        Hands(right: "IT-04", left: "Empty", hand: "both").ShouldBe(expected: ["right club 50", "left fist 190"]);
+        Hands(right: "Empty", left: "Empty", strikes: 2, hand: "right").ShouldBe(expected: ["right fist 50"]);
     }
 
     /// <summary>Armour answers a blow with its own sound, unless it is broken.</summary>
@@ -829,7 +910,7 @@ public sealed class CharacterSoundTests
                 selector: item => item.Play.Sample.Id)];
     }
 
-    private static string[] Hands(string right, string left, int strikes = 1)
+    private static string[] Hands(string right, string left, int strikes = 1, string? hand = null)
     {
         EquipmentProjectionSubject person = SoundStage.Person(id: SoundStage.Me, right: right, left: left);
         var actor = new EquipmentProjectionSubject(id: person.Id, body: person.Body, at: person.At, facing: 1,
@@ -837,6 +918,8 @@ public sealed class CharacterSoundTests
                 strikeUntil: 2_800)
         {
             Strike = strikes,
+            StrikeHand = hand,
+            StrikeTurn = hand is null ? null : 1,
         };
         return [.. SoundHands.Blows(actor: actor).Select(selector: blow => FormattableString.Invariant(
                 formattable: $"{(blow.Right ? "right" : "left")} {blow.Weapon} {blow.Contact}"))];

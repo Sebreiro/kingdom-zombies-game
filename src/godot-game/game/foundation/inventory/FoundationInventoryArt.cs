@@ -66,12 +66,13 @@ internal sealed class FoundationInventoryArt : IDisposable
     internal InventoryPaneFigure Figure { get; }
 
     /// <summary>
-    /// Gets the damage and the armor of the items. The combat document is read at the first use and not when the art is
-    /// created: the HUD, the camp window and the spectator panel create the art too, and they must start without that
-    /// document.
+    /// Gets the numbers of the items: the damage, the stamina cost, the armor and what a food gives. The combat and
+    /// the food document are read at the first use and not when the art is created: the HUD, the camp window and the
+    /// spectator panel create the art too, and they must start without these documents.
     /// </summary>
     internal InventoryItemFacts Facts => _facts ??= InventoryItemFacts.Read(combat: InventoryDocuments.Read(
-            gateway: _gateway, path: InventoryDocuments.Combat));
+            gateway: _gateway, path: InventoryDocuments.Combat), food: InventoryDocuments.Read(gateway: _gateway,
+                    path: InventoryDocuments.Food));
 
     internal string Name(InventoryModelItem item)
     {

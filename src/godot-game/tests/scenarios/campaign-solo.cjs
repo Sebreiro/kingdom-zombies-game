@@ -464,7 +464,9 @@ async function portalCase(state) {
   // come 2,000 ms after the blow, so the pictures of the damage and the lethal hit follow at once.
   await walk(state, peer, X - 1700, 'the reach of a club');
   const own = reading(peer).brief.Survivor.X;
-  blows.push(await strike('weapon.club', () => run.click(state, peer, window.aimPoint(state, peer, X, 1.6, 40))));
+  // The club is in the left hand, whose button is the right mouse button.
+  blows.push(await strike('weapon.club', () => run.click(state, peer, window.aimPoint(state, peer, X, 1.6, 40),
+    'right')));
   const steps = [intact];
   for (const [label, share, stage] of [['damaged', 0.75, 'Damaged'], ['badly', 0.4, 'BadlyDamaged'],
     ['last', 0.2, 'BadlyDamaged']]) {
@@ -837,7 +839,7 @@ async function menuOverCard(state, peer) {
 
 // Every row of the controls page, from the open Main page of the in-run menu and back to it. The page scrolls with the
 // focus, so each picture goes on with the first row that no picture has yet.
-const MostControlPictures = 4;
+const MostControlPictures = 5;
 async function controlsPages(state, peer) {
   const {menu, reach, to, Enter, Down} = window.menuKeys(state, peer);
   const names = window.controlNames;

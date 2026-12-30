@@ -19,7 +19,7 @@ const allowanceMs = 60_000;
 const RunName = '\u751f'.repeat(40);
 const ContentText = 'The host has different game content. Use the same game build as the host.';
 const Changed = 'guest-5';
-const Protocol = 9;
+const Protocol = 10;
 const IndexFile = 'content/pack-index.json';
 
 /**

@@ -54,6 +54,9 @@ internal static class ProtocolScope
         }
     }
 
+    /// <summary>The cells of the largest storage that a view may have, 64 by 64: no storage holds more items.</summary>
+    private const int MaximumContentCount = 64 * 64;
+
     private static bool ValidNearbyPage(FoundationRunFrame frame, JsonElement body)
     {
         FoundationProtocol.Shape(value: body, names: ["Availability", "Page", "Count", "SelectedToken"]);
@@ -156,7 +159,8 @@ internal static class ProtocolScope
     {
         FoundationProtocol.Shape(value: row, names: ["Id", "DefinitionId", "Quantity", "Condition", "StorageWidth",
             "StorageHeight", "FootprintWidth", "FootprintHeight", "CanonicalIcon", "Rotatable", "MaxStack",
-            "MaximumCondition", "Legacy", "Location", "Stamp", "WeightKilograms", "EquipmentSlot", "Food"]);
+            "MaximumCondition", "Legacy", "Location", "Stamp", "WeightKilograms", "EquipmentSlot", "Food",
+            "ContentCount"]);
         JsonElement location = row.GetProperty(propertyName: "Location");
         string kind = FoundationProtocol.Text(value: location, name: "Kind");
         switch (kind)
@@ -180,6 +184,19 @@ internal static class ProtocolScope
                 && row.GetProperty(propertyName: "FootprintWidth").GetInt32() is >= 1 and <= 64
                 && row.GetProperty(propertyName: "FootprintHeight").GetInt32() is >= 1 and <= 64
                 && FoundationProtocol.Text(value: row, name: "DefinitionId").Length is >= 1 and <= 128
-                && FoundationProtocol.Text(value: row, name: "Stamp").Length == 64;
+                && FoundationProtocol.Text(value: row, name: "Stamp").Length == 64 && ValidContentCount(row: row);
+    }
+
+    /// <summary>
+    /// Checks how many items lie directly inside an item. A container tells a whole number from 0 to the cells of the
+    /// largest storage; an item without storage tells null.
+    /// </summary>
+    private static bool ValidContentCount(JsonElement row)
+    {
+        JsonElement count = row.GetProperty(propertyName: "ContentCount");
+        return row.GetProperty(propertyName: "StorageWidth").ValueKind is JsonValueKind.Null
+                ? count.ValueKind is JsonValueKind.Null
+                : count.ValueKind is JsonValueKind.Number && count.TryGetInt32(value: out int items)
+                        && items is >= 0 and <= MaximumContentCount;
     }
 }

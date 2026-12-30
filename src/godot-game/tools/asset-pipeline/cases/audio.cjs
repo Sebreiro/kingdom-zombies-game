@@ -341,6 +341,13 @@ namespace KingdomZombies.AudioProof;
 
 public sealed partial class InventoryHarness : Node
 {
+    // A wrapper finalized during engine shutdown crashes the process: docs/workflow/engine-defects.md.
+    public override void _ExitTree()
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     public override async void _Ready()
     {
         try { await Run(); }

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
@@ -117,6 +118,110 @@ public sealed class SurvivorsUiStateTests
         decimal shade = Live(session: session).FoodShade;
         shade.ShouldBeGreaterThan(expected: 0);
         shade.ShouldBeLessThan(expected: 1);
+    }
+
+    /// <summary>
+    /// The tile of each hand shows the interval of that hand alone: a strike of one hand leaves the other tile clear.
+    /// After an attack of the whole body the tiles of the hands that took part show its interval, as before. The
+    /// status also tells the last strike of each hand, which the held button of that hand repeats by.
+    /// </summary>
+    [Fact]
+    public void Hud_HandStrike_ShadesTheTileOfThatHand()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 0));
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 1, hand: CombatHand.Right).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 1));
+        long began = Live(session: session).RunTime;
+        (Live(session: session).LeftStrike, Live(session: session).RightStrike).ShouldBe(
+                expected: (null, (began, began + 900)));
+        session.Step(elapsedMilliseconds: 450);
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (0, 0.5m));
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 2, hand: CombatHand.Left).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        (Live(session: session).LeftShade, Live(session: session).RightShade).ShouldBe(expected: (1, 0.5m));
+        session.Step(elapsedMilliseconds: 450);
+        FoundationHudState later = Live(session: session);
+        (later.LeftShade, later.RightShade).ShouldBe(expected: (250m / 700, 0));
+        (later.LeftStrike, later.RightStrike).ShouldBe(
+                expected: ((began + 450, began + 1150), (began, began + 900)));
+        session.Step(elapsedMilliseconds: 300);
+        session.Attack(controller: SurvivorsMeleeTests.Control(), sequence: 3).Status
+                .ShouldBe(expected: CombatStatus.Accepted);
+        FoundationHudState whole = Live(session: session);
+        (whole.LeftAttack, whole.RightAttack, whole.LeftShade, whole.RightShade).ShouldBe(
+                expected: (false, true, 0, 1));
+        (whole.LeftStrike, whole.RightStrike).ShouldBe(expected: (null, null));
+        FoundationHudState.BlockedNotice(kind: "attack", status: "HandsBusy").ShouldBe(
+                expected: "That hand holds no weapon.");
+        FoundationHudState.BlockedNotice(kind: "attack", status: "BrokenWeapon").ShouldBe(
+                expected: "Weapon broken. Free that hand or change weapons.");
+    }
+
+    /// <summary>
+    /// The notice of a refused attack marks the tile of the hand that the host refused, whatever that hand holds. An
+    /// attack of the whole body and a draw of the bow name no hand: they mark the hands that take part in an attack
+    /// of the whole body, as before. A notice about food, and no notice, mark no hand.
+    /// </summary>
+    [Fact]
+    public void Hud_RefusedAttack_MarksTheTileOfTheRefusedHand()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
+        FoundationHudState club = Live(session: session);
+        (club.LeftAttack, club.RightAttack).ShouldBe(expected: (false, true));
+        club.RefusedHands(kind: "attack", hand: "left").ShouldBe(expected: (true, false));
+        club.RefusedHands(kind: "attack", hand: "right").ShouldBe(expected: (false, true));
+        club.RefusedHands(kind: "attack", hand: null).ShouldBe(expected: (false, true));
+        club.RefusedHands(kind: "food", hand: null).ShouldBe(expected: (false, false));
+        club.RefusedHands(kind: "food", hand: "left").ShouldBe(expected: (false, false));
+        club.RefusedHands(kind: null, hand: "left").ShouldBe(expected: (false, false));
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
+        FoundationHudState two = Live(session: session);
+        two.RefusedHands(kind: "attack", hand: null).ShouldBe(expected: (true, true));
+        two.RefusedHands(kind: "attack", hand: "left").ShouldBe(expected: (true, false));
+        two.RefusedHands(kind: "attack", hand: "right").ShouldBe(expected: (false, true));
+    }
+
+    /// <summary>
+    /// The host and a guest both learn which hand a refused attack named: the request keeps its hand until the answer
+    /// of the host comes, over the wire too. A refused attack of the whole body names no hand, and an accepted attack
+    /// leaves the last notice as it is.
+    /// </summary>
+    [Fact]
+    public void Notice_RefusedHandAttack_NamesTheHand()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        Strike(coordinator: room.Host, hand: "right").ShouldBe(expected: "Accepted");
+        Strike(coordinator: room.Host, hand: "left").ShouldBe(expected: "Accepted");
+        room.Host.ActionHudFeedback.ShouldBeNull();
+        Strike(coordinator: room.Host, hand: "left").ShouldBe(expected: "Cooldown");
+        Refused(coordinator: room.Host).ShouldBe(expected: ("attack", "Attack cooling down.", "left"));
+        Strike(coordinator: room.Host, hand: "right").ShouldBe(expected: "Cooldown");
+        Refused(coordinator: room.Host).ShouldBe(expected: ("attack", "Attack cooling down.", "right"));
+        Strike(coordinator: room.Host, hand: null).ShouldBe(expected: "Cooldown");
+        Refused(coordinator: room.Host).ShouldBe(expected: ("attack", "Attack cooling down.", null));
+        foreach (string hand in new[] { "left", "right", "right" })
+        {
+            Strike(coordinator: guest, hand: hand).ShouldBe(expected: "Pending");
+        }
+
+        guest.ActionHudFeedback.ShouldBeNull();
+        room.Exchange(sender: 2, guest: guest, elapsed: 10);
+        room.Exchange(sender: 2, guest: guest, elapsed: 10);
+        guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Cooldown");
+        Refused(coordinator: guest).ShouldBe(expected: ("attack", "Attack cooling down.", "right"));
+        Strike(coordinator: guest, hand: "left").ShouldBe(expected: "Pending");
+        room.Exchange(sender: 2, guest: guest, elapsed: 10);
+        room.Exchange(sender: 2, guest: guest, elapsed: 10);
+        Refused(coordinator: guest).ShouldBe(expected: ("attack", "Attack cooling down.", "left"));
+        Strike(coordinator: guest, hand: null).ShouldBe(expected: "Pending");
+        room.Exchange(sender: 2, guest: guest, elapsed: 10);
+        room.Exchange(sender: 2, guest: guest, elapsed: 10);
+        Refused(coordinator: guest).ShouldBe(expected: ("attack", "Attack cooling down.", null));
     }
 
     /// <summary>
@@ -352,6 +457,20 @@ public sealed class SurvivorsUiStateTests
     private static decimal Exact(string value)
     {
         return decimal.Parse(s: value, provider: CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Asks for an attack of one hand, or of the whole body without a hand; gets the first answer.</summary>
+    private static string Strike(FoundationCoordinator coordinator, string? hand)
+    {
+        return coordinator.SubmitRunAction(kind: "attack", request: JsonSerializer.SerializeToElement(
+                value: new { AimX = 0, AimY = 0, Hand = hand })).ShouldNotBeNull().status;
+    }
+
+    /// <summary>Gets the kind, the text and the hand of the notice that the HUD of the player shows.</summary>
+    private static (string kind, string text, string? hand) Refused(FoundationCoordinator coordinator)
+    {
+        (_, _, string kind, string text, string? hand) = coordinator.ActionHudFeedback.ShouldNotBeNull();
+        return (kind, text, hand);
     }
 
     private static FoundationHudState Live(FoundationSession session)

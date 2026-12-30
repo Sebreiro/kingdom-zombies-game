@@ -56,7 +56,7 @@ There is no optional field that a reader fills by itself, because all readers ar
 1. Raise `format` in `SaveContainer` by one.
 2. Write one step in `SaveConversions` that reads the format before. It adds what is new and gives it the value that an old run had without it.
 3. When the run part changed, raise its version in `RunSnapshotCodec` and let the step write the new `Version`.
-4. Bring every value that is now illegal inside its limits within the step, for example a condition above a lower maximum. The strict readers check the result of the step like any other save. A new item size needs nothing more, see section 5.
+4. Bring every value that is now illegal inside its limits within the step, for example a durability above a lower maximum. The strict readers check the result of the step like any other save. A new item size needs nothing more, see section 5.
 5. Keep one real save of every released format as a tracked test file, and open it in a test. Write it with the released game, not with the new code.
 6. Extend the test `Format_OfToday_IsPinned` in [SaveFileTests](../../src/godot-game/tests/verification/SaveFileTests.cs). It pins the pair of `format` and inner version, and the list of the files.
 

@@ -622,7 +622,7 @@ const changed = (judge, good) => change => {
 test('Refused_OtherContent_PassesAndEachLeakIsNamed', () => {
   const text = 'The host has different game content. Use the same game build as the host.';
   const good = {row: {State: 'Content', texts: ['Case camp', 'Incompatible: other game content']},
-    screen: {Feedback: text, CanJoin: false}, end: {Reason: 'Content', HostProtocol: 9, HostRelease: '0.1.0'},
+    screen: {Feedback: text, CanJoin: false}, end: {Reason: 'Content', HostProtocol: 10, HostRelease: '0.1.0'},
     after: {Feedback: text, Focused: 'JoinAddress'}, frames: 100, got: 0, hosts: [1],
     noted: ['admission-rejected:content']};
   assert.equal(refused(good), null);
@@ -630,8 +630,8 @@ test('Refused_OtherContent_PassesAndEachLeakIsNamed', () => {
   assert.equal(bad(sample => { sample.row.State = 'Release'; }), 'the list says Release');
   assert.equal(bad(sample => { sample.row.texts.pop(); }), 'the row reads Case camp');
   assert.equal(bad(sample => { sample.screen.CanJoin = true; }), 'Join session works');
-  assert.equal(bad(sample => { sample.end.Reason = 'Release'; }), 'the join ended with Release of version 9');
-  assert.equal(bad(sample => { sample.end.HostProtocol = 8; }), 'the join ended with Content of version 8');
+  assert.equal(bad(sample => { sample.end.Reason = 'Release'; }), 'the join ended with Release of version 10');
+  assert.equal(bad(sample => { sample.end.HostProtocol = 9; }), 'the join ended with Content of version 9');
   assert.equal(bad(sample => { sample.after.Feedback = 'Failed.'; }), 'after the join the player reads Failed.');
   assert.equal(bad(sample => { sample.after.Focused = 'Cancel'; }), 'after the join the focus is on Cancel');
   assert.equal(bad(sample => { sample.got = 1; }), '1 records of the guest have a part of the run');

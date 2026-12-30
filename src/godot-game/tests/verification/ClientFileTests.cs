@@ -29,8 +29,10 @@ public sealed class ClientFileTests
             (ControlAction.MoveLeft, 'A', ControlButton.LeftArrow),
             (ControlAction.MoveRight, 'D', ControlButton.RightArrow),
             (ControlAction.Sprint, ControlButton.Shift, null), (ControlAction.Jump, ' ', null),
-            (ControlAction.Attack, ControlButton.LeftMouse, null), (ControlAction.Interact, 'E', null),
-            (ControlAction.Inventory, 'I', null), (ControlAction.Rotate, 'R', null),
+            (ControlAction.RightHand, ControlButton.LeftMouse, null),
+            (ControlAction.LeftHand, ControlButton.RightMouse, null), (ControlAction.CancelShot, 'Q', null),
+            (ControlAction.Interact, 'E', null), (ControlAction.Inventory, 'I', null),
+            (ControlAction.Rotate, 'R', null),
             (ControlAction.QuickMove, ControlButton.Ctrl, null), (ControlAction.Split, ControlButton.Shift, null),
             (ControlAction.Food1, '1', null), (ControlAction.Food2, '2', null), (ControlAction.Food3, '3', null),
             (ControlAction.Food4, '4', null), (ControlAction.Map, 'M', null),
@@ -67,7 +69,7 @@ public sealed class ClientFileTests
     public void Buttons_EachName_GivesItsButton(string name, int code)
     {
         string json = Encoding.UTF8.GetString(bytes: Packaged(path: ControlDefaults.Path));
-        foreach ((int row, string free) in new[] { (0, "F"), (1, "G"), (2, "H"), (4, "J") })
+        foreach ((int row, string free) in new[] { (0, "F"), (1, "G"), (2, "H"), (4, "J"), (5, "K") })
         {
             json = ConfigurationMutation.With(json: json, path: Defaults(row: row), raw: "[\"" + free + "\"]");
         }
@@ -79,18 +81,18 @@ public sealed class ClientFileTests
 
     /// <summary>A wrong list of buttons is refused with the file and the field, and nothing takes its place.</summary>
     [Theory]
-    [InlineData("bindings.14", null, "bindings")]
-    [InlineData("bindings.14.action", "\"fly\"", "bindings.14.action")]
-    [InlineData("bindings.14.action", "\"jump\"", "bindings.14.action")]
-    [InlineData("bindings.14.action", null, "bindings.14.action")]
-    [InlineData("bindings.14.defaults", null, "bindings.14.defaults")]
-    [InlineData("bindings.14.defaults", "[]", "bindings.14.defaults")]
-    [InlineData("bindings.14.defaults", "[\"M\",\"N\",\"B\"]", "bindings.14.defaults")]
-    [InlineData("bindings.14.defaults", "[\"M\",\"M\"]", "bindings.14.defaults.1")]
-    [InlineData("bindings.14.defaults.0", "\"Escape\"", "bindings.14.defaults.0")]
-    [InlineData("bindings.14.defaults.0", "\"m\"", "bindings.14.defaults.0")]
-    [InlineData("bindings.14.defaults.0", "7", "bindings.14.defaults.0")]
-    [InlineData("bindings.14.defaults.0", "\"E\"", "bindings.14.defaults.0")]
+    [InlineData("bindings.16", null, "bindings")]
+    [InlineData("bindings.16.action", "\"fly\"", "bindings.16.action")]
+    [InlineData("bindings.16.action", "\"jump\"", "bindings.16.action")]
+    [InlineData("bindings.16.action", null, "bindings.16.action")]
+    [InlineData("bindings.16.defaults", null, "bindings.16.defaults")]
+    [InlineData("bindings.16.defaults", "[]", "bindings.16.defaults")]
+    [InlineData("bindings.16.defaults", "[\"M\",\"N\",\"B\"]", "bindings.16.defaults")]
+    [InlineData("bindings.16.defaults", "[\"M\",\"M\"]", "bindings.16.defaults.1")]
+    [InlineData("bindings.16.defaults.0", "\"Escape\"", "bindings.16.defaults.0")]
+    [InlineData("bindings.16.defaults.0", "\"m\"", "bindings.16.defaults.0")]
+    [InlineData("bindings.16.defaults.0", "7", "bindings.16.defaults.0")]
+    [InlineData("bindings.16.defaults.0", "\"E\"", "bindings.16.defaults.0")]
     [InlineData("bindings.7.defaults.0", "\"MouseLeft\"", "bindings.7.defaults.0")]
     [InlineData("bindings.8.defaults.0", "\"MouseRight\"", "bindings.8.defaults.0")]
     [InlineData("bindings.9.defaults.0", "\"MouseLeft\"", "bindings.9.defaults.0")]

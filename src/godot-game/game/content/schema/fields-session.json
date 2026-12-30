@@ -21,8 +21,8 @@
     },
     {
       "id": "13.2",
-      "sha256": "050ed746b221e99744733a02e793fa32b90bc6507b7b7810a02a2e9d73120b76",
-      "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Attack / manually fire bow | Left mouse button |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
+      "sha256": "6e6afc12d0e8dd44c481fcdfd99a92c0890799de92d41da58ac8598fd0fc829e",
+      "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
     },
     {
       "id": "13.4",
@@ -35,9 +35,9 @@
       "text": "### 17.1 Skeletal vector characters and a closer camera (2026-12-19, quick 261219-m5e)\n\nRequested by the creator. It changes how characters look and how close the camera is. It changes no gameplay rule.\n\n- **Characters.** The survivor and the seven zombie archetypes are drawn as detailed vector figures in a realistic style and animated by a skeleton with blended, interpolated motion. This replaces \"pixel-art\" for characters in the Presentation row of section 1 and in section 13.3. The current figures are generated placeholders; hand-drawn art replaces them later on the same skeleton contract.\n- **Other art.** Buildings, the map, wildlife, effects, item icons and the interface keep their pixel art.\n- **Camera.** The default camera shows 32 u horizontally at 16:9. This replaces \"80 u\" in section 13.2. Smoothing and map bounds are unchanged. The `camera.horizontalUnits` value of the presentation configuration holds this value since phase 9.\n- **Unchanged.** Visible equipped clothing, armor and weapons on every body, logical left and right hands on either facing, the bow's aim range, attack and release moments, corpses that keep their remaining equipment, and the crown rules.\n"
     },
     {
-      "id": "17.14",
-      "sha256": "3e84a97aadbf207ba85e27370fc82b16eeeb45e2433876e14e27c3909831f629",
-      "text": "### 17.14 Saves, run settings and frozen configuration (2026-12-29, phase 9)\n\nRequested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.\n\n- **A run keeps its configuration.** A run is played to its end with the configuration it was started with. Every save holds this configuration, and a loaded run uses it. Changed files and changed settings count for new runs only. This replaces \"Current host configuration applies on new-run start and on loading existing saves\" in section 11.2. The rules below that sentence apply only when a save of an older format is converted. Guests use the rules of the host's run.\n- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed.\n- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1.\n- **No save of a defeat.** A defeat writes no save, and leaving the defeat screen writes none (D-08). Earlier saves stay. A victory is saved as before. This replaces \"A defeated or victorious exit may save that terminal/continued state\" in section 11.1.\n- **Older saves and old layouts.** Every save of an older format of the same major release loads (D-06). The game converts a copy and leaves the file as it was. A layout that does not fit any more comes only from such a save; sections 5.6 and 11.1 apply to it.\n- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits.\n- **What a configuration file holds.** A configuration file holds only values that the game reads. A sentence about a rule, or a field that can hold only one value, is no setting. It stands here and in the field documentation (U-06). This adds to section 12.2.\n- **No display settings.** The game has no setting for window mode, resolution or interface scale. It stays readable at 1280×720 and 1920×1080. This replaces the first three of the \"Proposed presentation settings\" in section 13.2 and closes the open point of section 17.6.\n- **Settings of a profile.** Sound volumes and buttons belong to the profile of the player (U-14). A save or a host changes none of them. A profile without own settings first gets a copy of those the computer had.\n- **Hosting without a lobby.** The run settings screen takes the place of the lobby (Rec-5). A hosted session is visible on the LAN from Start on, and others join while the world runs.\n- **Three warnings.** Damage, approaching night and a lost connection are visible with a panel open and without sound. Retaliation has no warning, as section 17.7 says (U-03).\n- **Unchanged.** Unlimited manual saves, the failure rules of section 11.1, section 13.4, the stage table and all prices.\n"
+      "id": "17.15",
+      "sha256": "638a17e049ebf45c18bb1a83e0851ff26b78daca7511dddb92c5096b91d35572",
+      "text": "### 17.15 Saves, run settings and frozen configuration (2026-12-29, phase 9)\n\nRequested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.\n\n- **A run keeps its configuration.** A run is played to its end with the configuration it was started with. Every save holds this configuration, and a loaded run uses it. Changed files and changed settings count for new runs only. This replaces \"Current host configuration applies on new-run start and on loading existing saves\" in section 11.2. The rules below that sentence apply only when a save of an older format is converted. Guests use the rules of the host's run.\n- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed.\n- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1.\n- **No save of a defeat.** A defeat writes no save, and leaving the defeat screen writes none (D-08). Earlier saves stay. A victory is saved as before. This replaces \"A defeated or victorious exit may save that terminal/continued state\" in section 11.1.\n- **Older saves and old layouts.** Every save of an older format of the same major release loads (D-06). The game converts a copy and leaves the file as it was. A layout that does not fit any more comes only from such a save; sections 5.6 and 11.1 apply to it.\n- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits.\n- **What a configuration file holds.** A configuration file holds only values that the game reads. A sentence about a rule, or a field that can hold only one value, is no setting. It stands here and in the field documentation (U-06). This adds to section 12.2.\n- **No display settings.** The game has no setting for window mode, resolution or interface scale. It stays readable at 1280×720 and 1920×1080. This replaces the first three of the \"Proposed presentation settings\" in section 13.2 and closes the open point of section 17.6.\n- **Settings of a profile.** Sound volumes and buttons belong to the profile of the player (U-14). A save or a host changes none of them. A profile without own settings first gets a copy of those the computer had.\n- **Hosting without a lobby.** The run settings screen takes the place of the lobby (Rec-5). A hosted session is visible on the LAN from Start on, and others join while the world runs.\n- **Network.** The LAN protocol has version 10. This replaces \"The LAN protocol has version 9, and the search for games in the LAN asks with `KZ9?`\" in section 17.14. The search asks with `KZ?`, without a number, so the list can show a game of another version and say why nobody can join it.\n- **Three warnings.** Damage, approaching night and a lost connection are visible with a panel open and without sound. Retaliation has no warning, as section 17.7 says (U-03).\n- **Unchanged.** Unlimited manual saves, the failure rules of section 11.1, section 13.4, the stage table and all prices.\n"
     }
   ],
   "files": [
@@ -168,12 +168,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -191,12 +191,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -214,12 +214,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -237,12 +237,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -261,12 +261,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -284,12 +284,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -308,12 +308,12 @@
             "maxItems": 1
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -331,12 +331,12 @@
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -381,12 +381,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -404,12 +404,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -428,12 +428,12 @@
             "follows": "It is at most /hostSettings/startNight/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -452,12 +452,12 @@
             "follows": "It is at least /hostSettings/startNight/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -475,12 +475,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -498,12 +498,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -522,12 +522,12 @@
             "follows": "It is at most /hostSettings/dayMinutes/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -546,12 +546,12 @@
             "follows": "It is at least /hostSettings/dayMinutes/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -569,12 +569,12 @@
             "integer": false
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -592,12 +592,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -616,12 +616,12 @@
             "follows": "It is at most /hostSettings/nightMinutes/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -640,12 +640,12 @@
             "follows": "It is at least /hostSettings/nightMinutes/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -663,12 +663,12 @@
             "integer": false
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -686,12 +686,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -710,12 +710,12 @@
             "follows": "It is at most /hostSettings/stageDays/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -734,12 +734,12 @@
             "follows": "It is at least /hostSettings/stageDays/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -757,12 +757,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -780,12 +780,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -804,12 +804,12 @@
             "follows": "It is at most /hostSettings/nightWavePercent/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -828,12 +828,12 @@
             "follows": "It is at least /hostSettings/nightWavePercent/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -851,12 +851,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -874,12 +874,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -898,12 +898,12 @@
             "follows": "It is at most /hostSettings/retaliationWavePercent/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -922,12 +922,12 @@
             "follows": "It is at least /hostSettings/retaliationWavePercent/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -945,12 +945,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.14",
+            "specs/0.1/initial-spec.md#17.15",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.14",
+            "section": "17.15",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -1222,9 +1222,21 @@
                 ]
               },
               {
-                "action": "attack",
+                "action": "right-hand",
                 "defaults": [
                   "MouseLeft"
+                ]
+              },
+              {
+                "action": "left-hand",
+                "defaults": [
+                  "MouseRight"
+                ]
+              },
+              {
+                "action": "cancel-shot",
+                "defaults": [
+                  "Q"
                 ]
               },
               {
@@ -1471,7 +1483,7 @@
           "id": "local-preferences:/bindings",
           "path": "/bindings",
           "type": "array",
-          "meaning": "Shipped buttons, one row for each of the 15 actions. A reset on the settings screen gives them back.",
+          "meaning": "Shipped buttons, one row for each of the 17 actions. A reset on the settings screen gives them back.",
           "unit": "ordered-list",
           "default": [
             {
@@ -1501,9 +1513,21 @@
               ]
             },
             {
-              "action": "attack",
+              "action": "right-hand",
               "defaults": [
                 "MouseLeft"
+              ]
+            },
+            {
+              "action": "left-hand",
+              "defaults": [
+                "MouseRight"
+              ]
+            },
+            {
+              "action": "cancel-shot",
+              "defaults": [
+                "Q"
               ]
             },
             {
@@ -1568,8 +1592,8 @@
             }
           ],
           "allowed": {
-            "minItems": 15,
-            "maxItems": 15
+            "minItems": 17,
+            "maxItems": 17
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#13.2",
@@ -1611,7 +1635,7 @@
           "id": "local-preferences:/bindings/0/action",
           "path": "/bindings/0/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "move-left",
           "allowed": {
@@ -1822,7 +1846,7 @@
           "id": "local-preferences:/bindings/1/action",
           "path": "/bindings/1/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "move-right",
           "allowed": {
@@ -2032,7 +2056,7 @@
           "id": "local-preferences:/bindings/2/action",
           "path": "/bindings/2/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "sprint",
           "allowed": {
@@ -2172,7 +2196,7 @@
           "id": "local-preferences:/bindings/3/action",
           "path": "/bindings/3/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "jump",
           "allowed": {
@@ -2291,7 +2315,7 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "attack",
+            "action": "right-hand",
             "defaults": [
               "MouseLeft"
             ]
@@ -2312,12 +2336,12 @@
           "id": "local-preferences:/bindings/4/action",
           "path": "/bindings/4/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "attack",
+          "default": "right-hand",
           "allowed": {
             "choices": [
-              "attack"
+              "right-hand"
             ]
           },
           "dependencies": [
@@ -2431,9 +2455,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "interact",
+            "action": "left-hand",
             "defaults": [
-              "E"
+              "MouseRight"
             ]
           },
           "allowed": {},
@@ -2452,12 +2476,12 @@
           "id": "local-preferences:/bindings/5/action",
           "path": "/bindings/5/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "interact",
+          "default": "left-hand",
           "allowed": {
             "choices": [
-              "interact"
+              "left-hand"
             ]
           },
           "dependencies": [
@@ -2478,7 +2502,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "E"
+            "MouseRight"
           ],
           "allowed": {
             "minItems": 1,
@@ -2501,7 +2525,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "E",
+          "default": "MouseRight",
           "allowed": {
             "choices": [
               "A",
@@ -2571,9 +2595,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "inventory",
+            "action": "cancel-shot",
             "defaults": [
-              "I"
+              "Q"
             ]
           },
           "allowed": {},
@@ -2592,12 +2616,12 @@
           "id": "local-preferences:/bindings/6/action",
           "path": "/bindings/6/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "inventory",
+          "default": "cancel-shot",
           "allowed": {
             "choices": [
-              "inventory"
+              "cancel-shot"
             ]
           },
           "dependencies": [
@@ -2618,7 +2642,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "I"
+            "Q"
           ],
           "allowed": {
             "minItems": 1,
@@ -2641,7 +2665,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "I",
+          "default": "Q",
           "allowed": {
             "choices": [
               "A",
@@ -2711,9 +2735,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "rotate-item",
+            "action": "interact",
             "defaults": [
-              "R"
+              "E"
             ]
           },
           "allowed": {},
@@ -2732,12 +2756,12 @@
           "id": "local-preferences:/bindings/7/action",
           "path": "/bindings/7/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "rotate-item",
+          "default": "interact",
           "allowed": {
             "choices": [
-              "rotate-item"
+              "interact"
             ]
           },
           "dependencies": [
@@ -2758,7 +2782,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "R"
+            "E"
           ],
           "allowed": {
             "minItems": 1,
@@ -2781,7 +2805,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "R",
+          "default": "E",
           "allowed": {
             "choices": [
               "A",
@@ -2851,9 +2875,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-transfer",
+            "action": "inventory",
             "defaults": [
-              "Ctrl"
+              "I"
             ]
           },
           "allowed": {},
@@ -2872,12 +2896,12 @@
           "id": "local-preferences:/bindings/8/action",
           "path": "/bindings/8/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-transfer",
+          "default": "inventory",
           "allowed": {
             "choices": [
-              "quick-transfer"
+              "inventory"
             ]
           },
           "dependencies": [
@@ -2898,7 +2922,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "Ctrl"
+            "I"
           ],
           "allowed": {
             "minItems": 1,
@@ -2921,7 +2945,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "Ctrl",
+          "default": "I",
           "allowed": {
             "choices": [
               "A",
@@ -2991,9 +3015,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "split-stack",
+            "action": "rotate-item",
             "defaults": [
-              "Shift"
+              "R"
             ]
           },
           "allowed": {},
@@ -3012,12 +3036,12 @@
           "id": "local-preferences:/bindings/9/action",
           "path": "/bindings/9/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "split-stack",
+          "default": "rotate-item",
           "allowed": {
             "choices": [
-              "split-stack"
+              "rotate-item"
             ]
           },
           "dependencies": [
@@ -3038,7 +3062,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "Shift"
+            "R"
           ],
           "allowed": {
             "minItems": 1,
@@ -3061,7 +3085,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "Shift",
+          "default": "R",
           "allowed": {
             "choices": [
               "A",
@@ -3131,9 +3155,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-1",
+            "action": "quick-transfer",
             "defaults": [
-              "1"
+              "Ctrl"
             ]
           },
           "allowed": {},
@@ -3152,12 +3176,12 @@
           "id": "local-preferences:/bindings/10/action",
           "path": "/bindings/10/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-1",
+          "default": "quick-transfer",
           "allowed": {
             "choices": [
-              "quick-food-1"
+              "quick-transfer"
             ]
           },
           "dependencies": [
@@ -3178,7 +3202,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "1"
+            "Ctrl"
           ],
           "allowed": {
             "minItems": 1,
@@ -3201,7 +3225,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "1",
+          "default": "Ctrl",
           "allowed": {
             "choices": [
               "A",
@@ -3271,9 +3295,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-2",
+            "action": "split-stack",
             "defaults": [
-              "2"
+              "Shift"
             ]
           },
           "allowed": {},
@@ -3292,12 +3316,12 @@
           "id": "local-preferences:/bindings/11/action",
           "path": "/bindings/11/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-2",
+          "default": "split-stack",
           "allowed": {
             "choices": [
-              "quick-food-2"
+              "split-stack"
             ]
           },
           "dependencies": [
@@ -3318,7 +3342,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "2"
+            "Shift"
           ],
           "allowed": {
             "minItems": 1,
@@ -3341,7 +3365,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "2",
+          "default": "Shift",
           "allowed": {
             "choices": [
               "A",
@@ -3411,9 +3435,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-3",
+            "action": "quick-food-1",
             "defaults": [
-              "3"
+              "1"
             ]
           },
           "allowed": {},
@@ -3432,12 +3456,12 @@
           "id": "local-preferences:/bindings/12/action",
           "path": "/bindings/12/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-3",
+          "default": "quick-food-1",
           "allowed": {
             "choices": [
-              "quick-food-3"
+              "quick-food-1"
             ]
           },
           "dependencies": [
@@ -3458,7 +3482,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "3"
+            "1"
           ],
           "allowed": {
             "minItems": 1,
@@ -3481,7 +3505,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "3",
+          "default": "1",
           "allowed": {
             "choices": [
               "A",
@@ -3551,9 +3575,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-4",
+            "action": "quick-food-2",
             "defaults": [
-              "4"
+              "2"
             ]
           },
           "allowed": {},
@@ -3572,12 +3596,12 @@
           "id": "local-preferences:/bindings/13/action",
           "path": "/bindings/13/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-4",
+          "default": "quick-food-2",
           "allowed": {
             "choices": [
-              "quick-food-4"
+              "quick-food-2"
             ]
           },
           "dependencies": [
@@ -3598,7 +3622,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "4"
+            "2"
           ],
           "allowed": {
             "minItems": 1,
@@ -3621,7 +3645,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "4",
+          "default": "2",
           "allowed": {
             "choices": [
               "A",
@@ -3691,9 +3715,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "map",
+            "action": "quick-food-3",
             "defaults": [
-              "M"
+              "3"
             ]
           },
           "allowed": {},
@@ -3712,7 +3736,287 @@
           "id": "local-preferences:/bindings/14/action",
           "path": "/bindings/14/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 15 names must stand here once.",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "quick-food-3",
+          "allowed": {
+            "choices": [
+              "quick-food-3"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/14/defaults",
+          "path": "/bindings/14/defaults",
+          "type": "array",
+          "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
+          "unit": "ordered-list",
+          "default": [
+            "3"
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/14/defaults/0",
+          "path": "/bindings/14/defaults/0",
+          "type": "string",
+          "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "3",
+          "allowed": {
+            "choices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "J",
+              "K",
+              "L",
+              "M",
+              "N",
+              "O",
+              "P",
+              "Q",
+              "R",
+              "S",
+              "T",
+              "U",
+              "V",
+              "W",
+              "X",
+              "Y",
+              "Z",
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "Left",
+              "Right",
+              "Up",
+              "Down",
+              "Space",
+              "Shift",
+              "Ctrl",
+              "Alt",
+              "MouseLeft",
+              "MouseMiddle",
+              "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/15",
+          "path": "/bindings/15",
+          "type": "object",
+          "meaning": "The buttons of one action.",
+          "unit": "record",
+          "default": {
+            "action": "quick-food-4",
+            "defaults": [
+              "4"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/15/action",
+          "path": "/bindings/15/action",
+          "type": "string",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "quick-food-4",
+          "allowed": {
+            "choices": [
+              "quick-food-4"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/15/defaults",
+          "path": "/bindings/15/defaults",
+          "type": "array",
+          "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
+          "unit": "ordered-list",
+          "default": [
+            "4"
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/15/defaults/0",
+          "path": "/bindings/15/defaults/0",
+          "type": "string",
+          "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "4",
+          "allowed": {
+            "choices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "J",
+              "K",
+              "L",
+              "M",
+              "N",
+              "O",
+              "P",
+              "Q",
+              "R",
+              "S",
+              "T",
+              "U",
+              "V",
+              "W",
+              "X",
+              "Y",
+              "Z",
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "Left",
+              "Right",
+              "Up",
+              "Down",
+              "Space",
+              "Shift",
+              "Ctrl",
+              "Alt",
+              "MouseLeft",
+              "MouseMiddle",
+              "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/16",
+          "path": "/bindings/16",
+          "type": "object",
+          "meaning": "The buttons of one action.",
+          "unit": "record",
+          "default": {
+            "action": "map",
+            "defaults": [
+              "M"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/16/action",
+          "path": "/bindings/16/action",
+          "type": "string",
+          "meaning": "Name of the action. Each of the 17 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "map",
           "allowed": {
@@ -3732,8 +4036,8 @@
           "referenceKind": "none"
         },
         {
-          "id": "local-preferences:/bindings/14/defaults",
-          "path": "/bindings/14/defaults",
+          "id": "local-preferences:/bindings/16/defaults",
+          "path": "/bindings/16/defaults",
           "type": "array",
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
@@ -3756,8 +4060,8 @@
           "referenceKind": "none"
         },
         {
-          "id": "local-preferences:/bindings/14/defaults/0",
-          "path": "/bindings/14/defaults/0",
+          "id": "local-preferences:/bindings/16/defaults/0",
+          "path": "/bindings/16/defaults/0",
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",

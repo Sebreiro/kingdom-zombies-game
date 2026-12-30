@@ -357,9 +357,10 @@ internal static class FoundationAutomation
 #endif
 
     /// <summary>
-    /// Moves the pointer to a point of the view and, for a click, presses or releases its left button there. A request
-    /// marks the second press of a double click itself, as the system does for a real mouse. The events enter where the
-    /// events of a real mouse enter, so a game without a window also keeps the pointer at that point between requests.
+    /// Moves the pointer to a point of the view and, for a click, presses or releases a button there: the left one, or
+    /// the right one when the request says <c>"button": "right"</c>. A request marks the second press of a double
+    /// click itself, as the system does for a real mouse. The events enter where the events of a real mouse enter, so a
+    /// game without a window also keeps the pointer at that point between requests.
     /// </summary>
     private static void PointWorld(Control root, JsonElement request, MainThreadGateway gateway, bool click)
     {
@@ -369,14 +370,16 @@ internal static class FoundationAutomation
                 y: request.GetProperty(propertyName: "y").GetSingle());
         Mouse(point: point, pressed: click ? request.GetProperty(propertyName: "pressed").GetBoolean() : null,
                 twice: request.TryGetProperty(propertyName: "double", value: out JsonElement second)
-                        && second.GetBoolean());
+                        && second.GetBoolean(),
+                right: request.TryGetProperty(propertyName: "button", value: out JsonElement side)
+                        && side.ValueKind is JsonValueKind.String && side.ValueEquals(text: "right"));
     }
 
     /// <summary>
-    /// Moves the pointer and, with a state, presses or releases the left button there. The second press of a double
-    /// click says so itself.
+    /// Moves the pointer and, with a state, presses or releases the left or the right button there. The second press
+    /// of a double click says so itself.
     /// </summary>
-    private static void Mouse(Vector2 point, bool? pressed, bool twice = false)
+    private static void Mouse(Vector2 point, bool? pressed, bool twice = false, bool right = false)
     {
         using var movement = new InputEventMouseMotion { Position = point, GlobalPosition = point };
         Input.ParseInputEvent(@event: movement);
@@ -389,7 +392,7 @@ internal static class FoundationAutomation
         {
             Position = point,
             GlobalPosition = point,
-            ButtonIndex = MouseButton.Left,
+            ButtonIndex = right ? MouseButton.Right : MouseButton.Left,
             Pressed = down,
             DoubleClick = twice
         };

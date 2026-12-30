@@ -151,7 +151,8 @@ internal sealed class SessionRoster
                     ?? RunSuccession.LatestDeath(loot: Publication.Loot, binding: bindingId)?.SurvivorId;
             if (!_owner.Revisions.TryPublish(
                     participants: _owner.Snapshot.Participants.Where(predicate: p => p != participant),
-                    population: _owner.Population.Release(bindingId: bindingId)))
+                    population: _owner.Population.Release(bindingId: bindingId,
+                            now: _owner.Publication.ElapsedMilliseconds)))
             {
                 return false;
             }

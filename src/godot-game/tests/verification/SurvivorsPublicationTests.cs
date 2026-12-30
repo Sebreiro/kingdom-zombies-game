@@ -41,7 +41,7 @@ public sealed class SurvivorsPublicationTests
     {
         var hello = new FoundationEnvelope(kind: "hello", playerId: "peer", label: "Guest");
         byte[] bytes = FoundationProtocol.Encode(envelope: hello);
-        ProtocolHead.Read(bytes: bytes).Version.Protocol.ShouldBe(expected: 9);
+        ProtocolHead.Read(bytes: bytes).Version.Protocol.ShouldBe(expected: 10);
         FoundationProtocol.Decode(bytes: bytes).Kind.ShouldBe(expected: "hello");
     }
 

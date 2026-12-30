@@ -16,8 +16,8 @@ internal static class ProtocolHud
         }
 
         FoundationProtocol.Shape(value: hud, names: ["Rest", "Weight", "Load", "Speed", "Cost", "Soft", "Severe",
-            "Money", "Left", "Right", "LeftAttack", "RightAttack", "Ammo", "AttackAt", "AttackReady", "FoodAt",
-            "FoodReady", "FlinchAt", "SprintBlock", "Food"]);
+            "Money", "Left", "Right", "LeftAttack", "RightAttack", "Ammo", "AttackAt", "AttackReady", "LeftAt",
+            "LeftReady", "RightAt", "RightReady", "FoodAt", "FoodReady", "FlinchAt", "SprintBlock", "Food"]);
         JsonElement slots = hud.GetProperty(propertyName: "Food");
         return ValidHudScalars(hud: hud) && slots.ValueKind == JsonValueKind.Array && slots.GetArrayLength() == 4
                 && ValidHudItem(item: hud.GetProperty(propertyName: "Left"))
@@ -42,7 +42,8 @@ internal static class ProtocolHud
     private static bool ValidHudNumbers(JsonElement data)
     {
         string[] required = ["Weight", "Speed", "Cost", "Soft", "Severe"];
-        string[] optional = ["AttackAt", "AttackReady", "FoodAt", "FoodReady", "FlinchAt"];
+        string[] optional = ["AttackAt", "AttackReady", "LeftAt", "LeftReady", "RightAt", "RightReady", "FoodAt",
+            "FoodReady", "FlinchAt"];
         return required.All(predicate: name => NonnegativeNumber(value: data.GetProperty(propertyName: name)))
                 && optional.All(predicate: name => OptionalNonnegative(value: data.GetProperty(propertyName: name)));
     }

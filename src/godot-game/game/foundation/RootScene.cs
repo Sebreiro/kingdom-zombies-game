@@ -51,7 +51,8 @@ internal sealed class RootScene : IDisposable
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, copy: copy, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
-                _campaign?.Workspace.MapOpen == true, _spectator.Focused));
+                _campaign?.Workspace.MapOpen == true, _spectator.Focused),
+                strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike);
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
                 controls: input.Controls, names: _names);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,

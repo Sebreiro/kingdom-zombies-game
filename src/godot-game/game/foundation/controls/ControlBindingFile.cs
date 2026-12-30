@@ -8,7 +8,8 @@ namespace KingdomZombies.Foundation.Controls;
 /// <summary>
 /// Keeps the buttons of this computer in <c>controls.json</c> beside the volumes, as two codes or null for each action.
 /// Reading never fails: a missing, oversized, corrupt or newer file gives the shipped buttons, and an action with a
-/// missing or invalid entry gets its own defaults. The result is always valid, whatever the file says.
+/// missing or invalid entry gets its own defaults. The result is always valid, whatever the file says. A file from the
+/// time when one button attacked with both hands keeps that button for the right hand.
 /// </summary>
 internal sealed class ControlBindingFile
 {
@@ -47,6 +48,9 @@ internal sealed class ControlBindingFile
                 comparer: StringComparer.Ordinal);
     }
 
+    /// <summary>The name that the action of the right hand had while it was the only attack.</summary>
+    private const string FormerRightHand = "Attack";
+
     private readonly LocalSettingsFile _file;
 
     private static ControlBindings Bindings(JsonElement section, ControlBindings? defaults)
@@ -54,7 +58,9 @@ internal sealed class ControlBindingFile
         var stored = new Dictionary<ControlAction, ControlBinding>();
         foreach (ControlAction action in ControlBindings.Actions)
         {
-            if (section.TryGetProperty(propertyName: action.ToString(), value: out JsonElement entry)
+            if ((section.TryGetProperty(propertyName: action.ToString(), value: out JsonElement entry)
+                    || (action is ControlAction.RightHand
+                            && section.TryGetProperty(propertyName: FormerRightHand, value: out entry)))
                     && entry.ValueKind is JsonValueKind.Array && entry.GetArrayLength() == 2
                     && Valid(action: action, code: entry[0]) && Valid(action: action, code: entry[1]))
             {

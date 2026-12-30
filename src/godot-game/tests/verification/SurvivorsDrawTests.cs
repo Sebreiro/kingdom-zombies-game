@@ -191,6 +191,49 @@ public sealed class SurvivorsDrawTests
         SurvivorsMeleeTests.Survivor(session: session, id: next).BagOpen.ShouldBeFalse();
     }
 
+    /// <summary>
+    /// A survivor that passes to a waiting player in the moment its own player leaves comes with its string let down
+    /// and its bag closed: the new player holds nothing that it never began.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Posture_OfASurvivorThatGoesToAWaitingPlayer_Ends(bool bag)
+    {
+        FoundationSession session = CampDefeatTests.Away();
+        ItemActionController guest = SurvivorsDeathTests.Join(session: session);
+        _ = SurvivorsDeathTests.Join(session: session, binding: "third");
+        string freed = session.Population.FindLivingControl(bindingId: "guest").ShouldNotBeNull().SurvivorId;
+        CampDefeatTests.Slay(session: session, victims: [.. CampDefeatTests.People(session: session).Where(
+                predicate: id => id is not SurvivorsMeleeTests.Owner && !StringComparer.Ordinal.Equals(x: id,
+                        y: freed))]);
+        session.Step(elapsedMilliseconds: (long)session.Definitions.RespawnDelay);
+        long death = session.ReadSuccession(bindingId: "third").ShouldNotBeNull().DeathGeneration
+                .GetValueOrDefault();
+        session.RequestRespawns(requests: [new SuccessionRequest(sessionId: "combat", bindingId: "third",
+                deathGeneration: death, sequence: 1)]).Single().Status.ShouldBe(expected: SuccessionStatus.Waiting);
+        if (bag)
+        {
+            session.Postures.Bag(controller: guest, open: true).ShouldBeTrue();
+        }
+        else
+        {
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "left-hand", owner: freed);
+            _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", owner: freed,
+                    quantity: 9);
+            session.Postures.Draw(controller: guest, sequence: 1, drawn: true, aim: new CombatAim(x: 10_000,
+                    y: SurvivorsMeleeTests.LevelAim)).ShouldBe(expected: CombatStatus.Accepted);
+        }
+
+        RunSurvivor held = SurvivorsMeleeTests.Survivor(session: session, id: freed);
+        (held.BagOpen, held.Draw is not null).ShouldBe(expected: (bag, !bag));
+        session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
+        session.Population.FindLivingControl(bindingId: "third").ShouldNotBeNull().SurvivorId.ShouldBe(
+                expected: freed);
+        RunSurvivor passed = SurvivorsMeleeTests.Survivor(session: session, id: freed);
+        (passed.BagOpen, passed.Draw).ShouldBe(expected: (false, null));
+    }
+
     /// <summary>The bag remembers when it opened and closed; travel, a jump, a draw and an attack close it.</summary>
     [Theory]
     [InlineData("close")]
