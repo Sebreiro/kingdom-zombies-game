@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -150,5 +153,312 @@ public sealed class TargetChoiceTests
         captured.ShouldBe(expected: [true, false]);
         _ = workspace.Handle(command: Command.Escape);
         captured.ShouldBe(expected: [true, false, true, false]);
+    }
+
+    /// <summary>E-46: the distance has no part in the order, and neither has the order of the source.</summary>
+    [Fact]
+    public void Phase09_E046_SameDistance_BothInFixedOrder()
+    {
+        foreach (bool reversed in new[] { false, true })
+        {
+            Ids(world: Build(rally: -9000, sites: [("left.tower.1", -10_000)], reversed: reversed))
+                    .ShouldBe(expected: ["Rally left.rally 1", "Site left.tower.1 1"]);
+            Ids(world: Build(sites: [("b.tower", -10_000), ("a.tower", -10_000)], reversed: reversed))
+                    .ShouldBe(expected: ["Site a.tower 1", "Site b.tower 1"]);
+        }
+    }
+
+    /// <summary>E-47: with nothing open Escape is left to the in-run menu; an open list takes it and only closes.
+    /// </summary>
+    [Fact]
+    public void Phase09_E047_EscapeWithNothingOpen_OpensTheRunMenu()
+    {
+        CampaignWorkspace workspace = Workspace(panels: new TargetRecording(), world: Beside(), send: Never);
+        workspace.Handle(command: Command.Escape).ShouldBeFalse();
+        _ = workspace.Handle(command: Command.Interact);
+        workspace.Handle(command: Command.Escape).ShouldBeTrue();
+        workspace.Choice.Open.ShouldBeFalse();
+        workspace.Handle(command: Command.Escape).ShouldBeFalse(customMessage: "the next one opens the menu");
+    }
+
+    /// <summary>E-48: the rows stay while the player walks from one target to the other.</summary>
+    [Fact]
+    public void Phase09_E048_SameTargets_KeepTheOrder()
+    {
+        (string id, long x)[] sites = [("left.tower.1", -10_000), ("left.wall.1", -9400), ("a.tower", -9400)];
+        ImmutableArray<TargetRow> first = Rows(world: Build(rally: -9000, sites: sites));
+        first.Select(selector: row => row.Id).ShouldBe(expected: ["left.rally", "left.tower.1", "a.tower",
+            "left.wall.1"]);
+        for (int step = 0; step < 200; step++)
+        {
+            (string id, long x)[] shuffled = [.. sites.Skip(count: step % 3), .. sites.Take(count: step % 3)];
+            Rows(world: Build(actor: -10_000 + (step * 5), rally: -9000, sites: shuffled, reversed: step % 2 == 0))
+                    .ShouldBe(expected: first, customMessage: "step " + step);
+        }
+    }
+
+    /// <summary>The stash belongs to the main building and is no target of its own.</summary>
+    [Fact]
+    public void Count_MainWithOneSurvivor_IsTwo()
+    {
+        Ids(world: Build(main: true, nearby: [_stash, ("Survivor", "survivor-02")]))
+                .ShouldBe(expected: ["Camp main 1", "Nearby nearby 1"]);
+        Ids(world: Build(main: true, nearby: [_stash])).ShouldBe(expected: ["Camp main 1"]);
+        Ids(world: Build(main: true, nearby: [("Pile", "41")], total: 33, page: 2))
+                .ShouldBe(expected: ["Camp main 1", "Nearby nearby 32"], customMessage: "the stash is on page 1");
+    }
+
+    /// <summary>Bodies alone are one target, so the delivered list opens at once.</summary>
+    [Fact]
+    public void Count_OnlyPeopleAndItems_IsOneTarget()
+    {
+        FoundationRunReadback bodies = Build(nearby: [("Corpse", "1"), ("Corpse", "2"), ("Corpse", "3")]);
+        Ids(world: bodies).ShouldBe(expected: ["Nearby nearby 3"]);
+        var panels = new TargetRecording();
+        CampaignWorkspace workspace = Workspace(panels: panels, world: bodies, send: Never);
+        _ = workspace.Handle(command: Command.Interact);
+        (workspace.Choice.Open, panels.Seen.Single()).ShouldBe(expected: (false, (Command.Interact, null)));
+    }
+
+    /// <summary>The row counts all pages and not the rows of the first one.</summary>
+    [Fact]
+    public void Count_Of70_ShowsAll()
+    {
+        FoundationRunReadback world = Build(main: true, nearby: [_stash, ("Corpse", "1")], total: 71);
+        Rows(world: world)[index: 1].Text.ShouldBe(expected: "People and items nearby (70)");
+    }
+
+    /// <summary>
+    /// The window for people and items never has the stash, neither in its list nor in its number, so one body opens at
+    /// once. Every other window has what it had.
+    /// </summary>
+    [Fact]
+    public void People_OneBodyAtTheMainBuilding_OpensTheBody()
+    {
+        (string, string)[] one = [_stash, ("Corpse", "7")];
+        (string, string)[] two = [_stash, ("Corpse", "7"), ("Corpse", "8")];
+        InventoryInputRules.Offered(loot: false, nearby: one, people: true).ShouldBe(expected: [("Corpse", "7")]);
+        InventoryInputRules.Count(loot: false, people: true, nearby: one, total: 2).ShouldBe(expected: 1);
+        InventoryInputRules.Offered(loot: false, nearby: two, people: true)
+                .ShouldBe(expected: [("Corpse", "7"), ("Corpse", "8")]);
+        InventoryInputRules.Count(loot: false, people: true, nearby: two, total: 3).ShouldBe(expected: 2);
+        InventoryInputRules.Offered(loot: false, nearby: one).ShouldBe(expected: one);
+        InventoryInputRules.Count(loot: false, people: false, nearby: one, total: 2).ShouldBe(expected: 2);
+        InventoryInputRules.Offered(loot: true, nearby: one).ShouldBe(expected: [("Corpse", "7")]);
+        InventoryInputRules.Count(loot: true, people: false, nearby: one, total: 2).ShouldBe(expected: 1);
+    }
+
+    /// <summary>
+    /// N-02: a guest reads names, offers and numbers and nothing else. The rows come from the views of the host.
+    /// </summary>
+    [Fact]
+    public void Rows_OfAGuest_HaveNamesOffersAndNumbersOnly()
+    {
+        Rows(world: Build(main: true, rally: -9000, sites: [("left.tower.1", -10_000), ("left.tower.2", -9000)],
+                nearby: [_stash, ("Survivor", "survivor-02"), ("Pile", "run.pile.4")]))
+                .Select(selector: row => row.Text).ShouldBe(expected: ["Main building", "Send squad · 25 money",
+                    "Tower 2 (left)", "Tower 1 (left)", "People and items nearby (2)"]);
+    }
+
+    /// <summary>When the focused row goes, the row in its place gets the focus.</summary>
+    [Theory]
+    [InlineData("a b c", 1, "a c", "c")]
+    [InlineData("a b c", 2, "a b", "b")]
+    [InlineData("a b c", 1, "a", "a")]
+    [InlineData("a b", 1, "n a b", "b")]
+    [InlineData("a b c", 0, "b c", "b")]
+    public void Row_Goes_FocusTakesItsPlace(string before, int focus, string after, string focused)
+    {
+        var choice = new TargetChoice();
+        choice.Show(rows: Named(ids: before));
+        choice.Point(row: focus);
+        choice.Show(rows: Named(ids: after));
+        choice.Rows[index: choice.Focus].Id.ShouldBe(expected: focused);
+    }
+
+    /// <summary>Without a row the list closes.</summary>
+    [Fact]
+    public void Rows_AllGone_ClosesSilently()
+    {
+        FoundationRunReadback world = Beside();
+        CampaignWorkspace workspace = Workspace(panels: new TargetRecording(), world: world, send: Never);
+        _ = workspace.Handle(command: Command.Interact);
+        workspace.Choice.Observe(frame: Frame(), rows: []);
+        workspace.Choice.Open.ShouldBeFalse();
+    }
+
+    /// <summary>One row that is left is not chosen by itself.</summary>
+    [Fact]
+    public void Rows_OneLeft_Stays()
+    {
+        CampaignWorkspace workspace = Workspace(panels: new TargetRecording(), world: Beside(), send: Never);
+        _ = workspace.Handle(command: Command.Interact);
+        workspace.Choice.Observe(frame: Frame(), rows: Rows(world: Build(rally: -9000)));
+        (workspace.Choice.Open, workspace.Choice.Rows.Length).ShouldBe(expected: (true, 1));
+    }
+
+    /// <summary>Everything that takes the control or the screen closes the list.</summary>
+    [Theory]
+    [InlineData("nothing", true)]
+    [InlineData("death", false)]
+    [InlineData("another survivor", false)]
+    [InlineData("silent host", false)]
+    [InlineData("defeat", false)]
+    [InlineData("panel", false)]
+    [InlineData("map", false)]
+    [InlineData("spectator", false)]
+    public void Closes_WhenControlIsLost(string cause, bool open)
+    {
+        CampaignWorkspace workspace = Workspace(panels: new TargetRecording(), world: Beside(), send: Never);
+        _ = workspace.Handle(command: Command.Interact);
+        CampaignViewFrame frame = Frame();
+        workspace.Choice.Observe(frame: cause switch
+        {
+            "death" => frame with { Survivor = null, Generation = 0 },
+            "another survivor" => frame with { Survivor = "survivor-02", Generation = Epoch + 1 },
+            "silent host" => frame with { Connected = false },
+            "defeat" => frame with { World = frame.World with { Defeated = true } },
+            "panel" => frame with { PanelOpen = true },
+            "map" => frame with { MapOpen = true },
+            "spectator" => frame with { Spectator = true },
+            _ => frame,
+        }, rows: workspace.Choice.Rows);
+        workspace.Choice.Open.ShouldBe(expected: open);
+    }
+
+    /// <summary>A changed offer shows at once and can be used after a second.</summary>
+    [Fact]
+    public void RallyRow_ChangedOffer_WaitsOneSecond()
+    {
+        RallyPrompt prompt = Prompt(offer: Offer(price: 25));
+        RallyOfferView before = Offer(price: 25);
+        prompt.Observe(offer: before with
+        {
+            Recall = "Accepted",
+            Row = before.Row with { State = "Out", Order = "assault.left.1", Target = "left.portal.1", Out = 8 },
+        }, control: Epoch, now: 5000);
+        foreach ((long now, bool usable) in new[] { (5999L, false), (6000L, true) })
+        {
+            TargetRow row = Rows(world: Beside(), offer: prompt.Show(now: now, several: true))[index: 0];
+            (row.Text, row.Enabled).ShouldBe(expected: ("Recall squad · free", usable));
+        }
+    }
+
+    /// <summary>An offer that cannot be used says why, and the other rows work.</summary>
+    [Fact]
+    public void RallyRow_Blocked_ShowsTheReason()
+    {
+        RallyView? blocked = Prompt(offer: Offer(price: 25, money: 24)).Show(now: 0, several: true);
+        var choice = new TargetChoice();
+        choice.Show(rows: Rows(world: Beside(), offer: blocked));
+        (choice.Focus, choice.Rows[index: 0].Enabled, choice.Rows[index: 0].Text).ShouldBe(expected: (0, false,
+                "Send squad · 25 money\nNeed 25 carried money; you carry 24."));
+        choice.Take(find: () => throw new InvalidOperationException(), copy: English, send: Never,
+                use: _ => Never()).ShouldBeNull();
+        choice.Open.ShouldBeTrue();
+        choice.Move(step: 1);
+        choice.Choose().ShouldNotBeNull().Id.ShouldBe(expected: "left.tower.1", customMessage: "the others work");
+    }
+
+    /// <summary>A target that has just gone gives its text and nothing is done.</summary>
+    [Theory]
+    [InlineData(0, "Main building out of reach. Move closer and press E to reopen the camp.")]
+    [InlineData(1, "You are out of reach.")]
+    [InlineData(2, "Tower 1 (left) is out of reach. Move closer to reopen.")]
+    [InlineData(3, null)]
+    public void Choose_TargetJustGone_ShowsTheDeliveredText(int row, string? notice)
+    {
+        FoundationRunReadback world = Build(main: true, rally: -9000, sites: [("left.tower.1", -10_000)],
+                nearby: [_stash, ("Corpse", "7")]);
+        var used = new List<TargetKind>();
+        var choice = new TargetChoice();
+        choice.Show(rows: Rows(world: world));
+        choice.Point(row: row);
+        choice.Take(find: () => [], copy: English, send: Never, use: target => used.Add(item: target.Kind))
+                .ShouldBe(expected: notice);
+        used.ShouldBe(expected: notice is null ? [TargetKind.Nearby] : []);
+        choice.Open.ShouldBeFalse();
+    }
+
+    /// <summary>The focus goes from each end to the other.</summary>
+    [Fact]
+    public void Focus_Wraps()
+    {
+        var choice = new TargetChoice();
+        choice.Move(step: 1);
+        choice.Focus.ShouldBe(expected: 0, customMessage: "a closed list has no focus to move");
+        choice.Show(rows: Named(ids: "a b c"));
+        choice.Move(step: -1);
+        choice.Focus.ShouldBe(expected: 2);
+        choice.Move(step: 1);
+        choice.Focus.ShouldBe(expected: 0);
+    }
+
+    /// <summary>Building places stand in the order of their places.</summary>
+    [Fact]
+    public void Sites_FromLeftToRight()
+    {
+        Ids(world: Build(sites: [("a", -8000), ("b", -10_000), ("c", -9000)])).ShouldBe(expected: ["Site b 1",
+            "Site c 1", "Site a 1"]);
+    }
+
+    /// <summary>The list changes its side at two different places, so it does not jump.</summary>
+    [Theory]
+    [InlineData(567, 200, 656)]
+    [InlineData(568, 200, 200)]
+    [InlineData(607, 656, 656)]
+    [InlineData(608, 656, 200)]
+    [InlineData(607, 200, 200)]
+    [InlineData(567, 656, 656)]
+    public void Place_KeepsItsSide(int screen, int present, int expected)
+    {
+        TargetChoice.Place(screenX: screen, present: present).ShouldBe(expected: expected);
+    }
+
+    /// <summary>The camera stops at the ends of the world, so the figure leaves the middle there.</summary>
+    [Fact]
+    public void Place_AtBothEndsOfTheWorld_KeepsTheSurvivorVisible()
+    {
+        const double End = FoundationSpectator.TravelLimitSubunits;
+        double limit = FoundationSpectator.CameraLimitPixels * 1000 / FoundationSpectator.PixelsPerUnit;
+        foreach ((double at, int left) in new[] { (-End, 656), (0, 200), (End, 200) })
+        {
+            double screen = TargetChoice.Screen(at: at, camera: Math.Clamp(value: at, min: -limit, max: limit),
+                    width: 1280);
+            InventoryModelRect frame = TargetLayout.Frame(left: TargetChoice.Place(screenX: screen, present: 200),
+                    shown: 220, viewWidth: 1280);
+            (frame.X, frame.Y + frame.Height).ShouldBe(expected: (left, 596));
+            (screen + 48 <= frame.X || screen - 48 >= frame.X + frame.Width).ShouldBeTrue(customMessage: "at " + at);
+        }
+    }
+
+    /// <summary>Five rows show, and the row with the focus is always one of them.</summary>
+    [Fact]
+    public void SevenTargets_Scroll()
+    {
+        ImmutableArray<int> rows = [.. Enumerable.Repeat(element: TargetLayout.Row(lines: 1), count: 7)];
+        TargetLayout.Shown(rows: rows).ShouldBe(expected: 220);
+        var choice = new TargetChoice();
+        choice.Show(rows: Named(ids: "a b c d e f g"));
+        int scroll = 0;
+        int[] steps = [1, 1, 1, 1, 1, 1, 1, -1];
+        int[] places = [.. steps.Select(selector: step =>
+        {
+            choice.Move(step: step);
+            return scroll = TargetLayout.Scroll(present: scroll, rows: rows, focus: choice.Focus);
+        })];
+        places.ShouldBe(expected: [0, 0, 0, 0, 44, 88, 0, 88]);
+        TargetLayout.At(y: 219, scroll: scroll, rows: rows).ShouldBe(expected: 6);
+        TargetLayout.At(y: 0, scroll: scroll, rows: rows).ShouldBe(expected: 2);
+        TargetLayout.At(y: 220, scroll: scroll, rows: rows).ShouldBeNull();
+        TargetLayout.Shown(rows: [44, 68, 44]).ShouldBe(expected: 156, customMessage: "a wrapped text needs more");
+    }
+
+    /// <summary>The nearby row of the stash, which the host sends first.</summary>
+    private static readonly (string kind, string id) _stash = ("Stash", "foundation.stash");
+
+    private static ImmutableArray<TargetRow> Named(string ids)
+    {
+        return [.. ids.Split(separator: ' ').Select(selector: id => new TargetRow { Id = id, Enabled = true })];
     }
 }

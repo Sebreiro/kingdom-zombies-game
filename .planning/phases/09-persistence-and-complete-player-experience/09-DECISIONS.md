@@ -793,3 +793,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep Day and add an exception to the check; use another name
 - **Chosen:** `SavedDay`. The check stays as it is.
 - **Follow-up:** the plans that read this record use `SavedDay`
+
+## U-90: What the buttons of the mouse do while the target selector is open
+
+- **Step:** execute 09-17
+- **Kind:** interface
+- **Question or problem:** since pull request 63 each action can have a button of the mouse. The contract names only a click on a row, a click beside the list, and the keys.
+- **Options:** close the list with every button beside it; let only the left button point, and give the other buttons what their action has as a key
+- **Chosen:** the second one. The left button always points: at a row, or beside the list, which closes it. That also holds when the player gave it to an action. Another button chooses the focused row when Interact has it, and walks when a direction has it. Every other press is taken without an effect, so the button of the left hand neither attacks nor closes the list. The wheel scrolls.
+- **Follow-up:** none

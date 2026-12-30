@@ -42,7 +42,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _model.Show(external: nearby);
         if (nearby)
         {
-            PaneExternal.OpenNearby(loot: command is InputWorkspaceCommand.Inventory);
+            PaneExternal.OpenNearby(loot: command is InputWorkspaceCommand.Inventory,
+                    people: Aim is { Kind: TargetKind.Nearby });
         }
 
         _dirty = true;
