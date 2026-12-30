@@ -35,6 +35,7 @@ internal sealed class RunMenuPanel : IDisposable
         _focus = focus;
         _use = use;
         _turn = turn;
+        Words = new RunMenuCopy(copy: copy, controls: names.Copy);
         _overlay = new Control
         {
             Name = "RunMenu",
@@ -52,17 +53,17 @@ internal sealed class RunMenuPanel : IDisposable
         _title = Line(parent: column, name: "Title", variation: "Heading");
         _note = Line(parent: column, name: "Note", variation: "Body");
         Gap(parent: column);
-        _mainPane = new RunMenuMainPane(parent: column, gateway: gateway, focus: focus, use: use);
+        _mainPane = new RunMenuMainPane(parent: column, gateway: gateway, focus: focus, use: use, words: Words);
         _groups[RunMenuPage.Main] = _mainPane.Group;
         foreach (RunMenuPage page in new[] { RunMenuPage.Sound, RunMenuPage.Leave })
         {
             _groups[page] = Group(parent: column, page: page);
         }
 
-        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, copy: copy,
+        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, words: Words,
                 focus: focusField, use: useField);
         _groups[RunMenuPage.Controls] = _controlsPane.Group;
-        _exitPane = new RunMenuExitPane(parent: column, gateway: gateway, focus: focus, use: use);
+        _exitPane = new RunMenuExitPane(parent: column, gateway: gateway, focus: focus, use: use, words: Words);
         _groups[RunMenuPage.ExitFailed] = _exitPane.Group;
         _keys = Line(parent: column, name: "Keys", variation: "Body");
         _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
@@ -116,9 +117,9 @@ internal sealed class RunMenuPanel : IDisposable
             parent.MoveChild(childNode: _overlay, toIndex: last);
         }
 
-        _title.Text = RunMenuCopy.Title(page: page, role: role, copy: facts.Copy);
+        _title.Text = Words.Title(page: page, role: role);
         WriteNote(model: model, page: page, role: role, sound: sound, facts: facts);
-        _keys.Text = RunMenuCopy.Keys(page: page);
+        _keys.Text = Words.Keys(page: page);
         _keys.Visible = _keys.Text.Length > 0;
         foreach ((RunMenuPage group, Control rows) in _groups)
         {
@@ -135,14 +136,14 @@ internal sealed class RunMenuPanel : IDisposable
         }
         else if (page is RunMenuPage.Saving or RunMenuPage.ExitFailed)
         {
-            _exitPane.Show(model: model, role: role, facts: facts);
+            _exitPane.Show(model: model, role: role);
         }
         else
         {
             foreach (RunMenuEntry entry in model.Entries)
             {
-                Write(entry: entry, text: RunMenuCopy.Entry(entry: entry, page: page, role: role,
-                        muted: sound.Current.Muted, copy: facts.Copy), sound: sound.Current,
+                Write(entry: entry, text: Words.Entry(entry: entry, page: page, role: role,
+                        muted: sound.Current.Muted), sound: sound.Current,
                         focused: entry == model.Focused);
             }
         }
@@ -179,6 +180,9 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly Dictionary<RunMenuPage, Control> _groups = [];
     private readonly Dictionary<RunMenuEntry, Control> _controls = [];
     private readonly Dictionary<RunMenuEntry, (Panel focus, Label name, Label percent)> _rows = [];
+
+    /// <summary>Gets the texts of the pages.</summary>
+    private RunMenuCopy Words { get; }
 
     /// <summary>
     /// Both confirmations use the same two controls, and the settings page shows some buttons of the main page. The
@@ -220,11 +224,11 @@ internal sealed class RunMenuPanel : IDisposable
         ImmutableArray<ControlAction> unset = controls.Settings.Current.Unset;
         _note.Text = page switch
         {
-            RunMenuPage.Controls => ControlCopy.Note(listening: controls.Listening ? controls.Spot.Action : null,
+            RunMenuPage.Controls => Words.Controls.Note(listening: controls.Listening ? controls.Spot.Action : null,
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
             RunMenuPage.Sound when sound.SaveFailed => facts.Copy.Text(id: "menu.sound.save-failed"),
             RunMenuPage.Main when role is RunMenuRole.Host => RunMenuCopy.HostNote(facts: facts),
-            _ => RunMenuCopy.Note(page: page, role: role, facts: facts),
+            _ => Words.Note(page: page, role: role, facts: facts),
         };
         int spacing = page is RunMenuPage.Main ? HostSpacing : TextSpacing;
         if (_note.GetThemeConstant(name: LineSpacing) != spacing)

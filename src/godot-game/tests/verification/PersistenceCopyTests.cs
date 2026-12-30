@@ -70,6 +70,10 @@ public sealed class PersistenceCopyTests
             ("join.wait", [], "This can take up to # second.", "This can take up to # seconds."),
             ("join.timeout", [], "The host did not answer within # second. Check the address and try again.",
                 "The host did not answer within # seconds. Check the address and try again."),
+            ("inventory.carried.count", [], "# storage", "# storages"),
+            ("inventory.nearby.more", [], "# more page affected.", "# more pages affected."),
+            ("inventory.value.items", [], "# item", "# items"),
+            ("lan.count", [], "# session", "# sessions"),
             ("target.hint", [], "# thing in reach (E).", "# things in reach (E)."),
             ("target.nearby", [], "People and items nearby (#)", "People and items nearby (#)"),
         ];
@@ -137,7 +141,7 @@ public sealed class PersistenceCopyTests
         }
     }
 
-    private const int NewRows = 210;
+    private const int NewRows = 479;
 
     /// <summary>The placeholders of a row, each as its name, a colon and its kind.</summary>
     private static string[] Placeholders(JsonElement row)

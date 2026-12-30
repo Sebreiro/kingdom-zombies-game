@@ -130,7 +130,7 @@ internal sealed class CampSiteStage
         scene.AddChild(node: new Label { Name = "Hint", Visible = false });
         scene.AddChild(node: new VBoxContainer { Name = "Roster", Visible = false });
         _hud ??= new HudRunScene(root: scene, gateway: _gateway, copy: _frame.Copy, names: new ControlNames(
-                gateway: _gateway, settings: new ControlSettings()), open: () => { });
+                gateway: _gateway, settings: new ControlSettings(), copy: _frame.Copy), open: () => { });
         _sign = new HudPaneAlarm(owner: _hud, gateway: _gateway, root: scene, text: _frame.Copy.Text(
                 id: "camp.bell.on"));
         _sign.Observe(world: readback.World);

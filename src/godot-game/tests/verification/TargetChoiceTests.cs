@@ -4,7 +4,6 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
-using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -478,7 +477,8 @@ public sealed class TargetChoiceTests
             (three, "3 things in reach (F).") })
         {
             model.ReachId.ShouldBe(expected: "target.hint");
-            ControlCopy.Current(text: TargetText.Hint(copy: English, count: model.Current.ShouldNotBeNull().Targets),
+            ControlBindingsTests.Words.Current(text: TargetText.Hint(copy: English,
+                    count: model.Current.ShouldNotBeNull().Targets),
                     interact: "F", inventory: "I").ShouldBe(expected: text);
         }
 

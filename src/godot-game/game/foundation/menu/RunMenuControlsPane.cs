@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Proofs;
 
@@ -13,7 +12,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// </summary>
 internal sealed class RunMenuControlsPane
 {
-    internal RunMenuControlsPane(Control parent, MainThreadGateway gateway, ControlNames names, FoundationCampCopy copy,
+    internal RunMenuControlsPane(Control parent, MainThreadGateway gateway, ControlNames names, RunMenuCopy words,
             Action<ControlsPageSpot, bool> focus, Action<ControlsPageSpot> use)
     {
         gateway.RequireThread();
@@ -39,8 +38,8 @@ internal sealed class RunMenuControlsPane
         foreach (RunMenuEntry entry in new[] { RunMenuEntry.Reset, RunMenuEntry.Back })
         {
             AddButton(parent: Group, spot: new ControlsPageSpot(entry: entry), size: new Vector2(x: 0, y: ButtonHeight))
-                    .Text = RunMenuCopy.Entry(entry: entry, page: RunMenuPage.Controls, role: RunMenuRole.Solo,
-                            muted: false, copy: copy);
+                    .Text = words.Entry(entry: entry, page: RunMenuPage.Controls, role: RunMenuRole.Solo,
+                            muted: false);
         }
 
         Group.VisibilityChanged += () => _shown = null;
@@ -72,7 +71,7 @@ internal sealed class RunMenuControlsPane
             int? code = page.Settings.Current.Of(action: action).At(field: spot.Field);
             string? name = code is { } bound ? _names.Name(code: bound) : null;
             button.Text = page.Listening && spot == page.Spot ? Waiting : name ?? ControlCopy.Empty;
-            button.AccessibilityName = ControlCopy.Field(action: action, field: spot.Field, button: name);
+            button.AccessibilityName = _names.Copy.Field(action: action, field: spot.Field, button: name);
         }
 
         float beside = card.GetCombinedMinimumSize().Y - _scroll.CustomMinimumSize.Y;
@@ -137,7 +136,7 @@ internal sealed class RunMenuControlsPane
         row.AddChild(node: new Label
         {
             Name = "Name",
-            Text = ControlCopy.Action(action: action),
+            Text = _names.Copy.Action(action: action),
             ThemeTypeVariation = "ControlLabel",
             VerticalAlignment = VerticalAlignment.Center,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,

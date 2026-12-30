@@ -13,9 +13,10 @@ namespace KingdomZombies.Foundation.Menu;
 internal sealed class RunMenuExitPane
 {
     internal RunMenuExitPane(Control parent, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
-            Action<RunMenuEntry> use)
+            Action<RunMenuEntry> use, RunMenuCopy words)
     {
         gateway.RequireThread();
+        _words = words;
         _gateway = gateway;
         _focus = focus;
         _use = use;
@@ -40,7 +41,7 @@ internal sealed class RunMenuExitPane
     }
 
     /// <summary>Writes the choices, or hides them while the save runs.</summary>
-    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts)
+    internal void Show(RunMenuModel model, RunMenuRole role)
     {
         _gateway.RequireThread();
         bool failed = model.Page is RunMenuPage.ExitFailed;
@@ -48,12 +49,12 @@ internal sealed class RunMenuExitPane
         foreach ((RunMenuEntry entry, Button button) in _buttons)
         {
             button.Visible = failed;
-            button.Text = RunMenuCopy.Entry(entry: entry, page: RunMenuPage.ExitFailed, role: role, muted: false,
-                    copy: facts.Copy);
+            button.Text = _words.Entry(entry: entry, page: RunMenuPage.ExitFailed, role: role, muted: false);
         }
     }
 
     private const int ButtonHeight = 48;
+    private readonly RunMenuCopy _words;
     private readonly MainThreadGateway _gateway;
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;

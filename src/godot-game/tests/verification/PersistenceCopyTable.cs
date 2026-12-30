@@ -14,7 +14,7 @@ internal static class PersistenceCopyTable
         return
         [
             .. MainMenu(), .. RunSettings(), .. RunSettingsHelp(), .. ConfigurationErrors(), .. LoadScreen(),
-            .. Saves(), .. RunMenu(), .. LanAndJoining(), .. Notices(),
+            .. Saves(), .. RunMenu(), .. LanAndJoining(), .. Notices(), .. PlayerCopyTable.Contract(),
         ];
     }
 

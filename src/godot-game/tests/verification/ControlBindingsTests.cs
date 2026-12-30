@@ -130,7 +130,7 @@ public sealed class ControlBindingsTests
     public void ControlHands_EachHand_HasItsOwnButton()
     {
         ControlAction[] hands = [ControlAction.RightHand, ControlAction.LeftHand, ControlAction.CancelShot];
-        hands.Select(selector: ControlCopy.Action).ShouldBe(expected: ["Right hand", "Left hand", "Cancel shot"]);
+        hands.Select(selector: Words.Action).ShouldBe(expected: ["Right hand", "Left hand", "Cancel shot"]);
         hands.ShouldAllBe(elementPredicate: action => ControlBindings.ContextOf(action: action)
                 == ControlContext.World);
         ControlBindings.Actions.IndexOf(item: ControlAction.RightHand).ShouldBe(expected: 4);
@@ -147,7 +147,7 @@ public sealed class ControlBindingsTests
         changed.InWorld(code: ControlButton.LeftMouse).ShouldBe(expected: ControlAction.LeftHand);
         changed.InWorld(code: ControlButton.RightMouse).ShouldBeNull();
         changed.Unset.ShouldBe(expected: [ControlAction.RightHand]);
-        ControlCopy.Note(listening: ControlAction.LeftHand, saveFailed: false, unset: []).ShouldBe(
+        Words.Note(listening: ControlAction.LeftHand, saveFailed: false, unset: []).ShouldBe(
                 expected: "Press a key or a mouse button for Left hand. Esc cancels.");
         var input = new FoundationInput();
         input.Mouse(pressed: true, button: ControlButton.RightMouse);
@@ -179,7 +179,7 @@ public sealed class ControlBindingsTests
         repaired.Unset.ShouldBe(expected: [ControlAction.LeftHand, ControlAction.CancelShot]);
         repaired.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(
                 primary: ControlButton.LeftMouse));
-        ControlCopy.Note(listening: null, saveFailed: false, unset: repaired.Unset).ShouldBe(
+        Words.Note(listening: null, saveFailed: false, unset: repaired.Unset).ShouldBe(
                 expected: "Not set: Left hand, Cancel shot.");
         Valid(bindings: repaired).ShouldBeTrue();
     }
@@ -269,13 +269,13 @@ public sealed class ControlBindingsTests
         World(bindings: one).ShouldBe(expected: "Move right: D.\nM: Map. Esc: Menu.");
         World(bindings: one.Clear(action: ControlAction.MoveRight, field: ControlField.Primary)).ShouldBe(
                 expected: "M: Map. Esc: Menu.");
-        ControlCopy.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [
+        Words.Inventory(quickMove: "Ctrl", split: "Shift", rotate: "R").ShouldBe(expected: [
             ("Double click", "Use"), ("Ctrl+click", "Move"), ("Right click", "Menu"), ("Shift+drag", "Split"),
             ("R", "Rotate")]);
-        ControlCopy.Inventory(quickMove: null, split: null, rotate: null).ShouldBe(expected: [
+        Words.Inventory(quickMove: null, split: null, rotate: null).ShouldBe(expected: [
             ("Double click", "Use"), ("Right click", "Menu")]);
-        ControlCopy.OpenInventory(button: "I").ShouldBe(expected: "Open inventory (I)");
-        ControlCopy.OpenInventory(button: null).ShouldBe(expected: "Open inventory");
+        Words.OpenInventory(button: "I").ShouldBe(expected: "Open inventory (I)");
+        Words.OpenInventory(button: null).ShouldBe(expected: "Open inventory");
     }
 
     /// <summary>
@@ -285,30 +285,28 @@ public sealed class ControlBindingsTests
     [Fact]
     public void ControlCopy_CatalogTexts_NameTheButtonsInUse()
     {
-        using var catalog = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
-                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text/en.json")));
-        string[] texts = [.. Texts(node: catalog.RootElement).Where(predicate: text =>
-                _shippedKey.IsMatch(input: text))];
-        texts.Length.ShouldBeGreaterThanOrEqualTo(expected: 5);
-        foreach (string text in texts)
+        string[][] catalogs = [Marked(file: "en.json"), Marked(file: "expanded.json")];
+        catalogs[0].Length.ShouldBeGreaterThanOrEqualTo(expected: 5);
+        catalogs[1].Length.ShouldBe(expected: catalogs[0].Length);
+        foreach (string text in catalogs.SelectMany(selector: texts => texts))
         {
-            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: "Mouse 4", inventory: "Tab",
+            _shippedKey.IsMatch(input: Words.Current(text: text, interact: "Mouse 4", inventory: "Tab",
                     map: "Mouse 5")).ShouldBeFalse(customMessage: text);
-            _shippedKey.IsMatch(input: ControlCopy.Current(text: text, interact: null, inventory: null))
+            _shippedKey.IsMatch(input: Words.Current(text: text, interact: null, inventory: null))
                     .ShouldBeFalse(customMessage: text);
-            ControlCopy.Current(text: text, interact: "E", inventory: "I", map: "M").ShouldBe(expected: text);
+            Words.Current(text: text, interact: "E", inventory: "I", map: "M").ShouldBe(expected: text);
         }
 
         const string Lost = "Move closer and press E to reopen the camp.";
-        ControlCopy.Current(text: Lost, interact: "F", inventory: null).ShouldBe(
+        Words.Current(text: Lost, interact: "F", inventory: null).ShouldBe(
                 expected: "Move closer and press F to reopen the camp.");
-        ControlCopy.Current(text: Lost, interact: null, inventory: null).ShouldBe(
+        Words.Current(text: Lost, interact: null, inventory: null).ShouldBe(
                 expected: "Move closer and interact to reopen the camp.");
-        ControlCopy.Current(text: "Main building in reach (E).", interact: null, inventory: "I").ShouldBe(
+        Words.Current(text: "Main building in reach (E).", interact: null, inventory: "I").ShouldBe(
                 expected: "Main building in reach.");
-        ControlCopy.Current(text: "Close the site first (I).", interact: "E", inventory: "Tab").ShouldBe(
+        Words.Current(text: "Close the site first (I).", interact: "E", inventory: "Tab").ShouldBe(
                 expected: "Close the site first (Tab).");
-        ControlCopy.Current(text: "Main building in reach (E).", interact: "I", inventory: "E").ShouldBe(
+        Words.Current(text: "Main building in reach (E).", interact: "I", inventory: "E").ShouldBe(
                 expected: "Main building in reach (I).");
     }
 
@@ -316,25 +314,29 @@ public sealed class ControlBindingsTests
     [Fact]
     public void ControlCopy_Note_SaysTheMostUrgentThing()
     {
-        ControlCopy.Note(listening: null, saveFailed: false, unset: []).ShouldBe(expected: ControlCopy.Idle);
-        ControlCopy.Note(listening: ControlAction.Jump, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
+        Words.Note(listening: null, saveFailed: false, unset: []).ShouldBe(
+                expected: "Choose a field, then press a key or a mouse button.");
+        Words.Note(listening: ControlAction.Jump, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
                 expected: "Press a key or a mouse button for Jump. Esc cancels.");
-        ControlCopy.Note(listening: ControlAction.Split, saveFailed: false, unset: []).ShouldBe(expected:
+        Words.Note(listening: ControlAction.Split, saveFailed: false, unset: []).ShouldBe(expected:
                 "Press a key or a mouse button (not left or right) for Split stack (hold + drag). Esc cancels.");
-        ControlCopy.Note(listening: ControlAction.Rotate, saveFailed: false, unset: []).ShouldBe(
+        Words.Note(listening: ControlAction.Rotate, saveFailed: false, unset: []).ShouldBe(
                 expected: "Press a key or a mouse button (not left) for Rotate dragged item. Esc cancels.");
-        ControlCopy.Note(listening: null, saveFailed: false, unset: [ControlAction.Jump, ControlAction.Sprint])
+        Words.Note(listening: null, saveFailed: false, unset: [ControlAction.Jump, ControlAction.Sprint])
                 .ShouldBe(expected: "Not set: Jump, Sprint.");
-        ControlCopy.Note(listening: null, saveFailed: true, unset: []).ShouldBe(expected: ControlCopy.SaveFailed);
-        ControlCopy.Note(listening: null, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
-                expected: "Not set: Jump. " + ControlCopy.SaveFailed);
-        ControlBindings.Actions.Select(selector: ControlCopy.Action).Distinct(comparer: StringComparer.Ordinal)
+        Words.Note(listening: null, saveFailed: true, unset: []).ShouldBe(expected: NotSaved);
+        Words.Note(listening: null, saveFailed: true, unset: [ControlAction.Jump]).ShouldBe(
+                expected: "Not set: Jump. " + NotSaved);
+        ControlBindings.Actions.Select(selector: Words.Action).Distinct(comparer: StringComparer.Ordinal)
                 .Count().ShouldBe(expected: ControlBindings.Actions.Length);
-        ControlButton.Mouse.Select(selector: ControlCopy.Mouse).ShouldBe(expected: ["Left mouse", "Right mouse",
+        ControlButton.Mouse.Select(selector: Words.Mouse).ShouldBe(expected: ["Left mouse", "Right mouse",
             "Middle mouse", "Mouse 4", "Mouse 5"]);
-        ControlCopy.Mouse(code: 65).ShouldBeNull();
+        Words.Mouse(code: 65).ShouldBeNull();
     }
 
+    internal static ControlCopy Words { get; } = new(copy: CampClockTests.Copy());
+
+    private const string NotSaved = "These controls could not be saved. They stay in use until you close the game.";
     private static readonly Regex _shippedKey = new(pattern: @"\([A-Z]\)|\b[Pp]ress [A-Z]\b",
             options: RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
 
@@ -350,9 +352,17 @@ public sealed class ControlBindingsTests
         };
     }
 
+    /// <summary>The texts of a catalog that name a shipped button.</summary>
+    private static string[] Marked(string file)
+    {
+        using var catalog = JsonDocument.Parse(json: File.ReadAllText(path: Path.Combine(
+                path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text", path3: file)));
+        return [.. Texts(node: catalog.RootElement).Where(predicate: text => _shippedKey.IsMatch(input: text))];
+    }
+
     private static string World(ControlBindings bindings)
     {
-        return ControlCopy.World(bindings: bindings, name: code => code switch
+        return Words.World(bindings: bindings, name: code => code switch
         {
             ControlButton.LeftArrow => "Left",
             ControlButton.RightArrow => "Right",

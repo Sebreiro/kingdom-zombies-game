@@ -254,6 +254,7 @@ function keyFaults(list, catalogs) {
     ? ![...rows].some(id => id.startsWith(row.text)) : !rows.has(row.text)));
 }
 
+const wordOf = row => /\p{L}{2,}/u.exec(row.text)[0];
 const holds = (entry, row) => (entry.place.endsWith('/') ? row.file.startsWith(entry.place) : row.file === entry.place)
   && (entry.text === undefined || entry.text === row.text);
 
@@ -262,13 +263,14 @@ function judge(places, list, allow) {
   const names = new Set(list.names);
   const counts = new Map();
   for (const row of places) {
-    const id = row.file + '\n' + row.text.trim();
+    const id = row.file + '\n' + wordOf(row);
     counts.set(id, [...counts.get(id) ?? [], row]);
   }
   return [...counts.values()].filter(rows => {
-    const [{ file, text }] = rows;
-    const known = list.texts.find(item => item.file === file && item.word === text.trim());
-    if (!known) return !names.has(text.trim());
+    const [{ file }] = rows;
+    const word = wordOf(rows[0]);
+    const known = list.texts.find(item => item.file === file && item.word === word);
+    if (!known) return !names.has(word);
     return rows.length > known.names && !allow.some(entry => holds(entry, rows[0]));
   }).map(rows => ({ ...rows[0], places: rows }));
 }
@@ -307,7 +309,7 @@ function checkWords({ root, allow, list }) {
   const { first, files } = read(root);
   const places = files.filter(({ file }) => file.startsWith(GAME) && file.endsWith('.cs'))
     .flatMap(({ file, source }) => words(source, file, first));
-  return { places, words: new Set(places.map(row => row.text.trim())).size, open: judge(places, list, allow) };
+  return { places, words: new Set(places.map(wordOf)).size, open: judge(places, list, allow) };
 }
 
 module.exports = { texts, sceneTexts, keys, words, judge, keyFaults, check, checkWords };
@@ -319,9 +321,9 @@ if (require.main === module) {
     const list = JSON.parse(fs.readFileSync(path.resolve(process.argv[3]), 'utf8'));
     const result = checkWords({ root, allow, list });
     for (const row of result.open) {
-      console.log(row.text.trim() + ' ' + row.places.map(place => place.file + ':' + place.line).join(' '));
+      console.log(wordOf(row) + ' ' + row.places.map(place => place.file + ':' + place.line).join(' '));
     }
-    console.log('words=' + result.words + ' open=' + new Set(result.open.map(row => row.text.trim())).size);
+    console.log('words=' + result.words + ' open=' + new Set(result.open.map(wordOf)).size);
     process.exitCode = result.open.length === 0 ? 0 : 1;
   } else if (process.argv.length === 2) {
     const result = check({ root, allow });

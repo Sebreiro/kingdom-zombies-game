@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Controls;
@@ -10,29 +11,33 @@ namespace KingdomZombies.Foundation.Controls;
 /// </summary>
 internal sealed class ControlNames
 {
-    internal ControlNames(MainThreadGateway gateway, ControlSettings settings)
+    internal ControlNames(MainThreadGateway gateway, ControlSettings settings, FoundationCampCopy copy)
     {
+        Copy = new ControlCopy(copy: copy);
         _gateway = gateway;
         Settings = settings;
     }
+
+    /// <summary>Gets the texts about the controls.</summary>
+    internal ControlCopy Copy { get; }
 
     /// <summary>Gets the buttons it names.</summary>
     internal ControlSettings Settings { get; }
 
     /// <summary>Gets the keys and what they do in the inventory.</summary>
-    internal ImmutableArray<(string keys, string text)> InventoryHints => ControlCopy.Inventory(
+    internal ImmutableArray<(string keys, string text)> InventoryHints => Copy.Inventory(
             quickMove: Of(action: ControlAction.QuickMove), split: Of(action: ControlAction.Split),
             rotate: Of(action: ControlAction.Rotate));
 
-    internal string OpenInventory => ControlCopy.OpenInventory(button: Of(action: ControlAction.Inventory));
+    internal string OpenInventory => Copy.OpenInventory(button: Of(action: ControlAction.Inventory));
 
-    internal string WorldHint => ControlCopy.World(bindings: Settings.Current, name: Name);
+    internal string WorldHint => Copy.World(bindings: Settings.Current, name: Name);
 
     /// <summary>Names the buttons in use in a text of the catalog, which has the shipped ones.</summary>
     [return: NotNullIfNotNull(parameterName: nameof(text))]
     internal string? InText(string? text)
     {
-        return text is null ? null : ControlCopy.Current(text: text, interact: Of(action: ControlAction.Interact),
+        return text is null ? null : Copy.Current(text: text, interact: Of(action: ControlAction.Interact),
                 inventory: Of(action: ControlAction.Inventory), map: Of(action: ControlAction.Map));
     }
 
@@ -43,7 +48,7 @@ internal sealed class ControlNames
     internal string? InClosingText(string? text)
     {
         ControlBindings current = Settings.Current;
-        return text is null ? null : ControlCopy.Current(text: text,
+        return text is null ? null : Copy.Current(text: text,
                 interact: Named(code: current.Closing(action: ControlAction.Interact)),
                 inventory: Named(code: current.Closing(action: ControlAction.Inventory)),
                 map: Named(code: current.Closing(action: ControlAction.Map)));
@@ -56,7 +61,7 @@ internal sealed class ControlNames
     internal string Name(int code)
     {
         _gateway.RequireThread();
-        if (ControlCopy.Mouse(code: code) is { } mouse)
+        if (Copy.Mouse(code: code) is { } mouse)
         {
             return mouse;
         }

@@ -7,26 +7,34 @@ using KingdomZombies.Foundation.Saves;
 
 namespace KingdomZombies.Foundation.Menu;
 
-/// <summary>The English text of the in-run menu, in one place for a later translation.</summary>
-internal static class RunMenuCopy
+/// <summary>The text of the in-run menu from the catalog.</summary>
+internal sealed class RunMenuCopy
 {
-    internal static string Title(RunMenuPage page, RunMenuRole role, FoundationCampCopy copy)
+    internal RunMenuCopy(FoundationCampCopy copy, ControlCopy controls)
     {
-        return (page, role) switch
+        _copy = copy;
+        Controls = controls;
+    }
+
+    /// <summary>Gets the texts of the controls page.</summary>
+    internal ControlCopy Controls { get; }
+
+    internal string Title(RunMenuPage page, RunMenuRole role)
+    {
+        return _copy.Text(id: (page, role) switch
         {
-            (RunMenuPage.Main, _) => "Menu",
-            (RunMenuPage.Settings, _) => copy.Text(id: "menu.settings.title"),
-            (RunMenuPage.Sound, _) => "Sound",
-            (RunMenuPage.Controls, _) => "Controls",
-            (RunMenuPage.Quit, _) => copy.Text(id: "menu.quit.title"),
-            (RunMenuPage.Saving, _) => copy.Text(id: "exit.saving.title"),
-            (RunMenuPage.ExitFailed, _) => copy.Text(id: "exit.failed.title"),
-            (RunMenuPage.Leave, RunMenuRole.Solo) => copy.Text(id: "menu.leave.solo.title"),
-            (RunMenuPage.Leave, RunMenuRole.Host) => copy.Text(id: "menu.leave.host.title"),
-            (RunMenuPage.Leave, RunMenuRole.Guest or RunMenuRole.WaitingGuest) =>
-                copy.Text(id: "menu.leave.guest.title"),
+            (RunMenuPage.Main, _) => "menu.run.title",
+            (RunMenuPage.Settings, _) => "menu.settings.title",
+            (RunMenuPage.Sound, _) => "menu.sound.title",
+            (RunMenuPage.Controls, _) => "menu.controls.title",
+            (RunMenuPage.Quit, _) => "menu.quit.title",
+            (RunMenuPage.Saving, _) => "exit.saving.title",
+            (RunMenuPage.ExitFailed, _) => "exit.failed.title",
+            (RunMenuPage.Leave, RunMenuRole.Solo) => "menu.leave.solo.title",
+            (RunMenuPage.Leave, RunMenuRole.Host) => "menu.leave.host.title",
+            (RunMenuPage.Leave, RunMenuRole.Guest or RunMenuRole.WaitingGuest) => "menu.leave.guest.title",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
-        };
+        });
     }
 
     /// <summary>
@@ -34,15 +42,15 @@ internal static class RunMenuCopy
     /// guest only leaves the others, if the host can still be reached. After an exit save that failed the lines name
     /// the reason and the last good save.
     /// </summary>
-    internal static string Note(RunMenuPage page, RunMenuRole role, RunMenuFacts facts)
+    internal string Note(RunMenuPage page, RunMenuRole role, RunMenuFacts facts)
     {
         return page switch
         {
             RunMenuPage.Settings or RunMenuPage.Sound => facts.Copy.Format(id: page is RunMenuPage.Sound
                     ? "menu.sound.note" : "menu.settings.note", arguments:
                     [CampCopyArgument.Label(name: "name", value: facts.Profile ?? "")]),
-            RunMenuPage.Main => "The world keeps running while this menu is open.",
-            RunMenuPage.Controls => ControlCopy.Idle,
+            RunMenuPage.Main => _copy.Text(id: "menu.run.note"),
+            RunMenuPage.Controls => _copy.Text(id: "controls.idle"),
             RunMenuPage.Leave or RunMenuPage.Quit => facts.Copy.Text(id: role switch
             {
                 RunMenuRole.Solo => "menu.leave.solo.note",
@@ -127,16 +135,16 @@ internal static class RunMenuCopy
 
     /// <summary>Gets the line at the bottom that names the keys of the page. No key works while the run is saved.
     /// </summary>
-    internal static string Keys(RunMenuPage page)
+    internal string Keys(RunMenuPage page)
     {
         return page switch
         {
-            RunMenuPage.Main => "Up / Down: choose. Enter: select. Esc: resume.",
-            RunMenuPage.Sound => "Up / Down: choose. Left / Right: change. Esc: back.",
-            RunMenuPage.Controls => "Arrows: choose. Enter: change. Delete: clear. Esc: back.",
+            RunMenuPage.Main => _copy.Text(id: "menu.keys.main"),
+            RunMenuPage.Sound => _copy.Text(id: "menu.keys.sound"),
+            RunMenuPage.Controls => _copy.Text(id: "menu.keys.controls"),
             RunMenuPage.Settings or RunMenuPage.Leave or RunMenuPage.Quit =>
-                "Up / Down: choose. Enter: select. Esc: back.",
-            RunMenuPage.ExitFailed => "Up / Down: choose. Enter: select. Esc: return to play.",
+                _copy.Text(id: "menu.keys.back"),
+            RunMenuPage.ExitFailed => _copy.Text(id: "menu.keys.exit-failed"),
             RunMenuPage.Saving => "",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
@@ -151,27 +159,25 @@ internal static class RunMenuCopy
     /// Gets the text of a control. The mute button names its state, because it has no other mark. A field of the
     /// controls page shows its own button instead, once it has one.
     /// </summary>
-    internal static string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted,
-            FoundationCampCopy copy)
+    internal string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted)
     {
-        return entry switch
+        return entry is RunMenuEntry.Binding ? ControlCopy.Empty : _copy.Text(id: entry switch
         {
-            RunMenuEntry.Resume => "Resume",
-            RunMenuEntry.Save => copy.Text(id: "save.action"),
-            RunMenuEntry.Sound => "Sound",
-            RunMenuEntry.Controls => "Controls",
-            RunMenuEntry.Leave => "Leave to main menu",
-            RunMenuEntry.Quit => "Quit game",
-            RunMenuEntry.Master => "Master",
-            RunMenuEntry.Effects => "Effects",
-            RunMenuEntry.Ambience => "Ambience",
-            RunMenuEntry.Music => "Music",
-            RunMenuEntry.Mute => muted ? "Mute all: On" : "Mute all: Off",
-            RunMenuEntry.Binding => ControlCopy.Empty,
-            RunMenuEntry.Reset => "Reset to defaults",
-            RunMenuEntry.Back => "Back",
-            RunMenuEntry.Stay => "Keep playing",
-            RunMenuEntry.Confirm => copy.Text(id: (page, role) switch
+            RunMenuEntry.Resume => "menu.run.resume",
+            RunMenuEntry.Save => "save.action",
+            RunMenuEntry.Sound => "menu.run.sound",
+            RunMenuEntry.Controls => "menu.run.controls",
+            RunMenuEntry.Leave => "menu.run.leave",
+            RunMenuEntry.Quit => "menu.run.quit",
+            RunMenuEntry.Master => "menu.sound.master",
+            RunMenuEntry.Effects => "menu.sound.effects",
+            RunMenuEntry.Ambience => "menu.sound.ambience",
+            RunMenuEntry.Music => "menu.sound.music",
+            RunMenuEntry.Mute => muted ? "menu.sound.mute-on" : "menu.sound.mute-off",
+            RunMenuEntry.Reset => "menu.reset",
+            RunMenuEntry.Back => "menu.back",
+            RunMenuEntry.Stay => "menu.run.stay",
+            RunMenuEntry.Confirm => (page, role) switch
             {
                 (RunMenuPage.Quit, RunMenuRole.Solo or RunMenuRole.Host) => "menu.quit.confirm-save",
                 (RunMenuPage.Quit, _) => "menu.quit.confirm",
@@ -179,13 +185,15 @@ internal static class RunMenuCopy
                 (_, RunMenuRole.Host) => "menu.leave.host.confirm",
                 (_, RunMenuRole.Guest or RunMenuRole.WaitingGuest) => "menu.leave.guest.confirm",
                 _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
-            }),
-            RunMenuEntry.Retry => copy.Text(id: "save.retry"),
-            RunMenuEntry.ReturnToPlay => copy.Text(id: "session.return"),
-            RunMenuEntry.LeaveUnsaved => copy.Text(id: "exit.leave-unsaved"),
+            },
+            RunMenuEntry.Retry => "save.retry",
+            RunMenuEntry.ReturnToPlay => "session.return",
+            RunMenuEntry.LeaveUnsaved => "exit.leave-unsaved",
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(entry)),
-        };
+        });
     }
+
+    private readonly FoundationCampCopy _copy;
 
     /// <summary>Gets the line about the last good save of the run.</summary>
     private static string LastSave(RunMenuFacts facts)

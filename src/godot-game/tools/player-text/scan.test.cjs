@@ -124,6 +124,7 @@ test('a single word outside every rule needs a judgement', () => {
   const open = (list, allow = []) => judge(places, list, allow).map(item => item.text);
   assert.deepEqual(open({ names: [], texts: [] }), ['Survivor', 'Body']);
   assert.deepEqual(open({ names: ['Body', 'Survivor'], texts: [] }), []);
+  assert.deepEqual(judge(words('Show(" (You)");', FILE, FIRST), { names: ['You'], texts: [] }, []), []);
   const text = names => ({ names: ['Body'], texts: [{ word: 'Survivor', file: FILE, names }] });
   assert.deepEqual(open(text(0)), ['Survivor']);
   assert.deepEqual(open(text(1)), ['Survivor']);

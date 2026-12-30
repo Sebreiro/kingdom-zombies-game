@@ -3698,6 +3698,19 @@
       ]
     },
     {
+      "id": "campaign.defeat.session-over",
+      "text": "The camp fell on day {day}. The session is over. — Extended inspection label: The camp fell on day {day}. The session is over.",
+      "placeholders": {
+        "day": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "campaign.defeat.survivors",
       "text": "No living survivors are left. — Extended inspection label: No living survivors are left.",
       "placeholders": {},
@@ -4773,6 +4786,193 @@
       ]
     },
     {
+      "id": "controls.action.cancel-shot",
+      "text": "Cancel shot — Extended inspection label: Cancel shot",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.food1",
+      "text": "Quick food 1 — Extended inspection label: Quick food 1",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.food2",
+      "text": "Quick food 2 — Extended inspection label: Quick food 2",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.food3",
+      "text": "Quick food 3 — Extended inspection label: Quick food 3",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.food4",
+      "text": "Quick food 4 — Extended inspection label: Quick food 4",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.interact",
+      "text": "Interact — Extended inspection label: Interact",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.inventory",
+      "text": "Inventory — Extended inspection label: Inventory",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.jump",
+      "text": "Jump — Extended inspection label: Jump",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.left-hand",
+      "text": "Left hand — Extended inspection label: Left hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.map",
+      "text": "Expand / close map — Extended inspection label: Expand / close map",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.move-left",
+      "text": "Move left — Extended inspection label: Move left",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.move-right",
+      "text": "Move right — Extended inspection label: Move right",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.quick-move",
+      "text": "Quick move (hold + click) — Extended inspection label: Quick move (hold + click)",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.right-hand",
+      "text": "Right hand — Extended inspection label: Right hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.rotate",
+      "text": "Rotate dragged item — Extended inspection label: Rotate dragged item",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.split",
+      "text": "Split stack (hold + drag) — Extended inspection label: Split stack (hold + drag)",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.sprint",
+      "text": "Sprint — Extended inspection label: Sprint",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "controls.confirm-reset",
       "text": "Reset controls to defaults? — Extended inspection label: Reset controls to defaults?",
       "placeholders": {},
@@ -4798,12 +4998,305 @@
       ]
     },
     {
+      "id": "controls.field",
+      "text": "{action}, first button: {button} — Extended inspection label: {action}, first button: {button}",
+      "placeholders": {
+        "action": "text",
+        "button": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.field-second",
+      "text": "{action}, second button: {button} — Extended inspection label: {action}, second button: {button}",
+      "placeholders": {
+        "action": "text",
+        "button": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.click",
+      "text": "{button}+click — Extended inspection label: {button}+click",
+      "placeholders": {
+        "button": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.double-click",
+      "text": "Double click — Extended inspection label: Double click",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.drag",
+      "text": "{button}+drag — Extended inspection label: {button}+drag",
+      "placeholders": {
+        "button": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.menu",
+      "text": "Menu — Extended inspection label: Menu",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.move",
+      "text": "Move — Extended inspection label: Move",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.right-click",
+      "text": "Right click — Extended inspection label: Right click",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.rotate",
+      "text": "Rotate — Extended inspection label: Rotate",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.split",
+      "text": "Split — Extended inspection label: Split",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.hint.use",
+      "text": "Use — Extended inspection label: Use",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.idle",
+      "text": "Choose a field, then press a key or a mouse button. — Extended inspection label: Choose a field, then press a key or a mouse button.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.interact",
+      "text": "interact to — Extended inspection label: interact to",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "controls.keep",
       "text": "Keep current controls — Extended inspection label: Keep current controls",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.listen",
+      "text": "Press a key or a mouse button for {action}. Esc cancels. — Extended inspection label: Press a key or a mouse button for {action}. Esc cancels.",
+      "placeholders": {
+        "action": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.listen.not-left",
+      "text": "Press a key or a mouse button (not left) for {action}. Esc cancels. — Extended inspection label: Press a key or a mouse button (not left) for {action}. Esc cancels.",
+      "placeholders": {
+        "action": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.listen.not-left-right",
+      "text": "Press a key or a mouse button (not left or right) for {action}. Esc cancels. — Extended inspection label: Press a key or a mouse button (not left or right) for {action}. Esc cancels.",
+      "placeholders": {
+        "action": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.mouse.five",
+      "text": "Mouse 5 — Extended inspection label: Mouse 5",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.mouse.four",
+      "text": "Mouse 4 — Extended inspection label: Mouse 4",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.mouse.left",
+      "text": "Left mouse — Extended inspection label: Left mouse",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.mouse.middle",
+      "text": "Middle mouse — Extended inspection label: Middle mouse",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.mouse.right",
+      "text": "Right mouse — Extended inspection label: Right mouse",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.not-set",
+      "text": "not set — Extended inspection label: not set",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.open-inventory",
+      "text": "Open inventory — Extended inspection label: Open inventory",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.or",
+      "text": " or  — Extended inspection label:  or ",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.press",
+      "text": "press {button} to — Extended inspection label: press {button} to",
+      "placeholders": {
+        "button": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -4834,12 +5327,112 @@
       ]
     },
     {
+      "id": "controls.save-failed",
+      "text": "These controls could not be saved. They stay in use until you close the game. — Extended inspection label: These controls could not be saved. They stay in use until you close the game.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "controls.unbound",
       "text": "Unbound — Extended inspection label: Unbound",
       "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.unset",
+      "text": "Not set: {actions}. — Extended inspection label: Not set: {actions}.",
+      "placeholders": {
+        "actions": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.world.arrows",
+      "text": "{buttons} arrows — Extended inspection label: {buttons} arrows",
+      "placeholders": {
+        "buttons": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.world.left",
+      "text": "Move left: {buttons}. — Extended inspection label: Move left: {buttons}.",
+      "placeholders": {
+        "buttons": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.world.map",
+      "text": "{button}: Map. — Extended inspection label: {button}: Map.",
+      "placeholders": {
+        "button": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.world.menu",
+      "text": "Esc: Menu. — Extended inspection label: Esc: Menu.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.world.move",
+      "text": "Move: {buttons}. — Extended inspection label: Move: {buttons}.",
+      "placeholders": {
+        "buttons": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.world.right",
+      "text": "Move right: {buttons}. — Extended inspection label: Move right: {buttons}.",
+      "placeholders": {
+        "buttons": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -5409,6 +6002,2763 @@
       "sources": [
         {
           "file": ".planning/phases/04-asset-production/04-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.arrows.count",
+      "text": "Ready arrows {number} — Extended inspection label: Ready arrows {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.arrows.none",
+      "text": "Ready arrows inactive — Extended inspection label: Ready arrows inactive",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.attack.broken",
+      "text": "Weapon broken. Free that hand or change weapons. — Extended inspection label: Weapon broken. Free that hand or change weapons.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.attack.cooldown",
+      "text": "Attack cooling down. — Extended inspection label: Attack cooling down.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.attack.hands",
+      "text": "That hand holds no weapon. — Extended inspection label: That hand holds no weapon.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.attack.stamina",
+      "text": "Not enough stamina to attack. — Extended inspection label: Not enough stamina to attack.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.food.cooldown",
+      "text": "Food cooling down. — Extended inspection label: Food cooling down.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.food.stale",
+      "text": "Food stack unavailable. Assign carried food. — Extended inspection label: Food stack unavailable. Assign carried food.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.jump.load",
+      "text": "Too much weight to jump. — Extended inspection label: Too much weight to jump.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.jump.stamina",
+      "text": "Not enough stamina to jump. — Extended inspection label: Not enough stamina to jump.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.sprint.load",
+      "text": "Too much weight to sprint. — Extended inspection label: Too much weight to sprint.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.sprint.stamina",
+      "text": "Not enough stamina to sprint. — Extended inspection label: Not enough stamina to sprint.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.health",
+      "text": "Health — Extended inspection label: Health",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.health.value",
+      "text": "Health {shown} — Extended inspection label: Health {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.load",
+      "text": "Load — Extended inspection label: Load",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.load.heavy",
+      "text": "Heavy — Extended inspection label: Heavy",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.load.normal",
+      "text": "Normal — Extended inspection label: Normal",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.load.overloaded",
+      "text": "Overloaded — Extended inspection label: Overloaded",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.load.short",
+      "text": "Load · {state} — Extended inspection label: Load · {state}",
+      "placeholders": {
+        "state": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.load.value",
+      "text": "{shown} kg — Extended inspection label: {shown} kg",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.money",
+      "text": "Money {number} — Extended inspection label: Money {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.player",
+      "text": "P{number} · {name} — Extended inspection label: P{number} · {name}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.rest.enemy",
+      "text": "Rest is unsafe with an enemy nearby. — Extended inspection label: Rest is unsafe with an enemy nearby.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.rest.outside",
+      "text": "Rest is unsafe outside camp. — Extended inspection label: Rest is unsafe outside camp.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.rest.recovering",
+      "text": "Recovering — Extended inspection label: Recovering",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.rest.resting",
+      "text": "Resting — Extended inspection label: Resting",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.rest.safe",
+      "text": "Safe to rest. — Extended inspection label: Safe to rest.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.rest.unsafe",
+      "text": "Unsafe — Extended inspection label: Unsafe",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.roster.connected",
+      "text": "Connected · {number}/4 players — Extended inspection label: Connected · {number}/4 players",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.roster.hosting",
+      "text": "Hosting · {number}/4 players — Extended inspection label: Hosting · {number}/4 players",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.broken",
+      "text": "× Broken — Extended inspection label: × Broken",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.condition",
+      "text": "Durability {shown} — Extended inspection label: Durability {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.empty",
+      "text": "{label} empty — Extended inspection label: {label} empty",
+      "placeholders": {
+        "label": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.food",
+      "text": "Slot {number} — Extended inspection label: Slot {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.left-hand",
+      "text": "Left hand — Extended inspection label: Left hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.none",
+      "text": "empty — Extended inspection label: empty",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.ready-arrows",
+      "text": "Ready arrows — Extended inspection label: Ready arrows",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.right-hand",
+      "text": "Right hand — Extended inspection label: Right hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.speed",
+      "text": "Move speed {speed}% · Stamina cost {drain}% — Extended inspection label: Move speed {speed}% · Stamina cost {drain}%",
+      "placeholders": {
+        "drain": "text",
+        "speed": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.stamina",
+      "text": "Stamina — Extended inspection label: Stamina",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.stamina.value",
+      "text": "Stamina {shown} — Extended inspection label: Stamina {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.stash.far",
+      "text": "Shared stash out of reach. — Extended inspection label: Shared stash out of reach.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.stash.near",
+      "text": "Shared stash in reach. — Extended inspection label: Shared stash in reach.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.weight",
+      "text": "Load {shown} kg · {state} — Extended inspection label: Load {shown} kg · {state}",
+      "placeholders": {
+        "shown": "text",
+        "state": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.you",
+      "text": "P{number} (You) · {name} — Extended inspection label: P{number} (You) · {name}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.carried",
+      "text": "Carried / {name} · Depth {number} — Extended inspection label: Carried / {name} · Depth {number}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.close",
+      "text": "Close bag — Extended inspection label: Close bag",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.empty",
+      "text": "Empty container — Extended inspection label: Empty container",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.limit",
+      "text": "Close a bag to see this inventory. — Extended inspection label: Close a bag to see this inventory.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.limit-open",
+      "text": "Close a bag before opening another. — Extended inspection label: Close a bag before opening another.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.move",
+      "text": "Move {name} — Extended inspection label: Move {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.bag.nearby",
+      "text": "Nearby / {name} · Depth {number} — Extended inspection label: Nearby / {name} · Depth {number}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.access",
+      "text": "Move closer to a reachable inventory. — Extended inspection label: Move closer to a reachable inventory.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.capacity",
+      "text": "No room in this storage. Make space or choose another stack. — Extended inspection label: No room in this storage. Make space or choose another stack.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.cooldown",
+      "text": "Food cooling down. — Extended inspection label: Food cooling down.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.cycle",
+      "text": "A container cannot hold itself. Choose another container. — Extended inspection label: A container cannot hold itself. Choose another container.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.fit",
+      "text": "Item does not fit. Rotate it or choose another grid. — Extended inspection label: Item does not fit. Rotate it or choose another grid.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.moved",
+      "text": "That item moved. Choose an item from the updated inventory. — Extended inspection label: That item moved. Choose an item from the updated inventory.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.nesting",
+      "text": "Container nesting limit reached. Choose a shallower grid. — Extended inspection label: Container nesting limit reached. Choose a shallower grid.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.no-destination",
+      "text": "Nothing to move this item to. — Extended inspection label: Nothing to move this item to.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.no-slot",
+      "text": "No free slot for this item. — Extended inspection label: No free slot for this item.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.occupied",
+      "text": "Unequip the current item before replacing it. — Extended inspection label: Unequip the current item before replacing it.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.blocked.page",
+      "text": "That stash page is unavailable. Choose a page from the updated inventory. — Extended inspection label: That stash page is unavailable. Choose a page from the updated inventory.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.carried.count",
+      "text": "{count} storages — Extended inspection label: {count} storages",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} storages — Extended inspection label: {count} storages",
+        "one": "{count} storage — Extended inspection label: {count} storage",
+        "other": "{count} storages — Extended inspection label: {count} storages"
+      }
+    },
+    {
+      "id": "inventory.carried.none",
+      "text": "No storage equipped.\nEquip clothing, a belt or a backpack with storage. — Extended inspection label: No storage equipped.\nEquip clothing, a belt or a backpack with storage.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.carried.title",
+      "text": "Carried storage — Extended inspection label: Carried storage",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.close",
+      "text": "Close inventory — Extended inspection label: Close inventory",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.corpse.none",
+      "text": "Empty corpse — Extended inspection label: Empty corpse",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.equipment.none",
+      "text": "No items equipped. — Extended inspection label: No items equipped.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.equipment.title",
+      "text": "Equipment — Extended inspection label: Equipment",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.armor",
+      "text": "Armor {shown}% — Extended inspection label: Armor {shown}%",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.broken",
+      "text": "Broken — Extended inspection label: Broken",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.condition",
+      "text": "Durability {shown} — Extended inspection label: Durability {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.damage",
+      "text": "Damage {shown} — Extended inspection label: Damage {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.food.health",
+      "text": "Health +{shown} — Extended inspection label: Health +{shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.food.stamina",
+      "text": "Stamina +{shown} — Extended inspection label: Stamina +{shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.holds",
+      "text": "Holds {shown} — Extended inspection label: Holds {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.holds.none",
+      "text": "Holds nothing — Extended inspection label: Holds nothing",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.quantity",
+      "text": "Quantity {number} / {total} — Extended inspection label: Quantity {number} / {total}",
+      "placeholders": {
+        "number": "integer",
+        "total": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.stamina.shot",
+      "text": "Stamina {shown} per shot — Extended inspection label: Stamina {shown} per shot",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.stamina.strike",
+      "text": "Stamina {shown} per strike — Extended inspection label: Stamina {shown} per strike",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.storage",
+      "text": "Storage {shown} — Extended inspection label: Storage {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.fact.weight",
+      "text": "Weight {shown} kg — Extended inspection label: Weight {shown} kg",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.ground.drop",
+      "text": "Drop on the ground — Extended inspection label: Drop on the ground",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.assign",
+      "text": "Assign to quick slot — Extended inspection label: Assign to quick slot",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.close",
+      "text": "Close — Extended inspection label: Close",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.consume",
+      "text": "Consume — Extended inspection label: Consume",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.consume-one",
+      "text": "Consume one {name} — Extended inspection label: Consume one {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.drop",
+      "text": "Drop — Extended inspection label: Drop",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.open",
+      "text": "Open — Extended inspection label: Open",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.menu.quantity",
+      "text": "Quantity {number} — Extended inspection label: Quantity {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.nearby.change",
+      "text": "{name}. Choose another inventory. — Extended inspection label: {name}. Choose another inventory.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.nearby.choose",
+      "text": "Choose a nearby inventory — Extended inspection label: Choose a nearby inventory",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.nearby.more",
+      "text": "{count} more pages affected. — Extended inspection label: {count} more pages affected.",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} more pages affected. — Extended inspection label: {count} more pages affected.",
+        "one": "{count} more page affected. — Extended inspection label: {count} more page affected.",
+        "other": "{count} more pages affected. — Extended inspection label: {count} more pages affected."
+      }
+    },
+    {
+      "id": "inventory.nearby.none",
+      "text": "No nearby inventories.\nMove closer to a reachable stash, survivor or loot. — Extended inspection label: No nearby inventories.\nMove closer to a reachable stash, survivor or loot.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.nearby.opening",
+      "text": "Opening inventories… — Extended inspection label: Opening inventories…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.nearby.shared",
+      "text": "Shared — Extended inspection label: Shared",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.nearby.title",
+      "text": "Nearby inventories — Extended inspection label: Nearby inventories",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.opening",
+      "text": "Opening inventory… — Extended inspection label: Opening inventory…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.empty",
+      "text": "Empty stash page — Extended inspection label: Empty stash page",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.go",
+      "text": "Go to page — Extended inspection label: Go to page",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.invalid",
+      "text": "Enter a whole page number from 1 to {total}. — Extended inspection label: Enter a whole page number from 1 to {total}.",
+      "placeholders": {
+        "total": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.next",
+      "text": "Next — Extended inspection label: Next",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.number",
+      "text": "Page number — Extended inspection label: Page number",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.of",
+      "text": "{number} of {total} — Extended inspection label: {number} of {total}",
+      "placeholders": {
+        "number": "integer",
+        "total": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.previous",
+      "text": "Previous — Extended inspection label: Previous",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.page.total",
+      "text": "of {total} — Extended inspection label: of {total}",
+      "placeholders": {
+        "total": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.pile.none",
+      "text": "Empty loot pile — Extended inspection label: Empty loot pile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.quick.assigned",
+      "text": "Slot {number} assigned — Extended inspection label: Slot {number} assigned",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.quick.empty",
+      "text": "Slot {number} empty. Drag carried food here. — Extended inspection label: Slot {number} empty. Drag carried food here.",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.quick.slot",
+      "text": "Slot {number} — Extended inspection label: Slot {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.quick.title",
+      "text": "Quick — Extended inspection label: Quick",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.send.browse",
+      "text": "Opening stash page… — Extended inspection label: Opening stash page…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.send.food",
+      "text": "Consuming food… — Extended inspection label: Consuming food…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.send.move",
+      "text": "Moving item… — Extended inspection label: Moving item…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-04",
+      "text": "Club — Extended inspection label: Club",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-06",
+      "text": "Bat — Extended inspection label: Bat",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-11",
+      "text": "Shirt — Extended inspection label: Shirt",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-15",
+      "text": "Mask — Extended inspection label: Mask",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-18",
+      "text": "Helmet — Extended inspection label: Helmet",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-19",
+      "text": "Light armor — Extended inspection label: Light armor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-20",
+      "text": "Plated armor — Extended inspection label: Plated armor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-21",
+      "text": "Belt — Extended inspection label: Belt",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-22",
+      "text": "Pouch — Extended inspection label: Pouch",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-23",
+      "text": "Small pack — Extended inspection label: Small pack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-24",
+      "text": "Field pack — Extended inspection label: Field pack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-28",
+      "text": "Potato — Extended inspection label: Potato",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.short.IT-29",
+      "text": "Scraps — Extended inspection label: Scraps",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.broken",
+      "text": "× Broken — Extended inspection label: × Broken",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.empty",
+      "text": "{label} empty — Extended inspection label: {label} empty",
+      "placeholders": {
+        "label": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.filled",
+      "text": "{label} · {name} — Extended inspection label: {label} · {name}",
+      "placeholders": {
+        "label": "text",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.backpack",
+      "text": "Backpack — Extended inspection label: Backpack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.belt",
+      "text": "Belt — Extended inspection label: Belt",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.body-armor",
+      "text": "Body armor — Extended inspection label: Body armor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.boots",
+      "text": "Boots — Extended inspection label: Boots",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/16/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/0/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/2/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/3/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/4/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/5/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/6/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/7/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/8/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/9/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/10/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/11/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/12/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/13/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/14/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/16/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/targets/2/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/character/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/targets/0/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/targets/1/gear/items/6/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/targets/2/gear/items/6/label"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.cloak",
+      "text": "Cloak — Extended inspection label: Cloak",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/29/name"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.face",
+      "text": "Face — Extended inspection label: Face",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.gloves",
+      "text": "Gloves — Extended inspection label: Gloves",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/config/items.json",
+          "path": "/definitions/15/name"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/0/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/2/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/3/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/4/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/5/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/6/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/7/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/8/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/9/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/10/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/11/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/12/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/13/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/14/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/inventory.json",
+          "path": "/samples/16/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/0/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/1/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/2/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/3/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/4/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/5/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/6/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/7/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/8/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/9/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/10/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/11/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/12/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/13/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/14/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/15/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/16/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/17/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/18/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/19/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/20/targets/2/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/character/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/targets/0/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/targets/1/gear/items/5/label"
+        },
+        {
+          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
+          "path": "/samples/21/targets/2/gear/items/5/label"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.headwear",
+      "text": "Headwear — Extended inspection label: Headwear",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.left-hand",
+      "text": "Left hand — Extended inspection label: Left hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.legs",
+      "text": "Legs — Extended inspection label: Legs",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.right-hand",
+      "text": "Right hand — Extended inspection label: Right hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.name.torso-clothing",
+      "text": "Torso clothing — Extended inspection label: Torso clothing",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.slot.none",
+      "text": "Empty — Extended inspection label: Empty",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.cancel",
+      "text": "Cancel split — Extended inspection label: Cancel split",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.field",
+      "text": "Quantity to move — Extended inspection label: Quantity to move",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.half",
+      "text": "Half — Extended inspection label: Half",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.invalid",
+      "text": "Enter a whole number from 1 to {total}. — Extended inspection label: Enter a whole number from 1 to {total}.",
+      "placeholders": {
+        "total": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.move",
+      "text": "Move quantity — Extended inspection label: Move quantity",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.preview",
+      "text": "Moving {number} · Remaining {rest} — Extended inspection label: Moving {number} · Remaining {rest}",
+      "placeholders": {
+        "number": "integer",
+        "rest": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.split.title",
+      "text": "Split stack — Extended inspection label: Split stack",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.survivor",
+      "text": "Survivor — Extended inspection label: Survivor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.corpse",
+      "text": "Corpse — Extended inspection label: Corpse",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/world/map.json",
+          "path": "/interaction/overlapSample/0/label"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.far",
+      "text": "{name} is out of reach. Move closer to reopen. — Extended inspection label: {name} is out of reach. Move closer to reopen.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.gone",
+      "text": "{name} is no longer available. Choose another nearby target. — Extended inspection label: {name} is no longer available. Choose another nearby target.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.numbered",
+      "text": "{name} {number} — Extended inspection label: {name} {number}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.pile",
+      "text": "Loot pile — Extended inspection label: Loot pile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.stash",
+      "text": "Camp stash — Extended inspection label: Camp stash",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.target.survivor",
+      "text": "Survivor — Extended inspection label: Survivor",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.title",
+      "text": "Inventory — Extended inspection label: Inventory",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.unavailable",
+      "text": "Inventory unavailable. Reopen it to try again. — Extended inspection label: Inventory unavailable. Reopen it to try again.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "inventory.value.items",
+      "text": "{count} items — Extended inspection label: {count} items",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} items — Extended inspection label: {count} items",
+        "one": "{count} item — Extended inspection label: {count} item",
+        "other": "{count} items — Extended inspection label: {count} items"
+      }
+    },
+    {
+      "id": "inventory.value.weight",
+      "text": "{shown} kg — Extended inspection label: {shown} kg",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
           "path": "Copywriting Contract"
         }
       ]
@@ -6554,6 +9904,104 @@
       ]
     },
     {
+      "id": "lan.address.label",
+      "text": "Host address — Extended inspection label: Host address",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.available",
+      "text": "Available sessions — Extended inspection label: Available sessions",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.count",
+      "text": "{count} sessions — Extended inspection label: {count} sessions",
+      "placeholders": {
+        "count": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ],
+      "plural": {
+        "zero": "{count} sessions — Extended inspection label: {count} sessions",
+        "one": "{count} session — Extended inspection label: {count} session",
+        "other": "{count} sessions — Extended inspection label: {count} sessions"
+      }
+    },
+    {
+      "id": "lan.gone",
+      "text": "This session is no longer available. Refresh or enter a host address. — Extended inspection label: This session is no longer available. Refresh or enter a host address.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.host",
+      "text": "Host: {name} · {address} — Extended inspection label: Host: {name} · {address}",
+      "placeholders": {
+        "address": "text",
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.join",
+      "text": "Join session — Extended inspection label: Join session",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.join-address",
+      "text": "Join address — Extended inspection label: Join address",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.none",
+      "text": "No LAN sessions found\nRefresh to search again, or enter a host address. — Extended inspection label: No LAN sessions found\nRefresh to search again, or enter a host address.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "lan.players",
       "text": "{current}/{maximum} players — Extended inspection label: {current}/{maximum} players",
       "placeholders": {
@@ -6570,6 +10018,28 @@
     {
       "id": "lan.progress",
       "text": "In progress — Extended inspection label: In progress",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.refresh",
+      "text": "Refresh — Extended inspection label: Refresh",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.searching",
+      "text": "Searching for LAN sessions… — Extended inspection label: Searching for LAN sessions…",
       "placeholders": {},
       "sources": [
         {
@@ -6641,6 +10111,44 @@
       "placeholders": {
         "hostRelease": "text"
       },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "lan.title",
+      "text": "LAN sessions — Extended inspection label: LAN sessions",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        },
+        {
+          "file": "src/godot-game/content/ui/session-save-outcomes.json",
+          "path": "/samples/4/title"
+        },
+        {
+          "file": "src/godot-game/content/ui/session-save-outcomes.json",
+          "path": "/samples/5/title"
+        },
+        {
+          "file": "src/godot-game/content/ui/session-save-outcomes.json",
+          "path": "/samples/6/title"
+        },
+        {
+          "file": "src/godot-game/content/ui/session-save-outcomes.json",
+          "path": "/samples/7/title"
+        }
+      ]
+    },
+    {
+      "id": "lan.unavailable",
+      "text": "LAN discovery is unavailable. Refresh to try again, or enter a host address. — Extended inspection label: LAN discovery is unavailable. Refresh to try again, or enter a host address.",
+      "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
@@ -7024,6 +10532,94 @@
       ]
     },
     {
+      "id": "menu.back",
+      "text": "Back — Extended inspection label: Back",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.controls.title",
+      "text": "Controls — Extended inspection label: Controls",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.join.cancelled",
+      "text": "Join cancelled. Choose a session or enter a host address. — Extended inspection label: Join cancelled. Choose a session or enter a host address.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.keys.back",
+      "text": "Up / Down: choose. Enter: select. Esc: back. — Extended inspection label: Up / Down: choose. Enter: select. Esc: back.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.keys.controls",
+      "text": "Arrows: choose. Enter: change. Delete: clear. Esc: back. — Extended inspection label: Arrows: choose. Enter: change. Delete: clear. Esc: back.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.keys.exit-failed",
+      "text": "Up / Down: choose. Enter: select. Esc: return to play. — Extended inspection label: Up / Down: choose. Enter: select. Esc: return to play.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.keys.main",
+      "text": "Up / Down: choose. Enter: select. Esc: resume. — Extended inspection label: Up / Down: choose. Enter: select. Esc: resume.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.keys.sound",
+      "text": "Up / Down: choose. Left / Right: change. Esc: back. — Extended inspection label: Up / Down: choose. Left / Right: change. Esc: back.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.leave.guest.confirm",
       "text": "Leave the session — Extended inspection label: Leave the session",
       "placeholders": {},
@@ -7244,6 +10840,115 @@
       ]
     },
     {
+      "id": "menu.profile.choose",
+      "text": "Choose a local profile — Extended inspection label: Choose a local profile",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.default",
+      "text": "Player {number} — Extended inspection label: Player {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.load-failed",
+      "text": "Could not load this profile. Choose another profile or create a new profile. — Extended inspection label: Could not load this profile. Choose another profile or create a new profile.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.name-needed",
+      "text": "Enter a display name to continue. — Extended inspection label: Enter a display name to continue.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.number",
+      "text": "Profile {number} — Extended inspection label: Profile {number}",
+      "placeholders": {
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.playing",
+      "text": "Playing as {name} · Profile {number} — Extended inspection label: Playing as {name} · Profile {number}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.playing-as",
+      "text": "Playing as — Extended inspection label: Playing as",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.row",
+      "text": "Profile {number} · {name} — Extended inspection label: Profile {number} · {name}",
+      "placeholders": {
+        "name": "text",
+        "number": "integer"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.profile.save-failed",
+      "text": "Could not save this profile. Try again or choose another profile. — Extended inspection label: Could not save this profile. Try again or choose another profile.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.quit.confirm",
       "text": "Quit game — Extended inspection label: Quit game",
       "placeholders": {},
@@ -7313,11 +11018,110 @@
       ]
     },
     {
+      "id": "menu.reset",
+      "text": "Reset to defaults — Extended inspection label: Reset to defaults",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.run.address",
       "text": "Address for manual join: {address} — Extended inspection label: Address for manual join: {address}",
       "placeholders": {
         "address": "text"
       },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.controls",
+      "text": "Controls — Extended inspection label: Controls",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.leave",
+      "text": "Leave to main menu — Extended inspection label: Leave to main menu",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.note",
+      "text": "The world keeps running while this menu is open. — Extended inspection label: The world keeps running while this menu is open.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.quit",
+      "text": "Quit game — Extended inspection label: Quit game",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.resume",
+      "text": "Resume — Extended inspection label: Resume",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.sound",
+      "text": "Sound — Extended inspection label: Sound",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.stay",
+      "text": "Keep playing — Extended inspection label: Keep playing",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.title",
+      "text": "Menu — Extended inspection label: Menu",
+      "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
@@ -7350,6 +11154,72 @@
       ]
     },
     {
+      "id": "menu.sound.ambience",
+      "text": "Ambience — Extended inspection label: Ambience",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.effects",
+      "text": "Effects — Extended inspection label: Effects",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.master",
+      "text": "Master — Extended inspection label: Master",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.music",
+      "text": "Music — Extended inspection label: Music",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.mute-off",
+      "text": "Mute all: Off — Extended inspection label: Mute all: Off",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.mute-on",
+      "text": "Mute all: On — Extended inspection label: Mute all: On",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.sound.note",
       "text": "The volumes belong to the profile \"{name}\". — Extended inspection label: The volumes belong to the profile \"{name}\".",
       "placeholders": {
@@ -7365,6 +11235,17 @@
     {
       "id": "menu.sound.save-failed",
       "text": "These volumes could not be saved. They stay in use until you close the game. — Extended inspection label: These volumes could not be saved. They stay in use until you close the game.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.sound.title",
+      "text": "Sound — Extended inspection label: Sound",
       "placeholders": {},
       "sources": [
         {
@@ -12149,29 +16030,6 @@
       ]
     },
     {
-      "id": "source.4f34bb9bf2f852d89008",
-      "text": "LAN sessions — Extended inspection label: LAN sessions",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/ui/session-save-outcomes.json",
-          "path": "/samples/4/title"
-        },
-        {
-          "file": "src/godot-game/content/ui/session-save-outcomes.json",
-          "path": "/samples/5/title"
-        },
-        {
-          "file": "src/godot-game/content/ui/session-save-outcomes.json",
-          "path": "/samples/6/title"
-        },
-        {
-          "file": "src/godot-game/content/ui/session-save-outcomes.json",
-          "path": "/samples/7/title"
-        }
-      ]
-    },
-    {
       "id": "source.4f8763c4ff68a82f71f6",
       "text": "Main building destroyed: defeat. No repair or rebuild after destruction. — Extended inspection label: Main building destroyed: defeat. No repair or rebuild after destruction.",
       "placeholders": {},
@@ -12508,429 +16366,6 @@
         {
           "file": "src/godot-game/content/ui/map-spectator-warnings.json",
           "path": "/definitions/notifications/10/text"
-        }
-      ]
-    },
-    {
-      "id": "source.5c4a86a81eca111d4f09",
-      "text": "Gloves — Extended inspection label: Gloves",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/config/items.json",
-          "path": "/definitions/15/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/0/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/2/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/3/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/4/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/5/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/6/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/7/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/8/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/9/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/10/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/11/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/12/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/13/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/14/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/16/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/targets/2/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/character/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/targets/0/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/targets/1/gear/items/5/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/targets/2/gear/items/5/label"
         }
       ]
     },
@@ -16080,17 +19515,6 @@
       ]
     },
     {
-      "id": "source.8d77768365ddba0edb35",
-      "text": "Cloak — Extended inspection label: Cloak",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/config/items.json",
-          "path": "/definitions/29/name"
-        }
-      ]
-    },
-    {
       "id": "source.8e9f4d14c3f0c580b16f",
       "text": "Loading inventory sample — waiting for current data; actions unavailable. — Extended inspection label: Loading inventory sample — waiting for current data; actions unavailable.",
       "placeholders": {},
@@ -16260,429 +19684,6 @@
         {
           "file": "src/godot-game/content/ui/session-save-outcomes.json",
           "path": "/samples/29/reason"
-        }
-      ]
-    },
-    {
-      "id": "source.929433e4be1dbd23ffc6",
-      "text": "Boots — Extended inspection label: Boots",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/config/items.json",
-          "path": "/definitions/16/name"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/0/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/2/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/3/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/4/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/5/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/6/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/7/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/8/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/9/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/10/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/11/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/12/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/13/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/14/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/inventory.json",
-          "path": "/samples/16/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/0/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/1/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/2/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/3/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/4/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/5/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/6/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/7/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/8/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/9/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/10/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/11/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/12/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/13/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/14/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/15/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/16/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/17/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/18/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/19/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/20/targets/2/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/character/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/targets/0/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/targets/1/gear/items/6/label"
-        },
-        {
-          "file": "src/godot-game/content/ui/legacy-stash-targets.json",
-          "path": "/samples/21/targets/2/gear/items/6/label"
         }
       ]
     },
@@ -23143,17 +26144,6 @@
       ]
     },
     {
-      "id": "source.f48889357806eadf93e3",
-      "text": "Corpse — Extended inspection label: Corpse",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": "src/godot-game/content/world/map.json",
-          "path": "/interaction/overlapSample/0/label"
-        }
-      ]
-    },
-    {
       "id": "source.f4d442f5af94c18afb68",
       "text": "Shirt pocket — Extended inspection label: Shirt pocket",
       "placeholders": {},
@@ -23683,6 +26673,120 @@
         {
           "file": "src/godot-game/content/config/items.json",
           "path": "/definitions/5/name"
+        }
+      ]
+    },
+    {
+      "id": "spectator.choose",
+      "text": "Choose a living teammate — Extended inspection label: Choose a living teammate",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.following",
+      "text": "Following {name} — Extended inspection label: Following {name}",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.gone",
+      "text": "{name} is no longer available to follow. Choose a living teammate. — Extended inspection label: {name} is no longer available to follow. Choose a living teammate.",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.next",
+      "text": "Next teammate — Extended inspection label: Next teammate",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.none",
+      "text": "No living teammates to follow — Extended inspection label: No living teammates to follow",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.previous",
+      "text": "Previous teammate — Extended inspection label: Previous teammate",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.requesting",
+      "text": "Requesting survivor… — Extended inspection label: Requesting survivor…",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.respawn",
+      "text": "Respawn — Extended inspection label: Respawn",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.shortly",
+      "text": "Respawn available shortly — Extended inspection label: Respawn available shortly",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "spectator.title",
+      "text": "Spectating — Extended inspection label: Spectating",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
         }
       ]
     },

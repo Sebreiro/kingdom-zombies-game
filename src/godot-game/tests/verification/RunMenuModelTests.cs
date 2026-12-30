@@ -438,9 +438,9 @@ public sealed class RunMenuModelTests
         RunMenuFacts facts = Facts(report: new SaveReport(), name: null) with { Profile = profile };
         foreach (RunMenuRole role in Enum.GetValues<RunMenuRole>())
         {
-            RunMenuCopy.Note(page: RunMenuPage.Sound, role: role, facts: facts).ShouldBe(
+            _words.Note(page: RunMenuPage.Sound, role: role, facts: facts).ShouldBe(
                     expected: "The volumes belong to the profile \"" + profile + "\".");
-            RunMenuCopy.Note(page: RunMenuPage.Settings, role: role, facts: facts).ShouldBe(
+            _words.Note(page: RunMenuPage.Settings, role: role, facts: facts).ShouldBe(
                     expected: "These settings belong to the profile \"" + profile + "\".");
         }
 
@@ -453,11 +453,11 @@ public sealed class RunMenuModelTests
     public void RunMenuCopy_EveryPageAndRole_SaysWhatIsLost()
     {
         RunMenuFacts facts = Facts(report: new SaveReport(), name: null) with { Profile = "Ada" };
-        RunMenuCopy.Title(page: RunMenuPage.Settings, role: RunMenuRole.Guest, copy: _copy).ShouldBe(
+        _words.Title(page: RunMenuPage.Settings, role: RunMenuRole.Guest).ShouldBe(
                 expected: "Settings");
-        RunMenuCopy.Note(page: RunMenuPage.Settings, role: RunMenuRole.Guest, facts: facts).ShouldBe(
+        _words.Note(page: RunMenuPage.Settings, role: RunMenuRole.Guest, facts: facts).ShouldBe(
                 expected: "These settings belong to the profile \"Ada\".");
-        RunMenuCopy.Note(page: RunMenuPage.Sound, role: RunMenuRole.Guest, facts: facts).ShouldBe(
+        _words.Note(page: RunMenuPage.Sound, role: RunMenuRole.Guest, facts: facts).ShouldBe(
                 expected: "The volumes belong to the profile \"Ada\".");
         const string Guest = "Leave the session";
         (RunMenuRole role, string title, string note, string leave, string quit)[] rows =
@@ -478,29 +478,29 @@ public sealed class RunMenuModelTests
             foreach (RunMenuPage page in new[] { RunMenuPage.Leave, RunMenuPage.Quit })
             {
                 bool quits = page is RunMenuPage.Quit;
-                RunMenuCopy.Title(page: page, role: role, copy: _copy).ShouldBe(
+                _words.Title(page: page, role: role).ShouldBe(
                         expected: quits ? "Quit the game?" : title);
-                RunMenuCopy.Note(page: page, role: role, facts: facts).ShouldBe(expected: note);
-                RunMenuCopy.Entry(entry: RunMenuEntry.Confirm, page: page, role: role, muted: false, copy: _copy)
+                _words.Note(page: page, role: role, facts: facts).ShouldBe(expected: note);
+                _words.Entry(entry: RunMenuEntry.Confirm, page: page, role: role, muted: false)
                         .ShouldBe(expected: quits ? quit : leave);
-                RunMenuCopy.Entry(entry: RunMenuEntry.Stay, page: page, role: role, muted: false, copy: _copy)
+                _words.Entry(entry: RunMenuEntry.Stay, page: page, role: role, muted: false)
                         .ShouldBe(expected: "Keep playing");
             }
         }
 
-        RunMenuCopy.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true,
-                copy: _copy).ShouldBe(expected: "Mute all: On");
-        RunMenuCopy.Entry(entry: RunMenuEntry.Save, page: RunMenuPage.Main, role: RunMenuRole.Host, muted: false,
-                copy: _copy).ShouldBe(expected: "Save game");
+        _words.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true)
+                .ShouldBe(expected: "Mute all: On");
+        _words.Entry(entry: RunMenuEntry.Save, page: RunMenuPage.Main, role: RunMenuRole.Host, muted: false)
+                .ShouldBe(expected: "Save game");
         foreach (RunMenuRole role in Enum.GetValues<RunMenuRole>())
         {
             foreach (RunMenuPage page in Enum.GetValues<RunMenuPage>())
             {
-                RunMenuCopy.Title(page: page, role: role, copy: _copy).ShouldNotBeNullOrWhiteSpace();
-                RunMenuCopy.Note(page: page, role: role, facts: facts).ShouldNotBeNullOrWhiteSpace();
-                (RunMenuCopy.Keys(page: page).Length > 0).ShouldBe(expected: page is not RunMenuPage.Saving);
+                _words.Title(page: page, role: role).ShouldNotBeNullOrWhiteSpace();
+                _words.Note(page: page, role: role, facts: facts).ShouldNotBeNullOrWhiteSpace();
+                (_words.Keys(page: page).Length > 0).ShouldBe(expected: page is not RunMenuPage.Saving);
                 string[] entries = [.. RunMenuModel.EntriesOf(page: page).Select(selector: entry =>
-                        RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false, copy: _copy))];
+                        _words.Entry(entry: entry, page: page, role: role, muted: false))];
                 entries.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: entries.Length);
             }
         }
@@ -529,9 +529,9 @@ public sealed class RunMenuModelTests
         }
 
         RunMenuFacts facts = Facts(report: new SaveReport(), name: "Run");
-        RunMenuCopy.Title(page: RunMenuPage.Saving, role: RunMenuRole.Solo, copy: _copy).ShouldBe(
+        _words.Title(page: RunMenuPage.Saving, role: RunMenuRole.Solo).ShouldBe(
                 expected: "Saving the run\u2026");
-        RunMenuCopy.Note(page: RunMenuPage.Saving, role: RunMenuRole.Solo, facts: facts).ShouldBe(
+        _words.Note(page: RunMenuPage.Saving, role: RunMenuRole.Solo, facts: facts).ShouldBe(
                 expected: "The game goes on until the save is done.");
     }
 
@@ -628,18 +628,18 @@ public sealed class RunMenuModelTests
         {
             Exit = (ExitState.Failed, ExitTarget.Menu, SaveReason.Access),
         };
-        RunMenuCopy.Title(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, copy: _copy).ShouldBe(
+        _words.Title(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host).ShouldBe(
                 expected: "The run was not saved");
-        RunMenuCopy.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts).ShouldBe(
+        _words.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts).ShouldBe(
                 expected: "The save folder cannot be written.\nThis run has no save.");
-        RunMenuCopy.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts with
+        _words.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts with
         {
             LastSave = "Day 3",
         }).ShouldBe(expected: "The save folder cannot be written.\nLast good save: Day 3");
-        RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed).Select(selector: entry => RunMenuCopy.Entry(entry: entry,
-                page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, muted: false, copy: _copy)).ShouldBe(
+        RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed).Select(selector: entry => _words.Entry(entry: entry,
+                page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, muted: false)).ShouldBe(
                         expected: ["Retry save", "Return to play", "Leave without saving"]);
-        RunMenuCopy.Keys(page: RunMenuPage.ExitFailed).ShouldBe(
+        _words.Keys(page: RunMenuPage.ExitFailed).ShouldBe(
                 expected: "Up / Down: choose. Enter: select. Esc: return to play.");
     }
 
@@ -674,6 +674,9 @@ public sealed class RunMenuModelTests
     {
         return new RunMenuModel(sound: new SoundSettings(defaults: _defaults, apply: _ => { }));
     }
+
+    private static readonly RunMenuCopy _words = new(copy: CampClockTests.Copy(),
+            controls: ControlBindingsTests.Words);
 
     private static readonly FoundationCampCopy _copy = FoundationCampCopy.Parse(catalog: System.IO.File.ReadAllBytes(
             path: System.IO.Path.Combine(path1: ProofProtocol.Root,

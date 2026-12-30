@@ -15,9 +15,10 @@ namespace KingdomZombies.Foundation.Menu;
 internal sealed class RunMenuMainPane
 {
     internal RunMenuMainPane(Control parent, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
-            Action<RunMenuEntry> use)
+            Action<RunMenuEntry> use, RunMenuCopy words)
     {
         gateway.RequireThread();
+        _words = words;
         _gateway = gateway;
         _focus = focus;
         _use = use;
@@ -69,8 +70,7 @@ internal sealed class RunMenuMainPane
         foreach ((RunMenuEntry entry, Button button) in _controls)
         {
             button.Visible = model.Entries.Contains(item: entry);
-            button.Text = RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: false,
-                    copy: facts.Copy);
+            button.Text = _words.Entry(entry: entry, page: page, role: role, muted: false);
         }
 
         _state.Visible = model.Entries.Contains(item: RunMenuEntry.Save);
@@ -98,6 +98,7 @@ internal sealed class RunMenuMainPane
 
     /// <summary>The room around a button for its focus frame, which the scroll area would cut otherwise.</summary>
     private const int FrameRoom = 5;
+    private readonly RunMenuCopy _words;
     private readonly MainThreadGateway _gateway;
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;

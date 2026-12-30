@@ -47,7 +47,7 @@ internal sealed class RootScene : IDisposable
     {
         _gateway = gateway;
         _workspace = workspace;
-        _names = new ControlNames(gateway: gateway, settings: input.Controls);
+        _names = new ControlNames(gateway: gateway, settings: input.Controls, copy: copy);
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, copy: copy, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
