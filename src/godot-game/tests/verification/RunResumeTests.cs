@@ -127,7 +127,8 @@ public sealed class RunResumeTests
     /// A player who is not the host of the save loads it and controls its own survivor again: as a guest of the save,
     /// with an older link, with a survivor that went away with a squad, and when the old host is dead and waits. The
     /// run knows the survivor of the old host from then on and goes on for one game day. Only the squad brings zombies
-    /// that destroy the main building of its weak camp, and they do the same when the old host loads the run.
+    /// that destroy the main building of its weak camp, and they do the same when the old host loads the run. The steps
+    /// are short, because in long ones people and zombies walk past each other and no blow lands.
     /// </summary>
     [Theory]
     [InlineData("guest")]
@@ -166,9 +167,9 @@ public sealed class RunResumeTests
         FoundationSession kept = Open(session: session);
         foreach (FoundationSession run in new[] { opened, kept })
         {
-            for (int step = 0; step < 180; step++)
+            for (int step = 0; step < 900; step++)
             {
-                run.Step(elapsedMilliseconds: 5000);
+                run.Step(elapsedMilliseconds: 1000);
             }
         }
 

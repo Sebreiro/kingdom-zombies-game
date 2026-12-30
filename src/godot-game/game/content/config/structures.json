@@ -18,9 +18,7 @@
       "places": 6,
       "requiredCompletedMainTier": 0,
       "previousTier": null,
-      "collision": {
-        
-      },
+      "collision": {},
       "socketRefs": [],
       "guardProfileRef": "none"
     },
@@ -40,9 +38,7 @@
       "places": 8,
       "requiredCompletedMainTier": 1,
       "previousTier": "main-1",
-      "collision": {
-        
-      },
+      "collision": {},
       "socketRefs": [],
       "guardProfileRef": "none"
     },
@@ -62,9 +58,7 @@
       "places": 10,
       "requiredCompletedMainTier": 2,
       "previousTier": "main-2",
-      "collision": {
-        
-      },
+      "collision": {},
       "socketRefs": [
         "guard-left",
         "guard-right"

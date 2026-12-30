@@ -133,7 +133,7 @@ public sealed class ClientFileTests
     public void Buttons_OtherDefault_IsUsed()
     {
         string json = Encoding.UTF8.GetString(bytes: Packaged(path: ControlDefaults.Path));
-        ControlBindings defaults = Buttons(json: ConfigurationMutation.With(json: json, path: Defaults(row: 7),
+        ControlBindings defaults = Buttons(json: ConfigurationMutation.With(json: json, path: Defaults(row: 9),
                 raw: "[\"K\"]"));
         string directory = Path.Combine(path1: WorkspacePaths.Temp(purpose: "client-files"),
                 path2: Guid.NewGuid().ToString(format: "N"));

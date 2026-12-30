@@ -28,6 +28,9 @@ internal static class FightNumbersReader
     private const double FarthestUnits = 1000;
     private const double LargestPixels = 100;
 
+    /// <summary>The least way from the full range to the end of it.</summary>
+    private const double LeastGap = 0.001;
+
     private static FightNumbers Numbers(FightFields blood)
     {
         FightFields dust = blood.Part(name: "dust");
@@ -59,8 +62,8 @@ internal static class FightNumbersReader
     {
         double full = row.Number(name: "fullRangeUnits", lowest: 0, highest: FarthestUnits);
         double range = row.Number(name: "rangeUnits", lowest: 0.001, highest: FarthestUnits);
-        return range > full ? (full, range) : throw row.Refuse(name: "rangeUnits",
-                reason: "must be above fullRangeUnits");
+        return range >= full + LeastGap ? (full, range) : throw row.Refuse(name: "rangeUnits",
+                reason: "must be at least 0.001 above fullRangeUnits");
     }
 
     private static DropNumbers Drops(FightFields row)

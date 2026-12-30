@@ -134,7 +134,7 @@ public sealed class ControlsPageModelTests
             RunMenuKey.Accept] })
         {
             menu.ShowSettings();
-            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]);
+            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Next, RunMenuKey.Accept]);
             menu.Page.ShouldBe(expected: RunMenuPage.Controls);
             menu.Controls.Spot.Name.ShouldBe(expected: "MoveLeftPrimary");
             Press(menu: menu, keys: [RunMenuKey.Accept, RunMenuKey.Escape]);

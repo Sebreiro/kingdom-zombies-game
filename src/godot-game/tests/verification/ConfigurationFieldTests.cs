@@ -11,7 +11,9 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Sound;
 using Shouldly;
 using Xunit;
@@ -269,7 +271,8 @@ public sealed class ConfigurationFieldTests
         {
             var view = PresentationSettings.Read(presentation: bytes);
             return [Line(value: view.HorizontalUnits), Line(value: view.SmoothingSeconds),
-                Line(value: view.SoundLimit), Line(value: view.EffectLimit)];
+                Line(value: view.SoundLimit), Line(value: view.EffectLimit),
+                FightNumbersReader.Read(presentation: bytes).ToString()];
         }
 
         var volumes = SoundVolumes.ReadDefaults(preferences: bytes);
@@ -278,7 +281,7 @@ public sealed class ConfigurationFieldTests
             .. ControlBindings.Actions.SelectMany(selector: action => new[]
             {
                 Line(value: buttons.Of(action: action).Primary), Line(value: buttons.Of(action: action).Secondary),
-            })];
+            }), PictureSwitches.ReadDefaults(preferences: bytes).ToString()];
     }
 
     private static string Line(IFormattable? value)

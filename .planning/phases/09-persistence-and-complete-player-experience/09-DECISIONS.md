@@ -910,3 +910,66 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep them; remove them
 - **Chosen:** remove them. A text that nobody shows must not be translated.
 - **Follow-up:** none
+
+## U-103: The merge of dev gets protocol 11 and section 17.16
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** technical
+- **Question or problem:** Pull request 64 (living fights) and phase 09 both raised the LAN protocol to 10 and both wrote a section 17.15 of the specification, with different content.
+- **Options:** keep 10 for one of the two; go to 11 | keep our number 17.15; move ours behind that of dev
+- **Chosen:** protocol 11, because a build of dev and a build of this branch both say 10 and would not understand each other. The search still asks `KZ?` without a number (U-79), so an older or newer host is seen and named. Section 17.15 stays the living fights. The rules of phase 09 are section 17.16 now, and every link, quote and check sum that meant ours names 17.16. Section 17.16 says which two sentences of 17.15 it replaces: the version with `KZ10?`, and "Nothing new is saved".
+- **Follow-up:** none
+
+## U-104: A save holds what a fight still does to a body
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** design
+- **Question or problem:** Living fights brought eleven new values of a survivor or zombie. On dev no save holds them. In phase 09 a player saves at any moment, also in the middle of a fight. Which values must a save hold?
+- **Options:** none, as on dev; all; only those that still do something
+- **Chosen:** only those that still do something: the end of a stagger, the fall with its time, its side and its end, the blow that a zombie winds up, and the last shove. Without them "save, load" would raise a player that lies, stop every blow in the air and make the shove ready. Not saved: the last hit, the number of hits, the way of the pushes and the time of the last landing, because they are only for pictures; and the heavy blow of a player, because a load ends the control, as with a drawn bow. Its stamina and its wait stay paid. The six values stand in the field `Fight` of a survivor, which every save must have; it is `null` for a body that no fight touched. The load refuses what the rules cannot give: a stagger longer than the longest one, a fall in the future, without a side or with another end, a blow of a dead, fallen or staggering zombie or at another time than its wind-up gives, a shove of a zombie. So no changed file can hold a body for ever. A time that is over is accepted and holds nobody.
+- **Follow-up:** none. The version of the run part stays 3 and the format stays 1: no save of phase 09 has been given to a player yet (compare U-80), so no older save lacks the field.
+
+## U-105: The block `blood` stands alone in the presentation file
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** technical
+- **Question or problem:** The numbers of the blood used three fields that phase 09 had removed because nothing read them: `effects.spitColor`, `effects.bloodParticles` and `effects.dismemberment`. Their description stood inside `presentation.json`, which was allowed 2 MiB for it.
+- **Options:** bring the block `effects` back; put what has an effect into `blood`
+- **Chosen:** the second one. `blood.acidColor` is the colour of a bloater and `blood.drops.limit` the most drops at once, both with the values of dev. A switch for lost limbs does not come back, because nothing would read it. The block follows the rules of the client files: a wrong value stops the start and names the file and the field. The description stands with the other session files in `fields-session.json`, so `presentation.json` may have 1 MiB again like every other document.
+- **Follow-up:** none
+
+## U-106: The page "Picture" belongs to the profile and stands in both menus
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** design
+- **Question or problem:** On dev the two switches (blood, hit pause and camera kick) belong to the computer, and the start menu has its own button for them. In phase 09 volumes and buttons belong to the profile, and the start menu has one page "Settings".
+- **Options:** one file for the computer; one file for each profile
+- **Chosen:** one file `picture.json` in the folder of each profile, like the volumes. A file from before, which all profiles shared, gives each profile its first values and is never written. A damaged file gives the shipped values to its own profile only. "Picture" is an entry of the page "Settings" in the start menu and of the menu in a run. The page says whose switches they are. The texts are rows of the catalog.
+- **Follow-up:** none
+
+## U-107: The amount of blood follows from the rules of the run
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** technical
+- **Question or problem:** The effects work out the lost health from `combat.json` and `zombies.json`, because the host does not send it. On dev they read the files of their own computer.
+- **Options:** the own files; the files of the run
+- **Chosen:** the files of the run through `RuleCache`: on a guest those of its host, after a load those of the save. The numbers of `blood` itself are pictures and stay those of the own computer.
+- **Follow-up:** none
+
+## U-108: Heavy blow and Shove wait without a button when an old key file uses Ctrl or F
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** design
+- **Question or problem:** Two new actions have the shipped buttons Ctrl and F. A player may have given these to another action of the world before.
+- **Options:** take the button away from the old action; find another free button; leave the new action empty
+- **Chosen:** leave it empty. The button that a player chose stays where it is. The page "Controls" shows the empty field and names the action without a button, and "Reset to defaults" gives both. Ctrl for the quick move in the inventory is no conflict, because it counts only in a panel.
+- **Follow-up:** none
+
+## U-109: Two saved scenes meet the living fights
+
+- **Step:** execute, between task 2 and task 3 of plan 09-18, the merge of dev
+- **Kind:** technical
+- **Question or problem:** Two tests of saves need a fight with a known end. In the joined fights a portal fell before the squad was back (`SavedDaysRun`). In steps of five seconds two archers without arrows and four zombies walked past each other for a whole day, so the main building did not fall in time (`RunResumeTests`, scene `squad`).
+- **Options:** weaken the checks; change only the scene
+- **Chosen:** only the scene. The portal gets its health back also at the recall of the squad. The run of the squad goes through the same game day in steps of one second. All checks stay as they were. The game itself steps every few milliseconds, so nobody walks past anybody in play.
+- **Follow-up:** none

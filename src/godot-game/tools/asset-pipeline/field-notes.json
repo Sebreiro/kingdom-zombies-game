@@ -70,9 +70,9 @@
   },
   "combat.json": {
     "/version": {"fixed":true,"integer":true},
-    "/attacks/*/damage": {"minimum":0,"maximum":10000,"integer":false,"with":["content/config/zombies.json/archetypes/*/weaponDamageMultiplier","content/config/combat.json/attacks"]},
+    "/attacks/*/damage": {"minimum":0,"maximum":10000,"integer":false,"with":["content/config/zombies.json/archetypes/*/weaponDamageMultiplier","content/config/combat.json/attacks","content/config/combat.json/impact/heavy/damageFactor"]},
     "/attacks/*/force": {"minimum":0,"maximum":100,"integer":false,"with":["content/config/zombies.json/archetypes/*/weight","content/config/combat.json/impact"]},
-    "/attacks/*/intervalSeconds": {"minimum":0.001,"maximum":600,"integer":false},
+    "/attacks/*/intervalSeconds": {"minimum":0.001,"maximum":600,"integer":false,"with":["content/config/combat.json/impact/heavy/intervalFactor"]},
     "/attacks/*/reachUnits": {"minimum":0.001,"maximum":1000,"integer":false,"with":["content/config/combat.json/projectiles/*/targetRangeUnits"]},
     "/attacks/6/reachUnits": {"minimum":1,"maximum":24,"integer":true,"follows":"Change /projectiles/1/targetRangeUnits too: both hold the same value. The highest value is how far the spit flies, which is /projectiles/1/speedUnitsPerSecond times /projectiles/1/lifetimeSeconds.","with":["content/config/combat.json/projectiles/*/targetRangeUnits"]},
     "/attacks/*/staminaCost": {"minimum":0.001,"maximum":10000,"integer":false,"with":["content/config/zombies.json/common/stamina","content/config/combat.json/attacks"]},

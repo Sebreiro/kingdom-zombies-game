@@ -93,7 +93,8 @@ internal sealed class SavedDaysRun
 
     /// <summary>
     /// A guest pays for a squad. The portal answers, and the guest calls the squad back. The host orders a wall, a
-    /// guest loots a body, and one guest leaves.
+    /// guest loots a body, and one guest leaves. The defenders hold the squad beside the portal for a long time on its
+    /// way back, so the portal gets its health back first: it must still stand on the third day.
     /// </summary>
     private void SecondDay()
     {
@@ -106,6 +107,7 @@ internal sealed class SavedDaysRun
             RunTo(at: Now + 5000);
         }
 
+        PortalBarrierTests.Hurt(session: _session, portalId: "left.portal.1", health: _whole);
         Rally(player: First, send: false);
         RunTo(at: Dawn + 250_000);
         Order();

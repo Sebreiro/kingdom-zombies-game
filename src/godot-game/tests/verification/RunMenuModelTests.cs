@@ -118,8 +118,8 @@ public sealed class RunMenuModelTests
     }
 
     /// <summary>
-    /// A solo player and a host walk six entries, and Save asks for a save without leaving its place. A guest walks the
-    /// five others, and nothing reaches Save: no key, no click and no focus.
+    /// A solo player and a host walk seven entries, and Save asks for a save without leaving its place. A guest walks
+    /// the six others, and nothing reaches Save: no key, no click and no focus.
     /// </summary>
     [Fact]
     public void RunMenu_Save_IsForSoloAndHostOnly()
@@ -128,18 +128,18 @@ public sealed class RunMenuModelTests
         menu.Show(saves: true, seen: 3);
         menu.Seen.ShouldBe(expected: 3);
         menu.Entries.ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound,
-            RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
+            RunMenuEntry.Picture, RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
         Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.SaveRun);
         (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Main, RunMenuEntry.Save));
         menu.Activate(entry: RunMenuEntry.Save, now: 0).ShouldBe(expected: RunMenuAction.SaveRun);
         Press(menu: menu, keys: [RunMenuKey.Escape]);
 
         menu.Show(saves: false, seen: 0);
-        RunMenuEntry[] others = [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Leave,
-            RunMenuEntry.Quit];
+        RunMenuEntry[] others = [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Picture, RunMenuEntry.Controls,
+            RunMenuEntry.Leave, RunMenuEntry.Quit];
         menu.Entries.ShouldBe(expected: others);
         List<RunMenuEntry> walked = [];
-        for (int index = 0; index < 5; index++)
+        for (int index = 0; index < 6; index++)
         {
             walked.Add(item: menu.Focused);
             Press(menu: menu, keys: [RunMenuKey.Next]);
@@ -325,7 +325,8 @@ public sealed class RunMenuModelTests
         {
             menu.ShowSettings();
             (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Settings, RunMenuEntry.Sound));
-            menu.Entries.ShouldBe(expected: [RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Back]);
+            menu.Entries.ShouldBe(expected: [RunMenuEntry.Sound, RunMenuEntry.Picture, RunMenuEntry.Controls,
+                RunMenuEntry.Back]);
             Press(menu: menu, keys: [RunMenuKey.Accept]).ShouldBe(expected: RunMenuAction.None);
             menu.Page.ShouldBe(expected: RunMenuPage.Sound);
             menu.Focused.ShouldBe(expected: RunMenuEntry.Master);

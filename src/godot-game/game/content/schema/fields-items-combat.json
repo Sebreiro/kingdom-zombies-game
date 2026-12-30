@@ -14762,7 +14762,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14808,7 +14809,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14963,7 +14965,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15009,7 +15012,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15164,7 +15168,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15210,7 +15215,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15365,7 +15371,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15411,7 +15418,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15566,7 +15574,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15612,7 +15621,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15766,7 +15776,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15788,7 +15799,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15941,7 +15953,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -15963,7 +15976,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -16125,7 +16139,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -16171,7 +16186,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -16327,7 +16343,8 @@
           "dependencies": [
             "Source section 4.3",
             "src/godot-game/content/config/zombies.json/archetypes/*/weaponDamageMultiplier",
-            "src/godot-game/content/config/combat.json/attacks"
+            "src/godot-game/content/config/combat.json/attacks",
+            "src/godot-game/content/config/combat.json/impact/heavy/damageFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -16373,7 +16390,8 @@
             "integer": false
           },
           "dependencies": [
-            "Source section 4.3"
+            "Source section 4.3",
+            "src/godot-game/content/config/combat.json/impact/heavy/intervalFactor"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
