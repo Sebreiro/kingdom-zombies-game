@@ -169,7 +169,16 @@ internal sealed class FoundationGuestReplica
         if (_publicWorld.Offer(envelope: envelope) is { } complete)
         {
             InstallState(candidate: complete.roster, world: complete.world, parts: envelope.Game?.Parts ?? 0);
+            Acknowledge(revision: complete.roster.Revision, replaceable: true);
         }
+    }
+
+    /// <summary>Tells the host that a state is here: the first one of the visit, or a whole large world.</summary>
+    private void Acknowledge(long revision, bool replaceable = false)
+    {
+        Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: _remote?.SessionId ?? "",
+                playerId: PlayerId, actorId: _localActor, bindingId: BindingId, revision: revision,
+                attemptId: Link.Attempt), replaceable: replaceable);
     }
 
     private void InstallState(FoundationSnapshot candidate, JsonElement? world, int parts)
@@ -316,9 +325,7 @@ internal sealed class FoundationGuestReplica
         InstalledRevision = candidate.Revision;
         Lifetime.LastResponse = Link.Now();
         Link.RecordEvent(value: "baseline-installed:" + BindingId);
-        Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: candidate.SessionId,
-                playerId: PlayerId, actorId: envelope.ActorId, bindingId: BindingId, revision: candidate.Revision,
-                attemptId: Link.Attempt));
+        Acknowledge(revision: candidate.Revision);
         Link.RecordEvent(value: "baseline-acknowledged:" + BindingId);
     }
 }

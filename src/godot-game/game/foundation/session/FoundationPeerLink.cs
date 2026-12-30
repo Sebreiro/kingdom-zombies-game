@@ -41,12 +41,15 @@ internal sealed class FoundationPeerLink
         return now;
     }
 
-    internal void Send(int peer, FoundationEnvelope envelope)
+    /// <summary>
+    /// Sends a message. It arrives for certain, except for a state and for one that the next of its kind replaces.
+    /// </summary>
+    internal void Send(int peer, FoundationEnvelope envelope, bool replaceable = false)
     {
         if (_connection?.Connected == true)
         {
             _connection.Send(peer: peer, payload: FoundationProtocol.Encode(envelope: envelope, own: Own),
-                    reliable: envelope.Kind is not "state");
+                    reliable: !replaceable && envelope.Kind is not "state");
         }
     }
 

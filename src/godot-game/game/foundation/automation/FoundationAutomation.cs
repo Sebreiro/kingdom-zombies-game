@@ -162,6 +162,7 @@ internal static class FoundationAutomation
         {
             FoundationNativeRegression.Browser(root: root, gateway: gateway);
             FoundationNativeRegression.Projection(root: root, gateway: gateway);
+            ConnectionRegression.SlowGuest(gateway: gateway);
         }
         else if (action is "key")
         {

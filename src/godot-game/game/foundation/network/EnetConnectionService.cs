@@ -24,6 +24,18 @@ internal sealed class EnetConnectionService : IConnectionService, IDisposable
         return _connectedPeers.GetValueOrDefault(key: peer, defaultValue: "");
     }
 
+    public int RoundTrip(int peer)
+    {
+        _gateway.RequireThread();
+        if (_peer is null || _closed || _transportLost || !_connectedPeers.ContainsKey(key: peer))
+        {
+            return 0;
+        }
+
+        using ENetPacketPeer link = _peer.GetPeer(id: peer);
+        return (int)link.GetStatistic(statistic: ENetPacketPeer.PeerStatistic.RoundTripTime);
+    }
+
     public void Host(int port)
     {
         _gateway.RequireThread();
@@ -143,6 +155,15 @@ internal sealed class EnetConnectionService : IConnectionService, IDisposable
         Close();
     }
 
+    /// <summary>
+    /// The throttle of ENet. For each receipt that takes longer than in a calm time, ENet lowers it by the last number.
+    /// At zero it throws away 31 of 32 states and holds reliable messages back. Some slow frames on one side are
+    /// enough, and only the next interval ends it, so a guest got no state for up to five seconds. This last number
+    /// keeps the throttle open. The publisher itself sends less when the way is slow (U-78).
+    /// </summary>
+    private const int ThrottleInterval = 5000;
+    private const int ThrottleGain = 2;
+    private const int ThrottleLoss = 0;
     private readonly MainThreadGateway _gateway;
     private readonly Dictionary<long, string> _connectedPeers = [];
     private ENetMultiplayerPeer? _peer;
@@ -151,10 +172,14 @@ internal sealed class EnetConnectionService : IConnectionService, IDisposable
 
     private void ConnectedPeer(long peer)
     {
-        if (!_closed)
+        if (_closed || _peer is null)
         {
-            _connectedPeers[key: peer] = Guid.NewGuid().ToString(format: "N");
+            return;
         }
+
+        _connectedPeers[key: peer] = Guid.NewGuid().ToString(format: "N");
+        using ENetPacketPeer link = _peer.GetPeer(id: (int)peer);
+        link.ThrottleConfigure(interval: ThrottleInterval, acceleration: ThrottleGain, deceleration: ThrottleLoss);
     }
 
     private void DisconnectedPeer(long peer)

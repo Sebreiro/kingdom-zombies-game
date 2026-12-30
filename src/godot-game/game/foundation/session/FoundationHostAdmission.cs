@@ -63,23 +63,15 @@ internal sealed class FoundationHostAdmission
             return;
         }
 
-        if (envelope.Kind is "ack" && envelope.Revision == peer.BaselineRevision)
+        if (envelope.Kind is "ack" && peer.Ready && envelope.Revision > peer.BaselineRevision)
         {
-            if (!peer.Ready)
-            {
-                peer.Ready = true;
-                peer.LastResponse = Link.Now();
-                Session?.MarkReady(bindingId: peer.BindingId);
-                Link.RecordEvent(value: "ready:" + peer.BindingId);
-                Publisher.PublishPeerRunViews(sender: sender, peer: peer, force: true);
-                if (Session?.Snapshot.Participants.FirstOrDefault(predicate: participant =>
-                        StringComparer.Ordinal.Equals(x: participant.BindingId, y: peer.BindingId)) is { } player)
-                {
-                    Announce(kind: NoticeKind.Joined, name: player.Label, bindingId: peer.BindingId);
-                }
-            }
-
-            Publisher.BroadcastState();
+            peer.LastResponse = Link.Now();
+            peer.StateConfirmedAt = Link.Now();
+            peer.StatesUnconfirmed = 0;
+        }
+        else if (envelope.Kind is "ack" && !peer.Ready && envelope.Revision == peer.BaselineRevision)
+        {
+            Admitted(sender: sender, peer: peer);
         }
         else if (envelope.Kind is "action")
         {
@@ -413,5 +405,23 @@ internal sealed class FoundationHostAdmission
         }
 
         return history;
+    }
+
+    /// <summary>Lets a guest play that has the first state of its visit, and gives it the newest one.</summary>
+    private void Admitted(int sender, FoundationPeerBinding peer)
+    {
+        peer.Ready = true;
+        peer.LastResponse = Link.Now();
+        peer.ReadyAt = Link.Now();
+        Session?.MarkReady(bindingId: peer.BindingId);
+        Link.RecordEvent(value: "ready:" + peer.BindingId);
+        Publisher.PublishPeerRunViews(sender: sender, peer: peer, force: true);
+        if (Session?.Snapshot.Participants.FirstOrDefault(predicate: participant =>
+                StringComparer.Ordinal.Equals(x: participant.BindingId, y: peer.BindingId)) is { } player)
+        {
+            Announce(kind: NoticeKind.Joined, name: player.Label, bindingId: peer.BindingId);
+        }
+
+        Publisher.BroadcastState();
     }
 }

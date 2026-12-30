@@ -686,7 +686,7 @@ public sealed class SurvivorsPublicationTests
                 entry.Peer == sender && FoundationProtocol.Decode(bytes: entry.Payload).Kind is "world-part")];
         foreach ((int peer, byte[] data, bool reliable) in parts)
         {
-            reliable.ShouldBeTrue();
+            reliable.ShouldBeFalse(customMessage: "a lost part must hold back nothing (U-78)");
             data.Length.ShouldBeLessThan(expected: FoundationProtocol.MaximumBytes);
             PrivacyHolds(recipient: peer, data: data, secrets: [], stashAllowed: false).ShouldBeTrue();
             room.HostPort.WireSent.Remove(item: (peer, data, reliable)).ShouldBeTrue();

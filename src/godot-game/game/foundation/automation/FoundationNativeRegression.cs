@@ -456,6 +456,7 @@ internal static class FoundationNativeRegression
             return "cancel-peer";
         }
 
+        public int RoundTrip(int peer) { return 0; }
         public void Host(int port)
         {
             throw new InvalidOperationException(message: "Guest-only regression");

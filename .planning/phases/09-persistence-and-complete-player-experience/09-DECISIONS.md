@@ -675,3 +675,20 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** run the rows again until no stall comes; let the game press held keys again by itself; let the driver press again, as a player does
 - **Chosen:** the third one. The second one is against the plan. The driver presses only after a silence that the guest really read in its records, three times at most in a wait of `move`, and writes a line `HOST_SILENT` each time. A walk that stops for any other reason still fails.
 - **Follow-up:** the stall of the connection itself needs its own look. The summary of 09-24 has the draft of an issue.
+
+## U-78: How the host sends states without the throttle of the network library
+
+- **Step:** execute, between plans 09-24 and 09-15, the stall of the connection
+- **Kind:** design
+- **Question or problem:** A guest got no state for 2 to 5 s although both programs ran. The network library has a throttle of its own. When a receipt takes longer than in a calm time, the throttle falls, and at zero the library throws away 31 of 32 states and sends only one reliable message in a round trip. A host or a guest with slow frames is enough for this. The library measures anew only every 5 s, so the state stays for that long. The measurement is in `09-EARLY-FINDINGS.md`.
+  A world that does not fit in one message had a second fault. It came in reliable parts. A guest stands for 1.5 s while it builds its world, and after that the library repeats a lost part only after up to 3.8 s. Everything behind it waits.
+- **Options:** let the throttle fall more slowly; measure anew more often; switch the throttle off; switch it off and let the host send less on a slow way. For a large world: keep the reliable parts and limit how many are on the way; send the parts like single states
+- **Chosen:** the fourth one, and for a large world the last one.
+  - The throttle never falls. Both sides set this for each connection.
+  - The host sends a new state to a guest only after a quarter of the round trip for each message of the last state, and after 250 ms at the latest. For a single state nothing changes up to a round trip of 64 ms. A skipped state is no loss, because the next one is newer.
+  - No part of a world is a reliable message any more. The guest confirms each whole world with the message `ack`, which it already sends for its first state. For a later world this message is not reliable, so a lost one holds back nothing. When it confirms none for 250 ms and for four worlds, the same world goes out again, and the guest keeps the parts that it has. Each fourth time it is the newest world all the same.
+  - A guest that just came in builds its world and reads nothing for 1.5 s or more. When it gives no sign of life for 750 ms, it gets a state only each 250 ms, until its first sign. Its buffer holds 256 KiB. States filled it, and then the library threw away the reliable messages behind them. The rule holds only for this first time. A form for every silence was measured too, and it was wrong: a sign of life can get lost itself, and then the host slowed down for a guest that was playing. That guest got no whole world for up to 2.4 s.
+  - The form of the messages is the same, so the protocol stays at 9.
+  - The first and the second option only make the stall shorter. Without the throttle and without a pace of its own a weak link breaks down: with 300 KiB/s for three guests one guest got no state for 5.4 s. With a limit for reliable parts one guest still waited for 7.0 s on a link with 5 % loss.
+  - One old assertion changed its meaning with this: `PublicFrames_Oversized_InstallTogetherWithoutDelayingPrivateFencing` said that the parts are reliable messages, and now it says that they are not.
+- **Follow-up:** this takes back U-77. The drivers no longer press a held key again. A guest that reads "The host does not answer" now fails its row with `HOST_SILENT`, unless the row stopped the host on purpose and said so with `silenceExpected`.

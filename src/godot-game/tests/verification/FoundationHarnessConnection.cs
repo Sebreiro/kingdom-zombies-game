@@ -14,6 +14,7 @@ internal sealed class FoundationHarnessConnection : IConnectionService
     {
         return PeerGenerations.GetValueOrDefault(key: peer, defaultValue: Generation);
     }
+    public int RoundTrip(int peer) { return RoundTrips.GetValueOrDefault(key: peer); }
     public void Host(int port) { Connected = true; }
     public void Join(string address, int port) { Connected = true; }
 
@@ -48,6 +49,9 @@ internal sealed class FoundationHarnessConnection : IConnectionService
     /// </summary>
     internal string? Broken { get; set; }
     internal Dictionary<int, string> PeerGenerations { get; } = [];
+
+    /// <summary>Gets how long the way to each peer and back takes. Without an entry it is not known.</summary>
+    internal Dictionary<int, int> RoundTrips { get; } = [];
     internal List<(int Peer, FoundationEnvelope Envelope, bool Reliable)> Sent { get; } = [];
     internal List<(int Peer, byte[] Payload, bool Reliable)> WireSent { get; } = [];
     internal void Enqueue(int sender, FoundationEnvelope envelope, string? generation = null)
