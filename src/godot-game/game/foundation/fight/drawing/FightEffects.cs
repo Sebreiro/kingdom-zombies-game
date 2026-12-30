@@ -101,7 +101,7 @@ internal sealed class FightEffects : IDisposable
         }
 
         Kick.Kick(way: impact.Way, strength: Strength(impact: impact), distance: impact.Distance,
-                now: _now + impact.At - (_elapsed ?? impact.At));
+                now: CameraKick.Start(now: _now, at: impact.At, elapsed: _elapsed));
     }
 
     /// <summary>
@@ -113,6 +113,7 @@ internal sealed class FightEffects : IDisposable
         _gateway.RequireThread();
         (_now, _elapsed) = (now, elapsed);
         _ledger.Show(elapsed: elapsed);
+        Stains.Fade(elapsed: elapsed);
         if (_layer is null)
         {
             if (_ledger.Ground.Count + _ledger.Air.Count == 0)

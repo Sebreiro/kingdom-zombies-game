@@ -56,6 +56,20 @@ internal sealed class StainMemory
                 ? new FightStain { Level = Left(stain: stain, elapsed: elapsed), Colour = stain.colour } : default;
     }
 
+    /// <summary>
+    /// Forgets the stains that faded away, once in a frame. With none left nobody asks for blood any more.
+    /// </summary>
+    internal void Fade(double elapsed)
+    {
+        foreach (KeyValuePair<string, (double amount, double at, FightColour colour)> row in _stains)
+        {
+            if (Left(stain: row.Value, elapsed: elapsed) <= 0)
+            {
+                _ = _stains.Remove(key: row.Key);
+            }
+        }
+    }
+
     internal void Clear()
     {
         _stains.Clear();

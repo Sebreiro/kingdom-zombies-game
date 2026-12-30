@@ -177,17 +177,12 @@ internal sealed class FoundationAppearanceCrowd : IDisposable
     }
 
     /// <summary>
-    /// Shows the blood on a figure that took its pose, and keeps how it rests and what sounded. Before the first hit of
-    /// a run nobody asks for blood.
+    /// Shows the blood on a figure that took its pose, and keeps how it rests and what sounded.
     /// </summary>
     private void Finish(EquipmentProjectionSubject subject, FoundationActorArt art, long elapsed)
     {
         _gateway.RequireThread();
-        if (_fight.Stains.Count > 0)
-        {
-            art.Stain(fight: _fight, actor: Character(subject: subject), elapsed: elapsed);
-        }
-
+        art.Stain(fight: _fight, actor: Character(subject: subject), elapsed: elapsed);
         if (art.Rest is { } rest)
         {
             _rests[subject.Id] = rest;

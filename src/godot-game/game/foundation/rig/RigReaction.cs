@@ -12,7 +12,8 @@ namespace KingdomZombies.Foundation.Rig;
 /// A blow that makes the actor stagger plays one of two stumbles. The number of the hit chooses it, so the two take
 /// turns, and each actor begins with one of its own. Its first moments are the reaction, so no other one lies over
 /// it. After a blow from behind the chest is driven forward first, and then the second half of a stumble shows, in
-/// which the body catches itself on its front leg.
+/// which the body catches itself on its front leg. The host publishes only the last hit, so the stumble is remembered
+/// here: a weaker hit does not end it, only its own end, a newer stumble or a fall does.
 /// </para>
 /// </summary>
 internal sealed class RigReaction
@@ -42,6 +43,8 @@ internal sealed class RigReaction
     /// </summary>
     internal void Advance(EquipmentProjectionSubject subject, long elapsed, double delta, double share)
     {
+        _stumble = subject.Hit is null || subject.Fall is not null ? null
+                : subject.Hit.Effect is "stagger" ? subject.Hit : _stumble;
         double fade = delta * FadeRate;
         double pulse = 0;
         string? kind = null;
@@ -61,17 +64,28 @@ internal sealed class RigReaction
                 ? share * Pulse(age: elapsed - at) : 0;
     }
 
-    /// <summary>Gets the stumble of the last hit at a moment, or null.</summary>
-    internal RigAct? Stagger(EquipmentProjectionHit? hit, int facing, long elapsed)
+    /// <summary>
+    /// Gets how long the drawn body answers to a hit, in milliseconds: a stumble by its push, and every other hit for a
+    /// reaction. A fall has its own times.
+    /// </summary>
+    internal static double Length(EquipmentProjectionHit hit)
     {
-        if (hit is not { Effect: "stagger" } blow)
+        return hit.Effect is "stagger" ? Math.Clamp(value: hit.Push * MillisecondsPerTenth, min: ShortestMilliseconds,
+                max: RigNames.StaggerSeconds * 1000) : Milliseconds;
+    }
+
+    /// <summary>
+    /// Gets the stumble at a moment, or null. <see cref="Advance"/> takes the hits of that moment before.
+    /// </summary>
+    internal RigAct? Stagger(int facing, long elapsed)
+    {
+        if (_stumble is not { } blow)
         {
             return null;
         }
 
         double age = elapsed - blow.At;
-        double length = Math.Clamp(value: blow.Push * MillisecondsPerTenth, min: ShortestMilliseconds,
-                max: RigNames.StaggerSeconds * 1000);
+        double length = Length(hit: blow);
         if (age < 0 || age >= length)
         {
             return null;
@@ -124,6 +138,9 @@ internal sealed class RigReaction
     private const double ShortestMilliseconds = 420;
 
     private readonly int _first;
+
+    /// <summary>The last hit that made the actor stagger, while the host publishes it or a later one.</summary>
+    private EquipmentProjectionHit? _stumble;
 
     private static double Follow(double shown, double wanted, double fade)
     {

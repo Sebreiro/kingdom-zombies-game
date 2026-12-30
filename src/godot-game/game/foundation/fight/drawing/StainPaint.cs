@@ -83,7 +83,7 @@ internal sealed class StainPaint : IDisposable
         }
 
         _pieces = [];
-        _shown = default;
+        _shown = null;
     }
 
     /// <summary>
@@ -141,7 +141,9 @@ internal sealed class StainPaint : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly ShaderMaterial _material;
     private Polygon2D[] _pieces = [];
-    private FightStain _shown;
+
+    /// <summary>What the shader has, or null when the next stain must be written in any case.</summary>
+    private FightStain? _shown;
 
     private void Paint(IReadOnlyList<Polygon2D> pieces, FightStain stain)
     {
@@ -166,7 +168,8 @@ internal sealed class StainPaint : IDisposable
             }
         }
 
-        if (Math.Abs(value: stain.Level - _shown.Level) > LevelStep || stain.Colour != _shown.Colour)
+        if (_shown is not { } shown || Math.Abs(value: stain.Level - shown.Level) > LevelStep
+                || stain.Colour != shown.Colour)
         {
             _shown = stain;
             _material.SetShaderParameter(param: _levelName, value: (float)stain.Level);

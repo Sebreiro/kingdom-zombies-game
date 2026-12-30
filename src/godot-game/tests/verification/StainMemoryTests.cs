@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using KingdomZombies.Foundation.Fight;
 using Shouldly;
 using Xunit;
@@ -71,6 +73,72 @@ public sealed class StainMemoryTests
         stains.On = true;
         stains.Clear();
         stains.Count.ShouldBe(expected: 0);
+    }
+
+    /// <summary>A stain that faded away is forgotten, so that nobody asks for blood after the last one.</summary>
+    [Fact]
+    public void Fade_StainsThatAreOver_LeaveTheMemory()
+    {
+        StainNumbers numbers = Numbers;
+        var stains = new StainMemory(numbers: numbers);
+        stains.Body(actor: "a", damage: 20, colour: _red, at: 1000);
+        stains.Weapon(actor: "b", item: "IT-03", damage: 100_000, colour: _red, at: 1000);
+        double over = 1001 + (20 * numbers.BodyPerDamage * numbers.Length);
+        stains.Fade(elapsed: 1000);
+        stains.Count.ShouldBe(expected: 2);
+        stains.Fade(elapsed: over);
+        stains.Count.ShouldBe(expected: 1);
+        stains.Of(key: StainMemory.Weapon(actor: "b", item: "IT-03"), elapsed: over).Level.ShouldBeGreaterThan(
+                expected: 0);
+        stains.Fade(elapsed: 1001 + numbers.Length);
+        stains.Count.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// After the first blood of a run three hundred clean bodies ask for their stains in every frame, and it allocates
+    /// nothing. Another weapon or another actor still gets its own keys.
+    /// </summary>
+    [Fact]
+    public void Keys_OfCleanBodies_CostNothing()
+    {
+        var stains = new StainMemory(numbers: Numbers);
+        stains.Body(actor: "somebody", damage: 20, colour: _red, at: 0);
+        string[] actors = [.. Enumerable.Range(start: 0, count: 300).Select(selector: body => "z" + body)];
+        StainKeys[] keys = [.. actors.Select(selector: _ => new StainKeys())];
+        _ = Frame();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        double level = 0;
+        for (int frame = 0; frame < 60; frame++)
+        {
+            level += Frame();
+        }
+
+        (GC.GetAllocatedBytesForCurrentThread() - before).ShouldBe(expected: 0);
+        level.ShouldBe(expected: 0);
+
+        StainKeys one = keys[0];
+        one.Follow(actor: "z0", right: "IT-03", left: "");
+        one.Weapon(right: true).ShouldBe(expected: StainMemory.Weapon(actor: "z0", item: "IT-03"));
+        one.Weapon(right: false).ShouldBe(expected: StainMemory.Weapon(actor: "z0", item: ""));
+        one.Follow(actor: "z1", right: "IT-03", left: "");
+        one.Weapon(right: true).ShouldBe(expected: StainMemory.Weapon(actor: "z1", item: "IT-03"));
+        one.Fist(right: false).ShouldBe(expected: StainMemory.Weapon(actor: "z1", item: StainMemory.Fist(
+                right: false)));
+
+        double Frame()
+        {
+            double sum = 0;
+            stains.Fade(elapsed: 0);
+            for (int body = 0; body < actors.Length; body++)
+            {
+                keys[body].Follow(actor: actors[body], right: "IT-06", left: "");
+                sum += stains.Of(key: actors[body], elapsed: 0).Level
+                        + stains.Of(key: keys[body].Weapon(right: true), elapsed: 0).Level
+                        + stains.Of(key: keys[body].Fist(right: true), elapsed: 0).Level;
+            }
+
+            return sum;
+        }
     }
 
     private static readonly FightColour _red = new() { Red = 1, Green = 0, Blue = 0 };
