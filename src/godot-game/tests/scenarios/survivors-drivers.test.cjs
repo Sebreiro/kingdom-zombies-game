@@ -1542,6 +1542,58 @@ function heldDraw(drawFrame, cameraX, teammateX, extra = {}) {
     survivors: {World: {Actors: [{Id: 'survivor-02', X: teammateX}]}}}};
 }
 
+// The same draw with its time on the clock of the machine, in milliseconds after the death.
+const timedDraw = (drawFrame, milliseconds, cameraX, teammateX) => ({...heldDraw(drawFrame, cameraX, teammateX),
+  drawMicroseconds: 5_000_000 + milliseconds * 1000});
+
+test('Succession_CameraHold_AllowsOnlyTheEndOfOneKick', async t => {
+  const measured = [timedDraw(10, 0, -129.24178, -8000), timedDraw(11, 17, -128.14497, -8000),
+    timedDraw(12, 33, -128, -8000)];
+  const hold = (kicked, afterBlow = true) => lan.cameraHold([...kicked, timedDraw(20, 200, -128, -7400),
+    timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150, afterBlow);
+  await t.test('the end of the kick of the killing blow, as measured, is a hold', () => {
+    assert.equal(hold(measured), true);
+  });
+  await t.test('the same picture in a hold that no blow begins is no hold', () => {
+    assert.equal(hold(measured, false), false);
+    assert.equal(lan.cameraHold([...measured, timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150), false);
+  });
+  await t.test('a kick as large as the settings allow is a hold, and a larger one is none', () => {
+    assert.equal(hold([timedDraw(10, 0, -130, -8000), timedDraw(11, 17, -129, -8000)]), true);
+    assert.equal(hold([timedDraw(10, 0, -126, -8000), timedDraw(11, 17, -127, -8000)]), true);
+    assert.equal(hold([timedDraw(10, 0, -130.1, -8000), timedDraw(11, 17, -129, -8000)]), false);
+  });
+  await t.test('draws without their time get no kick', () => {
+    assert.equal(lan.cameraHold([heldDraw(10, -129, -8000), heldDraw(20, -128, -7400), heldDraw(40, -128, -6850)],
+      'survivor-02', 1150, true), false);
+  });
+  await t.test('a hold without a kick is a hold', () => {
+    assert.equal(hold([timedDraw(10, 0, -128, -8000), timedDraw(11, 17, -128, -8000)]), true);
+  });
+  await t.test('a picture farther away than one kick is no hold', () => {
+    assert.equal(hold([timedDraw(10, 0, -130.5, -8000), timedDraw(11, 17, -128, -8000)]), false);
+  });
+  await t.test('a picture that moves away again is no hold', () => {
+    assert.equal(hold([timedDraw(10, 0, -128.2, -8000), timedDraw(11, 17, -129, -8000)]), false);
+  });
+  await t.test('a picture that crosses to the other side is no hold', () => {
+    assert.equal(hold([timedDraw(10, 0, -129, -8000), timedDraw(11, 17, -127.5, -8000)]), false);
+  });
+  await t.test('a picture that is still moved after the time of a kick is no hold', () => {
+    assert.equal(lan.cameraHold([timedDraw(10, 0, -129, -8000), timedDraw(20, 200, -128.5, -7400),
+      timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150, true), false);
+  });
+  await t.test('a camera that moves during the kick is no hold', () => {
+    const moved = timedDraw(11, 17, -128, -8000);
+    moved.input.spectator.Camera = -118.4;
+    assert.equal(hold([timedDraw(10, 0, -128, -8000), moved]), false);
+  });
+  await t.test('one draw after the time of a kick is no hold', () => {
+    assert.equal(lan.cameraHold([timedDraw(10, 0, -129, -8000), timedDraw(11, 17, -128, -7400),
+      timedDraw(40, 600, -128, -6850)], 'survivor-02', 1150, true), false);
+  });
+});
+
 test('Succession_CameraHold_RequiresDistinctDraws', async t => {
   await t.test('one pose over two distinct draws while the teammate travels is a hold', () => {
     assert.equal(lan.cameraHold([heldDraw(10, -128, -8000), heldDraw(11, -128, -7400),

@@ -370,3 +370,50 @@ Rule: docs/workflow/unattended-decisions.md
   dies before the audit is read the next time (at most 100 ms later) counts with its planned landing when no
   complete record shows that hit; and the walk back in `dieByClub` of the LAN outcome case is not checked, which
   can cost one of its twelve blows.
+
+## U-29: The window fight case had two faults of its own when it first ran in a window
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** `survivors.solo.fight` ran in a game window for the first time in the full run. It stopped
+  at its first picture, because it waited for the aiming cross, and a survivor with a bat shows none: the cross
+  belongs to a bow. A reviewer then found two more faults in the same scenario: it waited for the record of a
+  wind-up to go away, which never happens, since the record stays until the next blow; and its picture of the raised
+  arm accepted a blow that had already landed.
+- **Options:** (a) drop the two pictures; (b) repair the scenario so that it asks for what the game shows.
+- **Chosen:** (b). The first picture waits for the hint line and the two zombies, without the cross. The picture of
+  the raised arm is taken of a later blow than the first one, and only while the game time is before its landing.
+  The game was not changed. A fresh reviewer who only read gave "clean" for the two commits (`083108d5`,
+  `eb509671`); both pictures were looked at: a raised arm, and a zombie on the ground with blood.
+- **Follow-up:** The first review record of this step was written for `bce90ac4` before a second reader had seen the
+  commits of the repair agent. Its window results are not counted: every window case ran again on `eb509671`, the
+  commit that the reviewer read.
+
+## U-30: The camera of a dead player is still, and the picture shows the end of the kick of the killing blow
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** `survivors.lan.succession` failed at "death camera remains fixed while a teammate
+  travels". The records show why: at the first draw after the death the picture stood 1.24 px beside its place, at
+  the next 0.14 px, then at its place for all 856 later draws. The camera of the dead player never moved. This is
+  the kick of the blow that killed the survivor: section 17.15 moves the picture by at most 5 px of the screen
+  (2 px of the world) for 0.15 seconds after a hit on the player's own survivor, and says that it changes no place
+  in the game. The check was written before the kick existed and asked for the same picture in every draw.
+- **Options:** (a) give no kick to a player whose survivor dies; (b) hide the kick from the record of the draws;
+  (c) teach the check the limits of the kick.
+- **Chosen:** (c). (a) changes the game against its specification, and the blow that kills is the hit that a player
+  should feel most; (b) makes the record tell less than the screen shows. The check now asks: the camera keeps its
+  place in every draw; only the hold that begins with the killing blow may show a kick, only in the draws within
+  0.15 s after the first one, at most 2 px away, on one side, and never growing; after that time at least two
+  distinct draws show the same picture. The two other holds of the case, which no blow begins, are judged as
+  before. The numbers come from `blood.cameraKick` of the content. Eleven new self-tests cover each limit, and the
+  stored draws of the failed run pass the new check and fail the old one.
+- **Follow-up:** none.
+
+## U-31: One timeout of the LAN browser case in the window run
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** `lan-checks.rendered.browser` ended once with `DRIVER_ACK_TIMEOUT` as the last of ten
+  cases of its group. Its scenario and the code that it drives are not changed by this task.
+- **Options:** (a) look for a cause in the code; (b) run the case once more alone.
+- **Chosen:** (b). It passed alone on the same commit. The other nine cases of the group had passed, so this was a
+  delay of the PC under load, like U-20.
+- **Follow-up:** none.
