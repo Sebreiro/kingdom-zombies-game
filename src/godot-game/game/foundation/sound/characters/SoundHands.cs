@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
@@ -8,7 +10,8 @@ namespace KingdomZombies.Foundation.Sound.Characters;
 /// (RigStrike). One weapon strikes with its own hand and two weapons strike one after the other, right then left.
 /// Fists take turns, right and left, by the public count of the strikes, so every computer hears the same hand. A
 /// player's strike names its hand: that hand strikes alone with what it holds, and hands that struck together strike
-/// one after the other, right then left.
+/// one after the other, right then left. The blow of a zombie and the heavy blow of a player wind up first and are
+/// drawn to land when the rules let them land.
 /// </summary>
 internal static class SoundHands
 {
@@ -18,6 +21,76 @@ internal static class SoundHands
     /// <summary>The time until the second blow of a strike with two weapons lands.</summary>
     internal const double SecondMilliseconds = 190;
 
+    /// <summary>The time from a shove until the drawn foot meets the body.</summary>
+    internal const double KickMilliseconds = 140;
+
+    /// <summary>The longest step of the host for which a hit still belongs to the blow that was due.</summary>
+    internal const double StepMilliseconds = 100;
+
+    /// <summary>
+    /// Gets the melee attacks that the character shows: the strike, and the blow that winds up or landed a moment ago.
+    /// A zombie strikes only with a wind-up, so a strike of it without one is a shot, a spit or a cancelled blow.
+    /// </summary>
+    internal static IEnumerable<SoundLanding> Landings(EquipmentProjectionSubject actor)
+    {
+        if (actor is { Hostile: false, Aim: null, StrikeHeavy: false, StrikeAt: { } strike })
+        {
+            yield return new SoundLanding { Start = strike, At = strike, Heavy = false };
+        }
+
+        if (actor.WindUp is { } blow)
+        {
+            yield return new SoundLanding { Start = blow.At, At = blow.LandsAt, Heavy = blow.Hand is not null };
+        }
+    }
+
+    /// <summary>
+    /// Gets the attack of a character that can have hit at that moment, or null. A blow with a wind-up lands in the
+    /// first step of the host at or after its time. A <paramref name="heavy"/> of null means that both kinds count.
+    /// </summary>
+    internal static SoundLanding? Landed(EquipmentProjectionSubject actor, double at, bool? heavy)
+    {
+        foreach (SoundLanding landing in Landings(actor: actor))
+        {
+            double late = at - landing.At;
+            double most = landing.At > landing.Start ? StepMilliseconds
+                    : actor.StrikeHand is "both" ? LeadMilliseconds : 0;
+            if (late >= 0 && late <= most && landing.Heavy == (heavy ?? landing.Heavy))
+            {
+                return landing;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets the blows of an attack; their contacts count from its start.</summary>
+    internal static ImmutableArray<SoundBlow> Blows(EquipmentProjectionSubject actor, SoundLanding landing)
+    {
+        if (landing.Heavy)
+        {
+            bool rightHand = actor.WindUp?.Hand is "right";
+            return
+            [
+                new SoundBlow
+                {
+                    Right = rightHand,
+                    Weapon = SoundWear.Weapon(hand: rightHand ? actor.Right : actor.Left) ?? Fists,
+                    Contact = landing.At - landing.Start,
+                    Heavy = true,
+                },
+            ];
+        }
+
+        ImmutableArray<SoundBlow> blows = Blows(actor: actor);
+        double shift = landing.At - landing.Start - LeadMilliseconds;
+        return landing.At > landing.Start ? [.. blows.Select(selector: blow => blow with
+        {
+            Contact = blow.Contact + shift,
+        })] : blows;
+    }
+
+    /// <summary>Gets the blows of a strike without a wind-up.</summary>
     internal static ImmutableArray<SoundBlow> Blows(EquipmentProjectionSubject actor)
     {
         string? right = SoundWear.Weapon(hand: actor.Right);

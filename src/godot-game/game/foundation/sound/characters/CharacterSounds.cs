@@ -42,13 +42,20 @@ internal sealed class CharacterSounds
         _sheet.Begin(scene: scene);
         _bows.Hush(sheet: _sheet, primed: primed);
         SoundSteps.Hear(sheet: _sheet);
+        SoundStrikes.Cancel(sheet: _sheet, seen: _before);
         foreach (EquipmentProjectionSubject actor in frame.Actors)
         {
-            if (_before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? before)
-                    && !ReferenceEquals(objA: actor, objB: before) || before?.BagOpen == true)
+            if (!_before.TryGetValue(key: actor.Id, value: out EquipmentProjectionSubject? before))
+            {
+                continue;
+            }
+
+            SoundStrikes.WindUp(sheet: _sheet, actor: actor, before: before);
+            SoundFalls.Hear(sheet: _sheet, actor: actor, before: before);
+            if (!ReferenceEquals(objA: actor, objB: before) || before.BagOpen)
             {
                 SoundStrikes.Strike(sheet: _sheet, actor: actor, before: before);
-                SoundStrikes.Hurt(sheet: _sheet, actor: actor, before: before, seen: _before);
+                SoundWounds.Hurt(sheet: _sheet, actor: actor, before: before, seen: _before);
                 _bows.Hear(sheet: _sheet, actor: actor, before: before);
                 _belongings.Hear(sheet: _sheet, actor: actor, before: before, running: running);
             }
@@ -108,7 +115,7 @@ internal sealed class CharacterSounds
             if (!_corpses.Contains(item: corpse.Id) && primed && corpse.DiedAt is { } died
                     && frame.Elapsed - died < FreshDeathMilliseconds)
             {
-                SoundStrikes.Death(sheet: _sheet, corpse: corpse, age: frame.Elapsed - died, seen: _before);
+                SoundWounds.Death(sheet: _sheet, corpse: corpse, at: died, seen: _before);
             }
         }
     }

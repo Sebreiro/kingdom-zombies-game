@@ -29,6 +29,12 @@ internal sealed class GameSound : IDisposable
         _bank.Dispose();
     }
 
+    /// <summary>Gets or sets whether blood is heard; it follows the switch that shows it.</summary>
+    internal bool Blood { get; set; } = true;
+
+    /// <summary>Gets or sets who knows the clip in which the figure of a character falls.</summary>
+    internal Func<EquipmentProjectionSubject, string?> FallClip { get; set; } = _ => null;
+
     internal static GameSound Load(MainThreadGateway gateway)
     {
         gateway.RequireThread();
@@ -62,6 +68,8 @@ internal sealed class GameSound : IDisposable
             Terrain = _terrain,
             Camp = world is { } now ? SoundCampWorld.Read(world: now, times: _times,
                     last: _scene?.Camp ?? SoundCampWorld.None) : SoundCampWorld.None,
+            Blood = Blood,
+            FallClip = FallClip,
             Now = Time.GetTicksMsec(),
         };
         _sounds.Hear(scene: _scene);

@@ -1,15 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
-/// Blows: the swing, the hit, the voices of both sides and the deaths. The rules count the damage at the start of a
-/// strike and the drawn blow lands a moment later, so everything here waits for the drawn contact. A spit only leaves
-/// the mouth here: it flies, and <see cref="SoundBows"/> hears where it ends.
+/// Attacks as their attacker makes them: the swing, the kick and the voice. A swing is loudest when the drawn blow
+/// lands. The rules count the damage of a person's strike at its start and the drawn blow lands a moment later; the
+/// blow of a zombie and the heavy blow of a player wind up first, and one that is cancelled falls silent. A spit only
+/// leaves the mouth here: it flies, and <see cref="SoundBows"/> hears where it ends. What a blow does to a body is in
+/// <see cref="SoundWounds"/>.
 /// </summary>
 internal static class SoundStrikes
 {
@@ -23,12 +24,25 @@ internal static class SoundStrikes
         return actor is { Hostile: true, Aim: not null } && !SoundWear.Bow(actor: actor);
     }
 
+    /// <summary>Gets whether this is the acid bloater: it gurgles, its blows are wet and its body bursts.</summary>
+    internal static bool Bloated(EquipmentProjectionSubject actor)
+    {
+        return actor.Hostile && StringComparer.Ordinal.Equals(x: actor.Body, y: Bloater);
+    }
+
     /// <summary>
-    /// Hears a strike that begins; a shot belongs to the bow. A second hand that joins the blow of the first one
-    /// leaves the start of the strike as it is, and then only its own blow sounds.
+    /// Hears a strike of a person that begins, a spit and a kick; a shot belongs to the bow and a blow with a wind-up
+    /// to <see cref="WindUp"/>. A second hand that joins the blow of the first one leaves the start of the strike as it
+    /// is, and then only its own blow sounds.
     /// </summary>
     internal static void Strike(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
     {
+        if (sheet.Changed(at: actor.ShoveAt, before: before.ShoveAt) is { } since and < SoundHands.KickMilliseconds)
+        {
+            Swing(sheet: sheet, actor: actor, cue: "kick.swing",
+                    lead: SoundHands.KickMilliseconds - Math.Max(val1: 0, val2: since) - KickPeak);
+        }
+
         string? heard = SoundHands.Joined(actor: actor, before: before);
         if ((heard is null ? sheet.Changed(at: actor.StrikeAt, before: before.StrikeAt)
                 : sheet.Scene.Frame.Elapsed - actor.StrikeAt) is not { } age)
@@ -38,178 +52,123 @@ internal static class SoundStrikes
 
         if (Spits(actor: actor))
         {
-            sheet.Say(actor: actor, cue: "spit.release", delay: Late(contact: SoundHands.LeadMilliseconds, age: age));
+            sheet.Say(actor: actor, cue: "spit.release", delay: Math.Max(val1: 0,
+                    val2: SoundHands.LeadMilliseconds - Math.Max(val1: 0, val2: age)));
             return;
         }
 
-        if (actor.Aim.HasValue)
+        if (actor.Hostile || actor.Aim.HasValue || actor.StrikeHeavy)
         {
             return;
         }
 
-        bool claws = false;
         foreach (SoundBlow blow in SoundHands.Blows(actor: actor).Where(predicate: blow => heard is null
                 || blow.Right != (heard is "right")))
         {
-            claws = actor.Hostile && blow.Weapon is "fist";
-            double lead = blow.Contact - Math.Max(val1: 0, val2: age) - Peak(weapon: blow.Weapon);
-            sheet.Say(actor: actor, cue: "swing." + blow.Weapon + (blow.Right ? ".right" : ".left"),
-                    delay: Math.Max(val1: 0, val2: lead), gain: claws ? ClawSwing : 1,
-                    skip: Math.Max(val1: 0, val2: -lead) / 1_000);
+            Swing(sheet: sheet, actor: actor, cue: Cue(blow: blow),
+                    lead: blow.Contact - Math.Max(val1: 0, val2: age) - Peak(blow: blow));
         }
 
-        if (actor.Hostile)
-        {
-            sheet.Say(actor: actor, cue: Bloated(actor: actor) ? "spit.gather" : "zombie.attack",
-                    gain: claws ? 1 : 0.8);
-        }
-        else if (heard is null && sheet.Random.Chance(share: EffortShare))
+        if (heard is null && sheet.Random.Chance(share: EffortShare))
         {
             sheet.Say(actor: actor, cue: "effort.strike");
         }
     }
 
     /// <summary>
-    /// Hears the blows that met a living character, and its cry. The characters of the frame before tell which hand
-    /// of the attacker struck already.
+    /// Hears a blow that winds up: the voice of a zombie at its beginning, and each swing so early that it is loudest
+    /// at the landing. It must be asked in every frame, also when nothing about the character changed, because the
+    /// swing starts in the middle of the wind-up. A blow that landed before anybody heard of it has no swing.
     /// </summary>
-    internal static void Hurt(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before,
-            IReadOnlyDictionary<string, EquipmentProjectionSubject> seen)
+    internal static void WindUp(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
     {
-        if (sheet.Changed(at: actor.FlinchAt, before: before.FlinchAt) is not { } age)
+        if (actor.WindUp is not { } windUp)
         {
             return;
         }
 
-        double contact = Hit(sheet: sheet, victim: actor, at: actor.FlinchAt, age: age, earlier: before.FlinchAt,
-                seen: seen);
-        if (!actor.Hostile || sheet.Random.Chance(share: ZombieCryShare))
+        bool fresh = before.WindUp?.At != windUp.At;
+        bool claws = false;
+        var landing = new SoundLanding { Start = windUp.At, At = windUp.LandsAt, Heavy = windUp.Hand is not null };
+        foreach (SoundBlow blow in SoundHands.Blows(actor: actor, landing: landing))
         {
-            sheet.Say(actor: actor, cue: actor.Hostile ? "zombie.hurt" : "hurt", delay: contact + 40);
+            claws = actor.Hostile && blow.Weapon is "fist";
+            double peak = Peak(blow: blow);
+            if (sheet.Reached(moment: windUp.At + blow.Contact - peak, fresh: fresh) is { } late && late <= peak)
+            {
+                sheet.Say(actor: actor, cue: Cue(blow: blow), gain: claws ? ClawSwing : 1, skip: late / 1_000,
+                        tag: Tag(id: actor.Id, blow: windUp));
+            }
+        }
+
+        if (fresh && actor.Hostile && sheet.Scene.Frame.Elapsed < windUp.LandsAt)
+        {
+            sheet.Say(actor: actor, cue: Bloated(actor: actor) ? "spit.gather" : "zombie.attack",
+                    gain: claws ? 1 : 0.8);
         }
     }
 
     /// <summary>
-    /// Hears a death: the last blow, the voice, the fall and the burst of a bloater. The characters of the frame
-    /// before tell which blow was heard already.
+    /// Lets the swing of every blow fade that was in the air in the last frame and is cancelled now, because its
+    /// attacker staggers, fell, died or left. A blow whose interval is over at its landing is gone too, but it landed.
     /// </summary>
-    internal static void Death(SoundSheet sheet, EquipmentProjectionSubject corpse, double age,
-            IReadOnlyDictionary<string, EquipmentProjectionSubject> seen)
+    internal static void Cancel(SoundSheet sheet, IReadOnlyDictionary<string, EquipmentProjectionSubject> seen)
     {
-        double contact = Hit(sheet: sheet, victim: corpse, at: corpse.DiedAt, age: age,
-                earlier: seen.GetValueOrDefault(key: corpse.Survivor ?? corpse.Id)?.FlinchAt, seen: seen);
-        sheet.Put(source: corpse.Id, at: corpse.At, cue: corpse.Hostile ? "zombie.death" : "death.breath",
-                delay: contact + 30);
-        sheet.Put(source: corpse.Id, at: corpse.At, cue: "death.fall", delay: Late(contact: FallMilliseconds,
-                age: age));
-        if (Bloated(actor: corpse))
+        double now = sheet.Scene.Frame.Elapsed;
+        foreach ((string id, EquipmentProjectionSubject before) in seen)
         {
-            sheet.Put(source: corpse.Id, at: corpse.At, cue: "zombie.burst", delay: contact + 60);
+            if (before.WindUp is not { } blow || !sheet.Ahead(moment: blow.LandsAt))
+            {
+                continue;
+            }
+
+            EquipmentProjectionSubject? actor = sheet.Find(id: id);
+            if (actor?.WindUp?.At != blow.At && (actor is null || now < blow.LandsAt || blow.Hand is not null
+                    || (actor.StrikeAt == before.StrikeAt && now < actor.StrikeUntil)))
+            {
+                sheet.Stop(tag: Tag(id: id, blow: blow));
+            }
         }
     }
 
     private const double ClawSwing = 0.55;
     private const double EffortShare = 0.4;
-    private const double ZombieCryShare = 0.75;
-    private const double ClothShare = 0.25;
 
-    /// <summary>The drawn body meets the ground 540 ms after the death; the sound needs 200 ms to its thump.</summary>
-    private const double FallMilliseconds = 340;
+    /// <summary>The time from the start of the kick sound to its loudest moment.</summary>
+    private const double KickPeak = 130;
 
-    /// <summary>Gets whether this is the acid bloater: it gurgles, its blows are wet and its body bursts.</summary>
-    private static bool Bloated(EquipmentProjectionSubject actor)
+    private static string Tag(string id, EquipmentProjectionWindUp blow)
     {
-        return actor.Hostile && StringComparer.Ordinal.Equals(x: actor.Body, y: Bloater);
+        return FormattableString.Invariant(formattable: $"blow:{id}:{blow.At}");
+    }
+
+    private static string Cue(SoundBlow blow)
+    {
+        return (blow.Heavy ? "heavy." : "swing.") + blow.Weapon + (blow.Right ? ".right" : ".left");
+    }
+
+    /// <summary>Plays a swing that is due in a time; the part that is late already is left out.</summary>
+    private static void Swing(SoundSheet sheet, EquipmentProjectionSubject actor, string cue, double lead)
+    {
+        sheet.Say(actor: actor, cue: cue, delay: Math.Max(val1: 0, val2: lead),
+                skip: Math.Max(val1: 0, val2: -lead) / 1_000);
     }
 
     /// <summary>Gets the milliseconds from the start of a swing sound to its loudest moment.</summary>
-    private static double Peak(string weapon)
+    private static double Peak(SoundBlow blow)
     {
-        return weapon switch
+        return (blow.Weapon, blow.Heavy) switch
         {
-            "fist" => 95,
-            "knife" => 80,
-            "machete" => 125,
-            "club" => 145,
-            _ => 150,
+            ("fist", false) => 95,
+            ("knife", false) => 80,
+            ("machete", false) => 125,
+            ("club", false) => 145,
+            (_, false) => 150,
+            ("fist", true) => 160,
+            ("knife", true) => 140,
+            ("machete", true) => 185,
+            ("club", true) => 270,
+            (_, true) => 235,
         };
-    }
-
-    private static double Late(double contact, double age)
-    {
-        return Math.Max(val1: 0, val2: contact - Math.Max(val1: 0, val2: age));
-    }
-
-    /// <summary>
-    /// Plays the blows of the nearest attacker and gets the delay of the first contact. A wound after the start of the
-    /// strike comes from a second hand that joined the blow: the contacts still count from that start, and only the
-    /// blow of the hand that joined sounds. When the frame with the first hand alone was never seen, the first blow is
-    /// left out only if the wound before, at the start of the strike, already played it.
-    /// </summary>
-    private static double Hit(SoundSheet sheet, EquipmentProjectionSubject victim, double? at, double age,
-            double? earlier, IReadOnlyDictionary<string, EquipmentProjectionSubject> seen)
-    {
-        EquipmentProjectionSubject? attacker = Attacker(actors: sheet.Scene.Frame.Actors, victim: victim, at: at);
-        if (attacker is null)
-        {
-            return 0;
-        }
-
-        ImmutableArray<SoundBlow> blows = SoundHands.Blows(actor: attacker);
-        if (at is { } wound && attacker.StrikeAt is { } strike && wound > strike)
-        {
-            age += wound - strike;
-            string? first = SoundHands.Joined(actor: attacker, before: seen.GetValueOrDefault(key: attacker.Id));
-            if (first is not null)
-            {
-                blows = [.. blows.Where(predicate: blow => blow.Right != (first is "right"))];
-            }
-            else if (earlier == strike)
-            {
-                blows = [blows[^1]];
-            }
-        }
-
-        foreach (SoundBlow blow in blows)
-        {
-            double delay = Late(contact: blow.Contact, age: age);
-            sheet.Put(source: victim.Id, at: victim.At, cue: Impact(sheet: sheet, attacker: attacker, victim: victim,
-                    weapon: blow.Weapon), delay: delay);
-            if (Bloated(actor: attacker))
-            {
-                sheet.Put(source: victim.Id, at: victim.At, cue: "spit.hit", delay: delay, gain: 0.5);
-            }
-            else if (sheet.Random.Chance(share: ClothShare))
-            {
-                sheet.Put(source: victim.Id, at: victim.At, cue: "hit.cloth", delay: delay, gain: 0.7);
-            }
-        }
-
-        return Late(contact: blows[0].Contact, age: age);
-    }
-
-    private static string Impact(SoundSheet sheet, EquipmentProjectionSubject attacker,
-            EquipmentProjectionSubject victim, string weapon)
-    {
-        if (SoundWear.Armor(actor: victim, place: sheet.Random.Next()) is { } armor)
-        {
-            return "hit.armor." + armor;
-        }
-
-        return weapon switch
-        {
-            "fist" => attacker.Hostile ? "zombie.claw" : "hit.flesh.fist",
-            "knife" or "machete" => "hit.flesh.blade",
-            _ => "hit.flesh.blunt",
-        };
-    }
-
-    private static EquipmentProjectionSubject? Attacker(IEnumerable<EquipmentProjectionSubject> actors,
-            EquipmentProjectionSubject victim, double? at)
-    {
-        return actors.Where(predicate: actor => actor.StrikeAt is { } strike && (strike == at
-                || (actor.StrikeHand is "both" && at > strike && at - strike <= SoundHands.LeadMilliseconds))
-                && !actor.Aim.HasValue && actor.Hostile != victim.Hostile)
-                .MinBy(keySelector: actor => SoundSpace.Distance(from: actor.At, to: victim.At));
     }
 }
