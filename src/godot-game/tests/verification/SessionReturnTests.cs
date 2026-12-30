@@ -774,6 +774,41 @@ public sealed class SessionReturnTests
         room.Join(sender: 2).Replica.Joined.ShouldNotBeNull().SessionName.Length.ShouldBe(expected: 40);
     }
 
+    /// <summary>
+    /// The first letter of a run name is longer than a message allows, or a changed save has a name of spaces. The
+    /// guest gets the label of the host as the name and comes in.
+    /// </summary>
+    [Theory]
+    [InlineData("letter")]
+    [InlineData("spaces")]
+    [InlineData("nothing")]
+    public void SessionName_NothingOfItFits_GivesTheHostLabel(string name)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        room.Host.Admission.SessionName = name switch
+        {
+            "letter" => "e" + new string(c: '\u0301', count: 80) + " camp",
+            "spaces" => "   ",
+            _ => "",
+        };
+        room.Join(sender: 2).Replica.Joined.ShouldNotBeNull().SessionName.ShouldBe(expected: "Host");
+    }
+
+    /// <summary>The label of the host is one endless letter too. Then a part of it is the name.</summary>
+    [Fact]
+    public void SessionName_HostLabelDoesNotFitEither_IsStillReadable()
+    {
+        string wide = "e" + new string(c: '\u0301', count: 90);
+        var port = new FoundationHarnessConnection();
+        var host = new FoundationCoordinator(playerId: "host", label: wide, connection: port);
+        host.Start(host: true);
+        port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "hello", playerId: "p2", label: "Guest"));
+        host.Update(elapsedMilliseconds: 0);
+        string name = port.Sent.Single(predicate: row => row.Envelope.Kind is "baseline").Envelope.SessionName;
+        (JoinedState.Fits(name: name), wide.StartsWith(value: name, comparisonType: StringComparison.Ordinal))
+                .ShouldBe(expected: (true, true));
+    }
+
     /// <summary>Does one change and checks that it is one revision without a survivor of two players.</summary>
     private static void Watch(FoundationSession session, Action change)
     {

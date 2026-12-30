@@ -326,7 +326,8 @@ internal sealed class FoundationHostAdmission
         FoundationSnapshot state = Publisher.HostPublication();
         var baseline = new FoundationEnvelope(kind: "baseline", sessionId: state.SessionId,
                 playerId: hello.PlayerId, actorId: actor, bindingId: binding, revision: state.Revision,
-                snapshot: state, attemptId: hello.AttemptId, sessionName: JoinedState.Shorten(name: SessionName),
+                snapshot: state, attemptId: hello.AttemptId,
+                sessionName: JoinedState.NameOf(run: SessionName, host: Link.Label),
                 entry: JoinedState.Word(entry: Session is { } session
                         ? SessionEntry.Of(session: session, bindingId: binding) : null));
         Link.Peers.Add(key: sender, value: new FoundationPeerBinding(bindingId: binding, playerId: hello.PlayerId,

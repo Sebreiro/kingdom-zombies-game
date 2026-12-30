@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using KingdomZombies.Core.Session;
 
@@ -52,6 +53,24 @@ internal sealed record JoinedState
     {
         return !string.IsNullOrWhiteSpace(value: name) && Encoding.UTF8.GetByteCount(s: name) <= MostNameBytes
                 && new StringInfo(value: name).LengthInTextElements <= MostNameLetters;
+    }
+
+    /// <summary>
+    /// Gets the name of a run for a message. When nothing of it is left, the name of the host stands in its place, and
+    /// when that is one endless letter, a part of this letter.
+    /// </summary>
+    internal static string NameOf(string run, string host)
+    {
+        string name = Shorten(name: run);
+        name = name.Length > 0 ? name : Shorten(name: host);
+        if (name.Length > 0)
+        {
+            return name;
+        }
+
+        int bytes = 0;
+        return string.Concat(values: host.Trim().EnumerateRunes().TakeWhile(predicate: rune =>
+                (bytes += rune.Utf8SequenceLength) <= MostNameBytes));
     }
 
     /// <summary>
