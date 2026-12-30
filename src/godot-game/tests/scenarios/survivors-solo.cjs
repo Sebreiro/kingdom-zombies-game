@@ -380,8 +380,8 @@ async function fight(state) {
   const [thrown, lone] = ['zombie-000001', 'zombie-000005'];
   await run.enter(state, peer, 'fight-group');
   await run.look(state, peer, key.right);
-  const ready = await shot(state, peer, 'fight-ready', (row, draw) => !!row.hud && draw.crosshair && seen(draw, thrown)
-    && seen(draw, lone));
+  // The cross is the aim of a bow, so a survivor with a bat shows none.
+  const ready = await shot(state, peer, 'fight-ready', (row, draw) => !!row.hud && seen(draw, thrown) && seen(draw, lone));
   let raised;
   await run.press(state, peer, key.control, true);
   try {
