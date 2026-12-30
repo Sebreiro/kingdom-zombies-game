@@ -43,14 +43,14 @@ internal static class SoundWear
     }
 
     /// <summary>
-    /// Gets the armour a blow meets: plate, light or null. A helmet alone covers only the head, so it takes a third
-    /// of the blows; <paramref name="place"/> from 0 to 1 says where this one goes.
+    /// Gets the armour a blow meets: plate, light or null. The helmet is a metal shell and covers only the head, so it
+    /// takes a third of the blows; <paramref name="place"/> from 0 to 1 says where this one goes.
     /// </summary>
     internal static string? Armor(EquipmentProjectionSubject actor, double place)
     {
-        return Wears(layers: actor.Layers, items: ["IT-20"]) ? "plate"
-                : Wears(layers: actor.Layers, items: ["IT-19"])
-                        || place < HelmetShare && Wears(layers: actor.Layers, items: ["IT-18"]) ? "light" : null;
+        return Wears(layers: actor.Layers, items: ["IT-20"])
+                || place < HelmetShare && Wears(layers: actor.Layers, items: ["IT-18"]) ? "plate"
+                : Wears(layers: actor.Layers, items: ["IT-19"]) ? "light" : null;
     }
 
     /// <summary>Gets the sound of an item that breaks.</summary>

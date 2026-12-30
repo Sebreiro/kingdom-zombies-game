@@ -4,10 +4,10 @@ using KingdomZombies.Foundation.Inventory;
 namespace KingdomZombies.Foundation.Rig;
 
 /// <summary>
-/// Chooses what the arms of a rigged actor do now. A blow comes before the bow in use, and both come before the bag,
-/// eating, reaching, a bow that is still up, and camp work. A blow keeps the weapon it began with: hands that change in
-/// the middle of it do not turn it into another one. Only a second hand that joins the blow of the first one makes it
-/// the blow of both.
+/// Chooses what the arms of a rigged actor do now, as far as the fight leaves it to them (<see cref="RigFight"/>). A
+/// blow comes before the bow in use, and both come before the bag, eating, reaching, a bow that is still up, and camp
+/// work. A blow keeps the weapon it began with: hands that change in the middle of it do not turn it into another one.
+/// Only a second hand that joins the blow of the first one makes it the blow of both.
 /// </summary>
 internal sealed class RigHands
 {
@@ -17,15 +17,18 @@ internal sealed class RigHands
         _bag = new RigBag(facts: facts);
     }
 
-    internal RigAct? Choose(EquipmentProjectionSubject subject, long elapsed, RigAim aim, string? work)
+    /// <summary>
+    /// Chooses the action. The blow is the moment from which the running strike shows, or null when it does not show.
+    /// </summary>
+    internal RigAct? Choose(EquipmentProjectionSubject subject, long elapsed, RigAim aim, string? work, double? blow)
     {
         RigAct? bag = _bag.Advance(subject: subject, elapsed: elapsed);
         _food = Food(item: subject.Right.Item) ?? Food(item: subject.Left.Item)
                 ?? (subject.EatAt.HasValue ? _food : null);
-        if (subject.StrikeAt is { } strike && !aim.Raised && Strike(subject: subject, start: strike, elapsed: elapsed)
-                is { } blow)
+        if (blow is { } begins && subject.StrikeAt is { } strike && !aim.Raised && Strike(subject: subject,
+                start: strike, age: elapsed - begins, span: (subject.StrikeUntil ?? begins) - begins) is { } struck)
         {
-            return blow;
+            return struck;
         }
 
         if (aim.Busy)
@@ -84,13 +87,19 @@ internal sealed class RigHands
 
     /// <summary>
     /// Gets the blow or the spit of a running strike. A strike with an aim but without a bow is the spit of a zombie; a
-    /// survivor has only put away the bow it shot with, which shows no blow.
+    /// survivor has only put away the bow it shot with, which shows no blow. The blow of a zombie winds up, and one
+    /// without a wind-up was cancelled.
     /// </summary>
-    private RigAct? Strike(EquipmentProjectionSubject subject, double start, long elapsed)
+    private RigAct? Strike(EquipmentProjectionSubject subject, double start, double age, double span)
     {
         if (subject.Aim.HasValue)
         {
-            return subject.Hostile ? Spit(age: elapsed - start) : null;
+            return subject.Hostile ? Spit(age: age) : null;
+        }
+
+        if (subject.Hostile && subject.WindUp is null)
+        {
+            return null;
         }
 
         if (_blow is not { } blow || blow.At != start
@@ -103,9 +112,13 @@ internal sealed class RigHands
             _blow = blow;
         }
 
-        double age = elapsed - start;
-        double span = (subject.StrikeUntil ?? start) - start;
         (string clip, string style) = blow.First;
+        if (subject is { Hostile: true, WindUp: { } windUp })
+        {
+            return RigStrike.WindUp(clip: clip, style: style, age: age, span: span, lands: windUp.LandsAt - start,
+                    facts: _facts);
+        }
+
         if (blow.Then is { } then && age >= RigStrike.FollowMilliseconds)
         {
             (clip, style) = then;

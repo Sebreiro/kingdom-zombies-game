@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
@@ -32,12 +31,10 @@ internal sealed class RigActor : IDisposable
         _rig = library.Instantiate(body: body);
         _rig.Scale = new Vector2(x: WorldScale, y: WorldScale);
         root.AddChild(node: _rig);
-        _tree = _rig.GetNode<AnimationTree>(path: "Tree");
+        _tree = new RigTree(rig: _rig, gateway: gateway);
         _head = _rig.GetNode<Node2D>(path: "Skeleton/Hips/Spine/Chest/Neck/Head");
         _library = library;
         _layers = new RigLayers(rig: _rig, gateway: gateway, outlines: library.Outlines(body: body));
-        _tree.Active = true;
-        _tree.Advance(delta: 0);
         Body = body;
     }
 
@@ -56,7 +53,7 @@ internal sealed class RigActor : IDisposable
 
     /// <summary>
     /// Gives a rig that has waited to another actor. Nothing of the last one stays: it wears nothing, and its tree
-    /// stands like that of a new rig. The step that ends a fade still shows the old pose, so an empty one follows.
+    /// stands like that of a new rig.
     /// </summary>
     internal void Enter(Node2D root)
     {
@@ -67,16 +64,7 @@ internal sealed class RigActor : IDisposable
         _layers.Show(frame: new RigFrame());
         _head.Scale = Vector2.One;
         _headSide = 1;
-        _tree.Set(property: _locoRequest, value: RigNames.Idle);
-        for (int index = 0; index < _blends.Length; index++)
-        {
-            _shown[index] = 0;
-            _tree.Set(property: _blends[index], value: 0f);
-        }
-
-        _tree.Advance(delta: FadeSeconds);
-        _tree.Advance(delta: 0);
-        (_loco, _fidget, _act, _full) = (null, null, null, null);
+        _tree.Reset();
     }
 
     internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers, bool crowned)
@@ -145,23 +133,7 @@ internal sealed class RigActor : IDisposable
             return;
         }
 
-        Request(node: _locoRequest, input: frame.Loco, current: ref _loco);
-        Request(node: _fidgetRequest, input: frame.Fidget, current: ref _fidget);
-        _tree.Set(property: _seeks[frame.Loco], value: (float)frame.LocoSeek);
-        Act(frame: frame);
-        ReadOnlySpan<double> blends = [frame.IdleBlend, frame.GaitBlend, frame.UpperMix, frame.FullMix, frame.BowDraw,
-            frame.BowDraw, frame.BowDraw, frame.BowDraw, frame.Lean, frame.Tired, frame.Flinch];
-        for (int index = 0; index < blends.Length; index++)
-        {
-            float value = (float)blends[index];
-            if (!_shown[index].Equals(obj: value))
-            {
-                _shown[index] = value;
-                _tree.Set(property: _blends[index], value: value);
-            }
-        }
-
-        _tree.Advance(delta: frame.Delta);
+        _tree.Show(frame: frame);
         Look(side: (float)frame.Head);
         _layers.Show(frame: frame);
         _layers.Cloth.Show(frame: frame, at: at, elapsed: elapsed);
@@ -173,55 +145,18 @@ internal sealed class RigActor : IDisposable
     /// <summary>The index of the chest in <see cref="RagdollBone.All"/>.</summary>
     private const int Chest = 2;
 
-    /// <summary>A step longer than any fade of the tree.</summary>
-    private const double FadeSeconds = 0.3;
-
-    private static readonly StringName _locoRequest = "parameters/Loco/transition_request";
-    private static readonly StringName _fidgetRequest = "parameters/Fidget/transition_request";
-    private static readonly StringName _actRequest = "parameters/Act/transition_request";
-    private static readonly StringName _fullRequest = "parameters/Full/transition_request";
-    private static readonly StringName _actSeek = "parameters/ActSeek/seek_request";
-    private static readonly StringName _fullSeek = "parameters/FullSeek/seek_request";
-
-    /// <summary>
-    /// The seek input of every locomotion state. Only the state that shows is positioned; one that fades out plays on
-    /// for the time of the fade.
-    /// </summary>
-    private static readonly Dictionary<string, StringName> _seeks = new(comparer: StringComparer.Ordinal)
-    {
-        [RigNames.Idle] = "parameters/IdleSeek/seek_request",
-        [RigNames.Move] = "parameters/GaitSeek/seek_request",
-        [RigNames.Air] = "parameters/JumpSeek/seek_request",
-        [RigNames.Back] = "parameters/BackSeek/seek_request",
-        [RigNames.Land] = "parameters/LandSeek/seek_request",
-        [RigNames.Skid] = "parameters/SkidSeek/seek_request",
-        [RigNames.Turn] = "parameters/TurnSeek/seek_request",
-        [RigNames.Fidget] = "parameters/FidgetSeek/seek_request",
-    };
-
-    private static readonly StringName[] _blends = ["parameters/Idle/blend_position",
-        "parameters/Gait/blend_position", "parameters/UpperMix/blend_amount", "parameters/FullMix/blend_amount",
-        "parameters/BowFront/blend_position", "parameters/BowBack/blend_position",
-        "parameters/FullBowFront/blend_position", "parameters/FullBowBack/blend_position",
-        "parameters/Lean/add_amount", "parameters/Tired/add_amount", "parameters/Flinch/add_amount"];
-
     private readonly MainThreadGateway _gateway;
     private readonly Node2D _rig;
-    private readonly AnimationTree _tree;
+    private readonly RigTree _tree;
     private readonly Node2D _head;
     private readonly RigLibrary _library;
     private readonly RigLayers _layers;
-    private readonly float[] _shown = [.. Enumerable.Repeat(element: float.NaN, count: _blends.Length)];
 
     /// <summary>The shown horizontal scale. Setting it again would reach every layer below for nothing.</summary>
     private float _side = WorldScale;
     private float _headSide = 1;
     private RigFall _fall = new();
     private RigRagdoll? _ragdoll;
-    private string? _loco;
-    private string? _fidget;
-    private string? _act;
-    private string? _full;
 
     /// <summary>
     /// Moves a body on and lets its things fall, in view or not: it costs little and is soon over. What somebody puts
@@ -276,40 +211,5 @@ internal sealed class RigActor : IDisposable
         (double x, double y) chest = (joints[0].x + joints[1].x + joints[2].x, joints[0].y + joints[1].y + joints[2].y);
         return [.. _layers.PackCorners().Select(selector: corner => new GroundContact(body: Chest,
                 x: corner.x - chest.x, y: corner.y - chest.y, radius: 0))];
-    }
-
-    /// <summary>
-    /// Positions the action on the upper body and on the whole body. The two inputs share most clips: carrying exists
-    /// only for the upper body, gathering and foraging only for the whole one.
-    /// </summary>
-    private void Act(RigFrame frame)
-    {
-        if (frame.Act is not { } act)
-        {
-            return;
-        }
-
-        if (frame.UpperMix > 0 && act is not (RigNames.Gather or RigNames.Forage))
-        {
-            Request(node: _actRequest, input: act, current: ref _act);
-            _tree.Set(property: _actSeek, value: (float)frame.ActSeek);
-        }
-
-        if (frame.FullMix > 0 && act is not RigNames.Carry)
-        {
-            Request(node: _fullRequest, input: act, current: ref _full);
-            _tree.Set(property: _fullSeek, value: (float)frame.ActSeek);
-        }
-    }
-
-    private void Request(StringName node, string? input, ref string? current)
-    {
-        if (input is null || StringComparer.Ordinal.Equals(x: input, y: current))
-        {
-            return;
-        }
-
-        _tree.Set(property: node, value: input);
-        current = input;
     }
 }
