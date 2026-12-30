@@ -222,7 +222,7 @@ internal sealed class RunMenuPanel : IDisposable
         {
             RunMenuPage.Controls => ControlCopy.Note(listening: controls.Listening ? controls.Spot.Action : null,
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
-            RunMenuPage.Sound when sound.SaveFailed => RunMenuCopy.SaveFailed,
+            RunMenuPage.Sound when sound.SaveFailed => facts.Copy.Text(id: "menu.sound.save-failed"),
             RunMenuPage.Main when role is RunMenuRole.Host => RunMenuCopy.HostNote(facts: facts),
             _ => RunMenuCopy.Note(page: page, role: role, facts: facts),
         };

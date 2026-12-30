@@ -72,8 +72,8 @@ internal static class FaultText
     /// <summary>Gets the key of the text of a reason: its name in small letters with hyphens.</summary>
     internal static string ReasonId(DefinitionReason reason)
     {
-        return "config.reason" + string.Concat(values: reason.ToString().Select(selector: (letter, at) =>
-                char.IsUpper(c: letter) ? (at == 0 ? "." : "-") + char.ToLowerInvariant(c: letter)
+        return "config.reason." + string.Concat(values: reason.ToString().Select(selector: (letter, at) =>
+                char.IsUpper(c: letter) ? (at == 0 ? "" : "-") + char.ToLowerInvariant(c: letter)
                         : letter.ToString()));
     }
 

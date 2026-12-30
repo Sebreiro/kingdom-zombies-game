@@ -7362,6 +7362,17 @@
       ]
     },
     {
+      "id": "menu.sound.save-failed",
+      "text": "These volumes could not be saved. They stay in use until you close the game.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "notice.host-silent",
       "text": "The host does not answer. Waiting…",
       "placeholders": {},

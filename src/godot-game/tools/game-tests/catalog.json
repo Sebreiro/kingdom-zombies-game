@@ -4942,7 +4942,7 @@
     "asset-source": ["src/godot-game/tools/asset-pipeline/evidence.cjs", "src/godot-game/tools/asset-pipeline/case-support.cjs", "src/godot-game/tools/asset-pipeline/layout.cjs", "src/godot-game/tools/asset-pipeline/content.cjs", "src/godot-game/tools/asset-pipeline/python.cjs", "src/godot-game/tools/asset-pipeline/python.json", "src/godot-game/production/assets/", "src/godot-game/tools/godot-engine.cjs"],
     "asset-rendered": ["src/godot-game/tools/asset-pipeline/native-observer.cjs", "src/godot-game/tools/asset-pipeline/rendered-process.cjs", "src/godot-game/tools/asset-pipeline/handoff.json"],
     "build": ["src/godot-game/tools/dotnet.cjs", "src/godot-game/build/", "src/godot-game/tools/workspace-paths.cjs", "src/godot-game/tools/godot-engine.cjs", "src/godot-game/Directory.Build.props", "src/godot-game/Directory.Build.targets"],
-    "repository": ["src/godot-game/tools/game-tests/", "src/godot-game/tools/repository-layout.test.cjs", "src/godot-game/tools/character-audio/", "src/godot-game/tools/character-rig/", ".github/", "src/godot-game/tools/building-art/", "src/godot-game/tools/ground-art/"]
+    "repository": ["src/godot-game/tools/game-tests/", "src/godot-game/tools/repository-layout.test.cjs", "src/godot-game/tools/character-audio/", "src/godot-game/tools/character-rig/", ".github/", "src/godot-game/tools/building-art/", "src/godot-game/tools/ground-art/", "src/godot-game/tools/player-text/"]
   },
   "impactsByTag": {
     "pure": ["foundation"],

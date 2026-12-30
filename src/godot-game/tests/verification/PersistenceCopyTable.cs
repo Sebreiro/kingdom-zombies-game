@@ -277,6 +277,8 @@ internal static class PersistenceCopyTable
             ("menu.quit.title", "Quit the game?", []),
             ("menu.quit.confirm-save", "Save and quit", []),
             ("menu.quit.confirm", "Quit game", []),
+            ("menu.sound.save-failed",
+                "These volumes could not be saved. They stay in use until you close the game.", []),
             ("menu.sound.note", "The volumes belong to the profile \"Nina\".", [Label(name: "name", value: "Nina")]),
         ];
     }

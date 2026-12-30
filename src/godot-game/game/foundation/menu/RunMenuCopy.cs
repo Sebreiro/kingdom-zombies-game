@@ -10,8 +10,6 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>The English text of the in-run menu, in one place for a later translation.</summary>
 internal static class RunMenuCopy
 {
-    internal const string SaveFailed = "These volumes could not be saved. They stay in use until you close the game.";
-
     internal static string Title(RunMenuPage page, RunMenuRole role, FoundationCampCopy copy)
     {
         return (page, role) switch

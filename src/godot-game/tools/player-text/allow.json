@@ -1,0 +1,126 @@
+[
+  {
+    "place": "src/godot-game/core/session/SessionOpening.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/Foundation.tscn",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/FoundationCopy.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/controls/ControlCopy.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/FoundationHud.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/FoundationHudState.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/FoundationSpectator.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/FoundationSpectatorPanel.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/HudPaneActions.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/HudPaneCover.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/hud/HudPaneVitals.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/FoundationInventoryWorkspace.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryItemFacts.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryItemLabels.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneBags.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneExternal.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneGround.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneMenu.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneNearby.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneScreen.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneSend.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneStash.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneStorage.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryPaneTarget.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/inventory/InventoryTargetLabels.cs",
+    "reason": "09-19"
+  },
+  {
+    "place": "src/godot-game/game/foundation/menu/FoundationBrowser.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/menu/LocalProfileService.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/menu/MenuProfilePane.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/menu/RunMenuCopy.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/network/LanDiscoveryService.cs",
+    "reason": "09-18, task 2"
+  },
+  {
+    "place": "src/godot-game/game/foundation/session/FoundationCoordinator.cs",
+    "reason": "09-18, task 2"
+  }
+]

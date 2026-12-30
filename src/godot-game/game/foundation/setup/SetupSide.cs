@@ -45,7 +45,7 @@ internal sealed record SetupSide
     internal static SetupSide Help(SetupFocus field, SetupForm form, FoundationCampCopy copy)
     {
         const string Id = "run-settings.help.";
-        var side = new SetupSide { Title = Id + "title", Sentences = [copy.Text(id: Id + "name")] };
+        var side = new SetupSide { Title = "run-settings.help.title", Sentences = [copy.Text(id: Id + "name")] };
         if (!Enum.TryParse(value: field.ToString(), result: out RunSetting row))
         {
             return side;

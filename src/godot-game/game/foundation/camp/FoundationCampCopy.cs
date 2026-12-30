@@ -160,7 +160,7 @@ internal sealed class FoundationCampCopy
         "save.reason.access", "save.reason.changed", "save.reason.cut", "save.reason.delete", "save.reason.empty",
         "save.reason.gone", "save.reason.read", "save.reason.space", "save.reason.unknown-content", "save.reason.write",
         "save.retry", "save.saving", "session.return", "spectator.waiting", "spectator.waiting-note", "target.camp",
-        "target.hint", "target.nearby", "target.title",
+        "target.hint", "target.nearby", "target.title", .. PlayerCopyIds.All,
     ];
 
     internal static FoundationCampCopy Parse(ReadOnlySpan<byte> catalog, string catalogId)

@@ -444,7 +444,7 @@ public sealed class RunMenuModelTests
                     expected: "These settings belong to the profile \"" + profile + "\".");
         }
 
-        RunMenuCopy.SaveFailed.ShouldBe(
+        _copy.Text(id: "menu.sound.save-failed").ShouldBe(
                 expected: "These volumes could not be saved. They stay in use until you close the game.");
     }
 

@@ -137,7 +137,7 @@ public sealed class PersistenceCopyTests
         }
     }
 
-    private const int NewRows = 209;
+    private const int NewRows = 210;
 
     /// <summary>The placeholders of a row, each as its name, a colon and its kind.</summary>
     private static string[] Placeholders(JsonElement row)
