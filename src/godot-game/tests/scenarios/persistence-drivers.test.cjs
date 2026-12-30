@@ -766,12 +766,16 @@ test('Fewer_SaveOfARun_KeepsTheHostAndOneOtherWithTheirThings', () => {
     Survivors: ids.map(Id => ({Id, Health: 100, Hostile: false}))},
   Inventory: {Items: [...ids.map(TargetId => ({DefinitionId: 'IT-11', Quantity: 1, Location: {TargetId}})),
     {DefinitionId: 'IT-01', Quantity: 500, Location: {TargetId: null}}]},
-  Camp: {People: {Activities: ids.slice(1).map(SurvivorId => ({SurvivorId}))}}}};
+  Camp: {People: {Activities: ids.slice(1).map(SurvivorId => ({SurvivorId})),
+    Intents: ids.slice(1).map(SurvivorId => ({SurvivorId, Direction: 1})), Reservations: [{SurvivorId: ids[2]}],
+    JobChanges: [ids[2]]}}}};
   assert.deepEqual(countsOf(body), {survivors: 3, 'IT-11': 3, 'IT-01': 500});
   const small = fewer(body);
   assert.equal(small.free, ids[1]);
   assert.deepEqual(countsOf(small.body), {survivors: 2, 'IT-11': 2, 'IT-01': 500});
-  assert.deepEqual(small.body.run.Camp.People.Activities, [{SurvivorId: ids[1]}]);
+  assert.deepEqual(small.body.run.Camp.People, {Activities: [{SurvivorId: ids[1]}],
+    Intents: [{SurvivorId: ids[1], Direction: 1}], Reservations: [], JobChanges: []});
+  assert.throws(() => fewer({...body, run: {...body.run, Loot: {Owner: ids[2]}}}), /SMALL_CAMP .* survivor-03$/);
   assert.equal(body.run.Population.Survivors.length, 3, 'the read save is unchanged');
 });
 

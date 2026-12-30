@@ -69,18 +69,28 @@ const joinedLate = judge({
   return loaded.waiting.length === 1 ? null : 'after the load ' + loaded.waiting.length + ' players wait';
 });
 
-/** The run of a save in which only the host and the first other survivor are left, with the clothes that they wear. */
+/**
+ * The run of a save in which only the host and the first other survivor are left, with the clothes that they wear. A
+ * camp may walk or work at the moment of the save, so its orders name survivors too. A name that stays is an error here,
+ * because the game would only say that the content is wrong.
+ */
 function fewer(body) {
   const {run} = body;
   const own = run.Population.Leases.find(lease => lease.BindingId === 'local').SurvivorId;
   const free = run.Population.Survivors.map(({Id}) => Id).filter(entry => entry !== own).sort()[0];
   const gone = new Set(run.Population.Survivors.map(({Id}) => Id).filter(entry => entry !== own && entry !== free));
   const stays = key => entry => !gone.has(entry[key]);
-  return {free, body: {...body, run: {...run,
+  const {Activities, Intents, Reservations, JobChanges} = run.Camp.People;
+  const small = {...body, run: {...run,
     Population: {...run.Population, Survivors: run.Population.Survivors.filter(stays('Id'))},
     Inventory: {...run.Inventory, Items: run.Inventory.Items.filter(({Location}) => !gone.has(Location.TargetId))},
-    Camp: {...run.Camp, People: {...run.Camp.People, Activities: run.Camp.People.Activities.filter(stays('SurvivorId'))}},
-  }}};
+    Camp: {...run.Camp, People: {...run.Camp.People, Activities: Activities.filter(stays('SurvivorId')),
+      Intents: Intents.filter(stays('SurvivorId')), Reservations: Reservations.filter(stays('SurvivorId')),
+      JobChanges: JobChanges.filter(entry => !gone.has(entry))}},
+  }};
+  const left = [...gone].find(entry => JSON.stringify(small).includes(JSON.stringify(entry)));
+  if (left) throw new Error('SMALL_CAMP the save still names ' + left);
+  return {free, body: small};
 }
 
 /** How many survivors live in a saved run, and how many pieces of each item it has. */
