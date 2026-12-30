@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 2911697,
-      "sha256": "4eaaf027087d127bf1a37fc10e0f54f5d7bfc8d774617ef1ec06c1bf593a0920",
+      "bytes": 3002029,
+      "sha256": "1323b6d8ecbf89e743c18c01ccb9c414e8ae285ca9f02680367b5b20b5ddd7f5",
       "version": 1,
       "role": "source-support"
     },
@@ -90,8 +90,8 @@
     {
       "id": "file.2432626b8ff06bbcc73f",
       "path": "src/godot-game/assets/audio/character.res",
-      "bytes": 3893268,
-      "sha256": "18b42b53a13ad95847dfcba1dfb576b4036eca45c6dfa056b1c50151f91d2542",
+      "bytes": 4293980,
+      "sha256": "209c8e07ad5a8f7f8c0239e033d21af58cd1dfdab9bbdd4da63018c9352f633d",
       "version": 1,
       "role": "runtime"
     },
@@ -186,8 +186,8 @@
     {
       "id": "file.fa98ffe9cbcdd4c10275",
       "path": "src/godot-game/assets/characters/rig/ch01.tscn",
-      "bytes": 830369,
-      "sha256": "c8eeff65c485cea22be47dc00f436128b06585cee569878eeeca3358cd07964e",
+      "bytes": 885524,
+      "sha256": "9741a14616dcbd2744f5d8157121b0954344a923947d5cd9ac6470f2f313c50b",
       "version": 1,
       "role": "runtime"
     },
@@ -202,8 +202,8 @@
     {
       "id": "file.31e28133831769fb3acb",
       "path": "src/godot-game/assets/characters/rig/ch02.tscn",
-      "bytes": 819967,
-      "sha256": "61b53a3481769ae3fa38949c828bccb617b9752ec4d70b169569f9b8ce67efe5",
+      "bytes": 886588,
+      "sha256": "b78b511848ea1e1c746ef8ed298ceaca99644930c9b94158c3eb4998e7275ae4",
       "version": 1,
       "role": "runtime"
     },
@@ -218,8 +218,8 @@
     {
       "id": "file.fb094a87216ba4a2d0c5",
       "path": "src/godot-game/assets/characters/rig/ch03.tscn",
-      "bytes": 822022,
-      "sha256": "e1dda907a85bb53a4b499c6a6786caa76d26ba50ef194f22675c2da6fb2d389f",
+      "bytes": 886581,
+      "sha256": "29784f982784b52416c143fe86511804982f73bc6e94b38cfb14d725f03e5824",
       "version": 1,
       "role": "runtime"
     },
@@ -234,8 +234,8 @@
     {
       "id": "file.f68b45aed2c1ff6eae8d",
       "path": "src/godot-game/assets/characters/rig/ch04.tscn",
-      "bytes": 970119,
-      "sha256": "1995232b9a42461fe976078ad601365f14f31153a9e142d7b5dc3a7a4071023b",
+      "bytes": 959866,
+      "sha256": "0e9422f2f669cd6a9bdb64c4ee801a665862ab9f92ada7b8d72c25823f9dc216",
       "version": 1,
       "role": "runtime"
     },
@@ -250,8 +250,8 @@
     {
       "id": "file.3c732efe21cbef2bf3d9",
       "path": "src/godot-game/assets/characters/rig/ch05.tscn",
-      "bytes": 843957,
-      "sha256": "e0287010e8e077a3b494ee146df92cbb51efc06011c578fbaacb29092877d12f",
+      "bytes": 893688,
+      "sha256": "8abe59efecff15088306b2adcacc0d91b645887e162a99bbf4a06e89135b5e89",
       "version": 1,
       "role": "runtime"
     },
@@ -266,8 +266,8 @@
     {
       "id": "file.e3363852f13c273d1686",
       "path": "src/godot-game/assets/characters/rig/ch06.tscn",
-      "bytes": 822562,
-      "sha256": "2643f1876e2b6f2e45f0fa434748981c2b08b413ac8032c36d2cad8032c8a52e",
+      "bytes": 886723,
+      "sha256": "f74ce2d75010e35af83b31af0b22016da3c1d60f894e693d0dc1d8a12b335336",
       "version": 1,
       "role": "runtime"
     },
@@ -282,8 +282,8 @@
     {
       "id": "file.49990756668fc9e39988",
       "path": "src/godot-game/assets/characters/rig/ch07.tscn",
-      "bytes": 816388,
-      "sha256": "7c91a04d51e7efda3e1c7938bdca7f65fec8bf1f538aae495b97b73cd2f0804f",
+      "bytes": 882645,
+      "sha256": "26c3911f90243957f570cc1ce07bb5a71273695d577682571d370d915cd5c81c",
       "version": 1,
       "role": "runtime"
     },
@@ -298,8 +298,8 @@
     {
       "id": "file.3a68740d942047063b07",
       "path": "src/godot-game/assets/characters/rig/ch08.tscn",
-      "bytes": 878796,
-      "sha256": "bfebb0cea07b3a8cae2b3fb560501cf6fed2fe8bd9c5e141617d3015ea4d7536",
+      "bytes": 907421,
+      "sha256": "f237a14a470db0a1066b442915afca0926aae1344a19d001d56b58446ac0ebf6",
       "version": 1,
       "role": "runtime"
     },
@@ -459,7 +459,7 @@
       "id": "file.062ed32d92c37b354dd1",
       "path": "src/godot-game/content/animation/bow.json",
       "bytes": 2736,
-      "sha256": "620aa583619b9593fc124932f1d66bf2e48399e1855e01fb553a0accfbcf0ba6",
+      "sha256": "b36c0d36a1cf0ba727644bf646e366580aa75ac940191a3c2753e5a58b125b79",
       "version": 1,
       "role": "runtime"
     },
@@ -467,15 +467,15 @@
       "id": "file.7edb47e1e6c91456f6e9",
       "path": "src/godot-game/content/animation/fits-a.json",
       "bytes": 10370,
-      "sha256": "2c63cea0a5b85bb4c6a928443c89d778a4a822f0670cdd464c44897a2aee8b2f",
+      "sha256": "a976eaf8cdbd03cc50a976f3005ed7ba92a5fa2fb46c7469c411f4583365a901",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.3385d82a69487ea3a2a7",
       "path": "src/godot-game/content/animation/locomotion-melee.json",
-      "bytes": 8897,
-      "sha256": "b4c15233378838fffd7d9759c2ebc9ac5601758ab940185153bdbe845ab8483d",
+      "bytes": 12819,
+      "sha256": "f2a1a078fed9ac4310e1508d4c44e060edc5c331fd0571311188745d149eea7a",
       "version": 1,
       "role": "runtime"
     },
@@ -498,8 +498,8 @@
     {
       "id": "file.90869c45582bc91eef7b",
       "path": "src/godot-game/content/audio/generated.json",
-      "bytes": 94383,
-      "sha256": "1eb8bef85be9f2ac7ab80921b5158a6f67b41749011c5e2d4a4ebbe902815bb2",
+      "bytes": 106575,
+      "sha256": "29156d3919dd7faec713c84ebe3b22d6aae05ff3c24050eb5f8282e504bb4dd1",
       "version": 1,
       "role": "runtime"
     },
@@ -522,8 +522,8 @@
     {
       "id": "file.ea26be87a89d8b9a35a5",
       "path": "src/godot-game/content/config/combat.json",
-      "bytes": 4852,
-      "sha256": "ca1f580c698218da0467125b5760bf68df26174476fa54c2ec7e7788b377acb6",
+      "bytes": 5600,
+      "sha256": "828d80e94fe3aa79ba445a8b216058a056a87a46f4d895ce7868ed922044d487",
       "version": 1,
       "role": "runtime"
     },
@@ -562,8 +562,8 @@
     {
       "id": "file.789bf7e7ff4d1080e2b2",
       "path": "src/godot-game/content/config/local-preferences.json",
-      "bytes": 131678,
-      "sha256": "ee4b1c6fcf9383ef8eecc186f1061830ef174f69d962118fa23d4acb487861a2",
+      "bytes": 144096,
+      "sha256": "e2f4db41ddc924dad6800bea33c191e09c8fbc1aa330863c8700674c33e7f8dc",
       "version": 1,
       "role": "runtime"
     },
@@ -586,8 +586,8 @@
     {
       "id": "file.cb2461ce408fdc806955",
       "path": "src/godot-game/content/config/presentation.json",
-      "bytes": 1044490,
-      "sha256": "059a2b8d7eb8c2d89bc99c011d3e923fed948e9e5d17fdd11c38171f248d3890",
+      "bytes": 1150228,
+      "sha256": "520b9bf148692063673e7416edcf51c12060c53e887015702dd0564b894fc3cd",
       "version": 1,
       "role": "runtime"
     },
@@ -618,8 +618,8 @@
     {
       "id": "file.f6f10aa4b9df5fa73177",
       "path": "src/godot-game/content/config/survivors.json",
-      "bytes": 1881,
-      "sha256": "f9a37748599bda3e23dd3b065b12964ec4b90745149a1d4ea2856ff052b843c3",
+      "bytes": 1916,
+      "sha256": "d510ce6395ab82841e98d5173abfc212fe42fe75f6923dd03c2bf98e4cc290f1",
       "version": 1,
       "role": "runtime"
     },
@@ -658,8 +658,8 @@
     {
       "id": "file.a5e74d4d4e9f3f2d91e9",
       "path": "src/godot-game/content/config/zombies.json",
-      "bytes": 4845,
-      "sha256": "b60b1aab2a307936153596871ff95dcdbdc2a89dba01f385dbfff6abcfabd889",
+      "bytes": 5353,
+      "sha256": "63dfbc883f92f575aa638cc334f3c0b73c1e452c89b0a765592bb08fd601b3b6",
       "version": 1,
       "role": "runtime"
     },
@@ -715,7 +715,7 @@
       "id": "file.a68966a53576adfcfa67",
       "path": "src/godot-game/content/packs/bodies-a.json",
       "bytes": 29590,
-      "sha256": "c0dbf1a8a1d4b03852606fc9bea071d496b0032cd069e973f8ae2d23e7a4f5e7",
+      "sha256": "ccfd1bc5bf97522fa5178886e6518ffc1391dc89192f945a187699ee09361c32",
       "version": 1,
       "role": "runtime"
     },
@@ -723,7 +723,7 @@
       "id": "file.06db4194e2b70b5fe1bb",
       "path": "src/godot-game/content/packs/bodies-b.json",
       "bytes": 29598,
-      "sha256": "88936dae926891951c32edcfc434ebaf01e2de440d812bed74e34cb442bd6b70",
+      "sha256": "496bb1672950a05df9f01450a1fbf6115bc341aaa0467e5f7f2f2bd34cc17e42",
       "version": 1,
       "role": "runtime"
     },
@@ -731,7 +731,7 @@
       "id": "file.c8147f46ea8b6b9e94ea",
       "path": "src/godot-game/content/packs/bodies-c.json",
       "bytes": 19881,
-      "sha256": "a846f55ce376b28befdf6ac1ae07b52aaba4d9754b7de25d063d8d70c6d3cb24",
+      "sha256": "8e481c71f2b1f877f91767f2ae121394aa14c99e07dcaef3ff992b5ed406a45d",
       "version": 1,
       "role": "runtime"
     },
@@ -763,7 +763,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "7bf931965012fcf1d6841c58f4de11cf563e168cbd9daad37602f60b5bcc04df",
+      "sha256": "b68885d01551591a16485fe3022461679051bb1c2402bad8565a592252026e61",
       "version": 1,
       "role": "runtime"
     },
@@ -786,8 +786,8 @@
     {
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
-      "bytes": 98123,
-      "sha256": "7c2a5bd9b34b44f905e4ea548d782e5edaef21702d23e900bc507a0b0316570c",
+      "bytes": 98958,
+      "sha256": "16a9554e64bdcc154b35b1776b252ae87435f84911bcdb608fafcbbbde02d82d",
       "version": 1,
       "role": "runtime"
     },
@@ -858,8 +858,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 257868,
-      "sha256": "835669a9c8333c03e927436eb6bf3b2b2b10d9ea55dc52aacad1eabd7bbce8c8",
+      "bytes": 267368,
+      "sha256": "34f4154a7ca311d67f3ba2272ecf89002eb50e94ae22f0916e9780a6ee59cacb",
       "version": 1,
       "role": "runtime"
     },
@@ -962,16 +962,16 @@
     {
       "id": "file.9e99ecc9d43ba0f5d38f",
       "path": "src/godot-game/content/schema/fields-foundation.json",
-      "bytes": 258085,
-      "sha256": "337c1c128c9ad628128ae67be4eac6abe2d6a5bfebc7d5847e97541c9c49f65a",
+      "bytes": 259518,
+      "sha256": "1864a8c67bf55db10b93a3a41a79de1e400189a0c2a13f88042de4b05bd5735b",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.a4199f02f5026e9e22c7",
       "path": "src/godot-game/content/schema/fields-items-combat.json",
-      "bytes": 769475,
-      "sha256": "bbda7d742873d2bbb9ef463d17c843fd3e0abe5fc91de5f903e141e55bcdd9d4",
+      "bytes": 795982,
+      "sha256": "616f93883f5caeea12c3af2d56b354d88b981275e9ab15857178bb8f35a8a6d1",
       "version": 1,
       "role": "runtime"
     },
@@ -986,24 +986,24 @@
     {
       "id": "file.d73f982f50b649a5391e",
       "path": "src/godot-game/content/schema/fields-zombies.json",
-      "bytes": 779831,
-      "sha256": "5fdce0db8a7e4d7b74ae2f43e9bf28a1463747e47c1630969cf6315c426850d6",
+      "bytes": 801933,
+      "sha256": "60f8b90020026a06648ef7f1bd43add28f17b75bedebd2ecb94f1ac93262fbc5",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.7c253f7b2100e01272d9",
       "path": "src/godot-game/content/text/en.json",
-      "bytes": 709660,
-      "sha256": "0ff83ad12a45f314f51bdae3b507268a9ce46d76aae15056309450f0dc0ae71a",
+      "bytes": 710339,
+      "sha256": "21bd2996a30e221f2925309106b8155a039f63cf4032b4a401668ad6b55f3c47",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.de1afe83caa6895d4f03",
       "path": "src/godot-game/content/text/expanded.json",
-      "bytes": 767664,
-      "sha256": "8c1856daef7baf49f34b106b437257b9e6ab499309571d8680d4ca5644525ded",
+      "bytes": 768450,
+      "sha256": "5727a055c012e60d9b1e42f8a125a66674717cd1f56891e97ffbf1ea5ac4a431",
       "version": 1,
       "role": "runtime"
     },
@@ -1098,8 +1098,8 @@
     {
       "id": "file.57335174ea304c11b999",
       "path": "src/godot-game/docs/README.md",
-      "bytes": 16191,
-      "sha256": "c10d225957cdeb1a87e08e6b65af0e8c3018b6d7a418028bb9bfedf820947a1a",
+      "bytes": 17020,
+      "sha256": "758f8d2e5f05ac6bebe514bdaa0d0b951388a3f76a089e2a27b1d91b4c6e2ccd",
       "version": 1,
       "role": "source-support"
     },
@@ -1146,8 +1146,8 @@
     {
       "id": "file.8ad5f271f27a8b5b02f4",
       "path": "tools/phase4/required-cases.json",
-      "bytes": 582582,
-      "sha256": "62202d7181da971fa08558b7cfb21194b45f3fe101d17365994969df27ec2c73",
+      "bytes": 582583,
+      "sha256": "3ef09f2033fae1abfc8628bd5443ed2b29c497d0691df4cf88780a0517be2482",
       "version": 1,
       "role": "source-support"
     }
