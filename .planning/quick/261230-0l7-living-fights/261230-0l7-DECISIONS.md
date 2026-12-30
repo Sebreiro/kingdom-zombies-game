@@ -352,3 +352,21 @@ Rule: docs/workflow/unattended-decisions.md
   branch contains, so the merge changes no file and rewrites no pushed history. Pull request 64 now shows only the
   fight changes.
 - **Follow-up:** none.
+
+## U-28: The repaired campaign judges were reviewed and made stricter again
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** A fresh reviewer read the repairs of U-24 to U-26. The mark of the stand-ins, the basic
+  scenario and the counter of the pushes were clean. Three places of the campaign judges were weaker than needed: a
+  blow that was cancelled after its record could still explain a loss of health; a push of any size explained
+  itself; and no self-test cancelled the blow of a living zombie. One place could refuse a right run: a point
+  between two audit rows when two hits pushed a zombie out and back.
+- **Options:** (a) leave it, because all cases pass; (b) give the judges the facts and close the gaps.
+- **Chosen:** (b). The audit of a zombie also tells its number of hits and, for its last blow, the planned landing
+  and the time at which it landed; a cancelled blow has neither. Only a landed blow explains a loss or a harm. Each
+  new hit explains a push of 2 u at most, the maximum of the content, and a push without a new hit fails. The new
+  self-tests fail on the judges before this repair. The details are in `261230-0l7-NOTES-campaign-repairs.md`.
+- **Follow-up:** Two doubts stay and are written there: a blow whose zombie is hit in the air and attacks again or
+  dies before the audit is read the next time (at most 100 ms later) counts with its planned landing when no
+  complete record shows that hit; and the walk back in `dieByClub` of the LAN outcome case is not checked, which
+  can cost one of its twelve blows.
