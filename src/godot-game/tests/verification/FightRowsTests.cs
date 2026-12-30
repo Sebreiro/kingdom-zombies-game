@@ -308,7 +308,8 @@ public sealed class FightRowsTests
             LastHit = new BodyHit(at: 0, by: RunImpact.Kick, side: 1, effect: HitEffect.Stagger, push: 0),
             Hits = 1,
         });
-        Always(session: session, elapsed: 900).ShouldBeTrue();
+        Always(session: session, elapsed: 400).ShouldBeTrue();
+        Always(session: session, elapsed: 900).ShouldBeFalse();
         FightDriver.Calm(session: session);
         FightDriver.Change(session: session, id: Zombie, edit: row => row with { StrikeAt = 0, LandsAt = 450 });
         Always(session: session, elapsed: 449).ShouldBeTrue();

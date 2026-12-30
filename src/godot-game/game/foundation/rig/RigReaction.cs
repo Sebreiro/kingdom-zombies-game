@@ -65,6 +65,16 @@ internal sealed class RigReaction
     }
 
     /// <summary>
+    /// Gets how long the drawn body answers to a hit, in milliseconds: a stumble by its push, and every other hit for a
+    /// reaction. A fall has its own times.
+    /// </summary>
+    internal static double Length(EquipmentProjectionHit hit)
+    {
+        return hit.Effect is "stagger" ? Math.Clamp(value: hit.Push * MillisecondsPerTenth, min: ShortestMilliseconds,
+                max: RigNames.StaggerSeconds * 1000) : Milliseconds;
+    }
+
+    /// <summary>
     /// Gets the stumble at a moment, or null. <see cref="Advance"/> takes the hits of that moment before.
     /// </summary>
     internal RigAct? Stagger(int facing, long elapsed)
@@ -75,8 +85,7 @@ internal sealed class RigReaction
         }
 
         double age = elapsed - blow.At;
-        double length = Math.Clamp(value: blow.Push * MillisecondsPerTenth, min: ShortestMilliseconds,
-                max: RigNames.StaggerSeconds * 1000);
+        double length = Length(hit: blow);
         if (age < 0 || age >= length)
         {
             return null;
