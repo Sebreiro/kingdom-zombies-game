@@ -820,3 +820,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let each player do all his keys at his own pace; let both open the list and go to the row first, and press the last key together
 - **Chosen:** the second one. So the two requests are as close together as before. A list that is still open after the answers is closed with Escape, because an offer that changed cannot be chosen for a second.
 - **Follow-up:** none
+
+## U-93: The number of targets is no news in a silent game
+
+- **Step:** execute 09-17
+- **Kind:** technical
+- **Question or problem:** `campaign.headless.retaliation` proves that nothing tells a player about a coming retaliation. It names every new value of the record. It failed on `campaign.Targets.Count=1`, because the last person near the main building had left.
+- **Options:** take the number out of the record; excuse all of `campaign.Targets`; excuse only the number
+- **Chosen:** the third one. The judge already excuses what lies in reach of the own body, such as the list of near people, and the number is counted from that. A list that opens, a row in it and a rally in reach are still news, and a new self-test holds that.
+- **Follow-up:** none

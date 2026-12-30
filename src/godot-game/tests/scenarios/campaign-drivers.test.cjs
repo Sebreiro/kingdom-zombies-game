@@ -2239,6 +2239,24 @@ test('RecordNews_NewValue_IsNamedWithItsPlace', () => {
   for (const [reason] of records.everChanging) assert(reason.length > 10, 'every exception has its reason');
 });
 
+// The number of the targets of E follows the people who come near and leave. Only the number is excused: a list that
+// opens, a row of it and a rally in reach are still news.
+test('RecordNews_NumberOfTargets_IsOnlyWhatLiesInReach', () => {
+  const base = change => placedRecord(row => {
+    Object.assign(row.campaign, {Targets: {Open: false, Focus: 0, Rows: [], Count: 2}, Rally: null});
+    change?.(row.campaign);
+  });
+  const news = change => records.newsSince(base())(base(change));
+  assert.deepEqual(news(campaign => { campaign.Targets.Count = 1; }), [], 'the last person left');
+  assert.deepEqual(news(campaign => { campaign.Targets.Count = 3; }), [], 'another one came');
+  assert.deepEqual(news(campaign => { campaign.Targets.Open = true; }), ['campaign.Targets.Open=true']);
+  assert.deepEqual(news(campaign => { campaign.Targets.Focus = 1; }), ['campaign.Targets.Focus=1']);
+  assert.deepEqual(news(campaign => { campaign.Targets.CountDown = 60; }), ['campaign.Targets.CountDown=60']);
+  assert.deepEqual(news(campaign => { campaign.Targets.Rows = [{Id: 'left.rally', Text: 'They come'}]; }),
+    ['campaign.Targets.Rows[left.rally].Id=left.rally', 'campaign.Targets.Rows[left.rally].Text=They come']);
+  assert.deepEqual(news(campaign => { campaign.Rally = {Id: 'left.rally'}; }), ['campaign.Rally.Id=left.rally']);
+});
+
 // People, animals and the own body go on in a silent game. Nothing beside their members is excused for that.
 test('RecordNews_WarningBesideAnEverydayChange_IsNews', () => {
   const base = change => {
