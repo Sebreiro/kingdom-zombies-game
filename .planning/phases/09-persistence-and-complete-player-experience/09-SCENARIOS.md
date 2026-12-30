@@ -232,7 +232,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | saves | 31.9, 29.7, 32.1 | 60 |
 | exit | 41.2, 38.5, 38.7 | 60 |
 | settings | 31.2, 31.1, 31.0 | 60 |
-| killed | 35.7, 36.8, 36.0 | 60 |
+| killed | 35.7, 36.8, 36.0; in the group 37.4 | 60 |
 | lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
 | lan.return | 22.1, 21.6, 11.4, 21.4; with the notices of 09-24 52.8, 33.8 | 80 |
