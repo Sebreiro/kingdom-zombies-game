@@ -82,3 +82,75 @@ Tests:
 **Open for the sound step:** `CampaignSoundTests.Blow_OfARealZombie_IsHeardOnTheWall` (three cases) fails. The game's
 sound rule looks for the lost health of a wall right after `StrikeAt`, and it now comes at the landing. The test is right
 and was not changed; the sound has to follow the landing.
+
+## Step 3a: heavy blow and shove
+
+**Requests** (`RunActionDispatch`; both go through `SessionCommands.Lead` and share the sequences of attacks):
+
+- `attack {AimX, AimY, Hand, Heavy}`: `Heavy` is optional and false at first. `Heavy` without `Hand` is `InvalidAction`.
+  In code: `session.Attack(..., hand, heavy: true)`, `RunCombat.Prepare(..., heavy: true)`.
+- `shove {AimX, AimY}`: both numbers are required and nothing else is allowed. In code: `session.Shove`,
+  `RunShove.Prepare`. The dispatch of the core knows it; `ProtocolFrame.KnownAction` does not know it yet.
+
+**Answers** (names of `CombatStatus`):
+
+| Status | Heavy blow | Shove |
+| --- | --- | --- |
+| `Accepted` | paid, lands later, no hits in the outcome | also when it hits nobody |
+| `Cooldown` | the hand waits, another heavy blow is in the air, or the survivor staggers | its wait runs, or the survivor staggers |
+| `InsufficientStamina` | less than the price of the heavy blow | less than its price |
+| `HandsBusy`, `BrokenWeapon`, `EmptyAmmo`, `IncompatibleHands` | as for a normal press of the hand | never |
+| `Rejected` | down, inside, no player, no named hand | down, inside, no player |
+| `InvalidAim`, `StaleRequest`, `AccessLost` | as for an attack | as for an attack |
+
+`FoundationHudState.BlockedNotice` has words for the kind `attack` only. The kind `shove` needs its own rows for
+`Cooldown` and `InsufficientStamina`. A refused heavy blow arrives as kind `attack`.
+
+**State of `RunSurvivor`, in memory only:**
+
+- `LandsAt`: when the heavy blow lands, the same field as for zombies. `HeavyHand`: the hand of the last heavy blow. It is
+  in the air only while `LandsAt` is set, and `HeavyHand` stays after the landing or a cancel.
+- `LeftStrike` / `RightStrike` (`HandStrike`) have `Heavy`. `At` is the beginning of the blow and `ReadyAt` the end of the
+  wait of 1.5 intervals, so the HUD tile already gets the right wait. `Heavy` also stays after a cancel.
+- `ShoveAt`: the last shove. `RunShove.ReadyAt(definitions, survivor)` is the end of its wait.
+- `BodyHit.Heavy`: the hit was a heavy blow. A shove writes `BodyHit.By` = `RunImpact.Kick`, with effect `None` when the
+  body is too heavy or lies, and never sets `FlinchAt`.
+
+**To publish:**
+
+- For everybody: `HeavyHand` with `LandsAt` while it is set, whether the shown strike is heavy (`Heavy` of the
+  `HandStrike` of the shown hand), `ShoveAt`, and `BodyHit.Heavy` if a picture or a sound needs it.
+- `StrikeAt`, `StrikeHand` and `StrikeUntil` show the last strike that began. When the other hand strikes during a
+  wind-up they name that hand, so the rig must take the heavy arm from `HeavyHand`, not from `StrikeHand`. The
+  beginning of the heavy blow is `At` of that hand.
+- Today the public state shows a heavy blow as a normal strike at its beginning. That is so until the rig and the sound
+  step follow the landing. A cancel is only known from `LandsAt` that is gone before its time.
+- For the player: `ReadyAt` of the shove, `LandsAt` and `HeavyHand`.
+
+**What the input step has to respect:**
+
+- The core answers each request and never repeats one. `FoundationHandInput.Swing` repeats a held button: after a heavy
+  blow it sees a new strike of its hand and asks again at `ReadyAt`. A press that began as a heavy blow must end this
+  repeating (`_swinging`), otherwise a held button makes a strike after each heavy blow, or a heavy one each time.
+- A press that is refused with `Cooldown` is asked again by the same code when the hand is ready. For a heavy press it
+  should not be.
+- Send `Heavy` only for `HandUse.Strike`. A bow hand that is asked for a heavy blow shoots a normal arrow at once.
+- An accepted shove lets the string down. A bow button that is still held must not draw again without a new press, as
+  after "Cancel shot". A draw request with an older sequence than the shove is stale.
+
+**Order in a step:** `RunHeavyBlow.LandAll` runs in `SessionRevisions.ActCamp` after the movement and before the people
+and the zombies. So a heavy blow that lands in the same step as the blow of a zombie comes first and can cancel it.
+
+**Decisions of the step:**
+
+- During the wind-up the survivor walks, turns, jumps and shoves freely. The side at the landing counts, not the side of
+  the aim. A shove does not cancel the own heavy blow.
+- A lost connection cancels the blow too (`RunPosture.Rest`), not only a handover.
+- A heavy blow and a strike of the other hand within 50 ms never join to one blow of both hands.
+- The hand of a blow in the air waits until the landing also when its interval would be shorter.
+- An attack of the whole body answers `Cooldown` while a heavy blow is in the air.
+- A refused shove changes nothing, so a drawn bow stays drawn. A refused attack still lets the string down, as before.
+- A shove also reaches a body that lies; it only gets the record.
+- A shove hits no portal.
+
+**Tests:** new `FightHeavyBlowTests` and `FightShoveTests`. No existing test was changed.
