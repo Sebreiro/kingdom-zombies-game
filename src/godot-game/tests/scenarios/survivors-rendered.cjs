@@ -7,6 +7,7 @@ const {createHash} = require('node:crypto');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const runMenu = require('../../tools/gameplay-checks/run-menu.cjs');
+const {targetRow} = require('../../tools/gameplay-checks/target-choice.cjs');
 const {startRun} = require('../../tools/lan-checks/run-start.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 
@@ -398,6 +399,42 @@ async function choose(state, peer, selector, button) {
   return click(state, peer, await control(peer, selector), button);
 }
 
+const listOpen = draw => draw.input.campaign?.Targets?.Open === true;
+
+// Uses one target with E, as a player does who knows what he wants. A native key ends with a draw that has worked it
+// off, so the last draw says whether the list opened. Then the pointer clicks the row of the target. The row of a rally
+// waits for a second after its offer changed. Returns the rows of the list, or none when the target was the only one in
+// reach. What the target opens or sends is for the caller to await.
+async function useTarget(state, peer, kind, id) {
+  await tap(state, peer, key.interact);
+  if (!listOpen(last(peer))) return [];
+  const label = 'the row of ' + kind + ' ' + id;
+  const usable = await after(peer, draw => {
+    const row = draw.input.campaign.Targets.Rows.find(entry => entry.Kind === kind && entry.Id === id);
+    return !row || row.Enabled;
+  }, label + ' can be used');
+  const {path: row} = targetRow(usable.input.campaign.Targets, kind, id)
+    ?? assert.fail('TARGET_LIST_CLOSED ' + kind + ' ' + id);
+  // The row itself is no button, so the draws name only the text in it.
+  await click(state, peer, await control(peer, entry => entry.path === row + '/Text'));
+  await after(peer, draw => !listOpen(draw), label + ' is taken', usable.drawFrame);
+  return usable.input.campaign.Targets.Rows;
+}
+
+// Opens the list with E where two or more targets must be in reach.
+async function openTargets(state, peer) {
+  await tap(state, peer, key.interact);
+  const draw = last(peer);
+  assert(listOpen(draw), 'TARGET_LIST_CLOSED ' + peer.role);
+  return draw;
+}
+
+// The line of the world hint. With one target in reach it is the line of this target, with more only their number.
+function reachHint(draw, single) {
+  const count = draw.input.campaign?.Targets?.Count ?? 0;
+  return count > 1 ? copy('target.hint', {count}) : single;
+}
+
 // Puts the pointer on the side a movement key leads to: a survivor walks against its look only at the backward speed.
 function look(state, peer, code) {
   return render.look(state.input, peer, code);
@@ -455,13 +492,14 @@ const campOpen = draw => draw.input.campWindow?.Open === true;
 
 // D-14: Escape cancels an active drag and leaves browsing open, then closes the active inventory window, and only
 // then reaches the in-run menu, which alone leaves the run. An in-run menu that is already open lies over everything
-// else, so Escape steps it back first. The workspace closes its item menu, nearby target
-// list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
+// else, so Escape steps it back first. Then comes the list of targets, which shows only without a panel. The workspace
+// closes its item menu, nearby target list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
 // Food sales quantity field, closes the site list, the site panel and the camp window (with its Stash tab workspace)
 // before the own inventory window opened with I.
 const escapeOrder = [
   {step: 'step back in the in-run menu', active: draw => runMenuPage(draw) !== null,
     done: (draw, before) => runMenuPage(draw) !== runMenuPage(before)},
+  {step: 'close target list', active: draw => listOpen(draw), done: draw => !listOpen(draw)},
   {step: 'cancel drag or split preview', active: draw => browsing(draw) && shown(draw, dragging) > 0,
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
   {step: 'close item menu', active: draw => browsing(draw) && shown(draw, /\/ItemMenu\//) > 0,
@@ -573,7 +611,7 @@ async function stash(state, peer) {
   if (last(peer).input.survivors.Views.external?.Header.Kind === 'Stash') return last(peer);
   const reach = await committed(peer, row => row.campWindow?.AtMainBuilding === true,
     'camp scope reports the main building in reach');
-  await tap(state, peer, key.interact);
+  await useTarget(state, peer, 'Camp', 'main');
   return committed(peer, row => row.campWindow?.Open === true && row.campWindow.Tab === stashTab
     && external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
   'E at the main building opens the camp window on Stash with the stash selected', reach.drawFrame);
@@ -603,7 +641,8 @@ async function drag(state, peer, from, to, held = async () => null) {
 }
 
 module.exports = {open, close, reset, endFiles, enter, join, menu, key, last, after, committed, focus, send, press, tap,
-  pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
+  useTarget, openTargets, reachHint, pointer, look, click, choose, control, named, title, within, actor, own, nearby,
+  item, external, moveUntil, picture,
   finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
   explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
   checkBackward: native.checkBackward, profileNames: native.profileNames};

@@ -8,8 +8,9 @@ const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {environment} = require('../../tools/lan-checks/check.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
+const {targetRow} = require('../../tools/gameplay-checks/target-choice.cjs');
 
-const key = {escape: 4194305, enter: 4194309, menu: 4194370, left: 65, right: 68, interact: 69,
+const key = {escape: 4194305, enter: 4194309, menu: 4194370, left: 65, right: 68, down: 4194322, interact: 69,
   inventory: 73, jump: 32, food1: 49, shift: 4194325};
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
 const current = peer => lines(path.join(peer.directory, 'frames.ndjson')).at(-1);
@@ -63,6 +64,53 @@ async function open(context, rendered = false) {
     peers: [], port: await network.allocatePort()};
   state.project = await network.prepareProject(state);
   return state;
+}
+
+// One key, and the first record of a frame that has worked it off. `look` waits for a record; a driver with open streams
+// gives its own.
+async function tapSeen(state, peer, code, look) {
+  const {inputEvents} = current(peer);
+  await tap(state, peer, code);
+  return look(state, peer, row => row.inputEvents >= inputEvents + 2 && row.lastInput?.key === code
+    && !row.lastInput.pressed, 'the game takes the key ' + code);
+}
+
+// Leads the focus of an open list to the wanted row. A row that comes or goes meanwhile changes the way, so the list is
+// read again before the choice. Gives false when no list is open.
+async function aimRow(state, peer, row, kind, id, look) {
+  let seen = row;
+  for (let round = 0; round < 4; round++) {
+    const way = targetRow(seen.campaign?.Targets, kind, id);
+    if (way === null) return false;
+    if (way.down === 0) return true;
+    for (let count = 0; count < way.down; count++) seen = await tapSeen(state, peer, key.down, look);
+  }
+  throw new Error('TARGET_MOVES ' + kind + ' ' + id);
+}
+
+// Uses one target with E, as a player does who knows what he wants. Returns the rows of the list, or none when the
+// target was the only one in reach. What the target opens or sends is for the caller to await.
+async function useTarget(state, peer, kind, id, look = observe) {
+  const pressed = await tapSeen(state, peer, key.interact, look);
+  if (!await aimRow(state, peer, pressed, kind, id, look)) return [];
+  const chosen = await tapSeen(state, peer, key.enter, look);
+  assert.equal(chosen.campaign.Targets.Open, false, 'TARGET_NOT_TAKEN ' + kind + ' ' + id);
+  return pressed.campaign.Targets.Rows;
+}
+
+// Does everything of `useTarget` but the last key, and returns this key. So two players can use one target together.
+async function aimTarget(state, peer, kind, id, look = observe) {
+  if (current(peer).campaign.Targets.Count < 2) return key.interact;
+  const pressed = await tapSeen(state, peer, key.interact, look);
+  assert(await aimRow(state, peer, pressed, kind, id, look), 'TARGET_LIST_CLOSED ' + kind + ' ' + id);
+  return key.enter;
+}
+
+// Closes a list that is still open. Without one, Escape would open the in-run menu.
+async function closeTargets(state, peer, look = observe) {
+  if (!current(peer).campaign.Targets.Open) return;
+  const closed = await tapSeen(state, peer, key.escape, look);
+  assert.deepEqual([closed.campaign.Targets.Open, closed.runMenu.Open], [false, false], 'Escape closes only the list');
 }
 
 // Each role owns one distinctly named profile (UI-SPEC player identity markers). The root sits outside the role
@@ -858,7 +906,8 @@ async function lanPrivacy(state) {
     - (actor(back).X - back.survivors.World.OriginX)) <= 0.5, 'current roster position travels with its world');
   const atMain = await observe(state, watcher, row => row.campWindow?.AtMainBuilding === true,
     'camp scope reports the main building in reach');
-  await tap(state, watcher, key.interact);
+  const others = await peopleAndItems(state, watcher);
+  await useTarget(state, watcher, 'Camp', 'main');
   const camp = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
     && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && settledNearbyWorkspace(row),
   'E at the main building opens the camp window on Stash with the stash selected');
@@ -934,8 +983,42 @@ async function lanPrivacy(state) {
   const remote = await action(state, guest, 'select', stash, 'AccessLost');
   assert(!external(remote), 'remote stash reveals no rows or token');
   return evidence(state, 'survivors.headless.lan-privacy', peers,
-    {agreement, apart, back, atMain, camp, people, selector, next, pile, returned, dense, selected, closedCamp, views,
+    {agreement, apart, back, atMain, others, camp, people, selector, next, pile, returned, dense, selected, closedCamp, views,
       receipts, corrected, revoked, remote});
+}
+
+// The row for people and items at the main building, where the stash is in reach too. It opens the list to choose from.
+// The stash has no line there and is never selected, not even for one frame. Escape closes the window.
+async function peopleAndItems(state, watcher) {
+  const from = current(watcher);
+  const rows = await useTarget(state, watcher, 'Nearby', 'nearby');
+  assert.deepEqual(rows.map(row => row.Kind).filter(kind => kind !== 'Site'), ['Camp', 'Nearby'],
+    'the main building is one row, and people and items are another one');
+  const open = await observe(state, watcher, row => row.inventoryOpen && settledNearbyWorkspace(row),
+    'the row for people and items opens the inventory');
+  assert.notEqual(open.campWindow?.Open, true, 'it does not open the camp');
+  const listed = nearby(open), offered = listed.filter(entry => entry.Kind !== 'Stash');
+  assert.equal(offered.length, listed.length - 1, 'the host sends the stash too');
+  assert.deepEqual([...new Set(offered.map(entry => entry.Kind))].sort(), ['Npc', 'Pile'], 'people and piles');
+  const line = ({Kind, Id}) => 'InventoryWorkspace/InventoryPanels/NearbyChoices/Rows/NearbyChoice_' + (Kind === 'Stash'
+    ? Kind : Kind + '_' + Buffer.from(Id).toString('hex').toUpperCase());
+  for (const kind of ['Npc', 'Pile']) {
+    await inject(state, watcher, {action: 'focus', control: line(offered.find(entry => entry.Kind === kind))});
+  }
+  // The game answers a request for a node only when the node is there. The next request takes the place of this one.
+  await assert.rejects(network.input(watcher, state, Date.now() + 500, {action: 'focus', control: line({Kind: 'Stash'})}),
+    /input ack/, 'the list has no line for the stash');
+  await tap(state, watcher, key.escape);
+  const closed = await observe(state, watcher, row => !row.inventoryOpen && row.frame > open.frame,
+    'Escape closes the list with its window');
+  assert.equal(closed.runMenu.Open, false, 'Escape opens no menu');
+  const frames = framesAfter(watcher, from)().filter(row => row.frame <= closed.frame);
+  assert(frames.length > 0 && frames.every(row => row.nearby?.kind !== 'Stash' && !row.survivors?.Views?.external),
+    'no stash is selected at any moment, and nothing else');
+  const chosen = frames.findLast(row => row.campaign.Targets.Open && row.survivors?.Views?.nearby);
+  assert.equal(Number(/\((\d+)\)$/.exec(chosen.campaign.Targets.Rows.at(-1).Text)[1]),
+    chosen.survivors.Views.nearby.Header.Count - 1, 'the number leaves out the stash');
+  return {rows, offered: offered.length, frames: frames.length};
 }
 
 function settledNearbyWorkspace(row) {
@@ -993,7 +1076,7 @@ async function checkLooseItems(state, watcher, peers) {
   await tap(state, watcher, key.escape);
   const escaped = await observe(state, watcher, row => !row.inventoryOpen && !external(row) && !row.campWindow?.Open,
     'one Escape closes the workspace after the transferred bag and descendant have closed');
-  await tap(state, watcher, key.interact);
+  await useTarget(state, watcher, 'Camp', 'main');
   const reopened = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
     && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && !windowFor(row, bag.Id)
     && !windowFor(row, opened.pouch.Id) && settledNearbyWorkspace(row),
@@ -1042,6 +1125,7 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, nativeError, ended, key, current, actor, own, nearby, external, item, wait,
   observe, launch, seed, enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
+  useTarget, aimTarget, closeTargets,
   profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, tracked,
   silenceExpected}};
 

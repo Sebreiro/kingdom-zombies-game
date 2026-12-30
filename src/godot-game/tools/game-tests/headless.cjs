@@ -35,9 +35,11 @@ const otherKey = 70;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
 const instructions = 'Move: A / D or Left / Right arrows.\nM: Map. Esc: Menu.';
-// The player starts at x = -8. The left rally at x = -9 and the barracks site at x = -6.7 are both in reach (3 u)
-// there. The key E belongs to the nearer one, the rally. Its banner has the prompt, so the hint names no site.
-const startReach = '\nShared stash out of reach.';
+// The player starts at x = -8. The left rally at x = -9, the barracks site at x = -6.7 and the people who stand there are
+// in reach (3 u). So the key E asks which of them, and the hint gives their number. The camp of this fixture begins at
+// x = -6.5. The main building is in reach from there on too, and the other three still are.
+const startReach = '\n3 things in reach (E).';
+const campReach = '\n4 things in reach (E).';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,
@@ -79,7 +81,7 @@ function verifyTransitions(peer, nonce, stopped) {
   const [before, after] = transitions;
   assert.equal(before.hint, instructions + startReach + ' Rest is unsafe with an enemy nearby.',
     'RUN_WORLD_UNSAFE_HINT');
-  assert.equal(after.hint, instructions + '\nMain building in reach (E). Safe to rest.', 'RUN_WORLD_SAFE_HINT');
+  assert.equal(after.hint, instructions + campReach + ' Safe to rest.', 'RUN_WORLD_SAFE_HINT');
   assert.equal(before.position, -8000, 'RUN_WORLD_SPAWN');
   assert.ok(after.position >= -6500 && after.position > before.position, 'RUN_WORLD_MOVED_INTO_ACCESS');
   assert.ok(after.elapsed > before.elapsed && after.revision > before.revision, 'RUN_WORLD_ELAPSED_ADVANCED');

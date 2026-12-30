@@ -489,13 +489,20 @@ const reasonValues = (rally, money) => ({
   'camp.money.need': {price: rally.Price, money},
 }[rally.Reason] ?? {});
 
-// The offers that fit a state of the prompt. The first one takes the key, the others wait or are blocked.
-function offersOf(rally) {
-  if (rally.State === 'Out') return ['recall', 'recall-wait', 'recalling'].map(id => copy('campaign.rally.' + id));
+// Whether another target is in reach beside the rally. Then E opens the list and the prompt names no key.
+const several = draw => (draw.input.campaign?.Targets?.Count ?? 0) > 1;
+
+// The offers that fit a state of the prompt. The first one can be used now, the others wait or are blocked. Only an
+// offer that is alone in reach has the key in its line. Beside another target the line of a usable offer is the same as
+// that of a waiting one, and the row in the list says which it is.
+function offersOf(rally, listed = false) {
+  if (rally.State === 'Out') {
+    return [...listed ? [] : ['recall'], 'recall-wait', 'recalling'].map(id => copy('campaign.rally.' + id));
+  }
   if (rally.State === 'Returning') return [rally.OnTheWay ? copy('campaign.rally.returning', {count: rally.OnTheWay})
     : copy('campaign.rally.blocked.returning')];
   const blocked = copy('campaign.rally.send-blocked', {price: rally.Price});
-  return rally.Reason ? [blocked] : [copy('campaign.rally.send', {price: rally.Price}), blocked,
+  return rally.Reason ? [blocked] : [...listed ? [] : [copy('campaign.rally.send', {price: rally.Price})], blocked,
     copy('campaign.rally.sending')];
 }
 const rallyShape = {Id: 'text', State: 'text', Stationed: 'number', Ready: 'number', Needed: 'number', Melee: 'number',
@@ -532,7 +539,8 @@ function promptState(draw, rally) {
     if (shown !== wanted) return name + ' says "' + shown + '" and not "' + wanted + '"';
   }
   const offer = found(draw, paths.rallyOffer)?.text ?? null;
-  return offersOf(rally).includes(offer) ? null : 'the offer "' + offer + '" does not fit the state ' + State;
+  return offersOf(rally, several(draw)).includes(offer) ? null
+    : 'the offer "' + offer + '" does not fit the state ' + State + (several(draw) ? ' beside another target' : '');
 }
 // Every line says what the record says and fits into its place.
 const promptFits = (draw, rally) => promptState(draw, rally) ?? textFits(draw, promptNames(draw, rally));
@@ -567,11 +575,11 @@ function warriorsCounted([before, ...draws]) {
   }
   return null;
 }
-// Whether the offer that shows takes the key E now.
+// Whether the offer that shows can be sent with E now: at once when it is alone, else by its row in the list.
 const takesKey = draw => {
   const {Rally: rally} = draw.input.campaign;
   return !!rally && !rally.Reason && rally.State !== 'Returning' && found(draw, paths.rallyOffer)?.text
-    === offersOf(rally)[0];
+    === offersOf(rally, several(draw))[0];
 };
 
 // PortalStage: from 75 percent of the health on a portal is damaged, from 40 percent on badly. A destroyed one plays
@@ -1247,8 +1255,8 @@ async function orderWork(state, peer, id, kind, tier, next = 0) {
   if (id === 'main') await campTab(state, peer, 'Main', price + next);
   else {
     const X = siteX(content, id);
-    // A rally point stands beside each first tower and, without a wall, behind the barracks. The nearer place gets the
-    // key E. So the player stands behind a wall or a barracks and in front of a tower.
+    // A rally point stands beside each first tower and, without a wall, behind the barracks. The key E asks then, and
+    // the row of the site is chosen. The player stands behind a wall or a barracks and in front of a tower.
     await walk(state, peer, X + (id.includes('tower') ? 1 : -1) * Math.sign(X) * SubunitsPerUnit, id);
     await solo.openSite(state, peer, id);
   }

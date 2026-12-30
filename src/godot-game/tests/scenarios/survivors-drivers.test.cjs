@@ -938,6 +938,67 @@ test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   assert.equal(opened.input.nearby.kind, 'Stash');
 });
 
+// R21: with two or more targets in reach E opens a list. The driver clicks the row of the target that it names. The row of
+// a rally waits for a second after a change, and the driver waits with it.
+test('UseTarget_OpenList_ClicksTheNamedRow', async t => {
+  const rowsOf = usable => [{Kind: 'Rally', Id: 'left.rally', Text: 'Send squad · 25 money', Enabled: usable},
+    {Kind: 'Site', Id: 'left.tower.1', Text: 'Tower 1 (left)', Enabled: true}];
+  const world = (t, {found = 2, usable = true} = {}) => {
+    const directory = scratch(t);
+    const peer = fakePeer(directory, 'solo', 4303);
+    let events = 0;
+    const show = (open, lastInput, ready = usable) => writeDraw(peer, {inputEvents: events, lastInput, campaign: {Targets:
+      {Open: open, Focus: 0, Count: found, Rows: open ? rowsOf(ready) : []}}}, open ? [0, 1].map(index =>
+      control('TargetSelector/Rows/' + index + '/Text', rowsOf(ready)[index].Text, {x: 360, y: 500 + 44 * index})) : []);
+    show(false, null);
+    let open = false;
+    const input = fakeInput(directory, (target, request) => {
+      if (request.action === 'click') show(open = false, null);
+      if (request.action !== 'key') return;
+      open ||= request.pressed && found > 1;
+      events += 1;
+      show(open, {key: request.key, pressed: request.pressed, echo: false});
+      if (!usable && !request.pressed) setTimeout(() => show(true, null, true), 60);
+    });
+    return {peer, state: {directory, nonce, peers: [peer], input}, clicks: () => input.records.filter(row =>
+      row.action === 'click').map(({x, y}) => [x, y])};
+  };
+  await t.test('each row has its own place', async t => {
+    for (const [kind, id, y] of [['Rally', 'left.rally', 500], ['Site', 'left.tower.1', 544]]) {
+      const {state, peer, clicks} = world(t);
+      assert.deepEqual(await run.useTarget(state, peer, kind, id), rowsOf(true));
+      assert.deepEqual(clicks(), [[360, y]]);
+    }
+  });
+  await t.test('one target needs no click', async t => {
+    const {state, peer, clicks} = world(t, {found: 1});
+    assert.deepEqual(await run.useTarget(state, peer, 'Site', 'left.tower.1'), []);
+    assert.deepEqual(clicks(), []);
+    await assert.rejects(run.openTargets(state, peer), /TARGET_LIST_CLOSED solo/);
+  });
+  await t.test('a row that waits is clicked when it is ready', async t => {
+    const {state, peer, clicks} = world(t, {usable: false});
+    await run.useTarget(state, peer, 'Rally', 'left.rally');
+    assert.deepEqual(clicks(), [[360, 500]]);
+  });
+  await t.test('a target that is not in the list is an error and gets no click', async t => {
+    const {state, peer, clicks} = world(t);
+    await assert.rejects(run.useTarget(state, peer, 'Camp', 'main'), /TARGET_MISSING Camp main among Rally left\.rally/);
+    assert.deepEqual(clicks(), []);
+  });
+  await t.test('the hint counts two targets and names one', () => {
+    const hint = Count => run.reachHint({input: {campaign: {Targets: {Count}}}}, 'one line');
+    assert.deepEqual([hint(1), hint(2), hint(3)], ['one line', '2 things in reach (E).', '3 things in reach (E).']);
+  });
+});
+
+test('Menu_OpenTargetList_ClosesFirst', async t => {
+  const listed = inRun([control('TargetSelector/Rows/0/Text', 'Main building')], false);
+  listed.input.campaign = {Targets: {Open: true, Focus: 0, Count: 2, Rows: []}};
+  const {state, peer} = scriptedEscapes(t, [listed, inRun([], false), ...leaveScenes()]);
+  assert.deepEqual(await run.menu(state, peer), ['close target list', 'leave through the in-run menu']);
+});
+
 // The tooltip of a hovered menu option repeats its text, in the coordinates of its own popup window. Only the option
 // itself is pressed.
 test('Control_HoveredOptionTooltip_IsNoCandidate', async t => {

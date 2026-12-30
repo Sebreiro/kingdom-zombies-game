@@ -567,22 +567,31 @@ async function rallyCase(state) {
   if (run.last(peer).input.inventoryOpen) await closeInventory(state, peer);
   await after(peer, (row, draw) => takesKey(draw), 'the prompt is back', 0);
 
-  // One squad out: the prompt changes to the recall and takes no key for a second.
+  // One squad out: the offer changes to the recall and cannot be used for a second. The tower is in reach too, so E
+  // opens the list each time, and within this second Enter does nothing on the row of the rally.
   const sent = drawMark(peer);
-  const press = () => run.tap(state, peer, key.interact);
+  const press = () => run.useTarget(state, peer, 'Rally', Rally);
+  const rowOf = draw => draw.input.campaign.Targets.Rows.find(row => row.Kind === 'Rally' && row.Id === Rally);
   await press();
   await after(peer, () => offer()?.State === 'Out', 'the squad goes', 0);
   assert.equal(carried(), purse - ready.draw.input.campaign.Rally.Price, 'the price of the squad');
   const wait = copy('campaign.rally.recall-wait');
+  const asked = run.last(peer).input.runAction?.sequence;
+  const waits = await run.openTargets(state, peer);
+  assert.deepEqual([rowOf(waits)?.Enabled, rowOf(waits)?.Text, waits.input.campaign.Targets.Focus], [false, wait, 0],
+    'the recall waits in the first second');
+  await run.tap(state, peer, key.enter);
+  const usable = await after(peer, (row, draw) => rowOf(draw)?.Enabled === true, 'the recall can be used', 0);
+  assert.deepEqual([offer().State, usable.input.runAction?.sequence], ['Out', asked],
+    'E and Enter in the first second do nothing');
+  await run.tap(state, peer, key.escape);
+  await after(peer, row => !row.campaign.Targets.Open && !row.runMenu.Open, 'Escape closes only the list', 0);
   const out = await prompt('out', (rally, draw) => rally.State === 'Out' && textOf(draw, paths.rallyOffer) === wait);
-  await press();
-  const usable = await after(peer, (row, draw) => takesKey(draw), 'the recall takes the key', 0);
-  assert.equal(offer().State, 'Out', 'a second E in the first second does nothing');
   const {Orders: [order]} = await base.freshAudit(state, peer);
   const beyond = () => reading(peer).world.Actors.some(({Id, X: x}) => order.Members.includes(Id)
     && x < reading(peer).world.CampLeft - RecallOutside);
   await window.passUntil(state, peer, 'a member leaves the camp', beyond, SquadLeavesMs, {stepMs: 200});
-  await after(peer, (row, draw) => takesKey(draw), 'the recall still takes the key', 0);
+  await after(peer, (row, draw) => takesKey(draw), 'the recall can still be used', 0);
   const recall = await prompt('recall', (rally, draw) => rally.State === 'Out' && takesKey(draw));
   await press();
   const returning = await prompt('returning', rally => rally.State === 'Returning' && rally.OnTheWay > 0);
@@ -596,7 +605,7 @@ async function rallyCase(state) {
   await walk(state, peer, 0, 'the main building',
     {done: () => run.last(peer).input.campWindow?.AtMainBuilding === true});
   await after(peer, (row, draw) => !found(draw, paths.rally), 'the prompt goes away', 0);
-  await press();
+  await run.useTarget(state, peer, 'Camp', 'main');
   const camped = await shot(state, peer, 'campaign-rally-camp', row => row.campWindow?.Open === true, run.last(peer)
     .drawFrame);
   await solo.closeCamp(state, peer);

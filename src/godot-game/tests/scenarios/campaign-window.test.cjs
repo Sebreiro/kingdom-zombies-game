@@ -479,6 +479,23 @@ test('PromptState_LineThatTheRecordDoesNotSay_IsAViolation', async t => {
     at(paths.rallyOffer).text = 'E: ' + at(paths.rallyOffer).text;
   });
   assert.deepEqual([judge(free), window.takesKey(free)], [null, true]);
+  // Beside another target E opens the list. Then the line must not name the key, and alone it must.
+  const beside = (draw, Count) => {
+    const copy = structuredClone(draw);
+    copy.input.campaign.Targets = {Open: false, Focus: 0, Rows: [], Count};
+    return copy;
+  };
+  const keyless = changed('prompt', draw => {
+    draw.input.campaign.Rally.Reason = null;
+    draw.controls = draw.controls.filter(entry => entry.path !== paths.rallyReason);
+  });
+  assert.deepEqual([1, 2, 3].map(count => window.takesKey(beside(keyless, count))), [false, true, true],
+    'without the key: wrong with one target, right with two');
+  assert.deepEqual([1, 2, 3].map(count => window.takesKey(beside(free, count))), [true, false, false],
+    'with the key: right with one target, wrong with two');
+  assert.deepEqual([judge(beside(keyless, 2)), judge(beside(free, 1))], [null, null]);
+  assert.match(judge(beside(free, 2)), /"E: Send squad .*" does not fit the state None beside another target/);
+  assert.equal(window.takesKey(beside(recorded.prompt, 2)), false, 'a blocked offer cannot be used in the list either');
   const two = changed('prompt', draw => { draw.input.campaign.Rally.Archers = 2; });
   assert.match(judge(two), /RallySquad says "Squad: 2 melee · 1 archer" and not "Squad: 2 melee · 2 archers"/);
 });
@@ -1199,7 +1216,8 @@ function contestWorld({leaks = false, hostStatus = 'Accepted', guestStatus = 'Sq
   };
   const stub = {...rendered, last: draw,
     async focus(state, peer) { world.front = peer.role; world.calls.push('focus ' + peer.role); return draw(peer); },
-    async tap(state, peer) {
+    async useTarget(state, peer, kind, id) {
+      assert.deepEqual([kind, id], ['Rally', 'left.rally'], 'the rally is chosen by its name');
       assert.equal(world.front, peer.role, 'only the window in front takes a key');
       world.calls.push('press ' + peer.role + ' at ' + shows(peer.role) + ', host ' + shows('host'));
       world.pressed[peer.role] = true;
@@ -1273,7 +1291,8 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
     };
     const stub = {...rendered, last: draw, focus: async (state, peer) => draw(peer), look: async () => {},
       press: async (state, peer, code, down) => { world.walks = down; world.calls.push(down ? 'walk' : 'stand'); },
-      tap: async () => { world.asked = true; world.calls.push('E at ' + world.x); }};
+      useTarget: async (state, peer, kind) => { world.asked = true; world.calls.push('E at ' + world.x);
+        assert.equal(kind, 'Rally'); }};
     const until = async (peer, rule, label) => {
       for (let count = 0; count < 50; count++) {
         const now = draw(peer);
@@ -1388,7 +1407,10 @@ function stuckGame(shows = {}) {
   const real = require('./campaign-headless.cjs').helpers;
   const base = {...real, reading, pass, requireRule: () => {}, waitWorks: async () => {}, portalHit: async () => {},
     freshAudit: async () => ({Orders: [{Members: ['survivor-02']}], Zombies: [], Warriors: [], ...shows.audit})};
-  const stub = {...rendered, last: () => draw, tap: async () => {}, choose: async () => {}, focus: async () => draw,
+  const listed = {...draw, input: {...draw.input, campaign: {...draw.input.campaign, Targets: {Open: true, Focus: 0,
+    Rows: [{Kind: 'Rally', Id: 'left.rally', Text: rendered.copy('campaign.rally.recall-wait'), Enabled: false}]}}}};
+  const stub = {...rendered, last: () => draw, tap: async () => {}, useTarget: async () => [], openTargets: async () =>
+    listed, choose: async () => {}, focus: async () => draw,
     committed: async () => draw, control: async () => ({x: 0, y: 0}), press: async () => {}, look: async () => {}};
   const camp = require('./camp-solo.cjs').helpers;
   const quiet = Object.fromEntries(Object.entries(camp).map(([name, value]) => [name,
@@ -1772,10 +1794,11 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   for (const part of [
     'RallyReach.SendKind => copy.Text(id: "campaign.rally.sending")',
     'RallyReach.RecallKind => copy.Text(id: "campaign.rally.recalling")',
-    'RallyOfferView.Out => copy.Text(id: usable ? "campaign.rally.recall" : "campaign.rally.recall-wait")',
+    'RallyOfferView.Out => copy.Text(id: keyed ? "campaign.rally.recall" : "campaign.rally.recall-wait")',
     'RallyOfferView.Returning when offer.Row.OnTheWay == 0 => copy.Text(id: "campaign.rally.blocked.returning")',
     'RallyOfferView.Returning => copy.Format(id: "campaign.rally.returning"',
-    '_ => copy.Format(id: usable ? "campaign.rally.send" : "campaign.rally.send-blocked"',
+    '_ => copy.Format(id: keyed ? "campaign.rally.send" : "campaign.rally.send-blocked"',
+    'keyed: usable && !several',
   ]) assert(text.includes(part), part);
   const judge = draw => window.promptState(draw, draw.input.campaign.Rally);
   const draws = [recorded.lanOffer, recorded.lanRecall, recorded.lanReturning];

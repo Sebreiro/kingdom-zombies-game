@@ -270,7 +270,7 @@ async function overlappingSelection(state, peer, joined) {
   assert.equal(actor(joined.input, first).Y, actor(joined.input, second).Y);
   // E within the main building opens the camp window on Stash (07-13), whose target list opens from NearbyTarget.
   await run.committed(peer, row => row.campWindow?.AtMainBuilding === true, 'camp scope reports the main building');
-  await run.tap(state, peer, key.interact);
+  await run.useTarget(state, peer, 'Camp', 'main');
   const pictures = [];
   for (const [index, id] of [first, second].entries()) {
     await run.choose(state, peer, named('NearbyTarget'));

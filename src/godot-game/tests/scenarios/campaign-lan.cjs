@@ -283,8 +283,9 @@ function notCured(rally) {
   return rally.Reason + (short ? ' with ' + rally.Stationed + ' of ' + rally.Needed + ' warriors' : '');
 }
 
-// E at the rally, by a player whose own focused draw shows an offer that takes the key. The offer must be the one that
-// the row means, or no key is sent. Returns the answer of the host.
+// E at the rally, by a player whose own focused draw shows an offer that he can use. The tower beside the rally is in
+// reach too, so the row of the rally is chosen. The offer must be the one that the case means, or no key is sent.
+// Returns the answer of the host.
 const offered = {[SendKind]: 'None', [RecallKind]: 'Out'};
 async function pressOffer(state, peer, kind) {
   await run.focus(state, peer);
@@ -293,7 +294,7 @@ async function pressOffer(state, peer, kind) {
   if (before.offer?.State !== offered[kind]) {
     throw new Error('CAMPAIGN_CONTEST ' + peer.role + ' sees ' + before.offer?.State + ' before ' + kind);
   }
-  await run.tap(state, peer, key.interact);
+  await run.useTarget(state, peer, 'Rally', Rally);
   return {...before, role: peer.role, answer: native.receipt(state, peer, kind, usable.input, peer.role + ' ' + kind)};
 }
 

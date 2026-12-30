@@ -12,6 +12,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
+const {copy} = require('./survivors-rendered.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
 const {contains, textsOf, newsSince, placesOf: placesInRecord, HalfStep} = require('./campaign-records.cjs');
 
@@ -3393,7 +3394,8 @@ async function purseOf(state, peer) {
   return {carried: {[peer.role]: money(reading(peer).row)}, stash: StashFunds};
 }
 
-// One command of a rally with the money before and after it. `key` presses E at the rally, as a player does.
+// One command of a rally with the money before and after it. `byKey` uses E at the rally, as a player does. Beside a
+// tower E opens the list, and the row of the rally sends the offer.
 const sendTerms = (Rally, Target, Price = RallyPrice) => ({Rally, Price, Target});
 async function rallyCommand(state, peer, orders, kind, request, expected, byKey = false) {
   const before = await purseOf(state, peer);
@@ -3424,7 +3426,7 @@ async function readyPrompt(state, peer, kind, rally) {
 
 async function pressRally(state, peer, kind, rally) {
   const ready = await readyPrompt(state, peer, kind, rally);
-  await camp.helpers.tap(state, peer, key.interact);
+  await camp.helpers.useTarget(state, peer, 'Rally', rally);
   return receipt(state, peer, kind, ready, 'E at ' + rally);
 }
 
@@ -3454,13 +3456,38 @@ async function depositMoney(state, peer, below) {
   return money(reading(peer).row);
 }
 
-// Stands beside a rally, nearer to it than to every other place that answers E.
+// Stands beside a rally. A tower is in reach there too, so the key E asks which of the two.
 const atRally = async (state, peer, id) => {
   const {X} = rallyOf(reading(peer).world, id);
   await walk(state, peer, X, id);
   await camp.helpers.standAt(state, peer, X - 400, X + 400, id);
   return X;
 };
+
+// The list at the rally beside a tower. The first E only opens it: no money goes and nothing is asked of the host. The
+// row of the rally names the price, and Down with Enter opens the tower in place of the squad.
+async function listAtRally(state, peer, rally, tower) {
+  const before = await readyPrompt(state, peer, 'camp-assault', rally);
+  await camp.helpers.tap(state, peer, key.interact);
+  const open = await seen(state, peer, row => row.campaign.Targets.Open, 'E opens the list at ' + rally);
+  const later = await seen(state, peer, row => row.nowMilliseconds >= open.nowMilliseconds + 500, 'nothing follows');
+  const {Rows: rows, Focus: focus} = later.campaign.Targets;
+  assert.deepEqual(rows.filter(row => row.Kind !== 'Nearby').map(row => [row.Kind, row.Id]),
+    [['Rally', rally], ['Site', tower]], 'the rally and the tower');
+  assert.deepEqual([rows[0].Text, rows[0].Enabled, focus], [copy('campaign.rally.send-blocked',
+    {price: before.campaign.Rally.Price}), true, 0], 'the row shows the offer of the rally');
+  assert.deepEqual([money(later), later.runAction?.sequence, later.campWindow?.Site ?? null],
+    [money(before), before.runAction?.sequence, null], 'the first E only opens the list');
+  assert.equal(rallyOf(reading(peer).world, rally).State, 'None', 'no squad goes');
+  // The next E would choose the first row, so the list closes before the tower is chosen by name.
+  await camp.helpers.closeTargets(state, peer);
+  await camp.helpers.useTarget(state, peer, 'Site', tower);
+  const panel = await sample(state, peer, row => row.campWindow?.Site, 'the row of the tower opens a site');
+  assert.equal(panel.campWindow.Site, tower, 'Down and Enter open the tower');
+  await camp.helpers.closeSite(state, peer);
+  assert.equal(rallyOf(reading(peer).world, rally).State, 'None', 'still no squad goes');
+  return {rows, money: money(before), openFrame: open.frame, panelFrame: panel.frame};
+}
 
 async function firstSquad(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
@@ -3500,6 +3527,7 @@ async function firstSquad(state) {
   await atRally(state, peer, leftRally);
   await command(sendTerms(leftRally, portal, RallyPrice - 1), 'StaleQuote');
   await command(sendTerms(leftRally, next), 'StaleQuote');
+  const listed = await listAtRally(state, peer, leftRally, 'left.tower.1');
   requireTime(reading(peer).now, 0, 580_000, 'the squad is ready');
 
   await passTo(state, peer, HitAt - 200, [HitAt]);
@@ -3562,7 +3590,7 @@ async function firstSquad(state) {
   const {portalAt, met} = firstThreat(threats);
   const arrowsOfMembers = rows.flatMap(row => row.PortalHits).filter(hit => hit.TargetId === portal
     && order.Members.includes(hit.SourceId)).length;
-  return {peer, opening: opening.frame, places, seven, eight, hitAt, sent: sent.at, stationed, orders, order,
+  return {peer, opening: opening.frame, places, seven, eight, listed, hitAt, sent: sent.at, stationed, orders, order,
     planned, dusk: [at(after, Nightfall - AroundDuskMs), at(after, Nightfall), at(after, Nightfall + AroundDuskMs)]
       .map(row => ({Elapsed: row.Elapsed, ...rallyOf(row, leftRally)})), met, portalAt,
     destroyedAt: portalOf(final, portal).DestroyedAt, turnedAt, arrowsOfMembers, marks: marks.length,

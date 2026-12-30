@@ -49,11 +49,24 @@ function campPrivacy(rows) {
   return rows.length;
 }
 
-// The site hint a guest's world help must show (UA-6, 07-31 Run 2 F42): with every panel closed it names the nearest
-// site in reach, which is the first of the hint draw's Reach and the site E opened first (`seen`, from openSite); its
-// text uses the title that site's panel drew. Anything else fails with CAMP_HINT.
+// The site hint a guest's world help must show (UA-6, 07-31 Run 2 F42), with every panel closed. With one target in
+// reach it names this site, which is the first of the hint draw's Reach and the site E opened (`seen`, from openSite);
+// its text uses the title that site's panel drew. With more it gives only the number of the same draw, and the list of E
+// must have had exactly the sites of its Reach. Anything else fails with CAMP_HINT.
 function guestSiteHint(hintDraw, seen) {
-  const nearest = hintDraw?.input?.campWindow?.Reach?.[0];
+  const reach = hintDraw?.input?.campWindow?.Reach ?? [];
+  const count = hintDraw?.input?.campaign?.Targets?.Count;
+  if (!Number.isSafeInteger(count) || count < Math.max(1, reach.length)) {
+    throw new Error('CAMP_HINT ' + count + ' targets with ' + reach.length + ' sites');
+  }
+  if (count > 1) {
+    const [near, listed] = [reach, seen?.listed ?? []].map(sites => [...sites].sort().join());
+    if (!near || near !== listed || !reach.includes(seen.site)) {
+      throw new Error('CAMP_HINT sites ' + near + ' listed ' + listed + ' opened ' + seen?.site);
+    }
+    return run.reachHint(hintDraw, null);
+  }
+  const [nearest] = reach;
   if (!nearest || seen?.site !== nearest || seen.reach?.[0] !== nearest || typeof seen.title !== 'string'
     || !seen.title) {
     throw new Error('CAMP_HINT nearest ' + nearest + ' opened ' + seen?.site);
@@ -306,7 +319,8 @@ async function purchase(state, id) {
   const hint = await turn(state, buyer, async () => {
     const reach = await toMain(state, buyer);
     return run.after(buyer, draw => draw.input.campWindow?.AtMainBuilding === true
-      && hintFits(draw, run.copy('camp.hint.main')), 'the guest hint at the main building', reach.drawFrame - 1);
+      && hintFits(draw, run.reachHint(draw, run.copy('camp.hint.main'))), 'the guest hint at the main building',
+    reach.drawFrame - 1);
   });
   for (const peer of [buyer, host]) await turn(state, peer, async () => {
     await openCamp(state, peer);
@@ -518,8 +532,8 @@ async function sites(state, id) {
     seen[peer.role] = {};
     panels.push(await openSite(state, peer, wall, seen[peer.role]));
   });
-  // With several sites in reach the world hint names the nearest one, the site E opens (UA-6; FoundationCamp-
-  // Interaction.ReachId). At left.wall.1 that is left.tower.1, which comes into reach first (07-31 Run 2 F42).
+  // At left.wall.1 the guest has left.tower.1 in reach too, so the world hint gives the number of the targets, and the
+  // list of E has both sites (UA-6; FoundationCampInteraction.ReachId, 07-31 Run 2 F42).
   const title = panels[0].controls.find(entry => entry.visible && entry.path.endsWith('/SiteTitle')).text;
   const guest = guests[0];
   const guestHint = guestSiteHint(hints[guest.role], seen[guest.role]);

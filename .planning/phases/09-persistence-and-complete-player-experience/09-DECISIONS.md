@@ -802,3 +802,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** close the list with every button beside it; let only the left button point, and give the other buttons what their action has as a key
 - **Chosen:** the second one. The left button always points: at a row, or beside the list, which closes it. That also holds when the player gave it to an action. Another button chooses the focused row when Interact has it, and walks when a direction has it. Every other press is taken without an effect, so the button of the left hand neither attacks nor closes the list. The wheel scrolls.
 - **Follow-up:** none
+
+## U-91: The hint that the smoke expects at the start of a run
+
+- **Step:** execute 09-17
+- **Kind:** technical
+- **Question or problem:** the plan says that `tools/game-tests/headless.cjs` does not change. But `basic.headless` compares the hint in the world word for word at two places, and since task 3 the hint gives the number of the targets there. At the start of a run the rally, the barracks place and people are in reach. The old text at that place was "Shared stash out of reach.", because the hint was silent when a rally won the key.
+- **Options:** take the number out of the hint at the start of a run; change the two expected texts of the smoke
+- **Chosen:** the second one. The game does what the contract asks for: the hint never hides that E asks. The smoke still compares both texts word for word, with 3 things at the start and 4 at the border of the camp. Nothing else in the file changed.
+- **Follow-up:** none
+
+## U-92: How two players use one rally in the same moment
+
+- **Step:** execute 09-17
+- **Kind:** technical
+- **Question or problem:** `campaign.headless.lan.orders` lets two players press E at one rally together. A tower is in reach there too, so E now opens a list for both. When each player opened his list and chose his row alone, the keys of the two could be far apart.
+- **Options:** let each player do all his keys at his own pace; let both open the list and go to the row first, and press the last key together
+- **Chosen:** the second one. So the two requests are as close together as before. A list that is still open after the answers is closed with Escape, because an offer that changed cannot be chosen for a second.
+- **Follow-up:** none

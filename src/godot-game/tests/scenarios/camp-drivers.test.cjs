@@ -1954,33 +1954,52 @@ test('Contest_ProvenClicks_JudgesTheMoneyOnly', async t => {
   }
 });
 
-// 07-31 Run 2 F42: at left.wall.1 the guest has left.tower.1 and left.wall.1 in reach, and its hint names the nearest
-// one (the first of Reach), the site E opens first; the driver judges that title, not the wall's.
+// 07-31 Run 2 F42: with one site in reach the hint of the guest names it, the site that E opens. At left.wall.1 the guest
+// has left.tower.1 in reach too. Then E asks, and the hint gives the number of the targets (R21).
 test('GuestSiteHint_NearestSiteInReach_Named', async t => {
   const {guestSiteHint} = lanRendered().helpers;
   const {hintFits} = solo.helpers;
-  const reach = ['left.tower.1', 'left.wall.1'];
-  const hintDraw = text => ({input: {campWindow: {Open: false, Reach: reach}}, controls: [placedAt('Hint', text, 636,
+  const reach = ['left.tower.1'];
+  const hintDraw = (text, Reach = reach, Count = Reach.length) => ({input: {campaign: {Targets: {Count}},
+    campWindow: {Open: false, Reach}}, controls: [placedAt('Hint', text, 636,
     36, 926, 72)]});
   const run2 = hintDraw('Move: A / D or arrows.\nM: Map. Esc: Menu.\nTower 1 (left) in reach (E).');
   const seen = {reach, site: 'left.tower.1', title: 'Tower 1 (left)'};
-  await t.test('the Run 2 guest hint names the tower E opened first and fits', () => {
+  await t.test('the guest hint names the only site in reach, which E opened, and fits', () => {
     const expected = guestSiteHint(run2, seen);
     assert.equal(expected, 'Tower 1 (left) in reach (E).');
     assert.equal(hintFits(run2, expected), true);
     assert.equal(hintFits(run2, rendered.copy('camp.hint.site', {site: 'Wall 1 (left)'})), false,
       'the Run 2 expectation (the wall) fails');
   });
-  await t.test('a hint of another site than the one E opened first is rejected', () => {
+  await t.test('a hint of another site than the one E opened is rejected', () => {
     assert.throws(() => guestSiteHint(run2, {...seen, site: 'left.wall.1', title: 'Wall 1 (left)'}),
       /CAMP_HINT nearest left\.tower\.1 opened left\.wall\.1/);
-    assert.throws(() => guestSiteHint(run2, {...seen, reach: [...reach].reverse()}), /CAMP_HINT/,
+    assert.throws(() => guestSiteHint(run2, {...seen, reach: ['left.wall.1', 'left.tower.1']}), /CAMP_HINT/,
       'another nearest site at the press');
   });
   await t.test('a missing reach, opened site or title is rejected', () => {
     assert.throws(() => guestSiteHint({input: {campWindow: {Reach: []}}, controls: []}, seen), /CAMP_HINT/);
     assert.throws(() => guestSiteHint(run2, null), /CAMP_HINT/);
     assert.throws(() => guestSiteHint(run2, {...seen, title: ''}), /CAMP_HINT/);
+  });
+  const both = ['left.tower.1', 'left.wall.1'];
+  const two = hintDraw('Move: A / D or arrows.\nM: Map. Esc: Menu.\n2 things in reach (E).', both);
+  const chosen = {reach: both, listed: ['left.wall.1', 'left.tower.1'], site: 'left.wall.1', title: 'Wall 1 (left)'};
+  await t.test('beside a second target the hint gives the number of its own draw', () => {
+    assert.equal(guestSiteHint(two, chosen), '2 things in reach (E).');
+    assert.equal(hintFits(two, guestSiteHint(two, chosen)), true);
+    const three = hintDraw('2 things in reach (E).', both, 3);
+    assert.equal(hintFits(three, guestSiteHint(three, chosen)), false, 'a wrong number');
+    const named = hintDraw('Tower 1 (left) in reach (E).', both);
+    assert.equal(hintFits(named, guestSiteHint(named, chosen)), false, 'a hint that hides the choice');
+  });
+  await t.test('a list without one of the sites, or a number below them, is rejected', () => {
+    assert.throws(() => guestSiteHint(two, {...chosen, listed: ['left.wall.1']}), /CAMP_HINT sites .* listed left\.wall\.1 /);
+    assert.throws(() => guestSiteHint(two, {...chosen, listed: []}), /CAMP_HINT/, 'E opened no list');
+    assert.throws(() => guestSiteHint(two, {...chosen, site: 'left.wall.2'}), /CAMP_HINT/);
+    assert.throws(() => guestSiteHint(hintDraw('', both, 1), chosen), /CAMP_HINT 1 targets with 2 sites/);
+    assert.throws(() => guestSiteHint({input: {campWindow: {Reach: both}}, controls: []}, chosen), /CAMP_HINT undefined/);
   });
 });
 
@@ -5252,4 +5271,39 @@ test('LanBuildings_FullCamp_CountsPeopleAndQueue', () => {
   const made = campRules.buildings.workshop.recipes.map(entry => entry.product);
   assert.equal(queued.length, campRules.buildings.workshop.queueLimit - 1);
   assert(queued.every(product => made.includes(product)));
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The list of targets: E asks when two or more things are in reach.
+
+const {targetRow} = require('../../tools/gameplay-checks/target-choice.cjs');
+const listRow = (Kind, Id, Text, Enabled = true) => ({Kind, Id, Text, Enabled});
+const targetsOpen = (Focus = 0) => ({Open: true, Focus, Count: 4, Rows: [listRow('Rally', 'left.rally',
+  'Send squad · 25 money'), listRow('Site', 'left.wall.1', 'Wall 1 (left)'), listRow('Site', 'left.tower.1',
+  'Tower 1 (left)'), listRow('Nearby', 'nearby', 'People and items (8)')]});
+
+test('TargetRow_ClosedList_NeedsNoChoice', () => {
+  assert.equal(targetRow({Open: false, Focus: 0, Rows: [], Count: 1}, 'Site', 'left.tower.1'), null);
+  assert.equal(targetRow({Open: false, Focus: 0, Rows: [], Count: 2}, 'Site', 'left.tower.1'), null,
+    'the list that a choice has closed');
+  assert.equal(targetRow(undefined, 'Camp', 'main'), null, 'a record without a run');
+});
+
+test('TargetRow_OpenList_GivesThePathAndTheWayDown', () => {
+  const at = (focus, kind, id) => targetRow(targetsOpen(focus), kind, id);
+  assert.deepEqual(at(0, 'Rally', 'left.rally'), {path: 'TargetSelector/Rows/0', down: 0});
+  assert.deepEqual(at(0, 'Site', 'left.tower.1'), {path: 'TargetSelector/Rows/2', down: 2}, 'the second site');
+  assert.deepEqual(at(3, 'Nearby', 'nearby'), {path: 'TargetSelector/Rows/3', down: 0});
+  assert.deepEqual(at(3, 'Site', 'left.wall.1'), {path: 'TargetSelector/Rows/1', down: 2}, 'Down wraps at the end');
+});
+
+test('TargetRow_MissingOrDisabledRow_Throws', () => {
+  assert.throws(() => targetRow(targetsOpen(), 'Camp', 'main'),
+    /TARGET_MISSING Camp main among Rally left\.rally, Site left\.wall\.1, Site left\.tower\.1, Nearby nearby$/);
+  assert.throws(() => targetRow(targetsOpen(), 'Site', 'left.rally'), /TARGET_MISSING/, 'the kind counts too');
+  const blocked = targetsOpen();
+  blocked.Rows[0] = listRow('Rally', 'left.rally', 'Send squad · 25 money\nYou need 25 money.', false);
+  assert.throws(() => targetRow(blocked, 'Rally', 'left.rally'),
+    /TARGET_DISABLED Rally left\.rally: Send squad · 25 money \/ You need 25 money\./);
+  assert.equal(targetRow(blocked, 'Site', 'left.wall.1').down, 1, 'the other rows work');
 });

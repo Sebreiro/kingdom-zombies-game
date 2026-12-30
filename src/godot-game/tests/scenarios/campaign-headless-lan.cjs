@@ -13,7 +13,8 @@ const camp = require('./camp-headless.cjs');
 const solo = require('./campaign-headless.cjs');
 
 const {key, wait, inject, receipt, endRun} = native.helpers;
-const {join, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
+const {join, sample, tracked, hold, tap, aimTarget, closeTargets, activate, money, standAt, shoot, volley, toMain,
+  withdraw, openCamp, closeCamp, campAction,
   stash, stashIds} = camp.helpers;
 const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows, campaignContent, clockEdges,
   enterCampaign, walk, fightTo,
@@ -541,9 +542,10 @@ async function purses(state, peers) {
   return {carried: Object.fromEntries(peers.map(peer => [peer.role, money(newest(peer))])), stash: StashFunds};
 }
 
-// Two players press E at one rally in the same moment. Each sees the offer of the other's squad only after its own
-// request is on the way. If the offer changed before the second press, the game sends nothing for it. Then the first
-// one calls his squad back and both begin again.
+// Two players send a squad from one rally in the same moment. A tower is in reach too, so both open the list first and
+// press the last key together. Each sees the offer of the other's squad only after its own request is on the way. If the
+// offer changed before the second press, the game sends nothing for it. Then the first one calls his squad back and both
+// begin again.
 const AnswerMs = 2000;
 async function raceToSend(state, peers, pair, rally, orders) {
   const host = peers[0];
@@ -552,7 +554,8 @@ async function raceToSend(state, peers, pair, rally, orders) {
     const ready = await concurrently(pair.map(peer => () => readyPrompt(state, peer, kind, rally)));
     const before = await purses(state, peers);
     const last = ready.map(row => row.runAction?.sequence ?? 0);
-    await concurrently(pair.map(peer => () => tap(state, peer, key.interact)));
+    const keys = await concurrently(pair.map(peer => () => aimTarget(state, peer, 'Rally', rally)));
+    await concurrently(pair.map((peer, index) => () => tap(state, peer, keys[index])));
     const pressed = Date.now();
     const answers = await wait(state, () => {
       const rows = pair.map((peer, index) => {
@@ -561,6 +564,7 @@ async function raceToSend(state, peers, pair, rally, orders) {
       });
       return rows.every(Boolean) || rows.some(Boolean) && Date.now() - pressed > AnswerMs ? rows : null;
     }, 'the answers to two sends');
+    for (const peer of pair) await closeTargets(state, peer);
     const at = reading(host).now;
     await pass(state, host, 250, 'the money of both');
     const after = await purses(state, peers);
