@@ -214,7 +214,9 @@ public sealed class SetupVisitTests : IDisposable
         model.Press(key: RunMenuKey.Accept).ShouldBeTrue();
     }
 
-    /// <summary>Back leads to the opener, and from the Load screen to the pressed button.</summary>
+    /// <summary>
+    /// Back leads to the opener with the focus on the pressed button, also from the line about the last run.
+    /// </summary>
     [Fact]
     public void Back_ByOpener()
     {
@@ -232,7 +234,7 @@ public sealed class SetupVisitTests : IDisposable
         _visit.Back();
         Recover();
         _visit.Back();
-        _home.ShouldBe(expected: [(false, ""), (true, "")]);
+        _home.ShouldBe(expected: [(false, ""), (false, "")]);
     }
 
     /// <summary>Both failures of a load lead to the save list with the same save, and Down goes on.</summary>

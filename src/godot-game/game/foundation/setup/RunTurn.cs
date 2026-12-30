@@ -14,8 +14,13 @@ namespace KingdomZombies.Foundation.Setup;
 /// </summary>
 internal sealed class RunTurn
 {
-    internal RunTurn(FoundationRuntimeState runtime, SaveService saves, RunExit exit)
+    /// <summary>
+    /// <paramref name="lost"/> runs in each frame in which the run of this player is lost. Nothing of it is left to
+    /// go on with.
+    /// </summary>
+    internal RunTurn(FoundationRuntimeState runtime, SaveService saves, RunExit exit, Action? lost = null)
     {
+        _lost = lost;
         _runtime = runtime;
         _saves = saves;
         _exit = exit;
@@ -39,6 +44,11 @@ internal sealed class RunTurn
         if (coordinator is { Finished: true } or { Session.Ended: true })
         {
             _exit.Defeat();
+        }
+
+        if (coordinator is { Session.Ended: true })
+        {
+            _lost?.Invoke();
         }
 
         _saves.Step(session: coordinator?.Session, run: run);
@@ -65,6 +75,7 @@ internal sealed class RunTurn
     private readonly FoundationRuntimeState _runtime;
     private readonly SaveService _saves;
     private readonly RunExit _exit;
+    private readonly Action? _lost;
 
     private bool Fresh(FoundationCoordinator session, Exception error)
     {

@@ -28,14 +28,19 @@ internal sealed class RunExitRoom : IDisposable
                 run: () => _current is null ? null : Run), close: () =>
                 {
                     Closed.Add(item: Room.Time);
+                    Recovery?.Ended();
                     Runtime.Retire(current: ref _current, closing: ref _closing);
                 }, closed: () => Runtime.Settled(closing: _closing) && !Saves.Service.Saving, arrive: Arrived.Add);
-        Turn = new RunTurn(runtime: Runtime, saves: Saves.Service, exit: Exit);
+        Turn = new RunTurn(runtime: Runtime, saves: Saves.Service, exit: Exit,
+                lost: () => Recovery?.Ended());
     }
 
     internal SurvivorsPublicationTests.Room Room { get; }
     internal SaveServiceBench Saves { get; }
     internal RunExit Exit { get; }
+
+    /// <summary>Gets what remembers the open run, as in the game, or null.</summary>
+    internal RunRecovery? Recovery { get; init; }
 
     /// <summary>Gets the order of a frame, which the game uses too.</summary>
     internal RunTurn Turn { get; }

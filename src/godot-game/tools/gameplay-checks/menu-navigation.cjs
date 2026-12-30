@@ -1,8 +1,10 @@
 'use strict';
-const tabs=['Start','Host','Load','Join','Settings','Quit','Profiles','Name','NewProfile'];
+const entries=['Start','Host','Load','Join','Settings','Quit'],profile=['Profiles','Name','NewProfile'];
 // Walks the main menu with Tab in both directions and with the arrows: Up and Down stay in a column and come back to its
-// start, Left and Right change the column.
-async function check(send,observe,requireTrue){
+// start, Left and Right change the column. With `recovery` the menu shows the line about the last run, and Tab reaches
+// its two buttons after Quit. The record has only the last part of a name, so its Load reads like the one of the menu.
+async function check(send,observe,requireTrue,{recovery=false}={}){
+  const tabs=recovery?[...entries,'Load','Dismiss',...profile]:[...entries,...profile];
   const walk=async(key,label,controls)=>{
     for(const control of controls){
       await send('tap',key);requireTrue((await observe(label+'-'+control.toLowerCase())).focusedControl===control,label.toUpperCase().replace('-','_')+'_FOCUS '+control);

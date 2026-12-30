@@ -61,6 +61,10 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal string Message { get; init; } = "";
 
+    /// <summary>Gets what the main menu offers about a run that did not end normally, or null.</summary>
+    [JsonInclude]
+    internal RecoveryObservation? Recovery { get; init; }
+
     /// <summary>Gets what this player got at the entry into the run, or null before the first record.</summary>
     [JsonInclude]
     internal EntryObservation? Entry { get; init; }

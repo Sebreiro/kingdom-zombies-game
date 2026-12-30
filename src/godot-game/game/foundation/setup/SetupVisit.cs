@@ -81,7 +81,7 @@ internal sealed class SetupVisit
         }
         else
         {
-            _home(arg1: _opener is SetupOpener.Recovery, arg2: "");
+            _home(arg1: false, arg2: "");
         }
     }
 

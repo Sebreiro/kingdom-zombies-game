@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
@@ -16,19 +17,22 @@ namespace KingdomZombies.Foundation.Menu;
 internal sealed class MenuHomePane
 {
     /// <summary>
-    /// Each entry is the name of a button below Menu with what a press on it does. <paramref name="drop"/> runs before
-    /// each of them and ends what an earlier press still waits for, so nothing late takes the place of its screen.
+    /// Each entry is the name of a button below Menu with what a press on it does. Before each of
+    /// them <paramref name="screens"/> ends what an earlier press still waits for, so nothing late takes the place of
+    /// its screen. The two buttons of the line about the last run are entries too.
     /// </summary>
     internal MenuHomePane(Control root, MainThreadGateway gateway, FoundationCampCopy copy, MenuProfilePane profile,
-            Action drop, ImmutableArray<(string name, Action use)> entries)
+            StartScreen screens, ImmutableArray<(string name, Action use)> entries)
     {
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
         _profile = profile;
-        _drop = drop;
-        _entries = [.. entries.Select(selector: entry => (entry.name, new Action(() => Use(name: entry.name,
-                use: entry.use))))];
+        _drop = screens.Close;
+        _recovery = screens.Offer;
+        _entries = [.. entries.Add(item: (MenuRecoveryPane.LoadButton, _recovery.Load)).Add(
+                item: (MenuRecoveryPane.DismissButton, _recovery.Dismiss)).Select(selector: entry =>
+                        (entry.name, new Action(() => Use(name: entry.name, use: entry.use))))];
         foreach ((string name, string id) in _texts)
         {
             Control control = root.GetNode<Control>(path: "Menu/" + name);
@@ -80,7 +84,7 @@ internal sealed class MenuHomePane
 
     /// <summary>
     /// Shows the main menu with the focus on the entry that opened the last screen, or on a new solo run after
-    /// <paramref name="played"/>.
+    /// <paramref name="played"/>. The line about the last run is gone when its save was deleted in between.
     /// </summary>
     internal void Show(bool played)
     {
@@ -88,11 +92,7 @@ internal sealed class MenuHomePane
         _opener = played ? First : _opener;
         _root.GetNode<Control>(path: "Menu").Visible = true;
         Refresh();
-        Button opener = _root.GetNode<Button>(path: "Menu/" + _opener);
-        if (!opener.Disabled)
-        {
-            opener.GrabFocus();
-        }
+        Focus();
     }
 
     /// <summary>
@@ -111,6 +111,11 @@ internal sealed class MenuHomePane
         foreach ((string name, _) in _entries)
         {
             _root.GetNode<Button>(path: "Menu/" + name).Disabled = !chosen && name is not "Quit";
+        }
+
+        if (_recovery.Refresh())
+        {
+            Focus();
         }
 
         if (chosen)
@@ -148,9 +153,21 @@ internal sealed class MenuHomePane
     private readonly MainThreadGateway _gateway;
     private readonly MenuProfilePane _profile;
     private readonly Action _drop;
+    private readonly MenuRecoveryPane _recovery;
     private readonly ImmutableArray<(string name, Action use)> _entries;
     private readonly List<(string name, Action use)> _attached = [];
     private string _opener = First;
+
+    /// <summary>Gives the focus to the entry that was used last, or to a new solo run when that one is gone.</summary>
+    private void Focus()
+    {
+        Button opener = _root.GetNode<Button>(path: "Menu/" + _opener);
+        opener = opener.IsVisibleInTree() ? opener : _root.GetNode<Button>(path: "Menu/" + First);
+        if (!opener.Disabled)
+        {
+            opener.GrabFocus();
+        }
+    }
 
     private void Use(string name, Action use)
     {

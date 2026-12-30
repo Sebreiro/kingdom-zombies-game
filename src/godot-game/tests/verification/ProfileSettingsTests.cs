@@ -230,7 +230,7 @@ public sealed class ProfileSettingsTests : IDisposable
         profiles.Create().ShouldBeTrue();
         string first = profiles.Profiles[0].PlayerId;
         profiles.Choose(playerId: first).ShouldBeTrue();
-        var recovery = new RunRecovery();
+        var recovery = new RunRecovery(list: _ => { });
         recovery.Select(folder: Folder(profile: first)).ShouldBeTrue();
         profiles.Rename(displayName: "Nina").ShouldBeTrue();
         profiles.Load().ShouldBeTrue();
@@ -244,7 +244,7 @@ public sealed class ProfileSettingsTests : IDisposable
     [Fact]
     public void Select_SameFolder_ChangesNothing()
     {
-        var recovery = new RunRecovery();
+        var recovery = new RunRecovery(list: _ => { });
         recovery.Select(folder: null).ShouldBeFalse();
         recovery.Select(folder: Folder(profile: A)).ShouldBeTrue();
         recovery.Select(folder: Folder(profile: A)).ShouldBeFalse();

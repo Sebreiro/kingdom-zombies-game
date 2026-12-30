@@ -227,6 +227,59 @@ offset_top = 368.0
 offset_right = 640.0
 offset_bottom = 416.0
 
+[node name="Recovery" type="ColorRect" parent="Menu"]
+visible = false
+offset_left = 0.0
+offset_top = 440.0
+offset_right = 640.0
+offset_bottom = 568.0
+color = Color(0.208, 0.263, 0.247, 1)
+
+[node name="Bar" type="ColorRect" parent="Menu/Recovery"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 4.0
+offset_bottom = 128.0
+mouse_filter = 2
+color = Color(0.941, 0.769, 0.416, 1)
+
+[node name="Text" type="Label" parent="Menu/Recovery"]
+offset_left = 16.0
+offset_top = 8.0
+offset_right = 624.0
+offset_bottom = 60.0
+theme_override_font_sizes/font_size = 16
+text = ""
+vertical_alignment = 1
+autowrap_mode = 3
+max_lines_visible = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Load" type="Button" parent="Menu/Recovery"]
+focus_neighbor_top = NodePath("../../Settings")
+focus_neighbor_bottom = NodePath("../../Start")
+focus_neighbor_left = NodePath("../Dismiss")
+focus_neighbor_right = NodePath("../Dismiss")
+focus_next = NodePath("../Dismiss")
+focus_previous = NodePath("../../Quit")
+offset_left = 16.0
+offset_top = 68.0
+offset_right = 256.0
+offset_bottom = 116.0
+
+[node name="Dismiss" type="Button" parent="Menu/Recovery"]
+focus_neighbor_top = NodePath("../../Quit")
+focus_neighbor_bottom = NodePath("../../Host")
+focus_neighbor_left = NodePath("../Load")
+focus_neighbor_right = NodePath("../Load")
+focus_next = NodePath("../../Profiles")
+focus_previous = NodePath("../Load")
+offset_left = 272.0
+offset_top = 68.0
+offset_right = 416.0
+offset_bottom = 116.0
+
 [node name="Error" type="Label" parent="Menu"]
 offset_left = 0.0
 offset_top = 584.0

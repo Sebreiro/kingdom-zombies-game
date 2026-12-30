@@ -3,6 +3,7 @@ using Godot;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Automation;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 
@@ -15,19 +16,22 @@ namespace KingdomZombies.Foundation.Setup;
 internal sealed class StartScreen
 {
     /// <summary>
-    /// <paramref name="load"/> loads a save that the Load screen gives, alone or as a host. <paramref name="begin"/>
+    /// <paramref name="load"/> loads a save that the player chose, alone or as a host. <paramref name="begin"/>
     /// opens a run and reports a failure to <see cref="Fail"/>. <paramref name="home"/> shows the main menu with a
     /// message, on New solo run or on the button that was used last. <paramref name="coordinator"/> gives the present
     /// session, and <paramref name="cancel"/> ends an attempt to join one.
     /// </summary>
-    internal StartScreen(RunTools tools, SaveService saves, Action<SaveEntry, bool> load,
+    internal StartScreen(RunTools tools, SaveService saves, Action<SaveEntry, bool, SetupOpener> load,
             Action<OpenRun, RunDocuments?, SavedRun?> begin, Action<bool, string> home,
             Func<FoundationCoordinator?> coordinator, Action cancel)
     {
         tools.Gateway.RequireThread();
         _tools = tools;
-        Recovery = new RunRecovery();
-        _load = new LoadScreen(tools: tools, saves: saves, load: load, back: () => home(arg1: false, arg2: ""));
+        Recovery = new RunRecovery(list: saves.List);
+        Offer = new MenuRecoveryPane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy,
+                recovery: Recovery, load: load);
+        _load = new LoadScreen(tools: tools, saves: saves, load: (entry, hosted) =>
+                load(arg1: entry, arg2: hosted, arg3: SetupOpener.Load), back: () => home(arg1: false, arg2: ""));
         _visit = new SetupVisit(copy: tools.Scene.Copy, text: _load.Text, load: _load.Visit,
                 files: () => RootResources.Files(gateway: tools.Gateway), begin: begin, home: home,
                 log: text => GD.Print(what: text));
@@ -55,6 +59,15 @@ internal sealed class StartScreen
 
     /// <summary>Gets the run of the chosen profile that did not end normally.</summary>
     internal RunRecovery Recovery { get; }
+
+    /// <summary>Gets the line of the main menu about that run.</summary>
+    internal MenuRecoveryPane Offer { get; }
+
+    /// <summary>Takes a run that was lost off the record, so the main menu does not offer it later.</summary>
+    internal void Lost()
+    {
+        Recovery.Ended();
+    }
 
     /// <summary>
     /// Describes the screens for the frame record. The Load screen and the settings are null while they do not show.

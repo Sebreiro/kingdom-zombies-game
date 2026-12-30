@@ -766,3 +766,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep the old settings and their file; go back to the files that all profiles shared, and never write them
 - **Chosen:** the second one. `LocalSettingsFile` knows the shared folder. When its own folder is the same one, it only reads. So no write can reach the two shared files, also not in the time before a profile is chosen. The game never makes such an ID.
 - **Follow-up:** none
+
+## U-87: Which ends of a run count as normal for the recovery line
+
+- **Step:** execute 09-16
+- **Kind:** design
+- **Question or problem:** the plan names two places that end the record: the way out and the defeat. A session of the own run could also be gone without either, and the plan does not say what the main menu shows then. Today no error can end an own run, so this is only a safeguard.
+- **Options:** treat it as a normal end; treat it as an end that was not normal
+- **Chosen:** the second one. Only the way out and a defeat delete the record. When the main menu shows and the record is still held, the line offers the last save at once, without a new start of the game. The end of the process lets go of the file and keeps it for the same reason.
+- **Follow-up:** none
+
+## U-88: Where the focus goes after Back from the form that the recovery line opened
+
+- **Step:** execute 09-16
+- **Kind:** interface
+- **Question or problem:** plan 11 sent the focus to New solo run, because the button did not exist yet. The UI contract says that the focus goes to the button that opened the screen and names Load last save. The plan names New solo run beside the failed load.
+- **Options:** New solo run after both; Load last save after Back, New solo run after a failed load
+- **Chosen:** the second one, as the UI contract says. When the line is gone by then, the focus goes to New solo run. The last line of the test `Back_ByOpener` was changed for it.
+- **Follow-up:** none
+
+## U-89: Names in the frame record of the recovery line
+
+- **Step:** execute 09-16
+- **Kind:** technical
+- **Question or problem:** the plan names `persistence.Recovery` with Run, Day, Sequence and Hosted. `Day` is also the name of a hidden fact of the campaign, and the record of a guest who has an offer of his own would then fail the check for hidden facts.
+- **Options:** keep Day and add an exception to the check; use another name
+- **Chosen:** `SavedDay`. The check stays as it is.
+- **Follow-up:** the plans that read this record use `SavedDay`

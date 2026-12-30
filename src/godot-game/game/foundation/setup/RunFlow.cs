@@ -36,7 +36,7 @@ internal sealed class RunFlow
         Join = new RunJoin(tools: tools, services: services, menu: Menu, busy: () => _coordinator is not null,
                 take: value => _coordinator = value, show: name => Screens?.OpenJoin(name: name));
         Screens = new StartScreen(tools: tools, saves: saves, begin: Begin,
-                load: (entry, hosted) => Load(entry: entry, hosted: hosted, opener: SetupOpener.Load),
+                load: Load,
                 home: (first, text) =>
                 {
                     ReturnToMenu();
@@ -47,7 +47,7 @@ internal sealed class RunFlow
                     }
                 }, coordinator: () => _coordinator, cancel: Menu.Cancel);
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
-                drop: Screens.Close, entries:
+                screens: Screens, entries:
         [
             ("Start", () => NewRun(hosted: false)),
             ("Host", () => NewRun(hosted: true)),
@@ -60,7 +60,7 @@ internal sealed class RunFlow
         _exit = new RunExit(save: RunExit.Through(saves: saves, session: () => _coordinator?.Session,
                 run: () => Current), close: Depart, closed: () => tools.Runtime.Settled(closing: _closing)
                         && (_exit?.Target is not ExitTarget.Quit || !saves.Saving), arrive: Arrive);
-        _turn = new RunTurn(runtime: tools.Runtime, saves: saves, exit: _exit);
+        _turn = new RunTurn(runtime: tools.Runtime, saves: saves, exit: _exit, lost: Screens.Lost);
     }
 
     /// <summary>Gets the present session, or null in the menus.</summary>
@@ -142,6 +142,7 @@ internal sealed class RunFlow
             _tools.Runtime.Remainder = 0;
             _stage.Show(coordinator: _coordinator);
             Screens.Close();
+            Screens.Recovery.Opened(run: run);
         }
         catch (Exception error)
         {
@@ -241,6 +242,7 @@ internal sealed class RunFlow
         bool played = _coordinator is not null || reason is not SessionReason.None;
         Clear();
         Screens.Close();
+        Screens.Recovery.Refresh();
         Home.Show(played: played);
         if (reason is not SessionReason.None)
         {
@@ -309,6 +311,7 @@ internal sealed class RunFlow
         _tools.Runtime.CloseRetired(closing: _closing);
         _coordinator = null;
         Current = null;
+        Screens.Recovery.Dispose();
         _turn.Raise();
     }
 
@@ -345,6 +348,7 @@ internal sealed class RunFlow
     /// </summary>
     private void Depart()
     {
+        Screens.Recovery.Ended();
         if (_exit.Target is not ExitTarget.Quit)
         {
             ReturnToMenu();
@@ -423,6 +427,7 @@ internal sealed class RunFlow
             End = new EndObservation(refusal: _tools.Runtime.End),
             Message = Home.Message,
             Browser = browser,
+            Recovery = RecoveryObservation.Of(offer: Screens.Recovery.Offer),
             Rules = new RulesObservation(rules: RootResources.Rules, facts: () => RootResources.Facts),
             Sessions = browser is null ? [] : SessionObservation.Of(services: _services),
         };
