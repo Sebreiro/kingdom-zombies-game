@@ -1299,6 +1299,45 @@ test('Interleaved_Receipts_BelongToTheirCase', async t => {
   });
 });
 
+// A game whose frame stands still while it starts a run: it acks the press, and nothing more until the run is there.
+function startingGame(t, stallMs) {
+  const directory = scratch(t);
+  const peer = {role: 'host', pid: 7, directory, sequence: 0, quitRequested: false,
+    budget: (left, message) => message.startsWith('RUN_START_SLOW') ? Math.min(left, 400) : left};
+  const requests = [];
+  const file = path.join(directory, 'input.request');
+  let busyUntil = 0, frame = 0, started = false;
+  const timer = setInterval(() => {
+    if (Date.now() < busyUntil) return;
+    fs.appendFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify({frame: ++frame, ready: started}) + '\n');
+    if (!fs.existsSync(file)) return;
+    const request = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.rmSync(file);
+    requests.push([request.action, request.control ?? request.pressed, started]);
+    fs.writeFileSync(path.join(directory, 'input.ack'), request.sequence + '\n');
+    if (request.pressed) [busyUntil, started] = [Date.now() + stallMs, true];
+  }, 2);
+  t.after(() => clearInterval(timer));
+  return {state: {nonce, peers: [peer]}, peer, requests};
+}
+
+test('RunStart_FrameStandsStill_IsJudgedByItsOwnLimit', async t => {
+  await t.test('the key is released when the run is there, and the time of the start is recorded', async t => {
+    const {state, peer, requests} = startingGame(t, 150);
+    await native.startRun(state, peer, 'Menu/Host');
+    assert.deepEqual(requests, [['focus', 'Menu/Host', false], ['key', true, false], ['key', false, true]]);
+    const [{role, control: button, milliseconds, limit}] = state.starts;
+    assert.deepEqual([role, button, limit], ['host', 'Menu/Host', 12_000]);
+    assert(milliseconds >= 100, 'the start took its time: ' + milliseconds);
+  });
+  await t.test('a slow start fails with its name and not as a key without an answer', async t => {
+    const {state, peer} = startingGame(t, 60_000);
+    await assert.rejects(native.startRun(state, peer, 'Menu/Host'), {message:
+      'SUBJECT_TIMEOUT RUN_START_SLOW host has no run 12000 ms after Menu/Host'});
+    assert.equal(state.starts, undefined);
+  });
+});
+
 const lan = require('./survivors-lan.cjs').helpers;
 const people = [['local', 'Host'], ['b1', 'Guest 1'], ['b2', 'Guest 2'], ['b3', 'Guest 3']];
 
