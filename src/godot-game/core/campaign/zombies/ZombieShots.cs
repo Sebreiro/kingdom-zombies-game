@@ -127,13 +127,17 @@ internal static class ZombieShots
 
     /// <summary>
     /// Lets a zombie that cannot free its hands try again only after the time of its unarmed attack, because each try
-    /// checks the whole inventory. This is no strike, so what it struck before loses its place.
+    /// checks the whole inventory. This is no strike, so what it struck before loses its place, and its last blow or
+    /// shot does not show again until then.
     /// </summary>
     private static RunPublication Wait(RunPublication frame, RunSurvivor body)
     {
         RunSurvivor waiting = body with
         {
             StruckId = null,
+            StrikeAt = null,
+            StrikeAim = null,
+            LandedAt = null,
             AttackAvailableAt = frame.ElapsedMilliseconds + ActorProfile.Of(definitions: frame.Definitions,
                     survivor: body).Fists.Interval,
         };

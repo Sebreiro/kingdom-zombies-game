@@ -416,7 +416,7 @@ public sealed class ZombieAmmunitionTests
     /// <summary>
     /// A zombie that has nothing to take keeps the same inventory for fifty steps. One that cannot even put its empty
     /// bow away tries again only after the interval of its fists. This wait is no strike, so it keeps no place at
-    /// what the zombie struck before.
+    /// what the zombie struck before, and its last blow or shot does not show again.
     /// </summary>
     [Fact]
     public void Refill_NothingToTake_DoesNotRepeatEachStep()
@@ -452,6 +452,20 @@ public sealed class ZombieAmmunitionTests
                 right: stuck));
         (waiting.AttackAvailableAt, waiting.StruckId).ShouldBe(expected: (before.ElapsedMilliseconds + 1600, null));
         ZombieShots.Act(frame: after, body: waiting, targetId: RunCampSites.MainId).ShouldBeSameAs(expected: after);
+
+        RunSurvivor landed = body with { StruckId = "right.wall.1", StrikeAt = 0, LandedAt = 0 };
+        RunSurvivor shot = body with { StrikeAt = 0, StrikeAim = new CombatAim(x: 1, y: 1) };
+        foreach (RunSurvivor old in new[] { landed, shot })
+        {
+            RunPublication frame = ZombieShots.Act(frame: RunCampPolicy.Frame(root: root, bundle: new CampBundle(
+                    camp: root.Camp, population: root.Population.Replace(previous: body, current: old),
+                    inventory: root.Inventory, world: root.World, combat: root.Combat)), body: old,
+                    targetId: RunCampSites.MainId);
+            RunSurvivor row = frame.Population.Survivors.Single(predicate: item => CampOrderTests.Same(
+                    left: item.Id, right: stuck));
+            (row.StrikeAt, row.StrikeAim, row.LandedAt, row.StruckId).ShouldBe(expected: (null, null, null, null),
+                    customMessage: "the last blow does not show again while the zombie waits");
+        }
     }
 
     private const string First = SpitAndAcidTests.First;
