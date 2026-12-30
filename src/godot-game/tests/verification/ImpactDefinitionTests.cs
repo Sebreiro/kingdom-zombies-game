@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Nodes;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -96,6 +97,37 @@ public sealed class ImpactDefinitionTests
     public void Impact_WrongTable_IsRefused(string original, string changed)
     {
         Refused(path: "content/config/combat.json", original: original, changed: changed);
+    }
+
+    /// <summary>
+    /// A heavy blow of the strongest and of the slowest melee attack stays inside what a saved run can hold: 10000
+    /// damage and an interval of 600 seconds. The bow has no heavy blow, so its numbers do not count.
+    /// </summary>
+    [Theory]
+    [InlineData("/attacks/4/damage", 100, "damageFactor", 100)]
+    [InlineData("/attacks/0/damage", 6250, "damageFactor", 1.6)]
+    [InlineData("/attacks/4/intervalSeconds", 6, "intervalFactor", 100)]
+    [InlineData("/attacks/0/intervalSeconds", 400, "intervalFactor", 1.5)]
+    public void Heavy_BeyondWhatASaveHolds_IsRefused(string attack, double value, string factor, double times)
+    {
+        const string Combat = CampaignTableRuleTests.Combat;
+        (string, string, JsonNode?)[] Edits(decimal highest)
+        {
+            return [.. CampaignTableRuleTests.Set(path: Combat, field: attack, value: highest),
+                .. CampaignTableRuleTests.Set(path: Combat, field: "/impact/heavy/" + factor, value: (decimal)times)];
+        }
+
+        CampaignTableRuleTests.Message(edits: Edits(highest: (decimal)value)).ShouldBeNull();
+        string refused = CampaignTableRuleTests.Message(edits: Edits(highest: (decimal)value + 0.001m))
+                .ShouldNotBeNull();
+        refused.ShouldContain(expected: Combat);
+        refused.ShouldContain(expected: "impact.heavy." + factor + ", value ");
+        refused.ShouldContain(expected: attack.EndsWith(value: "/damage", comparisonType: StringComparison.Ordinal)
+                ? "attacks/*/damage above 10000" : "attacks/*/intervalSeconds above 600");
+        CampaignTableRuleTests.Message(edits: [.. CampaignTableRuleTests.Set(path: Combat,
+                field: attack.Replace(oldChar: attack[9], newChar: '5'), value: (decimal)value + 0.001m),
+            .. CampaignTableRuleTests.Set(path: Combat, field: "/impact/heavy/" + factor, value: (decimal)times)])
+                .ShouldBeNull(customMessage: "the bow has no heavy blow");
     }
 
     /// <summary>A zombie table without one of the three numbers or with one outside its range is refused.</summary>

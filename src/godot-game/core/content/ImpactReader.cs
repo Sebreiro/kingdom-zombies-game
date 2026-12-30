@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
@@ -12,8 +15,12 @@ internal static class ImpactReader
     /// <summary>The highest force of a blow and the highest weight of a body in a table.</summary>
     internal const int MaximumForce = 100;
 
-    internal static ImpactDefinition Read(JsonElement root)
+    /// <summary>
+    /// Reads the rules. The melee attacks of the same table say how strong and how slow a heavy blow can become.
+    /// </summary>
+    internal static ImpactDefinition Read(JsonElement root, IEnumerable<AttackDefinition> melee)
     {
+        AttackDefinition[] attacks = [.. melee];
         return CampaignFields.Section(parent: root, field: "impact", read: impact => new ImpactDefinition
         {
             SurvivorWeight = Number(parent: impact, field: "survivorWeight", minimum: 0, maximum: MaximumForce),
@@ -28,13 +35,22 @@ internal static class ImpactReader
             Rise = Milliseconds(root: impact, name: "riseSeconds"),
             Steady = Milliseconds(root: impact, name: "steadySeconds"),
             HurtHealth = Number(parent: impact, field: "hurtHealthFraction", minimum: 0, maximum: 1),
-            Heavy = CampaignFields.Section(parent: impact, field: "heavy", read: ReadHeavy),
+            Heavy = CampaignFields.Section(parent: impact, field: "heavy", read: heavy => ReadHeavy(heavy: heavy,
+                    melee: attacks)),
             Shove = CampaignFields.Section(parent: impact, field: "shove", read: ReadShove),
         });
     }
 
-    private static HeavyBlowDefinition ReadHeavy(JsonElement heavy)
+    /// <summary>
+    /// Reads the heavy blow. A restored run refuses a hit above the highest damage and a wait above the longest time,
+    /// so no melee attack may pass them with its factor.
+    /// </summary>
+    private static HeavyBlowDefinition ReadHeavy(JsonElement heavy, AttackDefinition[] melee)
     {
+        Bound(heavy: heavy, field: "damageFactor", highest: melee.Max(selector: attack => attack.Damage),
+                limit: RunCombatDefinitions.MaximumDamage, source: "damage");
+        Bound(heavy: heavy, field: "intervalFactor", highest: melee.Max(selector: attack => attack.Interval) / 1000,
+                limit: RunDefinitions.MaximumDurationSeconds, source: "intervalSeconds");
         return new HeavyBlowDefinition
         {
             ForceFactor = Factor(heavy: heavy, field: "forceFactor"),
@@ -62,6 +78,17 @@ internal static class ImpactReader
     private static decimal Factor(JsonElement heavy, string field)
     {
         return Number(parent: heavy, field: field, minimum: 1, maximum: 100);
+    }
+
+    /// <summary>Refuses a factor that lifts the highest value of the melee attacks above the limit.</summary>
+    private static void Bound(JsonElement heavy, string field, decimal highest, decimal limit, string source)
+    {
+        if (highest * Factor(heavy: heavy, field: field) > limit)
+        {
+            throw CampaignFields.Refuse(parent: heavy, field: field, reason: FormattableString.Invariant(
+                    formattable: $"lifts the highest melee attacks/*/{source} above {limit}, which a saved run cannot ")
+                    + "hold");
+        }
     }
 
     private static decimal Distance(JsonElement parent, string field, decimal minimum)
