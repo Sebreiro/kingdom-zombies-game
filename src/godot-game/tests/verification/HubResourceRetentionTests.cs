@@ -191,6 +191,11 @@ public sealed class HubResourceRetentionTests
             "FoundationInventoryArt.FoundationInventoryArt ResourceLoader.Load<Texture2D>",
             "FoundationInventoryArt.Region ResourceLoader.Load<Texture2D>",
             "InventoryPaneFigure.Build ResourceLoader.Load<PackedScene>",
+            "RigLibrary.PropertyDeclaration ResourceLoader.Load<Texture2D>",
+            "RigLibrary.Instantiate ResourceLoader.Load<PackedScene>",
+            "FoundationAppearanceAssets.Part ResourceLoader.Load<Texture2D>",
+            "FoundationGroundItemArt.FoundationGroundItemArt ResourceLoader.Load<Texture2D>",
+            "FoundationStuckArrows.Create ResourceLoader.Load<Texture2D>",
         ]);
         loads.Where(predicate: call => !Retained(load: call)).Select(selector: Site).ShouldBeEmpty();
     }

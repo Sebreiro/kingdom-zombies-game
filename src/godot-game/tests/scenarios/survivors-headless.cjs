@@ -10,7 +10,7 @@ const {environment} = require('../../tools/lan-checks/check.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 
 const key = {escape: 4194305, enter: 4194309, menu: 4194370, left: 65, right: 68, interact: 69,
-  inventory: 73, jump: 32, food1: 49, shift: 4194325};
+  inventory: 73, jump: 32, food1: 49, shift: 4194325, ctrl: 4194326, shove: 70};
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
 const current = peer => lines(path.join(peer.directory, 'frames.ndjson')).at(-1);
 const actor = (row, id = row.survivors.control) => row.survivors.World.Actors.find(entry => entry.Id === id);
@@ -197,8 +197,11 @@ const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]
 
 async function reset(state) {
   state.interleaved = [];
-  const peer = state.peers.find(entry => entry.role === 'solo');
-  if (peer) await endRun(state, peer);
+  // A guest leaves before its host. A case that failed can leave both in their run.
+  for (const role of ['guest-1', 'host', 'solo']) {
+    const peer = state.peers.find(entry => entry.role === role);
+    if (peer) await endRun(state, peer);
+  }
 }
 
 // Collects every row of a stream numbered `from` or later across reads. The shared reader keeps only its latest 256
@@ -959,6 +962,8 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.combat': combat,
   'survivors.headless.lifecycle': lifecycle,
   'survivors.headless.bow-draw': bowDraw,
+  ...require('./survivors-fights.cjs')({key, actor, enter, join, observe, inject, hold, tap, move, look, framesAfter,
+    receipt, evidence, current, endRun, wait}),
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
   evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, runConfig,
