@@ -232,3 +232,112 @@ On the last code of this round, commit `0e310e2a`:
 | 48 test classes of everything touched, with `SavedDaysTests`, `OldLayoutTests` and `OldLayoutItemTests` | 890 passed, 0 failed, 0 skipped, 90 s |
 
 The 17 rows ran in one call: 17 of 17, 831 s, no row a second time. `persistence.headless.killed` and `persistence.headless.lan.loss` are planned and did not run. No row ran with a window. No test took a real network adapter away.
+
+## The stall of the connection
+
+Work between plans 09-24 and 09-15. A guest got no state from its host for 2 to 5 s although both programs ran. The decision is U-78.
+
+### Cause
+
+Godot sends through ENet, and ENet has a packet throttle from 32 down to 0. A receipt that takes clearly longer than in the calm time before lowers it by 2. At zero, ENet throws away 31 of 32 unreliable messages, and all states are such messages. ENet takes a new measure of the calm time only every 5 s. So some slow frames on one side are enough: the receipts are late, the throttle falls to zero, and it stays there until the next measure. Reliable messages go on in this time, but only one in a round trip.
+
+A world that does not fit in one message had a second fault. It came in reliable parts. A guest stands for 1.4 to 3.6 s while it builds its world after joining. ENet repeats a lost reliable message after the round trip plus four times its variance, and this standstill makes both large, up to 3.8 s. Everything behind the lost part waited.
+
+### Proof
+
+The measure is the longest time in which a guest drew the same state, less its own longest frame. Host and three guests ran without a window. In each pair only the throttle differs.
+
+| Situation | Throttle as before | Throttle kept open |
+| --- | --- | --- |
+| The host needs 70 ms for each frame, 10 s long | 1856 ms, throttle 0, and 101 other messages came in this time | 140 ms |
+| All four programs on two busy cores | 1346 ms, throttle 0 | 251 ms |
+
+| Idea | Result |
+| --- | --- |
+| A lost reliable part blocks the only channel | Not for a single state, which has its own channel in Godot. True for a large world |
+| The throttle falls and states are thrown away | The cause |
+| A state larger than one packet goes as reliable parts | No. Godot sets the flag for unreliable parts, and the host sent more states than came, with no repeat |
+| The game holds the messages back | No. The guest asked for messages hundreds of times in the gap, and none was waiting |
+
+### Repair
+
+- Both sides keep the throttle open for each connection.
+- The host has a pace of its own: a quarter of the round trip for each message of the last state, 250 ms at most. Without it a weak link broke down (3.9 s, second table).
+- The parts of a large world are not reliable any more. The guest confirms each whole world with the known message `ack`. When none is confirmed for 250 ms and four worlds, the same world comes again.
+- A guest that just came in and builds its world gets a state only each 250 ms until its first sign of life. Its buffer has room then for the reliable messages.
+- The protocol stays at 9.
+
+The longest time without a new state for any of the three guests, in ms. A relay between the programs made the links.
+
+| Situation | Before | Only the throttle | Repair |
+| --- | --- | --- | --- |
+| Slow host | 1856 | 140 | 166 |
+| Two busy cores | 1346 | 251 | 177 |
+| Wi-Fi, 1 % loss, 4 to 30 ms | 202 | 58 | 222 |
+| 5 % loss | 99 and 1317 | 357 | 186 |
+| 300 KiB/s for three guests | 6377 | 3947 | 301 |
+| Large world, no loss | 752 | 1126 | 179 |
+| Large world, 5 % loss, 4 runs each | 4899, 6728, 4199, 3792 | not measured | 242, 237, 588, 290 |
+| Large world, 300 KiB/s | 7029 and 8467 | not measured | 420 |
+
+Before the repair the notice of a silent host stood during play in every run with a large world on a weak link. After it there was none. On a good Wi-Fi there is no real difference.
+
+Reliable messages, such as the own figures and the answers to actions, got better too, but not to the end. With a large world and 5 % loss one needed up to 7.1 s before and up to 0.7 s after, once all guests were in for 4 s. In the first 6 s after joining a guest still got none of them for up to 2.3 s. Before it was 4.5 s.
+
+The two rows on a calm PC, without the help in the drivers. The numbers are the longest time without a new state for guest 1, 2 and 3, in ms. "Before" was measured in a copy of the old code, and "after" in the rows themselves.
+
+| Row | Before | After |
+| --- | --- | --- |
+| `campaign.headless.lan.waves` | 9 runs: 303/303/303, 92/95/92, 266/261/260, 236/104/236, 90/142/84, 85/84/83, 79/103/74, 130/129/130, 221/139/220 | 6 runs: 71/72/73, 137/176/175, 157/158/71, 254/253/133, 88/87/83, 83/75/82 |
+| `persistence.headless.lan.join` | 3 runs: 59/111/124, 41/131/117, 57/160/281 | 3 runs: 27/186/86, 28/172/111, 29/152/71 |
+
+### Tests
+
+| Test | What it proves |
+| --- | --- |
+| `ConnectionRegression` in `lan-checks.network.discovery-profile` | Two real connections in one program. The guest answers late for a while, and at most 15 states in a row may be missing. With the old throttle it fails with 31 in a row, two times of two. It does not depend on a busy PC |
+| `StatePaceTests`, 13 cases | The pace, the pause for each part, the repeat of a lost world, the guest that builds its world, and the guest whose sign of life is late. Nine changes of the repair, one at a time, each made a test fail |
+| `HOST_SILENT` in the drivers | A row fails when a guest reads that its host is silent and nobody stopped the host |
+
+- The help of U-77 is gone from the three drivers. A row that stops the host on purpose calls `silenceExpected(guest)` before. Plan 09-15 needs this.
+- One old assertion has the opposite meaning now. `PublicFrames_Oversized_InstallTogetherWithoutDelayingPrivateFencing` said that the parts of a large world are reliable messages. This rule itself changed.
+
+### Not covered
+
+- A calm PC shows no difference. The rows passed before too, and their longest gaps are the same. Only the measurements above and the test with two connections show the repair.
+- A host that stands still for more than 2 s itself is still silent, and that is right. A row fails then with `HOST_SILENT`, also when only a very busy PC is the reason. With all four programs on two busy cores the longest gap was 177 ms, so this needs a PC that is far busier.
+- Reliable messages still wait for the repeat time of ENet. On a link that loses packets they can pause for some seconds after a guest stood still for 1.5 s or more. This is so after joining, with the numbers above, and after any later standstill, which has no slow pace. States go on in this time. A guest that builds its world in smaller steps would end this.
+- The links came from a relay on one PC. No real Wi-Fi was measured.
+- No row ran with a window.
+- `FoundationRunnerTests.Evidence_InvalidRecords_CannotPass` fails, and it failed before this work. It says `UNDECLARED_RESOURCE`, because two files of `game/foundation` name a path that `tools/gameplay-checks/rendered.cjs` does not know: `ShippedFile.cs` in a comment (09-25) and `ContentIdentity.cs` with `content/pack-index.json` (09-12).
+
+### Sizes
+
+| Type | Lines | Methods | Fields |
+| --- | --- | --- | --- |
+| `FoundationRunPublisher` | 333 | 13 | 8 |
+| `FoundationHostAdmission` | 427 | 17 | 4 |
+| `FoundationGuestReplica` | 331 | 16 | 11 |
+| `FoundationPeerLink` | 98 | 6 | 8 |
+| `EnetConnectionService` | 208 | 12 | 8 |
+| `ConnectionRegression` (new) | 140 | 6 | 8 |
+| `FoundationNativeRegression` | 495, limit 500 | 17 | 0 |
+
+A small script counted methods and fields, so a number can be off by one. The strict build keeps the real limits.
+
+### Checks
+
+On the last code of this work, commit `4262b0ba`:
+
+| Check | Result |
+| --- | --- |
+| `campaign.headless.lan.waves`, 6 runs, and `persistence.headless.lan.join`, 3 runs | 9 of 9 PASS |
+| `basic.strict-build`, `basic.repository`, `basic.headless` | PASS |
+| `persistence.headless.lan.compatibility`, `.host`, `.return`, `.join` | PASS |
+| `campaign.headless.lan.start`, `.orders`, `.waves`, `.outcomes`, `.exploration` | PASS |
+| `camp.headless.lan.spectator`, `.races`, `.orders`, `survivors.headless.lan-privacy` | PASS |
+| `lan-checks.network.discovery-profile` | PASS |
+| 40 test classes of everything touched | 667 passed, 1 failed (the old fault above), 0 skipped |
+| Self-tests of the drivers and the runners | 1241 passed, 0 failed |
+
+The 17 rows ran in one call: 17 of 17, 687 s, no row a second time. `persistence.headless.lan.loss` is planned and did not run.
