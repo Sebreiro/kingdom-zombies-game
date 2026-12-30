@@ -72,3 +72,6 @@ hold this bound. All other documents of the configuration stay at 1,048,576 byte
   `asset-pipeline.data.foundation`, `asset-pipeline.data.items-combat`, `asset-pipeline.data.zombies`,
   `asset-pipeline.data.remaining`, `asset-pipeline.text.catalog`, `asset-pipeline.text.compatibility`,
   `asset-pipeline.text.support-catalog`, `asset-pipeline.text.support-native` and `asset-pipeline.content.census`.
+- `basic.repository` stops at the first failing part. When its Node.js tests fail, run its second part directly too:
+  the test assembly with `--filter-trait Check=repository`. It checks the documents, and it refuses
+  `game/docs/README.md` when that page is larger than 16,384 bytes. Put details into `game/docs/hands-and-items.md`.

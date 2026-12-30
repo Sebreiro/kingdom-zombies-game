@@ -25,6 +25,8 @@ While `HeavyBlow` (Ctrl) is held, a fresh press of a hand that strikes asks for 
 - **Stagger and fall.** A held hand waits for `HeldUntil` of [HudStateFight](../foundation/hud/HudStateFight.cs) and strikes on. The shot of a released bow waits for the end of a stagger too.
 - **Tiles.** [HudStateTile](../foundation/hud/HudStateTile.cs) decides what the tiles of the hands and of the shove show, in this order: "Down", "Staggered", "Heavy" with a bar that fills while the blow winds up, and the shade of the wait.
 - **Notices.** The host answers "Rejected" to a survivor that is down and "Cooldown" to one that staggers. `Notice` of [FoundationHudState](../foundation/hud/FoundationHudState.cs) names the true reason, and [HudNotice](../foundation/hud/HudNotice.cs) keeps it while the notice shows.
+- **Sound of a blow.** A light strike of a survivor and a kick land 50 ms after their start. A heavy blow and a zombie's blow land at the published landing time. [SoundFalls](../foundation/sound/characters/SoundFalls.cs) plays the thud and the rise of a body that was thrown down.
+- **Picture of a hit.** [FightEffects](../foundation/fight/drawing/FightEffects.cs) draws the blood, the sparks and the dust. Their numbers stand in the block `blood` of `presentation.json`.
 - **Picture page.** [PictureSettings](../foundation/menu/PictureSettings.cs) holds the switches of the blood and of the hit pause with the camera kick. `picture.json` in the profile folder keeps them, and the shipped values stand in `content/config/local-preferences.json` under `picture`.
 
 ## Inventory facts
