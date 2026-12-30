@@ -4491,6 +4491,10 @@ async function standBefore(state, peer, enemy, reach) {
   throw new Error('CAMPAIGN_STAND_IN the survivor stands ' + gap + ' from ' + enemy);
 }
 
+// The place of a survivor from the stand-in. A blow of its club pushes him 0.4 u away (specification 17.15).
+const gapTo = (peer, enemy) => reading(peer).brief.Survivor.X
+  - reading(peer).world.Actors.find(actor => actor.Id === enemy).X;
+
 async function lastDeath(state) {
   const {peer} = await enterCampaign(state, 'solo', 'camp');
   const content = campaignContent(state.root);
@@ -4509,10 +4513,11 @@ async function lastDeath(state) {
       throw new Error('CAMPAIGN_DEFEAT_LIVES ' + living + ' left');
     }
     const {Id} = reading(peer).brief.Survivor;
-    await standBefore(state, peer, 'fixture.camp.melee', club.reachUnits * SubunitsPerUnit);
+    const [enemy, reach] = ['fixture.camp.melee', club.reachUnits * SubunitsPerUnit];
     let blows = 0;
     const alive = () => audit(peer).People.some(person => person.Id === Id);
     while (alive()) {
+      if (!struckAt(gapTo(peer, enemy), reach)) await standBefore(state, peer, enemy, reach);
       const before = newest(peer);
       await inject(state, peer, {action: 'fixture-attack', Target: 'fixture.camp.melee'});
       const result = await receipt(state, peer, 'fixture-attack', before, 'a blow');

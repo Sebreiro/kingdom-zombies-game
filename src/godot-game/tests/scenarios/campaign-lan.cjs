@@ -472,17 +472,21 @@ const [Melee, MeleeReach, MostBlows, CardTop] = ['fixture.camp.melee', 900, 12, 
 const screenOf = row => row.campaign?.Outcome?.Screen === true;
 const cardTop = draw => { const card = found(draw, paths.card); return card && card.y - card.height / 2; };
 
-// The survivor of a player goes to the stand-in with the club and dies there.
+// The survivor of a player goes to the stand-in with the club and dies there. Each blow pushes him 0.4 u away
+// (specification 17.15), so he comes back when the club does not reach him any more.
 async function dieByClub(state, peer) {
   const [host] = state.peers;
   const {Id} = reading(peer).brief.Survivor;
   const club = base.campaignContent(state.root).combat.attacks.find(({attackId}) => attackId === 'weapon.club');
   const enemy = reading(host).world.Actors.find(actor => actor.Id === Melee);
+  const gap = () => reading(host).world.Actors.find(actor => actor.Id === Id).X - enemy.X;
+  const near = () => gap() > 0 && gap() <= club.reachUnits * 1000;
   await walk(state, peer, enemy.X + MeleeReach, 'the stand-in with the club');
   const living = () => reading(host).world.People.some(person => person.Id === Id);
   let blows = 0;
   while (living()) {
     if (blows === MostBlows) throw new Error('CAMPAIGN_PLAYER_LIVES ' + peer.role + ' after ' + blows + ' blows');
+    if (!near()) await walk(state, peer, enemy.X + MeleeReach, 'back to the stand-in');
     await run.fixture(state, host, {action: 'fixture-attack', Target: Melee});
     blows++;
     await pass(state, host, club.intervalSeconds * 1000, 'a blow');
