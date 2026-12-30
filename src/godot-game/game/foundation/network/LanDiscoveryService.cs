@@ -66,7 +66,7 @@ internal sealed class LanDiscoveryService : IDiscoveryService
         catch (Exception error) when (error is SocketException or NetworkInformationException
                 or InvalidOperationException or ArgumentException)
         {
-            FailureReason = "LAN discovery is unavailable. Refresh to try again, or enter a host address.";
+            FailureReason = "lan.unavailable";
         }
 
         foreach (string expired in _sessions.Where(predicate: pair => nowMilliseconds - pair.Value.Seen >= 3500)

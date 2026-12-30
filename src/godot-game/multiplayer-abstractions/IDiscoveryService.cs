@@ -8,7 +8,9 @@ public interface IDiscoveryService : IDisposable
 {
     /// <summary>Gets the exact provider lifetime for obsolete-result fencing.</summary>
     string Generation { get; }
-    /// <summary>Gets a recoverable discovery reason; manual joining remains independent.</summary>
+    /// <summary>
+    /// Gets the key of the text about a recoverable fault, or an empty text; manual joining remains independent.
+    /// </summary>
     string FailureReason { get; }
     /// <summary>Publishes or withdraws this host's current session.</summary>
     void Advertise(SessionAdvertisement? advertisement);

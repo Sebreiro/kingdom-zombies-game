@@ -829,3 +829,66 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** take the number out of the record; excuse all of `campaign.Targets`; excuse only the number
 - **Chosen:** the third one. The judge already excuses what lies in reach of the own body, such as the list of near people, and the number is counted from that. A list that opens, a row in it and a rally in reach are still news, and a new self-test holds that.
 - **Follow-up:** none
+
+## U-94: A single word in code is judged by its place, and the rest was read once
+
+- **Step:** execute 09-18, task 1
+- **Kind:** technical
+- **Question or problem:** no rule can say whether a single word such as "Survivor" is a text or the name of a field.
+- **Options:** judge every word in a permanent test; judge a word only by the name of the variable that takes it, and read the others once
+- **Chosen:** the second one. The scan in `basic.repository` finds a word in a variable such as `title` or `note`. The other words (587 at the first commit) were read once at their places, and the judgement stands in `09-18-words.json`. Most of them are names of fields, nodes and codes, so a permanent list would only cost work.
+- **Follow-up:** plan 09-19 runs `--words` again after it moved the inventory
+
+## U-95: The shipped key marks in catalog texts stay a fixed notation
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** `ControlCopy.Current` finds marks such as "E: " and " (M)" in a text and puts the button of the player there. That reads words of a text.
+- **Options:** a placeholder for the button in each row; keep the marks
+- **Chosen:** keep them. They are a notation of the catalog and no decision about a meaning. A test runs over both catalogs: each row with a mark changes when the key changes.
+- **Follow-up:** none
+
+## U-96: The keys follow the code of today and not the table of the plan
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** the plan was written before pull request 63, which changed hands, controls and HUD. Some texts of its tables do not exist any more, and the code has others.
+- **Options:** write the rows of the table; write a row for each text that stands in the code
+- **Chosen:** the second one. The words did not change except where the plan says so. The summary names the keys that differ from the table.
+- **Follow-up:** none
+
+## U-97: A catalog without one of the new keys is refused at the start
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** the plan proves the used keys with the scan. A damaged file on the computer of a player can still miss one.
+- **Options:** ask only the scan; add the new keys to the list that the reader checks at the start
+- **Chosen:** both. The keys stand in `PlayerCopyIds.All`. A missing one ends the start with `CAMP_COPY_MISSING` and not a run in its middle.
+- **Follow-up:** none
+
+## U-98: After a defeat only a host that said goodbye "ended the session"
+
+- **Step:** execute 09-18, task 2
+- **Kind:** design
+- **Question or problem:** B-16: since U-55 a guest reads "The host ended the session." also when the connection was lost. Can the guest tell the two apart?
+- **Options:** a neutral text for both; the neutral text only for the lost host
+- **Chosen:** the second one. The guest can tell them apart: a host that ends a session sends the message `end`, and the guest gets the reason `HostEnded`. `HostLost` comes only from silence or from a connection that is gone. When the goodbye itself is lost, the guest reads "The camp fell on day N. The session is over.", which is also true. This changes the words of U-55 for the lost host. The day stays.
+- **Follow-up:** none
+
+## U-99: A service gives the key of its fault, and the record keeps the words
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** `FailureReason` of the profiles and of the LAN list was a text. As a key it would change the frame record and could show on a screen.
+- **Options:** record the key; record the text
+- **Chosen:** record the text. The pane and the record both ask `FoundationServices.Explain`. The first name of a profile and of a session with no name in the settings come from the catalog once and are data after that. Nothing of this goes over the network, so the protocol stays 10.
+- **Follow-up:** none
+
+## U-100: The first record of a run names the player by the ID until the name is known
+
+- **Step:** execute 09-18, task 2
+- **Kind:** technical
+- **Question or problem:** `SessionOpening` put the text "Player 1" into the first record of a run.
+- **Options:** a row of the catalog in core; the ID of the player
+- **Chosen:** the ID, as the plan says. The publisher puts the name of the profile there before anything shows. A save holds this field too, but nobody reads it: a loaded run takes the name of the profile. The form of a save does not change, and older saves load as before.
+- **Follow-up:** none

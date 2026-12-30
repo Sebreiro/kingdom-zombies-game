@@ -24,6 +24,12 @@ internal sealed class FoundationDiagnostics
     /// <summary>Gets or sets what the campaign views show in this frame.</summary>
     internal CampaignObservation? Campaign { get; set; }
 
+    /// <summary>
+    /// Gets or sets what the player reads about a fault of the profiles and of the list of sessions. It is the text and
+    /// not its key.
+    /// </summary>
+    internal (string? profile, string? discovery) Faults { get; set; }
+
     /// <summary>Gets or sets what the owner of the run knows about it and its saves in this frame.</summary>
     internal PersistenceObservation? Persistence { get; set; }
 
@@ -110,9 +116,9 @@ internal sealed class FoundationDiagnostics
             error = coordinator is null ? feedback : coordinator.End.Name,
             snapshot = coordinator?.Snapshot,
             profile = services?.Identity.Selected,
-            profileError = services?.Identity.FailureReason,
+            profileError = Faults.profile,
             discoveryRows = services?.Browser.Rows,
-            discoveryError = services?.Discovery.FailureReason,
+            discoveryError = Faults.discovery,
             runPose = RunPose(local: local, appearance: appearance),
             runAction = RunAction(receipt: coordinator?.RunActionFeedback),
             runActions = coordinator?.Requests.RecentReceipts.Select(selector: receipt => RunAction(receipt: receipt)),

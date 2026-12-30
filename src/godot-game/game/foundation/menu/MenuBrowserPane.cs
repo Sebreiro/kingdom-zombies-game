@@ -21,11 +21,21 @@ internal sealed class MenuBrowserPane
     internal MenuBrowserPane(Control root, MainThreadGateway gateway, FoundationServices services,
             FoundationInput input, FoundationCampCopy copy)
     {
+        gateway.RequireThread();
         _root = root;
         _gateway = gateway;
         _services = services;
         _input = input;
         _copy = copy;
+        foreach ((string path, string id) in _titles)
+        {
+            root.GetNode<Label>(path: "Browser/" + path).Text = copy.Text(id: id);
+        }
+
+        foreach ((string path, string id) in _buttons)
+        {
+            root.GetNode<Button>(path: "Browser/" + path).Text = copy.Text(id: id);
+        }
     }
 
     internal void Lock(bool joining)
@@ -147,6 +157,16 @@ internal sealed class MenuBrowserPane
         _root.GetNode<Label>(path: "Browser/Detail").Visible = false;
     }
 
+    private static readonly (string path, string id)[] _titles =
+    [
+        ("Title", "lan.title"), ("ListHeading", "lan.available"), ("AddressLabel", "lan.address.label"),
+        ("Discovery", "lan.searching"),
+    ];
+    private static readonly (string path, string id)[] _buttons =
+    [
+        ("Refresh", "lan.refresh"), ("JoinAddress", "lan.join-address"), ("Footer/JoinSession", "lan.join"),
+        ("Footer/Back", "menu.back"),
+    ];
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationServices _services;
@@ -219,7 +239,7 @@ internal sealed class MenuBrowserPane
         };
         SessionRefusal refusal = FoundationBrowser.Refusal(row: advertisement, own: _services.Own);
         Fill(row: row, left: [Line(text: advertisement.SessionName, size: 24),
-            Line(text: FoundationCopy.Host(row: advertisement), size: 16)],
+            Line(text: FoundationCopy.Host(row: advertisement, copy: _copy), size: 16)],
                 right: [Line(text: FoundationCopy.Players(row: advertisement, copy: _copy), size: 16),
                     Line(text: FoundationCopy.State(refusal: refusal, copy: _copy), size: 16,
                             wrong: refusal.Reason is not SessionReason.None)]);

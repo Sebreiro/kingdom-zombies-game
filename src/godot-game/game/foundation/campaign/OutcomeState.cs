@@ -69,13 +69,18 @@ internal static class OutcomeState
 
     /// <summary>
     /// Gets the menu text for a session that ended by itself. After a defeat a host that left first or was lost gives
-    /// the day on which the camp fell; every other end keeps its <paramref name="usual"/> text.
+    /// the day on which the camp fell; every other end keeps its <paramref name="usual"/> text. A host that ends the
+    /// session says so. When it only fell silent, nobody knows whether it ended anything, and the text claims nothing.
     /// </summary>
     internal static string Farewell(SessionRefusal refusal, int? defeatDay, FoundationCampCopy copy, string usual)
     {
-        return defeatDay is not null && refusal.Reason is SessionReason.HostEnded or SessionReason.HostLost
-                ? Dated(copy: copy, id: "campaign.defeat.host-left", day: defeatDay)
-                : usual;
+        string? id = refusal.Reason switch
+        {
+            SessionReason.HostEnded => "campaign.defeat.host-left",
+            SessionReason.HostLost => "campaign.defeat.session-over",
+            _ => null,
+        };
+        return defeatDay is null || id is null ? usual : Dated(copy: copy, id: id, day: defeatDay);
     }
 
     /// <summary>Gets the text ID of a button.</summary>

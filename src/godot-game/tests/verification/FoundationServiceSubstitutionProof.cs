@@ -21,7 +21,7 @@ internal static class FoundationServiceSubstitutionProof
         Dictionary<string, string> before = CoreHashes();
         string root = Path.Combine(path1: WorkspacePaths.Temp(purpose: "lan-checks"),
                 path2: "substitution-profiles", path3: Guid.NewGuid().ToString(format: "N"));
-        var persisted = new LocalProfileService(directory: root);
+        var persisted = new LocalProfileService(directory: root, copy: CampClockTests.Copy());
         persisted.Load().ShouldBeTrue();
         persisted.Rename(displayName: "Equal 生存者").ShouldBeTrue();
         PlayerProfile profile = persisted.Selected ?? throw new InvalidOperationException(message: "PROFILE");
@@ -71,10 +71,15 @@ internal static class FoundationServiceSubstitutionProof
         ReadyAndMove(guest: guest, guestPort: port, profile: profile);
         services.Browser.Publish(generation: oldGeneration, rows: [], error: "old provider error").ShouldBeFalse();
         services.Browser.Selected?.SessionId.ShouldBe(expected: "replacement-session");
-        replacement.FailureReason = "Discovery unavailable";
+        replacement.FailureReason = "lan.unavailable";
         replacement.Rows = [];
         services.Update(nowMilliseconds: 1);
-        services.Browser.Feedback.ShouldNotBeEmpty();
+        services.Browser.Feedback(copy: CampClockTests.Copy()).ShouldBe(
+                expected: "This session is no longer available. Refresh or enter a host address.");
+        services.Browser.Refresh();
+        services.Update(nowMilliseconds: 2);
+        services.Browser.Feedback(copy: CampClockTests.Copy()).ShouldBe(
+                expected: "LAN discovery is unavailable. Refresh to try again, or enter a host address.");
         FoundationEndpoint.TryParse(value: "127.0.0.1:47778", address: out _, port: out _).ShouldBeTrue();
         guest.Close();
         FoundationCoordinator manual = services.Create(connected: true, nowMilliseconds: () => 0);

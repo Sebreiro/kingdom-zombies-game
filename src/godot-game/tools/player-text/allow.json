@@ -1,17 +1,5 @@
 [
   {
-    "place": "src/godot-game/core/session/SessionOpening.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/Foundation.tscn",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/FoundationCopy.cs",
-    "reason": "09-18, task 2"
-  },
-  {
     "place": "src/godot-game/game/foundation/hud/FoundationHud.cs",
     "reason": "09-18, task 2"
   },
@@ -37,22 +25,6 @@
   },
   {
     "place": "src/godot-game/game/foundation/hud/HudPaneVitals.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/menu/FoundationBrowser.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/menu/LocalProfileService.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/menu/MenuProfilePane.cs",
-    "reason": "09-18, task 2"
-  },
-  {
-    "place": "src/godot-game/game/foundation/network/LanDiscoveryService.cs",
     "reason": "09-18, task 2"
   },
   {

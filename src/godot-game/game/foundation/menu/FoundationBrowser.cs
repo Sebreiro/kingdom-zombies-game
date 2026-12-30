@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
@@ -14,7 +15,6 @@ internal sealed class FoundationBrowser
     internal string SelectedId { get; private set; } = "";
     internal SessionAdvertisement? Selected => Rows.FirstOrDefault(predicate: row =>
             StringComparer.Ordinal.Equals(x: row.SessionId, y: SelectedId));
-    internal string Feedback { get; private set; } = "Searching for LAN sessions…";
 
     internal void Replace(IDiscoveryService service)
     {
@@ -24,6 +24,10 @@ internal sealed class FoundationBrowser
         _vanished = false;
     }
 
+    /// <summary>
+    /// Takes the sessions that <paramref name="generation"/> of the service knows now. <paramref name="error"/> is the
+    /// key of the text about its fault, or an empty text.
+    /// </summary>
     internal bool Publish(string generation, IReadOnlyList<SessionAdvertisement> rows, string error)
     {
         if (!StringComparer.Ordinal.Equals(x: generation, y: _generation))
@@ -41,11 +45,15 @@ internal sealed class FoundationBrowser
             _vanished = true;
         }
 
-        Feedback = _vanished ? "This session is no longer available. Refresh or enter a host address."
-                : error.Length > 0 ? error : Rows.Count == 0
-                        ? "No LAN sessions found\nRefresh to search again, or enter a host address."
-                        : Rows.Count == 1 ? "1 session" : Rows.Count + " sessions";
+        _feedback = _vanished ? "lan.gone" : error.Length > 0 ? error : Rows.Count == 0 ? "lan.none" : "lan.count";
         return true;
+    }
+
+    /// <summary>Gets the line about the list: how many sessions there are, or why there is none.</summary>
+    internal string Feedback(FoundationCampCopy copy)
+    {
+        return _feedback is "lan.count" ? copy.Format(id: _feedback, arguments: CampCopyArgument.Integer(name: "count",
+                value: Rows.Count)) : copy.Text(id: _feedback);
     }
 
     internal void Select(string sessionId)
@@ -83,6 +91,9 @@ internal sealed class FoundationBrowser
 
     private string _generation = "";
     private bool _vanished;
+
+    /// <summary>The key of the line about the list.</summary>
+    private string _feedback = "lan.searching";
 
     private static SessionReason Differs(SessionAdvertisement row, PeerVersion? own)
     {

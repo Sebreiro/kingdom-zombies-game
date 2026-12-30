@@ -27,7 +27,8 @@ internal static class FoundationNativeRegression
         var discovery = new FoundationRegressionDiscovery();
         var services = new FoundationServices(identity: new LocalProfileService(directory:
                 System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
-                        ?? throw new InvalidDataException(message: "REGRESSION_PROFILE_ROOT")),
+                        ?? throw new InvalidDataException(message: "REGRESSION_PROFILE_ROOT"),
+                copy: CampCopyLoader.Load(gateway: gateway)),
                 discovery: discovery, connection: () => throw new InvalidOperationException())
         {
             Own = PeerVersion.Unknown,
@@ -213,7 +214,7 @@ internal static class FoundationNativeRegression
                 ?? throw new InvalidDataException(message: "REGRESSION_SCOPE"), path2: "corrupt-profile");
         System.IO.Directory.CreateDirectory(path: directory);
         File.WriteAllText(path: Path.Combine(path1: directory, path2: "profiles.json"), contents: "{");
-        var identity = new LocalProfileService(directory: directory);
+        var identity = new LocalProfileService(directory: directory, copy: CampCopyLoader.Load(gateway: gateway));
         Require(value: !identity.Load() && identity.Selected is null, message: "PROFILE_FAILURE_REQUIRED");
         foreach (bool pending in new[] { false, true })
         {

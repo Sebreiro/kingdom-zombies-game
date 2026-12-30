@@ -59,7 +59,7 @@ const open = judge({row: {Name: 'text', Host: 'text', Address: 'text', Players: 
   const wrong = first(texts, (text, index) => text === null || row.texts[index] === text ? null
     : 'line ' + (index + 1) + ' reads ' + row.texts[index]);
   if (wrong) return wrong;
-  const place = host + ' · ' + row.Address;
+  const place = 'Host: ' + host + ' · ' + row.Address;
   if (!row.texts[1].startsWith(place)) return 'line 2 reads ' + row.texts[1];
   if (!screen.Whole) return 'a text of the list is cut';
   return screen.CanJoin ? null : 'Join session is off';

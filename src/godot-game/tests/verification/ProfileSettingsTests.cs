@@ -225,7 +225,7 @@ public sealed class ProfileSettingsTests : IDisposable
     [Fact]
     public void Switch_DuringARun_IsNotPossible()
     {
-        var profiles = new LocalProfileService(directory: _root);
+        var profiles = new LocalProfileService(directory: _root, copy: CampClockTests.Copy());
         profiles.Load().ShouldBeTrue();
         profiles.Create().ShouldBeTrue();
         string first = profiles.Profiles[0].PlayerId;

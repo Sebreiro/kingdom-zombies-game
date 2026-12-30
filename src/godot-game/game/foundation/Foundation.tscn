@@ -93,8 +93,6 @@ mouse_filter = 2
 autowrap_mode = 2
 theme_override_colors/font_color = Color(0.957, 0.949, 0.91, 1)
 theme_override_font_sizes/font_size = 16
-text = "Move: A / D or Left / Right arrows.
-M: Map. Esc: Menu."
 
 [node name="Menu" type="Control" parent="."]
 anchor_left = 0.5
@@ -305,7 +303,6 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 480.0
 offset_bottom = 48.0
-text = "LAN sessions"
 theme_override_font_sizes/font_size = 32
 
 [node name="Summary" type="Label" parent="Browser"]
@@ -314,7 +311,6 @@ offset_top = 0.0
 offset_right = 1120.0
 offset_bottom = 48.0
 theme_override_font_sizes/font_size = 16
-text = "Playing as"
 text_overrun_behavior = 3
 
 [node name="Refresh" type="Button" parent="Browser"]
@@ -323,7 +319,6 @@ offset_top = 64.0
 offset_right = 1120.0
 offset_bottom = 112.0
 size_flags_horizontal = 0
-text = "Refresh"
 
 [node name="ListHeading" type="Label" parent="Browser"]
 offset_left = 0.0
@@ -331,7 +326,6 @@ offset_top = 64.0
 offset_right = 800.0
 offset_bottom = 112.0
 theme_override_font_sizes/font_size = 16
-text = "Available sessions"
 
 [node name="Scroll" type="ScrollContainer" parent="Browser"]
 offset_left = 0.0
@@ -351,7 +345,6 @@ offset_left = 0.0
 offset_top = 328.0
 offset_right = 1120.0
 offset_bottom = 352.0
-text = "Host address"
 theme_override_font_sizes/font_size = 16
 
 [node name="Address" type="LineEdit" parent="Browser"]
@@ -368,14 +361,12 @@ offset_top = 360.0
 offset_right = 1120.0
 offset_bottom = 408.0
 size_flags_horizontal = 0
-text = "Join address"
 
 [node name="Discovery" type="Label" parent="Browser"]
 offset_left = 0.0
 offset_top = 424.0
 offset_right = 1120.0
 offset_bottom = 472.0
-text = "Searching for LAN sessions…"
 autowrap_mode = 2
 theme_override_font_sizes/font_size = 16
 
@@ -396,13 +387,11 @@ theme_override_constants/separation = 16
 
 [node name="JoinSession" type="Button" parent="Browser/Footer"]
 custom_minimum_size = Vector2(240, 48)
-text = "Join session"
 disabled = true
 
 
 [node name="Back" type="Button" parent="Browser/Footer"]
 custom_minimum_size = Vector2(144, 48)
-text = "Back"
 
 [node name="Detail" type="Label" parent="Browser"]
 offset_left = 0.0
@@ -448,10 +437,4 @@ mouse_filter = 2
 [node name="Player4" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(320, 24)
 text_overrun_behavior = 3
-mouse_filter = 2
-
-[node name="Waiting" type="Label" parent="Roster"]
-visible = false
-custom_minimum_size = Vector2(320, 24)
-text = "Waiting for host…"
 mouse_filter = 2

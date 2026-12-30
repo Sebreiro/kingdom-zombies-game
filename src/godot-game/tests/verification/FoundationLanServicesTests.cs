@@ -44,11 +44,12 @@ public sealed class FoundationLanServicesTests
     {
         string directory = Path.Combine(path1: WorkspacePaths.Temp(purpose: "lan-checks"),
                 path2: "profile-tests", path3: Guid.NewGuid().ToString(format: "N"));
-        var service = new LocalProfileService(directory: directory);
+        var service = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         service.Load().ShouldBeTrue();
+        service.Selected?.DisplayName.ShouldBe(expected: "Player 1");
         string first = service.Selected?.PlayerId ?? throw new InvalidOperationException(message: "PROFILE");
         service.Rename(displayName: "Élodie 生存者").ShouldBeTrue();
-        var restarted = new LocalProfileService(directory: directory);
+        var restarted = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         restarted.Load().ShouldBeTrue();
         restarted.Selected?.PlayerId.ShouldBe(expected: first);
         restarted.Selected?.DisplayName.ShouldBe(expected: "Élodie 生存者");
@@ -56,13 +57,14 @@ public sealed class FoundationLanServicesTests
         restarted.Rename(displayName: "Élodie 生存者").ShouldBeTrue();
         string fullName = string.Concat(values: Enumerable.Repeat(element: "生存者😀", count: 128));
         restarted.Rename(displayName: fullName).ShouldBeTrue();
-        var longRestart = new LocalProfileService(directory: directory);
+        var longRestart = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         longRestart.Load().ShouldBeTrue();
         longRestart.Selected?.DisplayName.ShouldBe(expected: fullName);
         restarted.Selected?.PlayerId.ShouldNotBe(expected: first, comparer: StringComparer.Ordinal);
         restarted.Choose(playerId: first.ToUpperInvariant()).ShouldBeFalse();
         restarted.Choose(playerId: first).ShouldBeTrue();
         restarted.Rename(displayName: " \t").ShouldBeFalse();
+        Told(service: restarted).ShouldBe(expected: "Enter a display name to continue.");
         restarted.Rename(displayName: "Élodie 生存者").ShouldBeTrue();
         CheckProfileFailures(directory: directory, first: first);
         ProofProtocol.Record(id: "adapters.profiles", diagnostic: "SCHEMA1_ATOMIC_LOCKED_EXACT_RESTART_RECOVERY");
@@ -120,8 +122,9 @@ public sealed class FoundationLanServicesTests
         FoundationBrowser browser = Listed(rows: [Row(id: "b", address: "192.168.1.3"),
             Row(id: "a", address: "192.168.1.2")]);
         browser.Rows.Select(selector: row => row.SessionName).ShouldBe(expected: ["Equal", "Equal"]);
-        browser.Rows.Select(selector: row => FoundationCopy.Host(row: row)).ShouldBe(
-                expected: ["Equal · 192.168.1.2", "Equal · 192.168.1.3"]);
+        browser.Rows.Select(selector: row => FoundationCopy.Host(row: row, copy: CampClockTests.Copy())).ShouldBe(
+                expected: ["Host: Equal · 192.168.1.2", "Host: Equal · 192.168.1.3"]);
+        FoundationCopy.Host(row: Row(host: ""), copy: CampClockTests.Copy()).ShouldBe(expected: "192.168.1.2");
     }
 
     /// <summary>
@@ -133,7 +136,7 @@ public sealed class FoundationLanServicesTests
     {
         FoundationBrowser browser = Listed(rows: []);
         browser.Selected.ShouldBeNull();
-        browser.Feedback.ShouldStartWith(expected: "No LAN sessions found");
+        browser.Feedback(copy: CampClockTests.Copy()).ShouldStartWith(expected: "No LAN sessions found");
         CampClockTests.Copy().Text(id: "lan.address.empty").ShouldBe(expected: "Enter a host address first.");
         CampClockTests.Copy().Text(id: "lan.address.invalid").ShouldBe(
                 expected: "This is not a valid address. Example: 192.168.1.20");
@@ -176,9 +179,12 @@ public sealed class FoundationLanServicesTests
     [Fact]
     public void Phase09_E049_EmptyList_HasAText()
     {
-        Listed(rows: []).Feedback.ShouldBe(
+        Listed(rows: []).Feedback(copy: CampClockTests.Copy()).ShouldBe(
                 expected: "No LAN sessions found\nRefresh to search again, or enter a host address.");
-        new FoundationBrowser().Feedback.ShouldNotBeEmpty();
+        new FoundationBrowser().Feedback(copy: CampClockTests.Copy()).ShouldBe(
+                expected: "Searching for LAN sessions…");
+        Listed(rows: [Row(id: "a"), Row(id: "b")]).Feedback(copy: CampClockTests.Copy()).ShouldBe(
+                expected: "2 sessions");
     }
 
     /// <summary>
@@ -402,12 +408,12 @@ public sealed class FoundationLanServicesTests
         browser.Selected?.SessionId.ShouldBe(expected: "two");
         browser.Publish(generation: discovery.Generation, rows: [one], error: "");
         browser.Selected.ShouldBeNull();
-        browser.Feedback.ShouldStartWith(expected: "This session is no longer available.");
+        browser.Feedback(copy: CampClockTests.Copy()).ShouldStartWith(expected: "This session is no longer available.");
         browser.Publish(generation: discovery.Generation, rows: [one], error: "");
-        browser.Feedback.ShouldStartWith(expected: "This session is no longer available.");
+        browser.Feedback(copy: CampClockTests.Copy()).ShouldStartWith(expected: "This session is no longer available.");
         browser.Refresh();
         browser.Publish(generation: discovery.Generation, rows: [one], error: "");
-        browser.Feedback.ShouldBe(expected: "1 session");
+        browser.Feedback(copy: CampClockTests.Copy()).ShouldBe(expected: "1 session");
         DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: one), address: "192.168.1.2")
                 ?.Address.ShouldBe(expected: "192.168.1.2");
         DiscoveryCodec.Decode(bytes: new byte[4097], address: "127.0.0.1").ShouldBeNull();
@@ -422,17 +428,24 @@ public sealed class FoundationLanServicesTests
         DiscoveryCodec.Encode(advertisement: longAdvertisement).Length.ShouldBeLessThanOrEqualTo(expected: 4096);
     }
 
+    /// <summary>Gets what the player reads about the last fault of the profiles.</summary>
+    private static string Told(LocalProfileService service)
+    {
+        return FoundationServices.Explain(failure: service.FailureReason, copy: CampClockTests.Copy());
+    }
+
     private static void CheckProfileFailures(string directory, string first)
     {
         string path = Path.Combine(path1: directory, path2: "profiles.json");
         byte[] before = File.ReadAllBytes(path: path);
-        var failed = new LocalProfileService(directory: directory, publish: (_, _) =>
+        var failed = new LocalProfileService(directory: directory, copy: CampClockTests.Copy(), publish: (_, _) =>
                 throw new IOException(message: "Injected atomic-publication failure"));
         failed.Load().ShouldBeTrue();
         failed.Rename(displayName: "Changed").ShouldBeFalse();
+        Told(service: failed).ShouldBe(expected: "Could not save this profile. Try again or choose another profile.");
         failed.Selected?.PlayerId.ShouldBe(expected: first);
         File.ReadAllBytes(path: path).ShouldBe(expected: before);
-        var bounded = new LocalProfileService(directory: directory);
+        var bounded = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         bounded.Load().ShouldBeTrue();
         bounded.Rename(displayName: new string(c: '界', count: 1048576)).ShouldBeFalse();
         File.ReadAllBytes(path: path).ShouldBe(expected: before);
@@ -447,8 +460,10 @@ public sealed class FoundationLanServicesTests
             "{\"schema\":1,\"selected\":\"bad\",\"profiles\":[{\"name\":\"Name\",\"ordinal\":1}]}" })
         {
             File.WriteAllText(path: path, contents: corrupt);
-            var broken = new LocalProfileService(directory: directory);
+            var broken = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
             broken.Load().ShouldBeFalse();
+            Told(service: broken).ShouldBe(
+                    expected: "Could not load this profile. Choose another profile or create a new profile.");
             broken.Selected.ShouldBeNull();
             File.ReadAllText(path: path).ShouldBe(expected: corrupt);
             broken.Create().ShouldBeTrue();

@@ -91,7 +91,7 @@ internal static class SessionOpening
         }
 
         var snapshot = new FoundationSnapshot(sessionId: sessionId, revision: 0, participants:
-                [new FoundationParticipantState(bindingId: "local", label: "Player 1", slot: 1, ready: true,
+                [new FoundationParticipantState(bindingId: "local", label: playerId, slot: 1, ready: true,
                         actor: new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
                                 positionSubunits: RunPopulation.StartingPosition, facing: 1,
                                 elapsedMilliseconds: 0))]);

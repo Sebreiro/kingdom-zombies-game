@@ -181,7 +181,7 @@ public sealed class FrozenConfigurationTests
     private static FoundationSession Open(byte[] body)
     {
         return RunResume.Open(saved: SavedRun.FromBody(json: body), sessionId: "frozen", playerId: "host",
-                actorId: "actor", label: "Player 1");
+                actorId: "actor", label: "host");
     }
 
     private static void Refuse(FoundationSession session, ImmutableArray<(string Player, string Survivor)> links)

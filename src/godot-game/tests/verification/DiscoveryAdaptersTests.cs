@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
 
@@ -27,7 +28,9 @@ public sealed class DiscoveryAdaptersTests
         using var net = new Net();
         net.Adapters = before ? [Cable] : [];
         net.Run(from: 0, until: 100);
-        net.Service.FailureReason.Length.ShouldBe(expected: before ? 0 : 76);
+        FoundationServices.Explain(failure: net.Service.FailureReason, copy: CampClockTests.Copy()).ShouldBe(
+                expected: before ? ""
+                        : "LAN discovery is unavailable. Refresh to try again, or enter a host address.");
         net.Adapters = [Cable, Wireless];
         net.Service.Refresh();
         net.Run(from: 100, until: 200);

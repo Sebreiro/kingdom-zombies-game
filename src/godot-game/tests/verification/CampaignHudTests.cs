@@ -58,7 +58,7 @@ public sealed partial class CampaignHudTests
         FoundationCampCopy copy = English();
         (string Id, string Expected, CampCopyArgument[] Arguments)[] contract = Contract(copy: copy);
         string[] approved = [.. contract.Select(selector: row => row.Id).Order(comparer: StringComparer.Ordinal)];
-        approved.Length.ShouldBe(expected: 62);
+        approved.Length.ShouldBe(expected: 63);
         FoundationCampCopy.RequiredIds.Where(predicate: IsCampaign).Order(comparer: StringComparer.Ordinal)
                 .ShouldBe(expected: approved);
         Rows(file: "en.json").Select(selector: Id).Where(predicate: IsCampaign)
@@ -136,7 +136,7 @@ public sealed partial class CampaignHudTests
     public void CampaignCopy_RetiredIdeas_HaveNoRow()
     {
         JsonElement[] rows = [.. Rows(file: "en.json").Where(predicate: row => IsCampaign(id: Id(row: row)))];
-        rows.Length.ShouldBe(expected: 62);
+        rows.Length.ShouldBe(expected: 63);
         foreach (JsonElement row in rows)
         {
             string text = row.GetProperty(propertyName: "text").GetString() + "\n"
@@ -1100,6 +1100,8 @@ public sealed partial class CampaignHudTests
             ("campaign.defeat.host-note", "Each choice ends this session for every player.", []),
             ("campaign.defeat.guest-note", "Only the host can start a new run.", []),
             ("campaign.defeat.host-left", "The camp fell on day 21. The host ended the session.",
+                [Whole(name: "day", value: 21)]),
+            ("campaign.defeat.session-over", "The camp fell on day 21. The session is over.",
                 [Whole(name: "day", value: 21)]),
             ("camp.activity.assaulting", "Out with the squad", []),
             ("camp.activity.assault-returning", "Returning from the assault", []),

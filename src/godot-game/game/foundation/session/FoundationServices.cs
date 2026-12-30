@@ -68,6 +68,12 @@ internal sealed class FoundationServices
                 joinSeconds: (int)(_join / Second));
     }
 
+    /// <summary>Gets the text of a fault of a service. A service gives only the key of it.</summary>
+    internal static string Explain(string failure, FoundationCampCopy copy)
+    {
+        return failure.Length == 0 ? "" : copy.Text(id: failure);
+    }
+
     internal void ReplaceDiscovery(IDiscoveryService discovery)
     {
         Discovery.Dispose();

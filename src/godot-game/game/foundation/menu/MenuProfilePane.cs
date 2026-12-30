@@ -1,6 +1,6 @@
 using System;
-using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
@@ -13,11 +13,13 @@ namespace KingdomZombies.Foundation.Menu;
 /// </summary>
 internal sealed class MenuProfilePane
 {
-    internal MenuProfilePane(Control root, MainThreadGateway gateway, FoundationServices services)
+    internal MenuProfilePane(Control root, MainThreadGateway gateway, FoundationServices services,
+            FoundationCampCopy copy)
     {
         _root = root;
         _gateway = gateway;
         _services = services;
+        _copy = copy;
     }
 
     /// <summary>Gets whether a profile is chosen. Without one nothing can start.</summary>
@@ -30,7 +32,7 @@ internal sealed class MenuProfilePane
         bool valid = _services.Identity.Selected is not null && (StringComparer.Ordinal.Equals(
                 x: value, y: _services.Identity.Selected.DisplayName) && _services.Identity.FailureReason.Length == 0
                 || _services.Identity.Rename(displayName: value));
-        Feedback(message: valid ? "" : _services.Identity.FailureReason);
+        Feedback(failure: valid ? "" : _services.Identity.FailureReason);
         if (valid)
         {
             Profiles();
@@ -47,8 +49,7 @@ internal sealed class MenuProfilePane
         int index = 0;
         foreach (PlayerProfile profile in _services.Identity.Profiles)
         {
-            string text = "Profile " + profile.Ordinal.ToString(provider: CultureInfo.InvariantCulture)
-                    + " · " + profile.DisplayName;
+            string text = Named(id: "menu.profile.row", profile: profile);
             selector.AddItem(label: text);
             selector.SetItemTooltip(idx: index, tooltip: text);
             if (StringComparer.Ordinal.Equals(x: profile.PlayerId, y: _services.Identity.Selected?.PlayerId))
@@ -60,7 +61,7 @@ internal sealed class MenuProfilePane
         }
 
         _root.GetNode<LineEdit>(path: "Menu/Name").Text = _services.Identity.Selected?.DisplayName ?? "";
-        Feedback(message: _services.Identity.FailureReason);
+        Feedback(failure: _services.Identity.FailureReason);
     }
 
     internal void NewProfile()
@@ -91,18 +92,29 @@ internal sealed class MenuProfilePane
 
     internal string Summary()
     {
-        PlayerProfile? profile = _services.Identity.Selected;
-        return profile is null ? "Choose a local profile" : "Playing as " + profile.DisplayName + " · Profile "
-                + profile.Ordinal.ToString(provider: CultureInfo.InvariantCulture);
+        return _services.Identity.Selected is { } profile ? Named(id: "menu.profile.playing", profile: profile)
+                : _copy.Text(id: "menu.profile.choose");
     }
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationServices _services;
+    private readonly FoundationCampCopy _copy;
 
-    private void Feedback(string message)
+    private string Named(string id, PlayerProfile profile)
+    {
+        return _copy.Format(id: id, arguments:
+        [
+            CampCopyArgument.Integer(name: "number", value: profile.Ordinal),
+            CampCopyArgument.Label(name: "name", value: profile.DisplayName),
+        ]);
+    }
+
+    /// <summary>Shows the text of a fault of the profiles. <paramref name="failure"/> is its key.</summary>
+    private void Feedback(string failure)
     {
         _gateway.RequireThread();
+        string message = FoundationServices.Explain(failure: failure, copy: _copy);
         _root.GetNode<Label>(path: "Menu/Error").Text = message;
         _root.GetNode<Label>(path: "Menu/Error").Visible = message.Length > 0;
     }

@@ -73,7 +73,7 @@ internal sealed class FoundationDrawObserver
         "Browser/Refresh", "Browser/Address", "Browser/JoinAddress", "Browser/Footer/JoinSession",
         "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail",
         "Browser/Summary", "Browser/Scroll", "Roster/Header", "Roster/Player1", "Roster/Player2", "Roster/Player3",
-        "Roster/Player4", "Roster/Waiting", "Hint"];
+        "Roster/Player4", "Hint"];
     private string Directory => _directory ?? throw new InvalidDataException(message: "DRAW_DIRECTORY");
 
     private void Draw()

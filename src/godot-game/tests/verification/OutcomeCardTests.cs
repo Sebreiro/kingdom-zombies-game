@@ -583,15 +583,17 @@ public sealed class OutcomeCardTests
         }
     }
 
-    /// <summary>A guest whose host leaves first after a defeat reads in the menu when the camp fell.</summary>
+    /// <summary>
+    /// A guest whose host leaves first after a defeat reads in the menu when the camp fell. Only a host that said so
+    /// has ended the session (B-16). After a lost connection the text claims nothing about the host.
+    /// </summary>
     [Fact]
     public void HostLeft_AfterADefeat_NamesTheDay()
     {
-        foreach (SessionReason reason in new[] { SessionReason.HostEnded, SessionReason.HostLost })
-        {
-            Farewell(reason: reason, day: 7).ShouldBe(
-                    expected: "The camp fell on day 7. The host ended the session.");
-        }
+        Farewell(reason: SessionReason.HostEnded, day: 7).ShouldBe(
+                expected: "The camp fell on day 7. The host ended the session.");
+        Farewell(reason: SessionReason.HostLost, day: 7).ShouldBe(
+                expected: "The camp fell on day 7. The session is over.");
 
         CampVictoryTests.Ready().ShouldSatisfyAllConditions(session =>
         {

@@ -519,7 +519,7 @@ public sealed class SaveStoreTests : IDisposable
     private static FoundationSession Opened(SavedRun saved, string session)
     {
         return RunResume.Open(saved: saved, sessionId: session, playerId: "player", actorId: "actor",
-                label: "Player 1");
+                label: "player");
     }
 
     private static IEnumerable<long> Numbers(int first, int count)

@@ -29,7 +29,7 @@ internal static class FoundationCopy
             ]),
             SessionReason.Timeout => copy.Format(id: "join.timeout", arguments: CampCopyArgument.Integer(name: "count",
                     value: joinSeconds)),
-            SessionReason.Cancelled => "Join cancelled. Choose a session or enter a host address.",
+            SessionReason.Cancelled => copy.Text(id: "menu.join.cancelled"),
             SessionReason.None => "",
             _ => copy.Text(id: TextId(reason: refusal.Reason)),
         };
@@ -61,12 +61,19 @@ internal static class FoundationCopy
         ]) + " · " + copy.Text(id: "lan.progress");
     }
 
-    /// <summary>Gets who hosts a session of the list and where.</summary>
-    internal static string Host(SessionAdvertisement row)
+    /// <summary>
+    /// Gets who hosts a session of the list and where. A host of an older game can come without a name; then only the
+    /// address shows.
+    /// </summary>
+    internal static string Host(SessionAdvertisement row, FoundationCampCopy copy)
     {
         string place = row.Port == FoundationEndpoint.DefaultPort ? row.Address
                 : FormattableString.Invariant(formattable: $"{row.Address}:{row.Port}");
-        return row.HostLabel.Length > 0 ? row.HostLabel + " · " + place : place;
+        return row.HostLabel.Length == 0 ? place : copy.Format(id: "lan.host", arguments:
+        [
+            CampCopyArgument.Label(name: "name", value: row.HostLabel),
+            CampCopyArgument.Label(name: "address", value: place),
+        ]);
     }
 
     private static string Known(string release)

@@ -43,7 +43,8 @@ public sealed partial class FoundationRoot : Control
         title.AddThemeFontOverride(name: "font", font: headingFont);
         string profileDirectory = RootPlaces.ProfileDirectory();
         _scene.Restore(directory: profileDirectory);
-        _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
+        _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory,
+                copy: _scene.Copy),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway))
         {
             Own = RootPlaces.OwnVersion(),

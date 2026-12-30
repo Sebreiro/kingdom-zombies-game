@@ -668,7 +668,7 @@ test('Refused_OtherContent_PassesAndEachLeakIsNamed', () => {
 
 test('Open_FiveFactsOfASession_PassAndEachOtherOneIsNamed', () => {
   const good = {row: {Name: 'Case camp', Host: 'Host', Address: '10.0.0.2', Players: 1, Limit: 4, State: '',
-    texts: ['Case camp', 'Host · 10.0.0.2:4242', '1/4 players · In progress', 'Can join']},
+    texts: ['Case camp', 'Host: Host · 10.0.0.2:4242', '1/4 players · In progress', 'Can join']},
   screen: {CanJoin: true, Whole: true}, name: 'Case camp', host: 'Host'};
   assert.equal(open(good), null);
   const bad = changed(open, good);

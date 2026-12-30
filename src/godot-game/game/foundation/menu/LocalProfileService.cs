@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -10,8 +10,13 @@ namespace KingdomZombies.Foundation.Menu;
 /// <summary>Publishes local identities only after exclusive atomic storage succeeds.</summary>
 internal sealed class LocalProfileService : IIdentityService
 {
-    public LocalProfileService(string directory, Action<string, string>? publish = null)
+    /// <summary>
+    /// Initializes a new instance of the <see cref="LocalProfileService"/> class. A new profile gets its first name
+    /// from <paramref name="copy"/>. After that the name is data of the profile.
+    /// </summary>
+    public LocalProfileService(string directory, FoundationCampCopy copy, Action<string, string>? publish = null)
     {
+        _copy = copy;
         _storage = new LocalProfileStorage(directory: directory, publish: publish);
     }
 
@@ -38,7 +43,7 @@ internal sealed class LocalProfileService : IIdentityService
     {
         if (string.IsNullOrWhiteSpace(value: displayName))
         {
-            FailureReason = "Enter a display name to continue.";
+            FailureReason = "menu.profile.name-needed";
             return false;
         }
 
@@ -56,6 +61,7 @@ internal sealed class LocalProfileService : IIdentityService
     }
 
     private const int IdDigits = 32;
+    private readonly FoundationCampCopy _copy;
     private readonly LocalProfileStorage _storage;
     private PlayerProfile[] _profiles = [];
 
@@ -69,7 +75,8 @@ internal sealed class LocalProfileService : IIdentityService
             {
                 int ordinal = profiles.Length == 0 ? 1 : checked(profiles.Max(selector: p => p.Ordinal) + 1);
                 var created = new PlayerProfile(playerId: Guid.NewGuid().ToString(format: "N"),
-                        displayName: "Player " + ordinal.ToString(provider: CultureInfo.InvariantCulture),
+                        displayName: _copy.Format(id: "menu.profile.default", arguments:
+                                CampCopyArgument.Integer(name: "number", value: ordinal)),
                         ordinal: ordinal);
                 profiles = [.. profiles, created];
                 selected = created.PlayerId;
@@ -99,9 +106,7 @@ internal sealed class LocalProfileService : IIdentityService
                 or System.Text.Json.JsonException or InvalidOperationException or ArgumentException
                 or KeyNotFoundException or FormatException)
         {
-            FailureReason = operation is "load"
-                    ? "Could not load this profile. Choose another profile or create a new profile."
-                    : "Could not save this profile. Try again or choose another profile.";
+            FailureReason = operation is "load" ? "menu.profile.load-failed" : "menu.profile.save-failed";
             if (operation is "load")
             {
                 Selected = null;

@@ -27,7 +27,7 @@ internal sealed class FoundationMenu
         _replace = replace;
         _input = input;
         _copy = copy;
-        _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services);
+        _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services, copy: copy);
         _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input,
                 copy: copy);
     }
@@ -123,7 +123,7 @@ internal sealed class FoundationMenu
         if (!joining)
         {
             _browserPane.Rows();
-            _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback;
+            _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback(copy: _copy);
         }
     }
 
@@ -241,7 +241,6 @@ internal sealed class FoundationMenu
         _services.Discovery.Refresh();
         _browserPane.HideDetail();
     }
-
 
     private void Back()
     {
