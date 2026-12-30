@@ -70,7 +70,10 @@ public sealed class RunExitTests
         bench.Calls.Count.ShouldBe(expected: asked.Length + 2);
     }
 
-    /// <summary>A second request changes nothing while the first one is on its way, whatever its target is.</summary>
+    /// <summary>
+    /// A second request changes nothing while the first one is on its way. Only the end of the game takes the place of
+    /// the target while the exit save runs. It asks for no second save, and after a failure the target stays.
+    /// </summary>
     [Fact]
     public void Ask_WhileOneIsOnItsWay_ChangesNothing()
     {
@@ -81,12 +84,17 @@ public sealed class RunExitTests
                 var bench = new RunExitBench();
                 bench.Exit.Ask(target: ExitTarget.NewRun, saves: true);
                 bench.Exit.Ask(target: other, saves: saves);
-                (bench.Exit.State, bench.Exit.Target).ShouldBe(expected: (ExitState.Saving, ExitTarget.NewRun));
+                ExitTarget kept = other is ExitTarget.Quit ? other : ExitTarget.NewRun;
+                (bench.Exit.State, bench.Exit.Target).ShouldBe(expected: (ExitState.Saving, kept));
                 bench.Ended.Single()(obj: SaveReason.Space);
                 bench.Exit.Step();
-                bench.Exit.Ask(target: other, saves: saves);
+                foreach (ExitTarget late in Enum.GetValues<ExitTarget>())
+                {
+                    bench.Exit.Ask(target: late, saves: saves);
+                }
+
                 (bench.Exit.State, bench.Exit.Target, bench.Exit.Reason).ShouldBe(
-                        expected: (ExitState.Failed, ExitTarget.NewRun, SaveReason.Space));
+                        expected: (ExitState.Failed, kept, SaveReason.Space));
                 bench.Calls.ShouldBe(expected: ["save"]);
 
                 var leaving = new RunExitBench();
@@ -494,8 +502,8 @@ public sealed class RunExitTests
 
     /// <summary>
     /// The one request that changes something on the way: the window closes while the session before a new run or the
-    /// Load screen still closes. Nothing is left to save, so the game ends instead. While a save runs or the choices
-    /// show, the target stays.
+    /// Load screen still closes. Nothing is left to save, so the game ends instead. The same is true while the exit
+    /// save runs. While the choices show, the target stays.
     /// </summary>
     [Theory]
     [InlineData(ExitTarget.NewRun)]
@@ -509,6 +517,42 @@ public sealed class RunExitTests
         bench.Closed = true;
         bench.Frames(count: 3);
         bench.Calls.ShouldBe(expected: ["close", "arrive Quit"]);
+    }
+
+    /// <summary>
+    /// The window closes while the game saves on the way to another screen. The save is the same one, and the game ends
+    /// after it. When it fails, the choices show, and Leave without saving ends the game too.
+    /// </summary>
+    [Theory]
+    [InlineData(ExitTarget.Menu, false)]
+    [InlineData(ExitTarget.Menu, true)]
+    [InlineData(ExitTarget.NewRun, false)]
+    [InlineData(ExitTarget.Load, false)]
+    public void Quit_WhileTheExitSaveRuns_EndsTheGameAfterIt(object target, bool fails)
+    {
+        using var subject = new RunExitRoom();
+        subject.Frame(elapsed: 100);
+        if (fails)
+        {
+            subject.Saves.Fail(error: new IOException(message: "injected"));
+        }
+
+        subject.Exit.Ask(target: (ExitTarget)target, saves: true);
+        subject.Frame(elapsed: 100);
+        subject.Exit.Ask(target: ExitTarget.Quit, saves: true);
+        subject.Exit.Ask(target: ExitTarget.Menu, saves: true);
+        (subject.Exit.State, subject.Exit.Target).ShouldBe(expected: (ExitState.Saving, ExitTarget.Quit));
+        subject.Frame(elapsed: 100, works: true);
+        if (fails)
+        {
+            (subject.Exit.State, subject.Exit.Target).ShouldBe(expected: (ExitState.Failed, ExitTarget.Quit));
+            subject.Exit.LeaveUnsaved();
+        }
+
+        subject.Frame(elapsed: 100);
+        subject.Arrived.ShouldBe(expected: [ExitTarget.Quit]);
+        subject.Saves.Names().ShouldBe(expected: fails ? [] : ["00000001-exit.kzsave"]);
+        subject.Closed.Count.ShouldBe(expected: 1);
     }
 
     /// <summary>Without a session or without an own run nothing is asked, and the answer says so.</summary>
