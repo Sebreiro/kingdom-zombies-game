@@ -434,3 +434,19 @@ Rule: docs/workflow/unattended-decisions.md
   timeout did not come again, so its cause is not known; the place where it stopped points to a slow PC and not to
   the search for sessions.
 - **Follow-up:** The case runs again with the last window group of this task; the summary has the result.
+
+## U-32: The entries U-29 to U-31 were corrected in their place
+- **Step:** 12
+- **Kind:** problem
+- **Question or problem:** An entry of this record is not rewritten later. U-29, U-30 and U-31 were written with
+  commit `4eb71c29` and changed in the three commits after it, before the branch was pushed. The reviewer of
+  these commits found errors of fact in them: the title of U-29 counted two faults where its text names three;
+  U-30 named the wrong draw as the first one beside its place and described a check that the review then refused;
+  U-31 said that the task does not touch what the browser case uses, and that the case was the last of its group.
+- **Options:** (a) leave the wrong sentences and add entries that correct them; (b) correct the entries in their
+  place and say so here.
+- **Chosen:** (b). No choice of the three entries changed: the scenario was repaired and not the game (U-29), the
+  check was taught the kick (U-30), and the case ran again alone (U-31). Only facts and the description of the
+  check changed, in the same step and before anybody could read them on the pull request. A wrong sentence that
+  stays beside its correction would mislead a reader of the record. The first wording is in `4eb71c29`.
+- **Follow-up:** none.

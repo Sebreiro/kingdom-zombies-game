@@ -1667,7 +1667,12 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
 // The check of the death hold copies three numbers of the game's code, and only that hold gets the blow.
 test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
   const source = fs.readFileSync(lanFile, 'utf8');
-  const number = (text, pattern) => Number(text.match(pattern)?.[1]);
+  // A number that is not found would be equal to another one that is not found.
+  const number = (text, pattern) => {
+    const found = text.match(pattern);
+    assert(found, 'a number is written as ' + pattern);
+    return Number(found[1]);
+  };
   assert.equal(number(source, /const strikeLeadMilliseconds = (\d+);/),
     number(sourceFile('SoundHands.cs'), /const double LeadMilliseconds = (\d+);/));
   assert.equal(number(source, /const kickFrameMilliseconds = (\d+);/),
