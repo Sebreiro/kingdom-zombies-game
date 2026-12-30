@@ -973,13 +973,14 @@ test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
 // club took a runner 0.8 u back in 241 ms.
 test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
   const {judge} = judges.waveWalks;
-  const pushed = (X, Pushed, more = []) => sample => {
+  const pushed = (X, Pushed, more = [], Hits = 1) => sample => {
     sample.speeds = {runner: 2.7};
     sample.spawnX = -38_300;
     sample.faceX = -28_000;
     sample.harm[0].At = 2000;
-    const from = {Elapsed: 1000, X: -38_350.2, Pushed: 0, Health: 45, Guard: -37_000};
-    Object.assign(sample.zombies[0], {Archetype: 'runner', trail: [from, ...more, {...from, Elapsed: 1241, X, Pushed}]});
+    const from = {Elapsed: 1000, X: -38_350.2, Pushed: 0, Hits: 0, Health: 45, Guard: -37_000};
+    Object.assign(sample.zombies[0], {Archetype: 'runner', trail: [from, ...more,
+      {...from, Elapsed: 1241, X, Pushed, Hits}]});
   };
   assert.equal(judged(judge, pushed(-39_299.5, -800)), null, 'a push and a walk');
   refuses(judge, pushed(-39_299.5, 0), /^zombie-1 moved from -38350.2 to -39299.5 in 241 ms, pushed 0$/, 'no push');
@@ -988,15 +989,24 @@ test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
   refuses(judge, pushed(-38_350.2, -1200), /pushed -1200$/, 'a push that did not move it');
   assert.equal(judged(judge, pushed(-38_350.2, 0)), null);
   // A point of the public records tells no push. It lies before or after the push of its time, and nowhere else.
-  const met = X => [{Elapsed: 1100, X, Pushed: null, Health: 45, Guard: -37_000}];
+  const met = X => [{Elapsed: 1100, X, Pushed: null, Hits: null, Health: 45, Guard: -37_000}];
   for (const X of [-38_300, -39_200]) assert.equal(judged(judge, pushed(-39_299.5, -800, met(X))), null, String(X));
   for (const X of [-37_500, -40_000]) refuses(judge, pushed(-39_299.5, -800, met(X)), /pushed -800 to 0$/, String(X));
   refuses(judge, pushed(-39_999, -800, met(-39_200)), /to -39999 in 241 ms, pushed -800$/, 'one push counts once');
-  const early = Pushed => sample => {
-    for (const point of sample.zombies[0].trail) Object.assign(point, {X: point.X - 9000, Pushed});
+  const early = (Pushed, Hits = 5) => sample => {
+    for (const point of sample.zombies[0].trail) Object.assign(point, {X: point.X - 9000, Pushed, Hits});
   };
   assert.equal(judged(judge, early(-9000)), null, 'a push before the first row');
   refuses(judge, early(0), /^zombie-1 began at 92000$/);
+  refuses(judge, early(-9000, 4), /^zombie-1 was pushed 9000 by 4 hits until 1000$/, 'too far before the first row');
+  // The push is measured, so it always explains the place. Only the hits tell whether it can be true.
+  assert.equal(judged(judge, pushed(-40_350.2, -2000)), null, 'the farthest push of one hit');
+  refuses(judge, pushed(-68_350.2, -30_000), /^zombie-1 was pushed 30000 by 1 hits until 1241$/);
+  refuses(judge, pushed(-40_351.2, -2001), /^zombie-1 was pushed 2001 by 1 hits until 1241$/);
+  assert.equal(judged(judge, pushed(-42_350.2, -4000, [], 2)), null, 'two hits');
+  refuses(judge, pushed(-39_299.5, -800, [], 0), /^zombie-1 was pushed 800 by 0 hits until 1241$/, 'no hit at all');
+  refuses(judge, pushed(-38_350.2, 0, [], -1), /^zombie-1 was pushed 0 by -1 hits until 1241$/, 'hits do not go back');
+  refuses(judge, pushed(-38_350.2, 0, [], null), /^zombie-1 has a push without its hits at 1241$/);
 });
 
 test('Difficulty_PlayersOrLivingZombies_Violates', () => {

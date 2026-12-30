@@ -668,6 +668,13 @@ function strayed(last, point, speed) {
     + point.X + ' in ' + time + ' ms, pushed ' + (least === most ? least : least + ' to ' + most);
 }
 
+// The push of a zombie between two audit rows as text, when its hits do not explain it. A hit pushes at most
+// `pushMost`, and nothing else pushes.
+function overPushed(last, point, pushMost) {
+  const [way, hits] = [Math.abs(point.Pushed - last.Pushed), point.Hits - last.Hits];
+  return way <= pushMost * hits + Rounding ? null : ' was pushed ' + way + ' by ' + hits + ' hits until ' + point.Elapsed;
+}
+
 // The points of a trail with the least and the most that the pushes before them can have moved the zombie.
 function pushedTrail(trail) {
   return trail.map((point, index) => {
@@ -679,17 +686,22 @@ function pushedTrail(trail) {
 
 // The zombies of a wave come out of its portal, walk at their own speed at most, reach the wall or a defender, and then
 // one of them harms somebody or dies. A blow can push a zombie faster than it walks (specification 17.15): `Pushed` is
-// the sum of all its pushes so far, to the right above zero, and exactly this way is taken off. It is null at a point
-// that is not from the audit. `Guard` is the place of the nearest defender at that time. `By` names the zombies whose
+// the sum of all its pushes so far, to the right above zero, and exactly this way is taken off. `Hits` counts its hits,
+// and each of them explains a push of `pushMost` at most. Both are null at a point that is not from the audit. `Guard` is the place of the nearest defender at that time. `By` names the zombies whose
 // blow can have done a harm, and the zombie itself for its death.
-const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', speeds: {}, zombies: [{Id: 'text',
-  Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Pushed: nullable('number'), Health: 'number',
-    Guard: nullable('number')}]}],
-harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX, faceX, speeds, zombies, harm}) => {
+const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', pushMost: 'number', speeds: {}, zombies: [{Id: 'text',
+  Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Pushed: nullable('number'), Hits: nullable('number'),
+    Health: 'number', Guard: nullable('number')}]}],
+harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX, faceX, pushMost, speeds, zombies, harm}) => {
   const moved = first(zombies, ({Id, Archetype, trail}) => {
     const speed = speeds[Archetype];
     if (!Number.isFinite(speed)) return Id + ' has no speed for ' + Archetype;
     if (trail[0].Pushed === null) return Id + ' has no push at its beginning';
+    const odd = trail.find(({Pushed, Hits}) => (Pushed === null) !== (Hits === null));
+    if (odd) return Id + ' has a push without its hits at ' + odd.Elapsed;
+    const told = trail.filter(({Pushed}) => Pushed !== null);
+    const thrown = first(told, (point, index) => overPushed(told[index - 1] ?? {Pushed: 0, Hits: 0}, point, pushMost));
+    if (thrown) return Id + thrown;
     if (Math.abs(trail[0].X - trail[0].Pushed - spawnX) > speed * SeenWithinMs + PlaceSlack) {
       return Id + ' began at ' + trail[0].X;
     }
@@ -766,9 +778,9 @@ const judges = {
     {Id: 'left.mushroom.1', Stock: 4}], rows: [[1000, 8, 4], [2000, 5, 4], [5100, 8, 4]].map(([Elapsed, ...stock]) => ({
     Elapsed, Plants: ['left.berry.1', 'left.mushroom.1'].map((Id, index) => ({Id, Stock: stock[index]}))}))}},
   waveWalks: {judge: waveWalks, mayBeEmpty: [],
-    good: {wave: 'wave.a', spawnX: 102_000, faceX: 28_000, speeds: {shambler: 1.5}, zombies: [{Id: 'zombie-1',
+    good: {wave: 'wave.a', spawnX: 102_000, faceX: 28_000, pushMost: 2000, speeds: {shambler: 1.5}, zombies: [{Id: 'zombie-1',
       Archetype: 'shambler', trail: [[1000, 101_000], [26_000, 63_500], [50_000, 29_500]]
-        .map(([Elapsed, X]) => ({Elapsed, X, Pushed: 0, Health: 65, Guard: null}))}],
+        .map(([Elapsed, X]) => ({Elapsed, X, Pushed: 0, Hits: 0, Health: 65, Guard: null}))}],
     harm: [{Subject: 'zombie-1', At: 55_000, By: ['zombie-1']}]}},
 };
 
@@ -1860,18 +1872,18 @@ function trailsOf(rows, wave, guards, contacts) {
   let index = 0;
   for (const row of rows) {
     while (index + 1 < guards.length && guards[index + 1].at <= row.Elapsed) index++;
-    for (const {Id, Archetype, WaveId, X, Pushed, Health} of row.Zombies) {
+    for (const {Id, Archetype, WaveId, X, Pushed, Hits, Health} of row.Zombies) {
       if (WaveId !== wave) continue;
       const Guard = nearestTo(guards[index].places, X);
       if (!zombies.has(Id)) zombies.set(Id, {Id, Archetype, trail: []});
-      zombies.get(Id).trail.push({Elapsed: row.Elapsed, X, Pushed, Health, Guard});
+      zombies.get(Id).trail.push({Elapsed: row.Elapsed, X, Pushed, Hits, Health, Guard});
     }
   }
   for (const [id, zombie] of zombies) {
     const met = contacts.get(id);
     if (!met) continue;
     const at = zombie.trail.findLastIndex(point => point.Elapsed <= met.Elapsed);
-    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Health: zombie.trail[at].Health});
+    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Hits: null, Health: zombie.trail[at].Health});
   }
   return [...zombies.values()];
 }
@@ -1888,7 +1900,8 @@ function walkOf(content, rows, wave, told) {
   const side = Math.sign(X);
   const speeds = Object.fromEntries(content.zombies.archetypes.map(entry => [entry.archetypeId,
     entry.walkSpeedUnitsPerSecond]));
-  return {wave: wave.Id, spawnX: X + side * SpawnBehind, faceX: side * WallFace, speeds, zombies,
+  const pushMost = content.combat.impact.pushMaximumUnits * SubunitsPerUnit;
+  return {wave: wave.Id, spawnX: X + side * SpawnBehind, faceX: side * WallFace, pushMost, speeds, zombies,
     harm: told.harm().filter(({Subject}) => own.has(Subject) || Subject === 'main'
       || Subject.startsWith(side < 0 ? 'left.' : 'right.'))};
 }
