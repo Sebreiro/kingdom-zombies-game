@@ -9,7 +9,7 @@ const native = require('./survivors-headless.cjs');
 const campaign = require('./campaign-headless.cjs');
 
 /** The finished rows, in the order of the catalog. The names of this driver: battle, list, saves, exit, settings, killed. */
-const active = ['battle', 'list', 'saves', 'exit', 'settings'];
+const active = ['battle', 'list', 'saves', 'exit', 'settings', 'killed'];
 
 /** What a driver of finished rows needs. `load` gives the file of one name. */
 function build({prefix, names, sessionMs, resetMs}, load) {

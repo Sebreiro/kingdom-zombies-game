@@ -4643,7 +4643,6 @@
       "runGroup": "persistence.headless",
       "order": 6,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Kill the game while it saves and go on from the save before",
       "requirements": [
@@ -4660,14 +4659,17 @@
       ],
       "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/persistence-headless.cjs",
-      "setup": "Start alone on a fresh profile folder, pass one dawn and write one manual save. Keep the hashes of both files.",
+      "setup": "Start alone on a profile folder without a run, with the volumes that all profiles shared before.",
       "actions": [
-        "Hold the next save after half of its bytes, kill the process, and start it again on the same folder.",
-        "Load the last save from the line in the main menu.",
-        "Hold a save before its move, kill the process, and start it once more."
+        "Change volume and jump key of the first profile, make a second one with another volume, and choose the first one again.",
+        "Pass one dawn and write one manual save. Hold the next save after half of its bytes, kill the process, and start it again on the same folder.",
+        "Press Load last save in the main menu, go back once, press it again and start.",
+        "Hold a save before its move, kill the process, start it once more, press Dismiss, quit and start again.",
+        "Kill a run that has no save, and leave another one with its manual save in the ordinary way.",
+        "Kill a hosted run with one save and load it from the line."
       ],
-      "expected": "Both earlier files are equal after each kill. No half-written file is in the list. The main menu names the run and the day of its newest save, with the focus still on New solo run. The loaded run has the time of that save, and the line is gone after it.",
-      "reset": "Leave the run through resetRun in the same solo process. The case ends in a run or in the main menu.",
+      "expected": "Each profile keeps its own volume and key, also after a kill. Both earlier files are equal after each kill, and the list has these two saves and no half-written one. The main menu names the run and the day of its newest save, with the focus still on New solo run. Back keeps the line. The loaded run has the time of that save and the mode it had, and the line is gone after it, as after Dismiss. A run without a save and a run that was left show no line and no error. The network hears of the loaded hosted run.",
+      "reset": "The case leaves its last run in the ordinary way and ends in the main menu. The day length of the private copy is put back, also after an error.",
       "roles": [
         "solo"
       ],

@@ -409,4 +409,4 @@ async function run(state) {
     entries: [...used, 'Quit by mouse']});
 }
 
-module.exports = {run, allowanceMs, listed, removed, nearlyLost, fall};
+module.exports = {run, allowanceMs, listed, removed, nearlyLost, fall, readRows};

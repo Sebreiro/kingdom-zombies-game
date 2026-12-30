@@ -260,4 +260,4 @@ async function run(state) {
   });
 }
 
-module.exports = {run, allowanceMs, fiveDawns};
+module.exports = {run, allowanceMs, fiveDawns, withShortDays, DayMs};

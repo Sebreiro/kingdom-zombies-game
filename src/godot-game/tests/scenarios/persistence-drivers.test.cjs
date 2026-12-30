@@ -19,6 +19,8 @@ const {listed, removed} = require('./persistence/list.cjs');
 const {fiveDawns} = require('./persistence/saves.cjs');
 const {waysOut} = require('./persistence/exit.cjs');
 const {firstWave, lockedForm, fourParts, silent, clockFits} = require('./persistence/settings.cjs');
+const killed = require('./persistence/killed.cjs');
+const menuNavigation = require('../../tools/gameplay-checks/menu-navigation.cjs');
 const {refused, open} = require('./persistence/compatibility.cjs');
 const {counted, onlyHostSaves} = require('./persistence/host.cjs');
 const {returned, secondRefused} = require('./persistence/return.cjs');
@@ -165,6 +167,13 @@ test('Lose_HostAndSecondGuestOfTheLossRow_AreAcceptedAndNobodyElse', () => {
     assert.throws(() => terminal.validate(record(role), true), /TERMINAL_EXPECTED_LOSS/, 'production ' + role);
   }
   assert.throws(() => terminal.validate({...record('host'), intentionalKill: false}), /TERMINAL_EXPECTED_LOSS/);
+  const alone = 'persistence.headless.killed';
+  assert.equal(terminal.validate(record('solo', alone)).role, 'solo');
+  assert.throws(() => terminal.validate(record('solo', alone), true), /TERMINAL_EXPECTED_LOSS/, 'production');
+  for (const role of ['host', 'guest-2', 'constructor']) {
+    assert.throws(() => terminal.validate(record(role, alone)), /TERMINAL_EXPECTED_LOSS/, role);
+  }
+  assert.throws(() => terminal.validate(record('solo')), /TERMINAL_EXPECTED_LOSS/);
   assert.equal(terminal.validate(record('life-guest1', 'network.lifecycle')).role, 'life-guest1');
 });
 
@@ -990,4 +999,75 @@ test('OwnRow_OtherSessionsInTheList_AreNotTheHost', () => {
   assert.deepEqual(ownRow(row, 7), {index: 1, Name: 'Case camp', texts: ['Case camp']});
   assert.equal(ownRow(row, 8), null);
   assert.equal(ownRow({discoveryRows: [], persistence: {Sessions: [], Browser: null}}, 7), null);
+});
+
+test('Killed_Judges_RefuseEachWrongEnd', () => {
+  const before = {'1-dawn.kzsave': 'a', '2-manual.kzsave': 'b'};
+  assert.equal(killed.kept({before, after: {...before, 'rest.tmp': 'c'}}), null);
+  assert.equal(killed.kept({before, after: {...before, '2-manual.kzsave': 'c'}}), '2-manual.kzsave has changed');
+  assert.equal(killed.kept({before, after: {'2-manual.kzsave': 'b'}}), '1-dawn.kzsave is gone');
+  for (const sample of [{}, {before}, {before: {}, after: {}}]) {
+    assert.equal(killed.kept(sample), 'no file to judge');
+  }
+
+  const save = (Sequence, Row, more = {}) => ({RunId: 'run', Sequence, Row, Reason: 'None', Message: '', ...more});
+  const wanted = [{sequence: 1, kind: 'dawn'}, {sequence: 2, kind: 'manual'}];
+  const rows = [save(2, 'Manual save · Day 2 | x'), save(1, 'Autosave · Day 2 | x'),
+    save(1, 'Exit save · Day 1 | x', {RunId: 'other'})];
+  const list = more => killed.listedRun({rows, runId: 'run', wanted, ...more});
+  assert.equal(list(), null);
+  assert.equal(list({rows: [...rows, save(3, 'Manual save', {Reason: 'Cut'})]}), 'save 3 is shown as wrong: Cut');
+  assert.equal(list({rows: [...rows, save(3, 'Manual save · Day 2 | x')]}),
+    'the list has 1 dawn, 2 manual, 3 manual and not 1 dawn, 2 manual');
+  assert.equal(list({rows: rows.slice(1)}), 'the list has 1 dawn and not 1 dawn, 2 manual');
+  assert.equal(list({runId: 'third', wanted: []}), null);
+  assert.equal(list({wanted: []}), 'the list has 1 dawn, 2 manual and not nothing');
+  assert.equal(list({runId: undefined}), 'no list to judge');
+
+  const line = {Run: 'First camp', SavedDay: 2, Sequence: 2, Hosted: false};
+  const menu = (Recovery, wanted, keys = ['New run', 'Load']) => killed.offered({
+    row: {persistence: {Screen: 'Menu', Recovery}}, wanted, keys});
+  assert.equal(menu(line, line), null);
+  assert.equal(menu(null, null), null);
+  assert.equal(menu(line, null), 'the menu offers "First camp" after an ordinary end');
+  assert.equal(menu(null, line), 'the menu offers nothing after a kill');
+  assert.equal(menu({...line, Run: 'Other'}, line), 'Run of the line is Other and not First camp');
+  assert.equal(menu({...line, Hosted: true}, line), 'Hosted of the line is true and not false');
+  assert.equal(menu(line, line, ['Setup']), 'the focus is not on New solo run: Setup');
+  assert.equal(menu(line, line, ['New run', 'Browser']), 'the focus is not on New solo run: New run,Browser');
+  assert.equal(killed.offered({row: {persistence: {Screen: 'Load', Recovery: line}}, wanted: line}),
+    'the main menu does not show');
+});
+
+// The way of Tab through the scene. The menu changes two ends of it while the line shows.
+test('Navigation_WithRecovery', async () => {
+  const scene = fs.readFileSync(path.resolve(__dirname, '../../game/foundation/Foundation.tscn'), 'utf8');
+  const nodes = [...scene.matchAll(/\[node name="(\w+)"[^\]]*parent="(Menu(?:\/\w+)?)"\]([\s\S]*?)(?=\[node|$)/g)];
+  const walk = async (shown, asked) => {
+    const ways = new Map(nodes.map(([, name, parent, text]) => [parent + '/' + name, new Map([...text.matchAll(
+      /^(focus_\w+) = NodePath\("([^"]+)"\)$/gm)].map(([, key, target]) => [key, path.posix.join(parent, name, target)]))]));
+    if (shown) {
+      ways.get('Menu/Quit').set('focus_next', 'Menu/Recovery/Load');
+      ways.get('Menu/Profiles').set('focus_previous', 'Menu/Recovery/Dismiss');
+    }
+    let [current, shift] = ['Menu/Start', false];
+    const seen = [];
+    const send = async (action, key) => {
+      if (key === 'Shift_L') { shift = action === 'down'; return; }
+      current = ways.get(current).get(key === 'Tab' ? (shift ? 'focus_previous' : 'focus_next')
+        : 'focus_neighbor_' + {Up: 'top', Down: 'bottom', Left: 'left', Right: 'right'}[key]);
+      seen.push(current);
+    };
+    await menuNavigation.check(send, async () => ({focusedControl: path.posix.basename(current)}),
+      (value, label) => assert.ok(value, label), asked);
+    assert.equal(current, 'Menu/Start');
+    return seen;
+  };
+  const line = ['Menu/Recovery/Load', 'Menu/Recovery/Dismiss'];
+  const plain = await walk(false);
+  assert.deepEqual([plain.length, plain.filter(name => line.includes(name))], [31, []]);
+  const longer = await walk(true, {recovery: true});
+  assert.deepEqual([longer.length, longer.filter(name => line.includes(name))], [35, [...line, ...line.toReversed()]]);
+  await assert.rejects(walk(true), /TAB_FOCUS Profiles/);
+  await assert.rejects(walk(false, {recovery: true}), /TAB_FOCUS Load/);
 });

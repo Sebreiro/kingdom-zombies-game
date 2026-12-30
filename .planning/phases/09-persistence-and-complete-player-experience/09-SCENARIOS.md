@@ -113,11 +113,25 @@ Turned on by plan 09-11.
 
 ### 6. `persistence.headless.killed`
 
-Turned on by plan 09-16.
+Turned on by plan 09-16. The driver is [killed.cjs](../../../src/godot-game/tests/scenarios/persistence/killed.cjs).
 
-- **Setup:** A run with one dawn save and one manual save. The hashes are noted.
-- **Actions:** Hold the next save after half of its bytes, `lose` the process and start it again. Load the last save from the line in the main menu. Hold a save before its move, `lose` the process and start it once more.
-- **Expected:** Both earlier files are unchanged after each kill, and no half file is in the list. The main menu names the run and the day of its newest save, with the focus on New solo run. The loaded run has the time of that save, and then the line is gone.
+- **Setup:** A profile folder without a run. `preferences.json` beside the profiles has the master volume 40, as all profiles shared it before. The days last 120 s in the private copy, as in the row `saves`.
+- **Actions:**
+  1. Set the first profile to volume 85 and another key for a jump. Make a second profile, set its volume to 50, and choose the first one again.
+  2. Start a run named "First camp", pass one dawn and press Save game once. Note the hashes.
+  3. Hold the next save after half of its bytes, `lose` the process and start it again. Read the list. Press Load last save, go back, press Enter, and start.
+  4. Hold a save of the loaded run before its move, `lose` the process and start it again. Press Dismiss, quit in the ordinary way and start again.
+  5. Start a run and `lose` it before its first save.
+  6. Start a run, press Save game, leave it, and start the game again.
+  7. Host a run named "Second camp", press Save game, `lose` the process, and load the run from the line. Leave it.
+- **Expected:**
+  - Both profiles begin with 40. The first one has 85 and its key again after the choice and after each kill.
+  - Both earlier files have their hashes after each kill. The list has exactly these two saves of the run, by run ID, number and kind, and never the unfinished one.
+  - The line names the run, the day and the number of its newest save, and the mode of the run. Enter and Down with Enter, which name no control, prove that the focus is on New solo run.
+  - Back keeps the line, and Enter then opens the locked form again. The loaded run is at most 1,000 ms later than its save, and the line is gone.
+  - After Dismiss, after a run without a save and after a run that was left there is no line, no message and no `open-run.json`, also after the next start.
+  - The hosted run opens as a hosted one, and this computer hears of its session. Its save has no address, and no text of the menu shows a path.
+- **Edge cases:** E-36 is part of this row. A killed process writes no exit save, so the row counts only its own saves.
 
 ## Rows for a host and guests
 
@@ -218,7 +232,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | saves | 31.9, 29.7, 32.1 | 60 |
 | exit | 41.2, 38.5, 38.7 | 60 |
 | settings | 31.2, 31.1, 31.0 | 60 |
-| killed | open | open |
+| killed | 35.7, 36.8, 36.0 | 60 |
 | lan.compatibility | 8.9, 8.8, 9.4, 10.4 | 60 |
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
 | lan.return | 22.1, 21.6, 11.4, 21.4; with the notices of 09-24 52.8, 33.8 | 80 |
