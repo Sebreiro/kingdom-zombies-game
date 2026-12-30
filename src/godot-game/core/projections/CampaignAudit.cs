@@ -108,6 +108,7 @@ internal static class CampaignAudit
             record.TargetId,
             X = RunCombat.Contact(world: root.World, survivor: body).x,
             Pushed = body.PushedSubunits,
+            body.Hits,
             Strike = Strike(body: body),
             body.Health,
             Maximum = ActorProfile.Of(definitions: root.Definitions, survivor: body).MaximumHealth,
@@ -117,12 +118,21 @@ internal static class CampaignAudit
 
     /// <summary>
     /// Gives the last melee blow of a zombie with its target and the end of its interval, or null after a shot and
-    /// before the first blow. The public row names no target and shows a blow longer than its interval lasts.
+    /// before the first blow. The public row names no target and shows a blow longer than its interval lasts. In the
+    /// air the blow has its planned landing, and after that the time at which it landed, on somebody or as a miss. A
+    /// cancelled blow has neither.
     /// </summary>
     private static object? Strike(RunSurvivor body)
     {
         return body.StrikeAt is not { } at || body.StruckId is not { } targetId ? null
-                : new { At = at, TargetId = targetId, ReadyAt = body.AttackAvailableAt };
+                : new
+                {
+                    At = at,
+                    TargetId = targetId,
+                    ReadyAt = body.AttackAvailableAt,
+                    body.LandsAt,
+                    LandedAt = body.LandedAt >= at ? body.LandedAt : null,
+                };
     }
 
     /// <summary>Gives the living people, whose health and gear no public row holds.</summary>
