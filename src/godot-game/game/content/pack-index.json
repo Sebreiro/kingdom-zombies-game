@@ -18,8 +18,8 @@
     {
       "id": "file.913d8941c01c0b9691a7",
       "path": "docs/content/fields.md",
-      "bytes": 3002029,
-      "sha256": "1323b6d8ecbf89e743c18c01ccb9c414e8ae285ca9f02680367b5b20b5ddd7f5",
+      "bytes": 3002383,
+      "sha256": "84ccf84e74322c3f083aa4f57ea7f6674a8210fd09133259ba7f97168bd98109",
       "version": 1,
       "role": "source-support"
     },
@@ -586,8 +586,8 @@
     {
       "id": "file.cb2461ce408fdc806955",
       "path": "src/godot-game/content/config/presentation.json",
-      "bytes": 1150228,
-      "sha256": "520b9bf148692063673e7416edcf51c12060c53e887015702dd0564b894fc3cd",
+      "bytes": 1150679,
+      "sha256": "e88cefdb963484a1af013c6ffe12d6b0447a915cafaf5320b98c4801aa76cd2e",
       "version": 1,
       "role": "runtime"
     },
@@ -763,7 +763,7 @@
       "id": "file.b06c3bcbf43bbc4a501b",
       "path": "src/godot-game/content/packs/compatibility.json",
       "bytes": 1123,
-      "sha256": "b68885d01551591a16485fe3022461679051bb1c2402bad8565a592252026e61",
+      "sha256": "7deed54c1cd6059e5ff62f9c65007466adb10b29727ef108a18abe5f574e41b1",
       "version": 1,
       "role": "runtime"
     },
@@ -787,7 +787,7 @@
       "id": "file.ed8cf7ea71864c983adc",
       "path": "src/godot-game/content/packs/delivery.json",
       "bytes": 98858,
-      "sha256": "12061b896ecf78f525e8e0dbd78eec5c65206bd0753d772d4ca3c12366c71a95",
+      "sha256": "b0ba4bedc50589c190328006c817dd2c381324e3744c9d20cca80c0fd9c1768d",
       "version": 1,
       "role": "runtime"
     },
@@ -858,8 +858,8 @@
     {
       "id": "file.439290d849049e1308b4",
       "path": "src/godot-game/content/packs/text-data.json",
-      "bytes": 267368,
-      "sha256": "34f4154a7ca311d67f3ba2272ecf89002eb50e94ae22f0916e9780a6ee59cacb",
+      "bytes": 267516,
+      "sha256": "dcc5fd46cfffda2d56c741786f193f0439236b26e927bbc6bf56392080375bea",
       "version": 1,
       "role": "runtime"
     },
@@ -963,15 +963,15 @@
       "id": "file.9e99ecc9d43ba0f5d38f",
       "path": "src/godot-game/content/schema/fields-foundation.json",
       "bytes": 259518,
-      "sha256": "1864a8c67bf55db10b93a3a41a79de1e400189a0c2a13f88042de4b05bd5735b",
+      "sha256": "70a7e866977ee4658bf24e231fa76ccb18ac53ece018cbf141c8d9f351211904",
       "version": 1,
       "role": "runtime"
     },
     {
       "id": "file.a4199f02f5026e9e22c7",
       "path": "src/godot-game/content/schema/fields-items-combat.json",
-      "bytes": 795982,
-      "sha256": "616f93883f5caeea12c3af2d56b354d88b981275e9ab15857178bb8f35a8a6d1",
+      "bytes": 796364,
+      "sha256": "4acd714d5963bd30fc539774a7e9f6fb6124a308648683602a1c2727d8c2882e",
       "version": 1,
       "role": "runtime"
     },
