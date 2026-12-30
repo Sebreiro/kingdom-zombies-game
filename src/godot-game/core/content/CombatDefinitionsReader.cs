@@ -33,6 +33,7 @@ internal static class CombatDefinitionsReader
         return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
                 weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
                 shieldByItem: ReadShields(root: root), arrow: ReadArrow(row: arrow), draw: ReadDraw(root: root),
+                impact: ImpactReader.Read(root: root),
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
                 meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
                 bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000),
@@ -107,6 +108,7 @@ internal static class CombatDefinitionsReader
     {
         Require(condition: !ranged || Field(parent: row, field: "reachUnits").ValueKind is JsonValueKind.Null,
                 field: "reachUnits");
+        Require(condition: !ranged || CampaignFields.Find(parent: row, field: "force") is null, field: "force");
         return new AttackDefinition(
                 damage: Number(parent: row, field: "damage", minimum: 0,
                         maximum: RunCombatDefinitions.MaximumDamage),
@@ -114,7 +116,9 @@ internal static class CombatDefinitionsReader
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds),
                 reach: ranged ? null : Number(parent: row, field: "reachUnits", minimum: 0.001m, maximum: 1000)
                         * RunWorld.SubunitsPerUnit,
-                stamina: Number(parent: row, field: "staminaCost", minimum: 0.001m, maximum: 10000));
+                stamina: Number(parent: row, field: "staminaCost", minimum: 0.001m, maximum: 10000),
+                force: ranged ? 0 : Number(parent: row, field: "force", minimum: 0,
+                        maximum: ImpactReader.MaximumForce));
     }
 
     private static ImmutableDictionary<string, ArmorDefinition> ReadArmor(JsonElement root,
