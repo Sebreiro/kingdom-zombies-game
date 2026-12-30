@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
@@ -92,13 +94,16 @@ internal sealed class SessionPostures
         }
     }
 
-    /// <summary>Lets a survivor reach out for the target of an accepted interaction.</summary>
+    /// <summary>
+    /// Lets a survivor reach out for the target of an accepted interaction. One that is down does not reach.
+    /// </summary>
     internal void Reach(string survivorId)
     {
         lock (Gate)
         {
             RunPublication current = _owner.Publication;
-            if (!Open)
+            if (!Open || current.Population.Survivors.Any(predicate: row => StringComparer.Ordinal.Equals(x: row.Id,
+                    y: survivorId) && row.IsDown(now: current.ElapsedMilliseconds)))
             {
                 return;
             }

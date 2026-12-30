@@ -11,4 +11,10 @@ internal enum ItemActionStatus
     Incompatible,
     Capacity,
     InvalidPage,
+
+    /// <summary>
+    /// The survivor is down and cannot reach another place. A save writes it as <see cref="Incompatible"/>, so it
+    /// brings no new word into a save.
+    /// </summary>
+    Rejected,
 }

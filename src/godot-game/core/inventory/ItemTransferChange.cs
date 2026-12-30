@@ -15,6 +15,16 @@ internal sealed class ItemTransferChange
     internal RunInventory Before { get; }
     internal RunInventory After { get; }
 
+    /// <summary>
+    /// Is true when the change moves only what the survivor carries before and after it, so nothing outside its own
+    /// gear changes.
+    /// </summary>
+    internal bool StaysOn(string survivorId)
+    {
+        return Others(inventory: Before, survivorId: survivorId).SetEquals(other: Others(inventory: After,
+                survivorId: survivorId));
+    }
+
     internal ImmutableArray<(GridKind kind, long id, int x, int y)> ChangedCells()
     {
         var cells = new HashSet<(GridKind kind, long id, int x, int y)>();
@@ -37,6 +47,12 @@ internal sealed class ItemTransferChange
         }
 
         return [.. cells.OrderBy(keySelector: cell => (cell.kind, cell.id, cell.y, cell.x))];
+    }
+
+    /// <summary>Gets every item that the survivor does not carry.</summary>
+    private static HashSet<InventoryItem> Others(RunInventory inventory, string survivorId)
+    {
+        return [.. inventory.Items.Except(second: inventory.CarriedBy(survivorId: survivorId))];
     }
 
     private static void AddCells(InventoryLocation? location,

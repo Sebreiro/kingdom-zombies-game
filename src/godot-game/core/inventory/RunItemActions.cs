@@ -77,7 +77,7 @@ internal sealed class RunItemActions
             BindingId = binding,
             Generation = progress.Generation,
             Sequence = progress.Sequence,
-            Status = progress.Status,
+            Status = progress.Status is ItemActionStatus.Rejected ? ItemActionStatus.Incompatible : progress.Status,
             Selection = progress.Selection is { } selection ? new SnapshotSelectionData
             {
                 Kind = selection.Target.Kind,
@@ -252,6 +252,10 @@ internal sealed class RunItemActions
         return effect;
     }
 
+    /// <summary>
+    /// Publishes the edit of a transfer. A survivor that is down moves only what it carries: an edit that takes
+    /// something from another place or puts something there is refused like its other actions.
+    /// </summary>
     private ItemActionStatus Commit(ItemActionAccess access, ItemTransferRequest transfer,
             out ItemTransferChange? change)
     {
@@ -261,6 +265,13 @@ internal sealed class RunItemActions
         if (candidate is null)
         {
             return failure;
+        }
+
+        if (access.Root.Population.ForLease(lease: access.Lease).IsDown(now: access.Root.ElapsedMilliseconds)
+                && !new ItemTransferChange(before: access.Root.Inventory, after: candidate).StaysOn(
+                        survivorId: access.Lease.SurvivorId))
+        {
+            return ItemActionStatus.Rejected;
         }
 
         return _session.TryEditInventory(edit: (current, _, _) => ReferenceEquals(objA: current,
