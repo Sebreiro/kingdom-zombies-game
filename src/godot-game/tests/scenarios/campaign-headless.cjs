@@ -4486,8 +4486,10 @@ async function setKeys(state, peer, keys = null) {
   const menu = (predicate, label) => seen(state, peer, row => row.runMenu && predicate(row.runMenu), label);
   await network.activate(peer, state, Date.now() + 5000, 'Menu/Settings');
   await menu(({Page, Focused}) => Page === 'Settings' && Focused === 'Sound', 'the settings page');
-  await camp.helpers.tap(state, peer, DownKey);
-  await menu(({Focused}) => Focused === 'Controls', 'the way to the controls');
+  for (const entry of ['Picture', 'Controls']) {
+    await camp.helpers.tap(state, peer, DownKey);
+    await menu(({Focused}) => Focused === entry, 'the way to the controls over ' + entry);
+  }
   await camp.helpers.tap(state, peer, key.enter);
   await menu(({Page}) => Page === 'Controls', 'the controls page');
   const upTo = async (at, label) => {
