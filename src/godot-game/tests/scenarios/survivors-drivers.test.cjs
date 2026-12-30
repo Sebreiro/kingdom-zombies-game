@@ -1729,7 +1729,8 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
   });
 });
 
-// The check of the death hold copies three numbers of the game's code, and only that hold gets the blow.
+// The check of the death hold copies two numbers of the game's code and the zoom, which follows from the presentation
+// file by the rule of WorldCamera.ZoomOf. Only that hold gets the blow.
 test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
   const source = fs.readFileSync(lanFile, 'utf8');
   // A number that is not found would be equal to another one that is not found.
@@ -1742,8 +1743,12 @@ test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
     number(sourceFile('SoundHands.cs'), /const double LeadMilliseconds = (\d+);/));
   assert.equal(number(source, /const kickFrameMilliseconds = (\d+);/),
     number(sourceFile('CameraKick.cs'), /const double FrameMilliseconds = (\d+);/));
-  assert.equal(number(source, /const kickPixels = cameraKick\.pixels \/ ([\d.]+);/),
-    number(sourceFile('WorldCamera.cs'), /const double Zoom = ([\d.]+);/));
+  const view = JSON.parse(fs.readFileSync(path.join(gameProject, 'content/config/presentation.json'), 'utf8'));
+  const zoom = 2 * number(sourceFile('FoundationSpectator.cs'), /const int HalfViewportPixels = (\d+);/)
+    / (view.camera.horizontalUnits * number(sourceFile('FoundationSpectator.cs'), /const int PixelsPerUnit = (\d+);/));
+  assert(sourceFile('WorldCamera.cs').replace(/\s+/g, ' ').includes('return 2 * FoundationSpectator.HalfViewportPixels '
+    + '/ (settings.HorizontalUnits * FoundationSpectator.PixelsPerUnit);'));
+  assert.equal(number(source, /const kickPixels = cameraKick\.pixels \/ ([\d.]+);/), zoom);
   const calls = [...source.replace(/\s+/g, ' ').matchAll(/cameraHold\(([^{};]*?)\), '/g)].map(match => match[1]);
   assert.deepEqual(calls, ['afterDeath(draw), identities[1].actor, 1150, killing',
     'afterLoss(draw), identities[3].actor, 300', 'afterLoss(draw), null, 0']);
