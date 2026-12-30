@@ -14,7 +14,6 @@ using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
-using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
@@ -32,7 +31,7 @@ internal sealed class RootScene : IDisposable
         _inventory.Dispose();
         _hud.Dispose();
         _campAudio.Dispose();
-        Sound.EffectsChanged = null;
+        Settings.Sound.EffectsChanged = null;
         _sound.Dispose();
         _campCues.Dispose();
         _spectator.Dispose();
@@ -48,23 +47,23 @@ internal sealed class RootScene : IDisposable
     {
         _gateway = gateway;
         Fight = new FightEffects(gateway: gateway);
+        Settings = new RootSettings(gateway: gateway, controls: input.Controls, fight: Fight);
         _workspace = workspace;
         _names = new ControlNames(gateway: gateway, settings: input.Controls);
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
                 _campaign?.Workspace.MapOpen == true, _spectator.Focused),
-                strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike);
+                strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike,
+                free: () => _hud?.Current?.Fight.HeldUntil);
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
                 controls: input.Controls, names: _names);
         FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy, names: _names);
-        Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
         _sound = GameSound.Load(gateway: gateway);
-        _sound.FallClip = subject => _appearance?.FallClip(subject: subject);
-        Sound.EffectsChanged = _sound.PlaySample;
+        Settings.Sound.EffectsChanged = _sound.PlaySample;
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
@@ -78,16 +77,17 @@ internal sealed class RootScene : IDisposable
                 TakeInput();
             }
         });
-        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, names: _names,
-                panels: _campaign.Workspace, coordinator: coordinator, leave: leave, quit: quit);
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Settings.Sound,
+                picture: Settings.Picture, names: _names, panels: _campaign.Workspace,
+                coordinator: coordinator, leave: leave, quit: quit);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
     internal string? ReachHint => _names.InText(text: _camp.ReachHint);
 
-    /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
-    internal SoundSettings Sound { get; }
+    /// <summary>Gets what the player set for this computer.</summary>
+    internal RootSettings Settings { get; }
 
     /// <summary>Gets what hits do to the picture. The settings switch parts of it off.</summary>
     internal FightEffects Fight { get; }
@@ -144,6 +144,11 @@ internal sealed class RootScene : IDisposable
     internal void OpenControls()
     {
         _runMenu.OpenAlone(page: RunMenuPage.Controls);
+    }
+
+    internal void OpenPicture()
+    {
+        _runMenu.OpenAlone(page: RunMenuPage.Picture);
     }
 
     internal void OpenSound()
@@ -203,7 +208,12 @@ internal sealed class RootScene : IDisposable
                 gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
         {
-            _appearance ??= new FoundationAppearance(world: world, gateway: _gateway, fight: Fight);
+            if (_appearance is null)
+            {
+                _appearance = new FoundationAppearance(world: world, gateway: _gateway, fight: Fight);
+                _sound.FallClip = _appearance.FallClip;
+            }
+
             _appearance.Project(readback: readback, local: control?.survivorId, aim: aim);
         }
 
@@ -268,13 +278,6 @@ internal sealed class RootScene : IDisposable
         Fight.Reset();
         _appearance?.Dispose();
         _appearance = null;
-    }
-
-    /// <summary>Restores the volumes and the buttons of this computer.</summary>
-    internal void Restore(string directory)
-    {
-        Sound.Restore(file: new SoundPreferenceFile(directory: directory));
-        _names.Settings.Restore(file: new ControlBindingFile(directory: directory));
     }
 
     internal bool Route(InputEvent input)

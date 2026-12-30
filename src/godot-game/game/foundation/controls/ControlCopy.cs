@@ -25,6 +25,8 @@ internal static class ControlCopy
             ControlAction.Jump => "Jump",
             ControlAction.RightHand => "Right hand",
             ControlAction.LeftHand => "Left hand",
+            ControlAction.HeavyBlow => "Heavy blow (hold + hand)",
+            ControlAction.Shove => "Shove",
             ControlAction.CancelShot => "Cancel shot",
             ControlAction.Interact => "Interact",
             ControlAction.Inventory => "Inventory",

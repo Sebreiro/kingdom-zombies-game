@@ -20,7 +20,10 @@ internal sealed record HudStateFight
     internal (decimal at, decimal until)? Fall { get; private init; }
 
     /// <summary>Gets whether the survivor staggers or is down, so that both hands have to wait.</summary>
-    internal bool Held => StaggerUntil.HasValue || Fall.HasValue;
+    internal bool Held => HeldUntil.HasValue;
+
+    /// <summary>Gets when the survivor can fight again, or null while it can.</summary>
+    internal decimal? HeldUntil => Fall?.until ?? StaggerUntil;
 
     /// <summary>
     /// Gets when the survivor last shoved and when it can shove again, which can be over; null before its first shove.

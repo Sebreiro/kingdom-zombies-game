@@ -6718,6 +6718,8 @@
               "jump": "Space",
               "rightHand": "MouseLeft",
               "leftHand": "MouseRight",
+              "heavyBlow": "Ctrl",
+              "shove": "F",
               "cancelShot": "Q",
               "aim": "mouse-position",
               "interact": "E",
@@ -7878,6 +7880,8 @@
             "jump": "Space",
             "rightHand": "MouseLeft",
             "leftHand": "MouseRight",
+            "heavyBlow": "Ctrl",
+            "shove": "F",
             "cancelShot": "Q",
             "aim": "mouse-position",
             "interact": "E",
@@ -8122,6 +8126,50 @@
           "allowed": {
             "choices": [
               "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.heavyBlow",
+          "path": "/controls/heavyBlow",
+          "type": "string",
+          "meaning": "Binding held with a hand button for a heavy blow of that hand",
+          "unit": "binding",
+          "default": "Ctrl",
+          "allowed": {
+            "choices": [
+              "Ctrl"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.shove",
+          "path": "/controls/shove",
+          "type": "string",
+          "meaning": "Binding that kicks the nearest enemies in front away",
+          "unit": "binding",
+          "default": "F",
+          "allowed": {
+            "choices": [
+              "F"
             ]
           },
           "dependencies": [

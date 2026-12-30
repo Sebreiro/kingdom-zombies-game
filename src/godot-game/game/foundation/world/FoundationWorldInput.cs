@@ -20,14 +20,15 @@ internal sealed class FoundationWorldInput : IDisposable
 
     /// <summary>
     /// Makes the input of the world. <paramref name="strike"/> gets the last strike of the right hand (true) or the
-    /// left hand from the private status of the survivor.
+    /// left hand from the private status of the survivor, and <paramref name="free"/> the end of its stagger or fall.
     /// </summary>
     internal FoundationWorldInput(Control root, MainThreadGateway gateway, FoundationInput input,
             Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
             Func<(bool control, bool map, bool card)> view,
-            Func<bool, (decimal at, decimal ready)?>? strike = null)
+            Func<bool, (decimal at, decimal ready)?>? strike = null,
+            Func<decimal?>? free = null)
     {
-        _hands = new FoundationHandsInput(strike: strike);
+        _hands = new FoundationHandsInput(strike: strike, free: free);
         _root = root;
         _gateway = gateway;
         _input = input;
@@ -43,7 +44,8 @@ internal sealed class FoundationWorldInput : IDisposable
     internal LocalDraw? Draw { get; private set; }
 
     /// <summary>
-    /// Gets how many steps, jumps, strikes and draws the player asked for. Each of them ends an opening of the bag.
+    /// Gets how many steps, jumps, strikes, shoves and draws the player asked for. Each of them ends an opening of
+    /// the bag.
     /// </summary>
     internal long Deeds { get; private set; }
 
@@ -172,6 +174,8 @@ internal sealed class FoundationWorldInput : IDisposable
         EquipmentProjectionSubject? actor = Actor;
         (decimal x, decimal y)? aim = _input.Gameplay ? Aim() : null;
         long now = (long)Time.GetTicksMsec();
+        Send(request: _hands.Hear(now: now, status: sequence => _coordinator()?.Requests.RecentReceipts.LastOrDefault(
+                predicate: receipt => receipt.sequence == sequence).status));
         foreach (bool right in new[] { true, false })
         {
             Send(request: _input.Gameplay ? _hands.Hold(right: right, held: _input.Held(action: right
@@ -288,7 +292,9 @@ internal sealed class FoundationWorldInput : IDisposable
         Draw = null;
     }
 
-    /// <summary>Sends a request of a hand to the host: a draw of the bow, or the attack of that hand.</summary>
+    /// <summary>
+    /// Sends a request of the hands to the host: a draw of the bow, a strike or a heavy blow of one hand, or a shove.
+    /// </summary>
     private void Send((string kind, string? hand, (decimal x, decimal y)? aim)? request)
     {
         Deeds += request?.aim is null ? 0 : 1;
@@ -301,16 +307,24 @@ internal sealed class FoundationWorldInput : IDisposable
         {
             _ = _coordinator()?.SubmitDraw(aim: drawn);
         }
-        else if (request is (_, var hand, { } point))
+        else if (request is (var asked, var hand, { } point))
         {
-            _ = _coordinator()?.SubmitRunAction(kind: "attack", request:
-                    JsonSerializer.SerializeToElement(value: new { AimX = point.x, AimY = point.y, Hand = hand }));
-            LastAttackAim = point;
+            (string kind, JsonElement body) = HandRequest.Of(kind: asked, hand: hand, aim: point);
+            (long sequence, string status)? sent = _coordinator()?.SubmitRunAction(kind: kind, request: body);
+            if (kind is "shove")
+            {
+                _hands.Sent(sequence: sent?.sequence ?? 0);
+            }
+            else
+            {
+                LastAttackAim = point;
+            }
         }
     }
 
     /// <summary>
-    /// Does what a fresh press asks for in the world. Walking and sprinting only follow the held buttons.
+    /// Does what a fresh press asks for in the world. Walking and sprinting only follow the held buttons, and the
+    /// button of the heavy blow only changes what a press of a hand asks for.
     /// </summary>
     private void Act(ControlAction action, (decimal x, decimal y)? aim)
     {
@@ -322,7 +336,10 @@ internal sealed class FoundationWorldInput : IDisposable
                 break;
             case ControlAction.RightHand or ControlAction.LeftHand when aim is { } point:
                 Send(request: _hands.Press(right: action is ControlAction.RightHand, aim: point, actor: Actor,
-                        now: (long)Time.GetTicksMsec()));
+                        now: (long)Time.GetTicksMsec(), heavy: _input.Held(action: ControlAction.HeavyBlow)));
+                break;
+            case ControlAction.Shove when aim is { } point:
+                Send(request: _hands.Shove(aim: point, now: (long)Time.GetTicksMsec()));
                 break;
             case ControlAction.CancelShot:
                 Send(request: _hands.LetDown(actor: Actor));
