@@ -31,9 +31,9 @@ internal static class SoundStrikes
     }
 
     /// <summary>
-    /// Hears a strike of a person that begins, a spit and a kick; a shot belongs to the bow and a blow with a wind-up
-    /// to <see cref="WindUp"/>. A second hand that joins the blow of the first one leaves the start of the strike as it
-    /// is, and then only its own blow sounds.
+    /// Hears a strike of a person or of a test stand-in that begins, a spit and a kick; a shot belongs to the bow and a
+    /// blow with a wind-up to <see cref="WindUp"/>. A second hand that joins the blow of the first one leaves the start
+    /// of the strike as it is, and then only its own blow sounds.
     /// </summary>
     internal static void Strike(SoundSheet sheet, EquipmentProjectionSubject actor, EquipmentProjectionSubject before)
     {
@@ -57,7 +57,7 @@ internal static class SoundStrikes
             return;
         }
 
-        if (actor.Hostile || actor.Aim.HasValue || actor.StrikeHeavy)
+        if ((actor.Hostile && !actor.StandIn) || actor.Aim.HasValue || actor.StrikeHeavy)
         {
             return;
         }

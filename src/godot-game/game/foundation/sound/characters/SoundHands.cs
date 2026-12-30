@@ -32,11 +32,12 @@ internal static class SoundHands
 
     /// <summary>
     /// Gets the melee attacks that the character shows: the strike, and the blow that winds up or landed a moment ago.
-    /// A zombie strikes only with a wind-up, so a strike of it without one is a shot, a spit or a cancelled blow.
+    /// A zombie strikes only with a wind-up, so a strike of it without one is a shot, a spit or a cancelled blow. The
+    /// stand-in of a test strikes as a person does.
     /// </summary>
     internal static IEnumerable<SoundLanding> Landings(EquipmentProjectionSubject actor)
     {
-        if (actor is { Hostile: false, Aim: null, StrikeHeavy: false, StrikeAt: { } strike })
+        if (actor is { Aim: null, StrikeHeavy: false, StrikeAt: { } strike } && (!actor.Hostile || actor.StandIn))
         {
             yield return new SoundLanding { Start = strike, At = strike, Heavy = false };
         }

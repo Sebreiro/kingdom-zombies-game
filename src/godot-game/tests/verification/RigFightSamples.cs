@@ -22,7 +22,7 @@ internal static class RigFightSamples
             EquipmentProjectionLayer? right = null, EquipmentProjectionLayer? left = null, double? strike = null,
             (string name, int turn)? hand = null, EquipmentProjectionWindUp? windUp = null, bool heavy = false,
             double? shove = null, EquipmentProjectionHit? hit = null, EquipmentProjectionFall? fall = null,
-            double? flinch = null, bool hurt = false)
+            double? flinch = null, bool hurt = false, bool standIn = false)
     {
         EquipmentProjectionLayer[] held = [.. new[] { left, right }.OfType<EquipmentProjectionLayer>()];
         EquipmentProjectionSubject actor = Actor(movement: movement, x: x, layers: [.. held], hostile: hostile);
@@ -31,6 +31,7 @@ internal static class RigFightSamples
                 strikeUntil: strike + 1200, flinchAt: flinch)
         {
             Stamina = 100,
+            StandIn = standIn,
             Strike = 1,
             StrikeHand = hand?.name,
             StrikeTurn = hand?.turn,

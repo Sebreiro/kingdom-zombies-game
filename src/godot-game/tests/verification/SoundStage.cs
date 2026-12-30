@@ -60,7 +60,7 @@ internal sealed class SoundStage
             string left = "Empty", string body = "CH-01", bool hostile = false, double? strikeAt = null,
             double interval = 700, (double x, double y)? aim = null, double? flinchAt = null, double? diedAt = null,
             string movement = "idle", double y = 0, string? hand = null, double? landsAt = null,
-            params string[] worn)
+            bool standIn = false, params string[] worn)
     {
         strikeAt ??= landsAt - ZombieWindUp;
         ImmutableArray<EquipmentProjectionLayer> layers =
@@ -75,6 +75,7 @@ internal sealed class SoundStage
                 strikeUntil: strikeAt + interval, aim: aim, flinchAt: flinchAt, diedAt: diedAt)
         {
             Stamina = 100,
+            StandIn = standIn,
             StrikeHand = hand,
             StrikeTurn = hand is null ? null : 1,
             WindUp = landsAt is { } lands ? new EquipmentProjectionWindUp { At = lands - ZombieWindUp, LandsAt = lands }

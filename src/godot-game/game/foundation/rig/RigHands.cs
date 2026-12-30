@@ -88,7 +88,7 @@ internal sealed class RigHands
     /// <summary>
     /// Gets the blow or the spit of a running strike. A strike with an aim but without a bow is the spit of a zombie; a
     /// survivor has only put away the bow it shot with, which shows no blow. The blow of a zombie winds up, and one
-    /// without a wind-up was cancelled.
+    /// without a wind-up was cancelled. The stand-in of a test strikes as a person does.
     /// </summary>
     private RigAct? Strike(EquipmentProjectionSubject subject, double start, double age, double span)
     {
@@ -97,7 +97,7 @@ internal sealed class RigHands
             return subject.Hostile ? Spit(age: age) : null;
         }
 
-        if (subject.Hostile && subject.WindUp is null)
+        if (subject is { Hostile: true, StandIn: false, WindUp: null })
         {
             return null;
         }

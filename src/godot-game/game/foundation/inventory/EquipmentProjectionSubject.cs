@@ -46,6 +46,12 @@ internal sealed class EquipmentProjectionSubject
     internal string? Archetype { get; init; }
 
     /// <summary>
+    /// Gets whether this is the hostile stand-in of a test: a hostile among the actors of the run, where no zombie is.
+    /// It strikes as a person does, at once and without a wind-up, while every melee blow of a zombie winds up.
+    /// </summary>
+    internal bool StandIn { get; init; }
+
+    /// <summary>
     /// Gets the start of the running bow draw; it can lie ahead while the arm recovers from the last shot. The aim
     /// then is the aim of the draw.
     /// </summary>
@@ -145,6 +151,7 @@ internal sealed class EquipmentProjectionSubject
             EatAt = EatAt,
             ReachAt = ReachAt,
             Archetype = Archetype,
+            StandIn = StandIn,
             Strike = Strike,
             StrikeHand = StrikeHand,
             StrikeTurn = StrikeTurn,

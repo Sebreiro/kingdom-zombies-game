@@ -164,6 +164,7 @@ internal static class FoundationEquipmentProjection
                 arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean())
         {
             Binding = binding.GetString(),
+            StandIn = hostile,
             DrawAt = drawAt,
             DrawUntil = drawUntil,
             BagAt = Number(data: data, field: "BagAt"),
