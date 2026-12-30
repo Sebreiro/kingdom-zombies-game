@@ -2623,7 +2623,8 @@ async function archetypes(state) {
   const table = content.zombies.archetypes;
   const [left, right] = ['left.portal.3', 'right.portal.3'];
   // The camp is ready at about 239 s, or at 252 s when the last order goes to workers who come from the other wall. The
-  // second call follows 30.5 s later in both cases. A bloater of the last call is at the wall 40 s before the end.
+  // second call follows 30.5 s later in both cases. A bloater of a call at 290 s comes out after 2 to 12 s and walks 254 u
+  // at 1 u/s, so it is at the wall by 556 s. That is 34 s before the end, and its stain lasts 20 s.
   const [LastCall, Calls, Crowd, Cooldown, End] = [290_000, 6, 60, 30_500, 590_000];
   // The warriors stand at the walls and meet nearly every zombie before it reaches one. The tower of the second place
   // has no wall beside it, so nobody guards it, and the zombies strike it on their way.
