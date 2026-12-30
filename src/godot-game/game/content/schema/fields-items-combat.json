@@ -19915,7 +19915,8 @@
           "allowed": {
             "minimum": 1,
             "maximum": 100,
-            "integer": false
+            "integer": false,
+            "follows": "The factor times the highest /attacks/*/damage of the melee attacks (the attacks with reachUnits) stays at 10000 or below: a saved run holds no stronger hit."
           },
           "dependencies": [
             "Source section 17.15"
@@ -19959,7 +19960,8 @@
           "allowed": {
             "minimum": 1,
             "maximum": 100,
-            "integer": false
+            "integer": false,
+            "follows": "The factor times the highest /attacks/*/intervalSeconds of the melee attacks (the attacks with reachUnits) stays at 600 seconds or below: a saved run holds no longer wait."
           },
           "dependencies": [
             "Source section 17.15"

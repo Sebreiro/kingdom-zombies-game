@@ -49,6 +49,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Follow-up:** none
 
 ## U-05: The shove is a kick
+- **Replaced in part by U-14:** the shield it names is gone.
 - **Step:** plan
 - **Kind:** design
 - **Question or problem:** Idea 16 said "shove or kick". The hands of a player can hold weapons, a bow or a shield.
@@ -70,6 +71,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Follow-up:** the creator plays it and changes the columns
 
 ## U-07: Fight states are not saved, and the wire protocol is version 11
+- **Replaced in part by U-14:** the protocol has version 10, not 11.
 - **Step:** design
 - **Kind:** design
 - **Question or problem:** Stagger, lying on the ground, a blow in the air and the last hit last at most two
@@ -120,6 +122,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Follow-up:** walking and fleeing people are missed often now; the balance is watched in the pictures and tests
 
 ## U-12: Smaller choices inside the core steps
+- **Replaced in part by U-14 and U-21:** the shield is gone, and a lying survivor moves items only inside its own gear.
 - **Step:** 1 and 2
 - **Kind:** design
 - **Question or problem:** The design left cases open that the code has to answer.
@@ -204,7 +207,7 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** (a) a larger limit for this one file; (b) a new small content file for the fight numbers; (c) cut
   the documentation in the file.
 - **Chosen:** (a): `presentation.json` may have 2,097,152 bytes, as `assets/ui/InspectionTheme.tres` already may.
-  Every other document keeps 1,048,576. `ContentPack.DocumentLimit` and its twin in `data-foundation.cjs` hold the
+  `content/packs/common.json` already had this higher limit; every other document keeps 1,048,576. `ContentPack.DocumentLimit` and its twin in `data-foundation.cjs` hold the
   bound, with tests at the bound. Two files of the inspection hub and the data reader got the matching small edit.
   Smaller choices: two new authoring commands (`data-campaign.cjs --author-schemas`, `text-data.cjs
   --author-support`) write the stored checksums, and [261230-0l7-NOTES-pins.md](261230-0l7-NOTES-pins.md) is the
@@ -237,3 +240,37 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** (a) raise the limit; (b) leave the test as it is and watch it in the full run.
 - **Chosen:** (b). A test is not weakened for a cause nobody knows.
 - **Follow-up:** see the result of the full test run in the summary.
+
+## U-21: Rules that the review of the fight rules changed
+- **Step:** 11
+- **Kind:** design
+- **Question or problem:** A fresh review found that a heavy blow was paid at the press with what the hand held
+  then, and landed 0.4 seconds later with what the hand held at that moment. A player could press with an empty
+  hand, move a bat into it and land a bat blow for the price of a fist. It also found that a survivor on the ground
+  could loot and use the stash, and that the host answered "accepted" to a bag it kept closed.
+- **Options:** (a) pay again at the landing for the new weapon; (b) end the heavy blow when the hand changes;
+  (c) leave it. For the survivor on the ground: refuse every item move, or only those that reach outside its gear.
+- **Chosen:** (b): a heavy blow lands only with what the hand held at the press (or with a hand that is still
+  empty). Otherwise it is lost without a hit and without wear, and its stamina and its wait stay. A survivor on the
+  ground moves items only inside its own gear; it takes nothing from the stash, a body, a pile or another survivor,
+  puts nothing there and drops nothing, and it cannot open its bag. The host answers these with a refusal, the
+  inventory says "Knocked down. Wait until you stand.", and the key opens no bag window. The specification 17.15
+  says both rules.
+- **Follow-up:** none
+
+## U-22: Smaller choices of the review fixes
+- **Step:** 11
+- **Kind:** design
+- **Question or problem:** The three reviews named defects whose fix needs a choice.
+- **Options:** as listed under Chosen, each against its opposite
+- **Chosen:** A zombie whose weapon is faster than its wind-up (a brute or a bloater with a knife) keeps its blow in
+  the public state until 0.4 seconds after the landing; the balance is unchanged. The numbers of a heavy blow are
+  refused at loading when they could make a save that does not load (damage above 10,000 or a wait above 600
+  seconds). A stumble stays drawn for its whole length when a weaker hit follows, and a pushed body finishes its
+  way. A joining player counts the first hit on each body as one hit. A hit body is free of the animation budget
+  for the length of its reaction, not for a full second. The sound asks the same attacker as the picture. The
+  camera kick never moves the world down, so no sky shows under the hills, and it starts at most 50 ms after its
+  hit. Known and left as they are: when both hands of the host hit a body in its very first drawn state, one hand
+  shows; when a stagger and a weaker hit land in two different steps between two states a machine receives, only
+  the last one is drawn.
+- **Follow-up:** none

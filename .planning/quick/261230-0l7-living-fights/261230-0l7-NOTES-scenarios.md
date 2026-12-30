@@ -3,7 +3,9 @@
 Step 9b: scenarios of the real game for the new fights, the fight page of the inspection hub, and two driver tests that
 failed. All paths without a longer prefix are below `src/godot-game`.
 
-## Open: one red unit test, which needs files of the other step
+## Done later: one red unit test, which needed files of the other step
+
+The five wraps were added after the merge (commit `1df44b3f`), and the test passes. The text below is the state at the end of this step.
 
 `HubResourceRetentionTests.Load_GameClassesThatTheHubUses_AreRetainedForTheSession` fails. The fight page is the first
 page that uses `FoundationAppearance`, so the hub now reaches five loads that are not kept for its session. The files

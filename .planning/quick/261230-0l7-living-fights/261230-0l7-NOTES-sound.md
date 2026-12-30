@@ -56,7 +56,7 @@ within 20 ms): `fall_back_a` 370, `fall_back_b` 300 (hip), `fall_back_c` 260 (se
 - **`GameSound.FallClip` is connected since step 7b.** The rig runtime chooses the variant of a fall. Set this property to a function
   that gives the clip name of a character, for example `fall_back_b`. Until then the thud uses 315 ms, up to 55 ms
   away from the drawn contact.
-- The kick must be drawn from its start at `ShoveAt`, so that the foot lands 140 ms later. If the rig starts it later in
+- The kick must be drawn from its start at `ShoveAt`, so that the foot lands 50 ms later (it was 140 ms before the effects step, see "Step 8b" and U-17). If the rig starts it later in
   the clip, change `SoundHands.KickMilliseconds`; the swing follows.
 - The lines "No rule yet" in `tools/character-audio/docs/README.md` and the sentence about `SoundHands` in
   `game/docs/README.md` are out of date. Both files were outside this step.
