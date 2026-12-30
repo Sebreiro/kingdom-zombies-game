@@ -1388,6 +1388,8 @@ const landingOf = ({WindUps}, index, since) => WindUps?.find(([own, begun]) => o
 // The audit is read at most each 100 ms, so two cases stay in doubt, and then the planned landing counts. A zombie is
 // hit in the air and begins its next blow or shot after the planned landing, or it dies after it, before the audit is
 // read again, and no complete record shows that hit.
+// A third doubt is one step long: a zombie that is killed in the step of its landing, before the blows land, counts
+// as if its blow had landed.
 function blowBook(peer) {
   const blows = new Map();
   const shakes = new Map();

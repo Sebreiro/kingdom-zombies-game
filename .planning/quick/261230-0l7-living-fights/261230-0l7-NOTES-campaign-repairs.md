@@ -121,3 +121,5 @@ What stays open:
 - After the last audit row of a zombie nothing tells of more hits. A public point there gets only the pushes until that
   row, so a push in this gap can still refuse it. The judge is strict there, not weak.
 - `helpless` reads only the last hit, and `dieByClub` does not check its walk back. The reviewer asked for no change.
+- A second reviewer named a third doubt of one step: a zombie that is killed in the step of its landing, before the
+  blows land, counts as if its blow had landed. The comment at `blowBook` says so now.

@@ -402,12 +402,15 @@ async function fight(state) {
   return saved(state, 'fight', peer, start, {hit: zombie(down.draw.input, thrown)}, [ready, raised, down, kicked, winds]);
 }
 
-// Walks to the lone shambler and shows its arm in the air.
+// Walks to the lone shambler and shows its arm in the air. The row of a blow stays until the next blow begins, so the
+// picture waits for a later blow than the first one and is taken before that blow lands.
 async function loneBlow(state, peer, id) {
   const near = await run.moveUntil(state, peer, key.left, row => zombie(row, id).WindUp, 'reach of the lone shambler');
-  // The next blow shows it from its beginning.
-  const waited = await run.committed(peer, row => !zombie(row, id).WindUp, 'the first blow landed', near.drawFrame);
-  return shot(state, peer, 'fight-wind-up', (row, draw) => zombie(row, id).WindUp && seen(draw, id), waited.drawFrame);
+  const first = zombie(near.input, id).WindUp.At;
+  return shot(state, peer, 'fight-wind-up', (row, draw) => {
+    const {WindUp} = zombie(row, id);
+    return WindUp && WindUp.At > first && row.survivors.World.Elapsed < WindUp.LandsAt && seen(draw, id);
+  }, near.drawFrame);
 }
 
 // Every committed draw after a known draw, collected across reads without gaps (FRAME_SPAN_GAP otherwise). The
