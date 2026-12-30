@@ -35,7 +35,10 @@ internal sealed class FightPreview : IDisposable
         return StringComparer.Ordinal.Equals(x: id, y: Id);
     }
 
-    /// <summary>Opens the page on its first situation, which waits for Play.</summary>
+    /// <summary>
+    /// Opens the page on its first situation, which waits for Play. After every failure the page is let go, so the
+    /// music is never left silent. A wrong content file is the status of the page; any other error goes on.
+    /// </summary>
     internal static FightPreview Open(InspectionShell? shell, MainThreadGateway gateway, Func<string, byte[]?> read)
     {
         gateway.RequireThread();
@@ -46,11 +49,16 @@ internal sealed class FightPreview : IDisposable
         {
             result.Attach(rules: new FightRules(read: read));
         }
-        catch (Exception error) when (error is InvalidDataException or JsonException or FormatException)
+        catch (Exception error)
         {
             result.Dispose();
             shell?.Retire();
-            result.Status = "Error — " + Id + " — " + error.Message;
+            if (!Wrong(error: error))
+            {
+                throw;
+            }
+
+            result.Status = Report(error: error);
         }
 
         return result;
@@ -93,6 +101,17 @@ internal sealed class FightPreview : IDisposable
         _gateway = gateway;
         _panel = new FightPanel(gateway: gateway, pressed: Pressed);
         _stage = new FightStage(root: root, gateway: gateway);
+    }
+
+    /// <summary>Gets whether an error comes from the content files.</summary>
+    private static bool Wrong(Exception error)
+    {
+        return error is InvalidDataException or JsonException or FormatException;
+    }
+
+    private static string Report(Exception error)
+    {
+        return "Error — " + Id + " — " + error.Message;
     }
 
     private void Attach(FightRules rules)

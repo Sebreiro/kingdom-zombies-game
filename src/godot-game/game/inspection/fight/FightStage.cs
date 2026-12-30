@@ -67,22 +67,26 @@ internal sealed class FightStage : IDisposable
         frame.AddChild(node: _world);
         _voices = new Control { Name = "Voices", MouseFilter = Control.MouseFilterEnum.Ignore };
         root.AddChild(node: _voices);
-        SoundBuses.Create(gateway: gateway);
+    }
+
+    /// <summary>Gets the names of the sounds that the page played last, for the metadata.</summary>
+    internal string Heard => string.Join(separator: ",", values: _sound?.Observe().Played ?? []);
+
+    /// <summary>
+    /// Silences the music and the outdoor sounds, and loads the figures, the effects and the sounds of the game. When
+    /// it fails, the caller disposes the stage, which gives the sounds back.
+    /// </summary>
+    internal void Open()
+    {
+        _gateway.RequireThread();
+        SoundBuses.Create(gateway: _gateway);
         foreach (SoundBus bus in _silent)
         {
             int index = Index(bus: bus);
             _muted.Add(key: bus, value: AudioServer.IsBusMute(busIdx: index));
             AudioServer.SetBusMute(busIdx: index, enable: true);
         }
-    }
 
-    /// <summary>Gets the names of the sounds that the page played last, for the metadata.</summary>
-    internal string Heard => string.Join(separator: ",", values: _sound?.Observe().Played ?? []);
-
-    /// <summary>Loads the figures, the effects and the sounds of the game.</summary>
-    internal void Open()
-    {
-        _gateway.RequireThread();
         _effects = new FightEffects(gateway: _gateway);
         _appearance = new FoundationAppearance(world: _world, gateway: _gateway, fight: _effects);
         _sound = GameSound.Load(gateway: _gateway);
