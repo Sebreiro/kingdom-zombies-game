@@ -6,19 +6,21 @@ using System.Text.Json;
 namespace KingdomZombies.Foundation.Controls;
 
 /// <summary>
-/// Keeps the buttons of this computer in <c>controls.json</c> beside the volumes, as two codes or null for each action.
-/// Reading never fails: a missing, oversized, corrupt or newer file gives the shipped buttons, and an action with a
-/// missing or invalid entry gets its own defaults. The result is always valid, whatever the file says. A file from the
-/// time when one button attacked with both hands keeps that button for the right hand.
+/// Keeps the buttons of a local profile in <c>controls.json</c> beside its volumes, as two codes or null for each
+/// action. Reading never fails: a missing, oversized, corrupt or newer file gives the shipped buttons, and an action
+/// with a missing or invalid entry gets its own defaults. The result is always valid, whatever the file says. A file
+/// from the time when one button attacked with both hands keeps that button for the right hand.
 /// </summary>
 internal sealed class ControlBindingFile
 {
     internal const string FileName = "controls.json";
     internal const int Schema = 1;
 
-    internal ControlBindingFile(string directory, Action<string, string>? publish = null)
+    /// <summary><paramref name="shared"/> is the folder of the file that all profiles shared before.</summary>
+    internal ControlBindingFile(string directory, Action<string, string>? publish = null, string? shared = null)
     {
-        _file = new LocalSettingsFile(directory: directory, name: FileName, schema: Schema, publish: publish);
+        _file = new LocalSettingsFile(directory: directory, name: FileName, schema: Schema, publish: publish,
+                shared: shared);
     }
 
     /// <summary>

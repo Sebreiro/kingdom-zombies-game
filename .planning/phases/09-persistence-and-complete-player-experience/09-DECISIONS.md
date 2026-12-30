@@ -757,3 +757,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep the data after the connection is gone; let the row judge what the player sees
 - **Chosen:** the second one. The picture did not change in these 3 s: the same screen, actors, camp art and camera. That the data goes is delivered behavior, and `OutcomeCardTests.AfterDefeat_ConnectionDrops_KeepsTheDefeat` asks for it. The row now counts a record without a drawn world before the end. The noted record before the kill needs data and picture, and after the end neither may be there.
 - **Follow-up:** none
+
+## U-86: What happens to the settings of a profile whose ID gives no folder
+
+- **Step:** execute 09-16
+- **Kind:** design
+- **Question or problem:** the plan says that nothing is restored and nothing is written without a folder. When a player goes from a good profile to one whose ID was changed by hand in the profile file, the settings of the good profile would then stay in use, and the next change would go into the file of the good profile.
+- **Options:** keep the old settings and their file; go back to the files that all profiles shared, and never write them
+- **Chosen:** the second one. `LocalSettingsFile` knows the shared folder. When its own folder is the same one, it only reads. So no write can reach the two shared files, also not in the time before a profile is chosen. The game never makes such an ID.
+- **Follow-up:** none

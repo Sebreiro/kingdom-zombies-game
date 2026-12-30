@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 
 namespace KingdomZombies.Foundation.Controls;
 
-/// <summary>Owns the buttons in use on this computer. Every change is in use and saved at once.</summary>
+/// <summary>Owns the buttons in use. Every change is in use and saved at once.</summary>
 internal sealed class ControlSettings
 {
     internal ControlBindings Current { get; private set; } = ControlBindings.Defaults;

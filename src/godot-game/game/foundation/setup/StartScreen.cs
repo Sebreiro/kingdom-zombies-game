@@ -26,6 +26,7 @@ internal sealed class StartScreen
     {
         tools.Gateway.RequireThread();
         _tools = tools;
+        Recovery = new RunRecovery();
         _load = new LoadScreen(tools: tools, saves: saves, load: load, back: () => home(arg1: false, arg2: ""));
         _visit = new SetupVisit(copy: tools.Scene.Copy, text: _load.Text, load: _load.Visit,
                 files: () => RootResources.Files(gateway: tools.Gateway), begin: begin, home: home,
@@ -51,6 +52,9 @@ internal sealed class StartScreen
 
     /// <summary>Gets what names a save. The run menu calls it by the same name as the list.</summary>
     internal SaveText Text => _load.Text;
+
+    /// <summary>Gets the run of the chosen profile that did not end normally.</summary>
+    internal RunRecovery Recovery { get; }
 
     /// <summary>
     /// Describes the screens for the frame record. The Load screen and the settings are null while they do not show.

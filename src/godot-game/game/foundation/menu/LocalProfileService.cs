@@ -45,6 +45,17 @@ internal sealed class LocalProfileService : IIdentityService
         return Execute(operation: "rename", value: displayName);
     }
 
+    /// <summary>
+    /// Gets the folder of the settings of a profile, or null when the ID is not exactly 32 digits in small letters. No
+    /// other text of the profile file may become a part of a path.
+    /// </summary>
+    internal static string? Folder(string directory, string playerId)
+    {
+        return playerId.Length == IdDigits && playerId.All(predicate: char.IsAsciiHexDigitLower)
+                ? Path.Combine(path1: directory, path2: playerId) : null;
+    }
+
+    private const int IdDigits = 32;
     private readonly LocalProfileStorage _storage;
     private PlayerProfile[] _profiles = [];
 

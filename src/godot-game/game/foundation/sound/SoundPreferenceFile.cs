@@ -4,8 +4,8 @@ using System.Text.Json;
 namespace KingdomZombies.Foundation.Sound;
 
 /// <summary>
-/// Keeps the volumes of this computer in <c>preferences.json</c> beside the local profiles. A missing, oversized,
-/// corrupt or newer file gives the shipped defaults, and a single missing or invalid value gives its own default.
+/// Keeps the volumes of a local profile in <c>preferences.json</c> in its folder. A missing, oversized, corrupt or
+/// newer file gives the shipped defaults, and a single missing or invalid value gives its own default.
 /// </summary>
 internal sealed class SoundPreferenceFile
 {
@@ -13,9 +13,11 @@ internal sealed class SoundPreferenceFile
     internal const int Schema = 1;
     internal const int MaximumBytes = LocalSettingsFile.MaximumBytes;
 
-    internal SoundPreferenceFile(string directory, Action<string, string>? publish = null)
+    /// <summary><paramref name="shared"/> is the folder of the file that all profiles shared before.</summary>
+    internal SoundPreferenceFile(string directory, Action<string, string>? publish = null, string? shared = null)
     {
-        _file = new LocalSettingsFile(directory: directory, name: FileName, schema: Schema, publish: publish);
+        _file = new LocalSettingsFile(directory: directory, name: FileName, schema: Schema, publish: publish,
+                shared: shared);
     }
 
     internal SoundVolumes Read(SoundVolumes defaults)

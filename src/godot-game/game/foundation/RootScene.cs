@@ -82,7 +82,7 @@ internal sealed class RootScene : IDisposable
 
     internal string? ReachHint => _names.InText(text: _camp.ReachHint);
 
-    /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
+    /// <summary>Gets the volumes of the chosen profile; every player of sounds or music uses its buses.</summary>
     internal SoundSettings Sound { get; }
 
     internal IInputWorkspace Workspace => _runMenu;
@@ -266,11 +266,15 @@ internal sealed class RootScene : IDisposable
         _appearance = null;
     }
 
-    /// <summary>Restores the volumes and the buttons of this computer.</summary>
+    /// <summary>
+    /// Restores the volumes and the buttons in the folder of a profile. In the folder above the profiles stand the
+    /// files that all of them shared. They are only read.
+    /// </summary>
     internal void Restore(string directory)
     {
-        Sound.Restore(file: new SoundPreferenceFile(directory: directory));
-        _names.Settings.Restore(file: new ControlBindingFile(directory: directory),
+        string shared = RootPlaces.ProfileDirectory();
+        Sound.Restore(file: new SoundPreferenceFile(directory: directory, shared: shared));
+        _names.Settings.Restore(file: new ControlBindingFile(directory: directory, shared: shared),
                 defaults: RootClientFiles.Buttons(gateway: _gateway));
     }
 

@@ -251,13 +251,22 @@ internal sealed class RunFlow
     }
 
     /// <summary>
-    /// Moves the run on by the time of one frame, shows it and names a hosted one to the network. A run that opens in
-    /// this frame takes its first step in it, because before that step no ground is known. An error of the world or
-    /// of a session that closes comes out of this call at its end, after the saves and the way out had their turn.
+    /// Uses the settings of the chosen profile, before the first sound too, moves the run on by the time of one frame,
+    /// shows it and names a hosted one to the network. A run that opens in this frame takes its first step in it,
+    /// because before that step no ground is known. An error of the world or of a session that closes comes out
+    /// of this call at its end, after the saves and the way out had their turn.
     /// </summary>
     internal void Step(long elapsed)
     {
         _tools.Gateway.RequireThread();
+        string profiles = RootPlaces.ProfileDirectory();
+        string? folder = LocalProfileService.Folder(directory: profiles,
+                playerId: _services.Identity.Selected?.PlayerId ?? "");
+        if (Screens.Recovery.Select(folder: folder))
+        {
+            _tools.Scene.Restore(directory: folder ?? profiles);
+        }
+
         Screens.Enter();
         _turn.Step(coordinator: _coordinator, closing: _closing, run: Current, elapsed: elapsed, saved: () =>
         {
