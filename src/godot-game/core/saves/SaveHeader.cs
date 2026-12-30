@@ -1,3 +1,5 @@
+using System;
+
 namespace KingdomZombies.Core.Saves;
 
 /// <summary>
@@ -30,6 +32,11 @@ public sealed record SaveHeader
     /// <summary>Gets the time of the save in Unix seconds.</summary>
     public required long SavedAt { get; init; }
 
+    /// <summary>
+    /// Gets how long the run was played, in milliseconds. It is 0 in a save from before this field.
+    /// </summary>
+    public long Elapsed { get; init; }
+
     /// <summary>Gets the number of the save in its run. A later save has a higher number.</summary>
     public long Sequence { get; init; }
 
@@ -47,4 +54,15 @@ public sealed record SaveHeader
 
     /// <summary>Gets the check sum of the packed content: 64 digits in small letters.</summary>
     public string BodySha256 { get; init; } = "";
+
+    /// <summary>
+    /// Gets whether this save is further in its run than another one. Neither the number nor the clock of the computer
+    /// tells that, because an older save can be loaded and played on. A save without the time of the run is judged by
+    /// its day and its night alone.
+    /// </summary>
+    public bool IsFurtherThan(SaveHeader other)
+    {
+        ArgumentNullException.ThrowIfNull(argument: other);
+        return (Day, Night, Elapsed).CompareTo(other: (other.Day, other.Night, other.Elapsed)) > 0;
+    }
 }

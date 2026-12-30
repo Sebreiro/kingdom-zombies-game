@@ -157,6 +157,7 @@ public sealed class SaveFileTests
             ("night", [0, "false"]),
             ("result", ["", "defeat", true]),
             ("savedAt", [-1, 253_402_300_800, 1.5, "1"]),
+            ("elapsed", [-1, 1.5, "1"]),
             ("bodyLength", [0, SaveContainer.MaximumFileBytes + 1, 1.5, "1"]),
             ("bodyLimit", [0, SaveContainer.MaximumBodyBytes + 1, 1.5, "1"]),
             ("bodySha256", ["", digits[..63], digits + "0", digits[..63] + "A", 5]),
@@ -172,6 +173,13 @@ public sealed class SaveFileTests
             }
 
             byte[] file = Edited(edit: header => header.Remove(propertyName: field).ShouldBeTrue());
+            if (field is "elapsed")
+            {
+                SaveContainer.Check(file: file).reason.ShouldBe(expected: SaveReason.None,
+                        customMessage: "a save from before this field is good");
+                continue;
+            }
+
             Refused(file: file, message: "SAVE_HEADER_FIELD " + field, shown: true);
             JsonObject shown = Shown(file: file);
             JsonObject whole = Shown(file: Good);
@@ -202,11 +210,20 @@ public sealed class SaveFileTests
             Sequence = 99_999_999,
             Day = 1_000_000,
             SavedAt = 253_402_300_799,
+            Elapsed = long.MaxValue,
             Kind = SaveKind.Exit,
             Victory = true,
             Night = true,
         };
-        SaveHeader smallest = facts with { Release = "r", RunName = "n", Sequence = 1, Day = 1, SavedAt = 0 };
+        SaveHeader smallest = facts with
+        {
+            Release = "r",
+            RunName = "n",
+            Sequence = 1,
+            Day = 1,
+            SavedAt = 0,
+            Elapsed = 0,
+        };
         foreach (SaveHeader header in new[] { largest, smallest })
         {
             (SaveHeader? read, SaveReason reason) = SaveContainer.Check(file: SaveContainer.Write(header: header,
@@ -221,7 +238,7 @@ public sealed class SaveFileTests
             facts with { RunName = "" }, facts with { RunName = largest.RunName + "n" },
             facts with { RunName = "half \ud800" }, facts with { Kind = (SaveKind)3 }, facts with { Sequence = 0 },
             facts with { Sequence = 100_000_000 }, facts with { Day = 0 }, facts with { Day = 1_000_001 },
-            facts with { SavedAt = -1 }, facts with { SavedAt = 253_402_300_800 },
+            facts with { SavedAt = -1 }, facts with { SavedAt = 253_402_300_800 }, facts with { Elapsed = -1 },
         })
         {
             Should.Throw<SaveException>(actual: () => SaveContainer.Write(header: header, run: run)).Reason.ShouldBe(
@@ -415,7 +432,7 @@ public sealed class SaveFileTests
         header.ToJsonString().ShouldBe(expected: """
                 {"format":1,"compatibility":1,"release":"0.1.0","runId":"0123456789abcdef0123456789abcdef",
                 "runName":"Second summer","kind":"manual","sequence":1,"day":1,"night":false,"result":"in-progress",
-                "savedAt":1800000000,"bodyLength":0,"bodyLimit":0,"bodySha256":""}
+                "savedAt":1800000000,"elapsed":5000,"bodyLength":0,"bodyLimit":0,"bodySha256":""}
                 """.ReplaceLineEndings(replacementText: ""), customMessage: Rule);
         JsonObject body = JsonNode.Parse(utf8Json: Unpacked(packed: packed)).ShouldNotBeNull().AsObject();
         body.Select(selector: member => member.Key).ShouldBe(expected: ["documents", "settings", "run"],

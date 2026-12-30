@@ -33,6 +33,7 @@ internal static class SaveHeaderText
             writer.WriteBoolean(propertyName: "night", value: header.Night);
             writer.WriteString(propertyName: "result", value: _results[header.Victory ? 1 : 0]);
             writer.WriteNumber(propertyName: "savedAt", value: header.SavedAt);
+            writer.WriteNumber(propertyName: "elapsed", value: header.Elapsed);
             writer.WriteNumber(propertyName: "bodyLength", value: header.BodyLength);
             writer.WriteNumber(propertyName: "bodyLimit", value: header.BodyLimit);
             writer.WriteString(propertyName: "bodySha256", value: header.BodySha256);
@@ -98,6 +99,7 @@ internal static class SaveHeaderText
             ("sequence", header.Sequence is >= 1 and <= MaximumSequence),
             ("day", header.Day is >= 1 and <= MaximumDay),
             ("savedAt", header.SavedAt is >= 0 and <= MaximumTime),
+            ("elapsed", header.Elapsed >= 0),
             ("bodyLength", header.BodyLength is >= 1 and <= SaveContainer.MaximumFileBytes),
             ("bodyLimit", header.BodyLimit is >= 1 and <= SaveContainer.MaximumBodyBytes),
         ];
@@ -121,7 +123,10 @@ internal static class SaveHeaderText
     private static readonly UTF8Encoding _utf8 = new(encoderShouldEmitUTF8Identifier: false,
             throwOnInvalidBytes: true);
 
-    /// <summary>Reads the fields behind the version numbers and names the first one that is wrong.</summary>
+    /// <summary>
+    /// Reads the fields behind the version numbers and names the first one that is wrong. The time of the run came
+    /// later than the others, so a save without it is good.
+    /// </summary>
     private static (SaveHeader facts, string? wrong) Facts(JsonElement root)
     {
         string? release = Text(root: root, name: "release", fits: text => Fits(text: text, maximum: MaximumRelease));
@@ -133,6 +138,8 @@ internal static class SaveHeaderText
         bool? night = Flag(root: root, name: "night");
         int result = Choice(root: root, name: "result", names: _results);
         long? savedAt = Whole(root: root, name: "savedAt", minimum: 0, maximum: MaximumTime);
+        long? elapsed = root.TryGetProperty(propertyName: "elapsed", value: out _) ? Whole(root: root,
+                name: "elapsed", minimum: 0, maximum: long.MaxValue) : 0;
         long? length = Whole(root: root, name: "bodyLength", minimum: 1, maximum: SaveContainer.MaximumFileBytes);
         long? limit = Whole(root: root, name: "bodyLimit", minimum: 1, maximum: SaveContainer.MaximumBodyBytes);
         string? digits = Text(root: root, name: "bodySha256", fits: text => IsHex(text: text, length: 64));
@@ -141,6 +148,7 @@ internal static class SaveHeaderText
             ("release", release is not null), ("runId", runId is not null), ("runName", runName is not null),
             ("kind", kind >= 0), ("sequence", sequence is not null), ("day", day is not null),
             ("night", night is not null), ("result", result >= 0), ("savedAt", savedAt is not null),
+            ("elapsed", elapsed is not null),
             ("bodyLength", length is not null), ("bodyLimit", limit is not null), ("bodySha256", digits is not null),
         ];
         var facts = new SaveHeader
@@ -154,6 +162,7 @@ internal static class SaveHeaderText
             Night = night.GetValueOrDefault(),
             Victory = result == 1,
             SavedAt = savedAt.GetValueOrDefault(),
+            Elapsed = elapsed.GetValueOrDefault(),
             BodyLength = (int)length.GetValueOrDefault(),
             BodyLimit = (int)limit.GetValueOrDefault(),
             BodySha256 = digits ?? "",

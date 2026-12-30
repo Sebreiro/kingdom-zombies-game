@@ -10,11 +10,13 @@ A save is one file. Its parts stand in this order:
 | --- | --- |
 | Mark | The eight characters `KZSAVE01` |
 | Length | The size of the header, four bytes, the lowest first |
-| Header | JSON with the facts for the list: `format`, `compatibility`, `release`, the run, the day, the kind, the size and the check sum of the body |
+| Header | JSON with the facts for the list: `format`, `compatibility`, `release`, the run, the day, how long the run was played (`elapsed`, not there in the first saves), the kind, the size and the check sum of the body |
 | Header check | SHA-256 of the header |
 | Body | Packed with gzip. JSON with `documents` (the 17 configuration files of the run), `settings` and `run` |
 
 The files lie in the folder `saves` of the user data. Each run has a folder with its ID, and each save is named by its number and kind, for example `00000001-manual.kzsave`.
+
+A new exit save takes away every exit save of its run that is not further in the run. Day, night and `elapsed` of the header tell which one is further, never the number and never the clock of the computer. In normal play a run has one exit save. It has more after somebody left on day 12, loaded a save of day 4 and left again. The later one goes when the run has passed it. A damaged exit save counts as older.
 
 | Class | Owns |
 | --- | --- |

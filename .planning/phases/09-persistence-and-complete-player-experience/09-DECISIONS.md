@@ -612,3 +612,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let the game accept two starting survivors; kill four survivors in the row; take four survivors out of a save
 - **Chosen:** the last one. The host saves a new run, and the row writes the same save without four of the people and their clothes as the next manual save. The game loads it with all its checks. No rule of the game changes for a test, no file of the project copy changes, and `reset` has nothing to restore.
 - **Follow-up:** none
+
+## U-71: The header of a save names how long the run was played
+
+- **Step:** execute, repairs after the early review
+- **Kind:** design
+- **Question or problem:** U-65 compares how far two exit saves are in the run. The header has the day and the night, but not the time of the run. Inside one half of a day it could not tell which save is further.
+- **Options:** compare only the day and the night; read the whole content of the old save; a new field in the header
+- **Chosen:** a new field `elapsed` in the header, in milliseconds. `docs/architecture/saves.md` allows a new header field, and an older game ignores it. `format`, `compatibility` and the inner version stay. A save without the field loads as before and is judged by its day and night; inside the same half of a day it counts as passed. An exit save of another release is not damaged, so it stays while it is further. One that another program locks right now stays too, and the next exit looks at it again.
+- **Follow-up:** none

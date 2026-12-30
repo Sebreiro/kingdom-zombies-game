@@ -143,7 +143,9 @@ public sealed class SaveStoreTests : IDisposable
         Names(runId: other).Length.ShouldBe(expected: 7);
     }
 
-    /// <summary>A new exit save replaces every older one. Saves of other kinds stay.</summary>
+    /// <summary>
+    /// A new exit save replaces every one that is not further in the run. Saves of other kinds stay.
+    /// </summary>
     [Fact]
     public void Exit_SecondSave_ReplacesTheFirst()
     {
@@ -441,10 +443,10 @@ public sealed class SaveStoreTests : IDisposable
     internal static SaveHeader Header(FoundationSession session)
     {
         RunPin pin = RunPin.Take(session: session).ShouldNotBeNull();
-        return Facts() with { Day = pin.Day, Night = pin.Night, Victory = pin.Victory };
+        return Facts() with { Day = pin.Day, Night = pin.Night, Elapsed = pin.Elapsed, Victory = pin.Victory };
     }
 
-    /// <summary>Gives the facts of a save on the first day.</summary>
+    /// <summary>Gives the facts of a save on the first day, after the five seconds of <see cref="Run"/>.</summary>
     internal static SaveHeader Facts(SaveKind kind = SaveKind.Manual, long savedAt = 1_800_000_000)
     {
         return new SaveHeader
@@ -457,6 +459,7 @@ public sealed class SaveStoreTests : IDisposable
             Night = false,
             Victory = false,
             SavedAt = savedAt,
+            Elapsed = 5000,
         };
     }
 

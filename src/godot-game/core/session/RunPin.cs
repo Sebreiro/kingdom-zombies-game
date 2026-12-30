@@ -18,6 +18,9 @@ public sealed class RunPin
     /// <summary>Gets whether it is night.</summary>
     public bool Night { get; }
 
+    /// <summary>Gets how long the run was played, in milliseconds.</summary>
+    public long Elapsed { get; }
+
     /// <summary>Gets whether the run is won.</summary>
     public bool Victory { get; }
 
@@ -59,6 +62,7 @@ public sealed class RunPin
     {
         Day = root.Camp.Clock.Day;
         Night = root.Camp.Clock.Night;
+        Elapsed = root.ElapsedMilliseconds;
         Victory = root.Campaign.Outcome.VictoryAt is not null;
         _documents = documents;
         _run = run;

@@ -63,8 +63,9 @@ internal sealed class SaveStore
                 RequireGood(temporary: temporary);
                 _publish(arg1: temporary, arg2: target);
             }, hold: _hold);
-            Retain(runId: runId, kind: header.Kind, autosaves: run.Documents.Session.AutosavesPerRun);
-            return Judged(runId: runId, name: (sequence, header.Kind), path: path, file: bytes);
+            SaveEntry written = Judged(runId: runId, name: (sequence, header.Kind), path: path, file: bytes);
+            Retain(written: written, autosaves: run.Documents.Session.AutosavesPerRun);
+            return written;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
@@ -238,21 +239,25 @@ internal sealed class SaveStore
     }
 
     /// <summary>
-    /// Removes what a new save makes too much: the autosaves with the lowest numbers, or every older exit save. A
-    /// damaged file counts like any other one, and no time is looked at.
+    /// Removes what a new save makes too much: the autosaves with the lowest numbers, or every exit save that the run
+    /// has passed. No clock is looked at. A damaged file counts like any other autosave, and like an older exit save.
     /// </summary>
-    private void Retain(string runId, SaveKind kind, int autosaves)
+    private void Retain(SaveEntry written, int autosaves)
     {
-        if (kind is SaveKind.Manual)
+        if (written.Kind is SaveKind.Manual)
         {
             return;
         }
 
         try
         {
-            string[] faults = Remove(runId: runId, names: _folder.Names(runId: runId).Where(
-                    predicate: name => name.kind == kind).OrderBy(keySelector: name => name.sequence).SkipLast(
-                            count: kind is SaveKind.Dawn ? autosaves : 1));
+            string runId = written.RunId;
+            IEnumerable<(long sequence, SaveKind kind)> same = _folder.Names(runId: runId).Where(
+                    predicate: name => name.kind == written.Kind);
+            string[] faults = Remove(runId: runId, names: written.Kind is SaveKind.Dawn ? same.OrderBy(
+                    keySelector: name => name.sequence).SkipLast(count: autosaves) : same.Where(
+                            predicate: name => name.sequence != written.Sequence && !Stays(old: name,
+                                    written: written)));
             RetentionFault = faults.Length == 0 ? null : RetentionProblem + string.Join(separator: ' ',
                     values: faults);
         }
@@ -260,6 +265,22 @@ internal sealed class SaveStore
         {
             RetentionFault = RetentionProblem + error.Message;
         }
+    }
+
+    /// <summary>
+    /// Says whether an old exit save is further in the run than the new one: the player loaded an earlier save and left
+    /// again. A file that cannot be read now stays too, and the next exit looks at it again. One of another release is
+    /// good for that release.
+    /// </summary>
+    private bool Stays((long sequence, SaveKind kind) old, SaveEntry written)
+    {
+        return Look(runId: written.RunId, name: old) switch
+        {
+            { Reason: SaveReason.Read } => true,
+            { Reason: SaveReason.None or SaveReason.Release, Header: { } header } => IsAtHome(header: header,
+                    runId: written.RunId, name: old) && written.Header is { } now && header.IsFurtherThan(other: now),
+            _ => false,
+        };
     }
 
     /// <summary>Deletes these saves of a run and gives a text for each one that stays.</summary>

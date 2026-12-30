@@ -528,7 +528,7 @@
     "/session/participantLimit": {"purpose":"Largest number of players in a session, with the host and with those who only watch. A run and its saves keep their own copy."},
     "/session/connectionLossSeconds": {"purpose":"Time without a message until a connection counts as lost. Each computer uses its own present file."},
     "/session/joinTimeoutSeconds": {"purpose":"Time that a computer waits until a join is complete. After it the join ends with a message. Each computer uses its own present file."},
-    "/saves": {"purpose":"The autosaves of a run. A normal exit also writes one exit save per run. The next exit of the same run replaces it. It does not count among the autosaves and cannot be turned off, so it has no field."},
+    "/saves": {"purpose":"The autosaves of a run. A normal exit also writes an exit save. The next exit of the same run replaces it, unless it is further in the run. It does not count among the autosaves and cannot be turned off, so it has no field."},
     "/saves/autosavesPerRun": {"purpose":"Number of latest autosaves that a run keeps. Older autosaves of the same run are deleted; manual saves and the exit save never are. A run and its saves keep their own copy."},
     "/saves/autosaveTriggers": {"purpose":"Moments at which the game writes an autosave. An empty list turns the save at dawn off. A run and its saves keep their own copy."},
     "/saves/autosaveTriggers/0": {"purpose":"Writes one autosave at each dawn. This is the only known trigger."},

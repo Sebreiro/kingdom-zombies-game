@@ -249,6 +249,7 @@ internal sealed class SaveService
             Kind = kind,
             Day = pin.Day,
             Night = pin.Night,
+            Elapsed = pin.Elapsed,
             Victory = pin.Victory,
             SavedAt = savedAt,
         };
