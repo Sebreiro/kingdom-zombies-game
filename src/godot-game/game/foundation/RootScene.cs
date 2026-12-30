@@ -276,6 +276,7 @@ internal sealed class RootScene : IDisposable
         _spectator.Reset();
         _worldInput.DetachWorld();
         Fight.Reset();
+        _sound.FallClip = _ => null;
         _appearance?.Dispose();
         _appearance = null;
     }
