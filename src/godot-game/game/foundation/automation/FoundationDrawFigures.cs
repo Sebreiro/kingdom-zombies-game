@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Hud;
@@ -48,7 +49,7 @@ internal static class FoundationDrawFigures
 
         if (world.GetNodeOrNull<Node2D>(path: "FightEffects") is { } effects)
         {
-            entries.Add(item: new { id = "fight", kind = "FightEffects", visible = effects.IsVisibleInTree() });
+            entries.Add(item: Effects(layer: effects, root: world.GetParent<FoundationRoot>(), gateway: gateway));
         }
 
         foreach (string kind in new[] { "Actors", "Corpses", "Arrows" })
@@ -80,6 +81,24 @@ internal static class FoundationDrawFigures
                 camera: WorldCamera.At(worldOffsetX: world.Position.X), gateway: gateway));
         return entries;
     }
+
+    /// <summary>
+    /// Makes the entry of the layer of what hits leave. It has the number of blood drops in the air and of blood spots
+    /// on the ground, because sparks and dust are in the layer too.
+    /// </summary>
+    private static object Effects(Node2D layer, FoundationRoot root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        (int drops, int spots, _, _) = Scene(root: root).Fight.Counts;
+        return new { id = "fight", kind = "FightEffects", visible = layer.IsVisibleInTree(), drops, spots };
+    }
+
+    /// <summary>
+    /// Reads the scene of the running game, which keeps it for itself. Only this observer looks at it, and it changes
+    /// nothing.
+    /// </summary>
+    [UnsafeAccessor(UnsafeAccessorKind.Field, Name = "_scene")]
+    private static extern ref readonly RootScene Scene(FoundationRoot root);
 
     private static IEnumerable<object> Zombies(JsonElement state, Node2D figures, double camera,
             MainThreadGateway gateway)

@@ -17,9 +17,10 @@ internal sealed class FightRules
     internal FightRules(Func<string, byte[]?> read)
     {
         JsonElement combat = Document(read: read, path: CombatPath);
-        _attacks = combat.GetProperty(propertyName: "attacks");
-        _impact = combat.GetProperty(propertyName: "impact");
-        _archetypes = Document(read: read, path: ZombiesPath).GetProperty(propertyName: "archetypes");
+        _attacks = Member(row: combat, name: "attacks", kind: JsonValueKind.Array);
+        _impact = Member(row: combat, name: "impact", kind: JsonValueKind.Object);
+        _archetypes = Member(row: Document(read: read, path: ZombiesPath), name: "archetypes",
+                kind: JsonValueKind.Array);
     }
 
     /// <summary>
@@ -35,7 +36,7 @@ internal sealed class FightRules
         (double force, double damage, double interval) = Blow(striker: striker, move: situation.Move);
         double windUp = situation.Move switch
         {
-            FightMove.Heavy => Number(row: _impact.GetProperty(propertyName: "heavy"), name: "windUpSeconds"),
+            FightMove.Heavy => Number(row: Part(name: "heavy"), name: "windUpSeconds"),
             FightMove.Blow => Number(row: Kind(archetype: striker.Archetype), name: "windUpSeconds"),
             _ => 0,
         };
@@ -71,7 +72,7 @@ internal sealed class FightRules
     {
         if (move is FightMove.Shove)
         {
-            JsonElement shove = _impact.GetProperty(propertyName: "shove");
+            JsonElement shove = Part(name: "shove");
             return (Number(row: shove, name: "force"), 0, Number(row: shove, name: "intervalSeconds"));
         }
 
@@ -91,9 +92,14 @@ internal sealed class FightRules
             return (force, damage, interval);
         }
 
-        JsonElement heavy = _impact.GetProperty(propertyName: "heavy");
+        JsonElement heavy = Part(name: "heavy");
         return (force * Number(row: heavy, name: "forceFactor"), damage * Number(row: heavy, name: "damageFactor"),
                 interval * Number(row: heavy, name: "intervalFactor"));
+    }
+
+    private JsonElement Part(string name)
+    {
+        return Member(row: _impact, name: name, kind: JsonValueKind.Object);
     }
 
     private JsonElement Kind(string? archetype)
@@ -103,15 +109,36 @@ internal sealed class FightRules
 
     private static JsonElement Row(JsonElement rows, string key, string id)
     {
-        JsonElement found = rows.EnumerateArray().FirstOrDefault(predicate: row => StringComparer.Ordinal.Equals(
-                x: row.GetProperty(propertyName: key).GetString(), y: id));
+        JsonElement found = rows.EnumerateArray().FirstOrDefault(predicate: row => IsText(
+                value: Member(row: row, name: key), text: id));
         return found.ValueKind is JsonValueKind.Object ? found
                 : throw new InvalidDataException(message: "FIGHT_RULE " + key + " " + id);
     }
 
+    private static bool IsText(JsonElement value, string text)
+    {
+        return value.ValueKind is JsonValueKind.String && value.ValueEquals(text: text);
+    }
+
     private static double Number(JsonElement row, string name)
     {
-        return row.GetProperty(propertyName: name).GetDouble();
+        return Member(row: row, name: name, kind: JsonValueKind.Number).GetDouble();
+    }
+
+    /// <summary>
+    /// Gets a field of a content file. A field that is missing or of another type is an error that names it, so the
+    /// page can show what to repair. Without a kind every type is right: fists have no item.
+    /// </summary>
+    private static JsonElement Member(JsonElement row, string name, JsonValueKind? kind = null)
+    {
+        if (row.ValueKind is not JsonValueKind.Object || !row.TryGetProperty(propertyName: name,
+                value: out JsonElement value))
+        {
+            throw new InvalidDataException(message: "FIGHT_FIELD " + name + " is missing");
+        }
+
+        return kind is null || value.ValueKind == kind ? value : throw new InvalidDataException(
+                message: "FIGHT_FIELD " + name + " is " + value.ValueKind + " and not " + kind);
     }
 
     private static int Milliseconds(double seconds)

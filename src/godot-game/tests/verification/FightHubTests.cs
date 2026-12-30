@@ -2,10 +2,13 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text;
 using System.Text.Json;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Sound.Characters;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
@@ -101,6 +104,51 @@ public sealed class FightHubTests
         }
     }
 
+    /// <summary>
+    /// The blow on a helmet meets the helmet in every playing: it is a punch, which always goes to the head. The
+    /// picture throws sparks there, and the sound is the one of plate.
+    /// </summary>
+    [Fact]
+    public void Wire_BlowOnAHelmet_MeetsTheHelmetEveryTime()
+    {
+        for (int number = 1; number <= 20; number++)
+        {
+            JsonElement wire = Wire(id: "armor.helmet", age: 0, number: number);
+            string? name = wire.GetProperty(propertyName: "Target").GetString();
+            EquipmentProjectionSubject target = Frame(wire: wire).Actors.Single(predicate: row =>
+                    StringComparer.Ordinal.Equals(x: row.Id, y: name));
+            EquipmentProjectionHit hit = target.Hit.ShouldNotBeNull();
+            FightPlaces.Wear(actor: target, place: FightPlaces.Of(kind: hit.Kind, number: hit.Number)).ShouldBe(
+                    expected: FightWear.Helmet);
+            SoundWear.Armor(actor: target, kind: hit.Kind).ShouldBe(expected: "plate");
+        }
+    }
+
+    /// <summary>
+    /// A mistyped field of a content file is an error of the content that names the field, which the page shows.
+    /// </summary>
+    [Theory(DisplayName = "Fight page: a wrong field is named")]
+    [InlineData("config/combat.json", "\"impact\"", "\"impakt\"", "heavy.swing", "FIGHT_FIELD impact is missing")]
+    [InlineData("config/combat.json", "\"knockdownMargin\"", "\"knockdown\"", "heavy.swing",
+            "FIGHT_FIELD knockdownMargin is missing")]
+    [InlineData("config/combat.json", "\"windUpSeconds\": ", "\"windUpSeconds\": true, \"old\": ", "heavy.swing",
+            "FIGHT_FIELD windUpSeconds is True and not Number")]
+    [InlineData("config/combat.json", "\"attackId\"", "\"attack\"", "hit.punch",
+            "FIGHT_FIELD attackId is missing")]
+    [InlineData("config/zombies.json", "\"unarmedForce\"", "\"force\"", "wind-up.brute",
+            "FIGHT_FIELD unarmedForce is missing")]
+    public void Wire_WrongField_IsNamed(string file, string field, string wrong, string id, string message)
+    {
+        string text = Encoding.UTF8.GetString(bytes: CampHubSamples.Content(file: file));
+        text.ShouldContain(expected: field);
+        byte[] edited = Encoding.UTF8.GetBytes(s: text.Replace(oldValue: field, newValue: wrong,
+                comparisonType: StringComparison.Ordinal));
+        bool combat = file is "config/combat.json";
+        Should.Throw<TargetInvocationException>(actual: () => Text(id: id, age: 0, combat: combat ? edited : null,
+                zombies: combat ? null : edited)).InnerException.ShouldBeOfType<InvalidDataException>().Message
+                .ShouldBe(expected: message);
+    }
+
     /// <summary>The killed zombie is a body from the moment of the blow on.</summary>
     [Fact]
     public void Wire_Kill_LeavesABody()
@@ -123,11 +171,17 @@ public sealed class FightHubTests
 
     private static JsonElement Wire(string id, int age, int number = 1)
     {
-        string text = _wire.GetMethod(name: "Wire", bindingAttr: Hidden).ShouldNotBeNull().Invoke(obj: null,
-                parameters: [CampHubSamples.Content(file: "config/combat.json"),
-                    CampHubSamples.Content(file: "config/zombies.json"), id, number, age]).ShouldBeOfType<string>();
-        using var document = JsonDocument.Parse(json: text);
+        using var document = JsonDocument.Parse(json: Text(id: id, age: age, number: number));
         return document.RootElement.Clone();
+    }
+
+    /// <summary>Asks the hub for a world, with the packaged content files where no other bytes are given.</summary>
+    private static string Text(string id, int age, int number = 1, byte[]? combat = null, byte[]? zombies = null)
+    {
+        return _wire.GetMethod(name: "Wire", bindingAttr: Hidden).ShouldNotBeNull().Invoke(obj: null,
+                parameters: [combat ?? CampHubSamples.Content(file: "config/combat.json"),
+                    zombies ?? CampHubSamples.Content(file: "config/zombies.json"), id, number, age])
+                .ShouldBeOfType<string>();
     }
 
     private static EquipmentProjectionFrame Frame(JsonElement wire)

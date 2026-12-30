@@ -35,7 +35,10 @@ internal sealed class FightPreview : IDisposable
         return StringComparer.Ordinal.Equals(x: id, y: Id);
     }
 
-    /// <summary>Opens the page on its first situation, which waits for Play.</summary>
+    /// <summary>
+    /// Opens the page on its first situation, which waits for Play. After every failure the page is let go, so the
+    /// music is never left silent. A wrong content file is the status of the page; any other error goes on.
+    /// </summary>
     internal static FightPreview Open(InspectionShell? shell, MainThreadGateway gateway, Func<string, byte[]?> read)
     {
         gateway.RequireThread();
@@ -46,11 +49,16 @@ internal sealed class FightPreview : IDisposable
         {
             result.Attach(rules: new FightRules(read: read));
         }
-        catch (Exception error) when (error is InvalidDataException or JsonException or FormatException)
+        catch (Exception error)
         {
             result.Dispose();
             shell?.Retire();
-            result.Status = "Error — " + Id + " — " + error.Message;
+            if (!Wrong(error: error))
+            {
+                throw;
+            }
+
+            result.Status = Report(error: error);
         }
 
         return result;
@@ -95,6 +103,17 @@ internal sealed class FightPreview : IDisposable
         _stage = new FightStage(root: root, gateway: gateway);
     }
 
+    /// <summary>Gets whether an error comes from the content files.</summary>
+    private static bool Wrong(Exception error)
+    {
+        return error is InvalidDataException or JsonException or FormatException;
+    }
+
+    private static string Report(Exception error)
+    {
+        return "Error — " + Id + " — " + error.Message;
+    }
+
     private void Attach(FightRules rules)
     {
         _gateway.RequireThread();
@@ -108,7 +127,7 @@ internal sealed class FightPreview : IDisposable
             Size = new Vector2(x: FightPanel.Right - FightPanel.Frame - 4, y: FightPanel.Top - FightPanel.Frame),
             ClipText = true,
         });
-        Start();
+        Begin(rules: rules);
     }
 
     /// <summary>
@@ -117,18 +136,13 @@ internal sealed class FightPreview : IDisposable
     private void Pressed(string id)
     {
         _gateway.RequireThread();
-        if (_run is not { } run)
-        {
-            return;
-        }
-
         switch (id)
         {
-            case FightPanel.Play:
+            case FightPanel.Play when _run is { } run:
                 _playing = !_playing;
                 Describe(run: run);
                 break;
-            case FightPanel.Step when !_playing:
+            case FightPanel.Step when !_playing && _run is { } run:
                 _elapsed += StepMilliseconds;
                 Turn(run: run);
                 break;
@@ -153,16 +167,40 @@ internal sealed class FightPreview : IDisposable
     }
 
     /// <summary>
-    /// Begins the chosen situation with new figures. The time of the run only goes on, because the figures of the
-    /// game refuse an older state.
+    /// Begins the chosen situation. When the numbers of the content files do not fit it, the status line of the page
+    /// says why and nothing plays; another situation or Reset tries again.
     /// </summary>
     private void Start()
     {
+        _gateway.RequireThread();
         if (_rules is not { } rules)
         {
             return;
         }
 
+        try
+        {
+            Begin(rules: rules);
+        }
+        catch (Exception error) when (Wrong(error: error))
+        {
+            _run = null;
+            _playing = false;
+            _stage.Clear();
+            _panel.Playing(playing: false);
+            _root.SetMeta(name: "playing", value: false);
+            _root.SetMeta(name: "effect", value: "error");
+            _root.GetNode<Label>(path: "Status").Text = Report(error: error);
+        }
+    }
+
+    /// <summary>
+    /// Begins the chosen situation with new figures. The time of the run only goes on, because the figures of the
+    /// game refuse an older state.
+    /// </summary>
+    private void Begin(FightRules rules)
+    {
+        _gateway.RequireThread();
         FightSituation situation = _panel.Chosen;
         _number++;
         _run = new FightRun(situation: situation, outcome: rules.Outcome(situation: situation), number: _number,

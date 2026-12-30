@@ -10,8 +10,9 @@ function fault(file,field,value,reason){
  const error=new Error('DATA_INVALID '+JSON.stringify(diagnostic));error.diagnostic=diagnostic;throw error;
 }
 function check(ok,file,field,value,reason){if(!ok)fault(file,field,value,reason);}
-// The most bytes of one document. presentation.json carries its own field documentation, so it alone has a higher bound;
-// ContentPack.DocumentLimit has the same one for the game.
+// The most bytes of one document that this parser reads. presentation.json carries its own field documentation, so it
+// has a higher bound. ContentPack.DocumentLimit gives the game the same bound for it, and also for
+// content/packs/common.json, which this parser does not read.
 const LARGE_DOCUMENT=BASE+'config/presentation.json';
 const documentLimit=file=>file===LARGE_DOCUMENT?2097152:1048576;
 function strictParse(raw,file){

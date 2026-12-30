@@ -34,13 +34,35 @@ function checkBackward(walking, back) {
 }
 const wait = (state, test, label, ms = 15_000) => network.waitFor(state.peers.filter(peer => !peer.quitRequested),
   Date.now() + ms, test, label);
-const activate = (state, peer, control) => network.activate(peer, state, Date.now() + 5000, control);
 const inject = (state, peer, request) => network.input(peer, state, Date.now() + 5000, request);
 const hold = (state, peer, code, pressed) => network.key(peer, state, Date.now() + 5000, code, pressed);
 
 async function tap(state, peer, code) {
   await hold(state, peer, code, true);
   await hold(state, peer, code, false);
+}
+
+// Presses a button of the menu or of a panel. The focus, the press and the release have their own limit each.
+async function activate(state, peer, control) {
+  await inject(state, peer, {action: 'focus', control});
+  await tap(state, peer, key.enter);
+}
+
+// The start of a run reads the content and builds the first world within one frame, so the game answers no request until
+// it is over. Measured on 2026-12-30: 1.7 s on the quiet development PC and up to 5.8 s with every core busy, before the
+// fights of quick task 261230-0l7 as after them. The limit is about twice the slowest one.
+const StartMs = 12_000;
+
+// Presses the button that starts a run. The key is released when the run is there, so a slow start fails with its own
+// name and not as a key without an answer.
+async function startRun(state, peer, control) {
+  await inject(state, peer, {action: 'focus', control});
+  await hold(state, peer, key.enter, true);
+  const from = Date.now();
+  await wait(state, () => current(peer)?.ready, 'RUN_START_SLOW ' + peer.role + ' has no run ' + StartMs + ' ms after '
+    + control, StartMs);
+  (state.starts ??= []).push({role: peer.role, control, milliseconds: Date.now() - from, limit: StartMs});
+  await hold(state, peer, key.enter, false);
 }
 
 function observe(state, peer, predicate, label) {
@@ -99,7 +121,7 @@ function seed(peer, mode) {
 async function enter(state, role, mode = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
-  await activate(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
+  await startRun(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
   const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');
@@ -178,16 +200,18 @@ function evidence(state, id, peers, observations, captures = []) {
   const interleaved = (state.interleaved ?? []).filter(entry => entry.case === id);
   state.interleaved = [];
   fs.writeFileSync(file, JSON.stringify({id, revision: state.revision, nonce: state.nonce, rendered: state.rendered,
-    roles, observations, interleaved, captures}, null, 2), {flag: 'wx'});
+    roles, starts: state.starts ?? [], late: state.late ?? [], observations, interleaved, captures}, null, 2),
+  {flag: 'wx'});
   return [file, path.join(state.directory, 'ordinary-cleanup.json'),
     ...peers.flatMap(peer => ['launch.json', 'frames.ndjson', 'terminal.json', 'console.log']
     .map(name => path.join(peer.directory, name))), ...captures];
 }
 
-// Each case starts with no interleaved receipts and tags the ones it records with its own id, so a case that fails
-// before writing its evidence cannot leave its receipts in the next case's record.
+// Each case starts with no run starts, no late rounds and no interleaved receipts, and tags the receipts it records with
+// its own id, so a case that fails before writing its evidence cannot leave them in the next case's record.
 function begin(state, id) {
   state.case = id;
+  [state.starts, state.late] = [[], []];
   state.interleaved = [];
 }
 
@@ -967,5 +991,5 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   'survivors.headless.lan-privacy': lanPrivacy,
 }), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
   evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, runConfig,
-  receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
+  activate, startRun, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
 

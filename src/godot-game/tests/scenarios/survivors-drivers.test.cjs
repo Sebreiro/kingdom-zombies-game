@@ -1299,6 +1299,89 @@ test('Interleaved_Receipts_BelongToTheirCase', async t => {
   });
 });
 
+// A game whose frame stands still while it starts a run: it acks the press, and nothing more until the run is there.
+function startingGame(t, stallMs) {
+  const directory = scratch(t);
+  const peer = {role: 'host', pid: 7, directory, sequence: 0, quitRequested: false,
+    budget: (left, message) => message.startsWith('RUN_START_SLOW') ? Math.min(left, 400) : left};
+  const requests = [];
+  const file = path.join(directory, 'input.request');
+  let busyUntil = 0, frame = 0, started = false;
+  const timer = setInterval(() => {
+    if (Date.now() < busyUntil) return;
+    fs.appendFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify({frame: ++frame, ready: started}) + '\n');
+    if (!fs.existsSync(file)) return;
+    const request = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.rmSync(file);
+    requests.push([request.action, request.control ?? request.pressed, started]);
+    fs.writeFileSync(path.join(directory, 'input.ack'), request.sequence + '\n');
+    if (request.pressed) [busyUntil, started] = [Date.now() + stallMs, true];
+  }, 2);
+  t.after(() => clearInterval(timer));
+  return {state: {nonce, peers: [peer]}, peer, requests};
+}
+
+test('RunStart_FrameStandsStill_IsJudgedByItsOwnLimit', async t => {
+  await t.test('the key is released when the run is there, and the time of the start is recorded', async t => {
+    const {state, peer, requests} = startingGame(t, 150);
+    await native.startRun(state, peer, 'Menu/Host');
+    assert.deepEqual(requests, [['focus', 'Menu/Host', false], ['key', true, false], ['key', false, true]]);
+    const [{role, control: button, milliseconds, limit}] = state.starts;
+    assert.deepEqual([role, button, limit], ['host', 'Menu/Host', 12_000]);
+    assert(milliseconds >= 100, 'the start took its time: ' + milliseconds);
+  });
+  await t.test('a slow start fails with its name and not as a key without an answer', async t => {
+    const {state, peer} = startingGame(t, 60_000);
+    await assert.rejects(native.startRun(state, peer, 'Menu/Host'), {message:
+      'SUBJECT_TIMEOUT RUN_START_SLOW host has no run 12000 ms after Menu/Host'});
+    assert.equal(state.starts, undefined);
+  });
+});
+
+test('FightPicture_WithoutBlood_IsRejected', () => {
+  const {bloody} = require(soloFile).helpers;
+  const draw = extra => ({appearance: [{id: 'zombie-000001', kind: 'Hostiles', visible: true},
+    {id: 'fight', kind: 'FightEffects', visible: true, drops: 0, spots: 0, ...extra}]});
+  assert.equal(bloody(draw({drops: 3})), true, 'drops in the air');
+  assert.equal(bloody(draw({spots: 2})), true, 'spots on the ground');
+  assert.equal(bloody(draw()), false, 'only dust and sparks');
+  assert.equal(bloody(draw({drops: 3, visible: false})), false, 'a hidden layer');
+  assert.equal(bloody(draw({drops: undefined})), false, 'a record without counts');
+  assert.equal(bloody({appearance: []}), false, 'no layer');
+  const members = ['id', 'kind', 'visible', 'drops', 'spots'];
+  const source = fs.readFileSync(path.join(__dirname, '../../game/foundation/automation/FoundationDrawFigures.cs'), 'utf8');
+  const [, record] = source.match(/new\s*\{([^}]*"FightEffects"[^}]*)\}/);
+  assert.deepEqual(record.split(',').map(part => part.trim().split(' ')[0]), members, 'the game writes these members');
+});
+
+test('FightRounds_Late_AreRepeatedAndNamed', async t => {
+  const {Late, rounds} = require('./survivors-fights.cjs');
+  const printed = t.mock.method(console, 'log', () => {});
+  const play = (...ends) => async () => {
+    const end = ends.shift();
+    if (end instanceof Error) throw end;
+    return end;
+  };
+  const left = [];
+  const run = (state, ...ends) => rounds(state, async () => { left.push(state.case); }, play(...ends));
+  await t.test('a late round is left, named in the output and in the evidence, and played again', async () => {
+    const state = {case: 'a'};
+    assert.equal(await run(state, new Late('STEP_OUT_LATE 710 for 700'), 'in time'), 'in time');
+    assert.deepEqual([left.splice(0), state.late], [['a'], [{round: 1, reason: 'STEP_OUT_LATE 710 for 700'}]]);
+    assert.equal(printed.mock.calls.at(-1).arguments[0], 'LATE ROUND 1 of 3 in a: STEP_OUT_LATE 710 for 700');
+  });
+  await t.test('the third late round fails the case', async () => {
+    const state = {case: 'b'};
+    await assert.rejects(run(state, new Late('one'), new Late('two'), new Late('three'), 'never'), {message: 'three'});
+    assert.deepEqual([left.splice(0).length, state.late.length], [2, 3]);
+  });
+  await t.test('a wrong game is never played again', async () => {
+    const state = {case: 'c'};
+    await assert.rejects(run(state, new assert.AssertionError({message: 'the blow missed'}), 'never'), /the blow missed/);
+    assert.deepEqual([left, state.late], [[], undefined]);
+  });
+});
+
 const lan = require('./survivors-lan.cjs').helpers;
 const people = [['local', 'Host'], ['b1', 'Guest 1'], ['b2', 'Guest 2'], ['b3', 'Guest 3']];
 
