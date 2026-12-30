@@ -84,12 +84,6 @@ internal sealed class EquipmentProjectionSubject
     /// </summary>
     internal int? StrikeTurn { get; init; }
 
-    /// <summary>Gets whether the character wants the shield of the left hand up. The rig checks the shield.</summary>
-    internal bool LeftShieldUp { get; init; }
-
-    /// <summary>Gets whether the character wants the shield of the right hand up. The rig checks the shield.</summary>
-    internal bool RightShieldUp { get; init; }
-
     /// <summary>
     /// Gets whether the running strike is a heavy blow of its hand. Its picture then comes from <see cref="WindUp"/>
     /// alone, and without one the blow was cancelled.
@@ -149,8 +143,6 @@ internal sealed class EquipmentProjectionSubject
             Strike = Strike,
             StrikeHand = StrikeHand,
             StrikeTurn = StrikeTurn,
-            LeftShieldUp = LeftShieldUp,
-            RightShieldUp = RightShieldUp,
             StrikeHeavy = StrikeHeavy,
             WindUp = WindUp,
             ShoveAt = ShoveAt,

@@ -118,7 +118,7 @@ Source: Spec §5; A-22–A-29.
 Source: Spec §§4.2–4.3, 7.2, 9.1; A-14, A-23, A-26, A-31, A-32.
 
 - [x] **COMBAT-01**: Players can attack in their facing direction with fists or a usable one-handed melee weapon.
-- [x] **COMBAT-02**: Players can swing two one-handed melee weapons together with the specified combined stamina and attack timing. *(Amended 2026-12-29, quick task 261229-h2s, [specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-a-shield-and-clearer-item-facts-2026-12-29-quick-261229-h2s): each hand of a player has its own button, its own interval and its own stamina cost; both buttons together swing both weapons. Characters without a player keep the combined attack.)*
+- [x] **COMBAT-02**: Players can swing two one-handed melee weapons together with the specified combined stamina and attack timing. *(Amended 2026-12-29, quick task 261229-h2s, [specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-and-clearer-item-facts-2026-12-29-quick-261229-h2s): each hand of a player has its own button, its own interval and its own stamina cost; both buttons together swing both weapons. Characters without a player keep the combined attack.)*
 - [x] **COMBAT-03**: Players can aim a bow with the mouse and fire only with real arrows in the opposite hand, manually refilling that hand.
 - [x] **COMBAT-04**: NPCs and zombies consume actual arrows, refill from real carried reserves, and fall back to usable carried gear or fists when necessary.
 - [x] **COMBAT-05**: Characters receive the configured armor reduction and equipment wear; broken weapons/armor remain items but provide no usable attack/protection.
@@ -278,7 +278,7 @@ Future platform work acknowledged by the specification; no delivery date or next
 | External recruitment camps and homeless encounters | Recruitment occurs only at the main building. |
 | Platform accounts/integration, online matchmaking, host migration | LAN and a replaceable service boundary are the current contract. |
 | Split-screen, controllers, PvP, friendly damage | Keyboard/mouse cooperative play on separate computers is specified. |
-| Firearms, crossbows, shields, parries, rolls, mounts | The specified melee/bow combat scope excludes these. *(Amended 2026-12-29, quick task 261229-h2s, [specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-a-shield-and-clearer-item-facts-2026-12-29-quick-261229-h2s): one wooden shield that stops arrows and spit is part of the game. The rest of this row stays excluded.)* |
+| Firearms, crossbows, shields, parries, rolls, mounts | The specified melee/bow combat scope excludes these. |
 | Classes, experience levels, skill trees | Progression is camp, equipment, and wave progression. |
 | Hunger, thirst, infection, detailed injuries, aging, reproduction | The specified survival model excludes these systems. |
 | Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): wood and the products of the workshop are part of the game. The rest of this row stays excluded.)* |
@@ -541,4 +541,4 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Amended 2026-12-22: ZOMB-04, ZOMB-05, ZOMB-06, ZOMB-07 and ARMY-02 follow the creator decisions D-01 to D-06 and D-08 (specification amendment "Zombie campaign rules"). Their owner and status are unchanged.*
 *Updated 2026-12-25: quick task 261223-m4l adds notes to CHAR-01, NPC-02, NPC-07 and BUILD-01 ([specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)). No requirement ID, owner or status changed.*
 *Updated 2026-12-26: the Phase 8 verification found evidence for each of its 19 requirements (WORLD-01–WORLD-03, ZOMB-01–ZOMB-08, COMBAT-04, COMBAT-07, ARMY-01–ARMY-03, RUN-05–RUN-07), so they are complete. The creator closed the phase on 2026-12-27.*
-*Updated 2026-12-29: quick task 261229-h2s adds notes to COMBAT-02 and to the excluded combat row ([specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-a-shield-and-clearer-item-facts-2026-12-29-quick-261229-h2s)). No requirement ID, owner or status changed.*
+*Updated 2026-12-29: quick task 261229-h2s adds a note to COMBAT-02 ([specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-and-clearer-item-facts-2026-12-29-quick-261229-h2s)). No requirement ID, owner or status changed.*

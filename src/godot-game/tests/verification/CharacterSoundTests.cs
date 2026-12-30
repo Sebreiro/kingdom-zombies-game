@@ -724,7 +724,7 @@ public sealed class CharacterSoundTests
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, left: "IT-04!", worn: ["IT-12", "IT-20"]);
         _ = stage.Take();
         stage.Play().Take().ShouldBe(expected: ["break.wood"]);
-        foreach (string tool in new[] { "IT-25", "IT-26", "IT-31" })
+        foreach (string tool in new[] { "IT-25", "IT-26" })
         {
             stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, worn: ["IT-12", "IT-20"]);
             _ = stage.Play();

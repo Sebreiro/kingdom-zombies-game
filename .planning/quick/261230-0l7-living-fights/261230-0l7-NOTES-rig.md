@@ -56,7 +56,7 @@ frame, then advance it.
 | `parameters/GaitSeek/seek_request` | 0 to 1 | One position for the gaits and the limp: they share phase 0 |
 | `parameters/Gait/blend_position` | 0 walk, 1 jog, 2 run | Unchanged |
 | `parameters/Limp/blend_amount` | 0 to 1 | 1 at a walk, about 0.5 at a jog or a run. It has the stride of `walk` |
-| `parameters/PressRight/blend_amount`, `parameters/PressLeft/blend_amount` | 0 to 1 | One free hand on the wound. 0 while that hand strikes, works, aims or holds a shield up |
+| `parameters/PressRight/blend_amount`, `parameters/PressLeft/blend_amount` | 0 to 1 | One free hand on the wound. 0 while that hand strikes, works or aims |
 | `parameters/Hurt/add_amount` | 0 to 1 | How badly the body is hurt. Fade it to 0 for a fall, a lying body and a rise |
 | `parameters/HitHead/add_amount` | 0 to 1 | Reaction to a punch |
 | `parameters/HitFold/add_amount` | 0 to 1 | Reaction to a thrust |
@@ -65,7 +65,7 @@ frame, then advance it.
 | `parameters/Windup/add_amount` | 0 to 1 | Zombies only, see below |
 | `parameters/Flinch/add_amount`, `parameters/Lean/add_amount`, `parameters/Tired/add_amount` | as before | `Flinch` is the reaction of old; do not add it to a `Hit*` layer |
 
-The order of the layers is: `Loco`, `UpperMix`, `FullMix`, `PressLeft`, `PressRight`, `GuardLeft`, `GuardRight`, then the
+The order of the layers is: `Loco`, `UpperMix`, `FullMix`, `PressLeft`, `PressRight`, then the
 additive layers `Lean`, `Tired`, `Hurt`, `Windup`, `Flinch`, `HitHead`, `HitFold`, `HitTurn`, `HitBack`.
 
 - Use one `Hit*` layer at a time and scale its peak with the force of the blow. Its amount follows `flinchSeconds`: 0

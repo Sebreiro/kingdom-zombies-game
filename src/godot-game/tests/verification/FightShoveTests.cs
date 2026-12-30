@@ -174,20 +174,17 @@ public sealed class FightShoveTests
     }
 
     /// <summary>
-    /// It needs no free hand: with a weapon and a raised shield the survivor kicks, the shield stays up and nothing
+    /// It needs no free hand: with a weapon in each hand the survivor kicks, the hands stay as they are and nothing
     /// wears.
     /// </summary>
     [Fact]
-    public void Shove_WithFullHands_KeepsTheShieldUp()
+    public void Shove_WithFullHands_LeavesThemAsTheyAre()
     {
         FoundationSession session = Facing();
-        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-31", slot: "left-hand");
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
-        session.Postures.Guard(controller: SurvivorsMeleeTests.Control(), sequence: 1, hand: CombatHand.Left,
-                raised: true).ShouldBe(expected: CombatStatus.Accepted);
         RunInventory before = session.Inventory;
         Shove(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
-        Body(session: session).LeftShieldUp.ShouldBeTrue();
         session.Inventory.Items.ShouldBe(expected: before.Items);
         Body(session: session, id: Enemy).LastHit.ShouldNotBeNull();
     }

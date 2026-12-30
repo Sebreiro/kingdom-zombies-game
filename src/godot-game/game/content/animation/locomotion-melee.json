@@ -366,14 +366,6 @@
       "seconds": 0.1,
       "loop": false
     },
-    "guard_right": {
-      "seconds": 0.1,
-      "loop": false
-    },
-    "guard_left": {
-      "seconds": 0.1,
-      "loop": false
-    },
     "press_right": {
       "seconds": 0.1,
       "loop": false
@@ -540,16 +532,6 @@
       "seek": "FullSeek",
       "mix": "FullMix"
     },
-    "guard": {
-      "left": {
-        "clip": "guard_left",
-        "mix": "GuardLeft"
-      },
-      "right": {
-        "clip": "guard_right",
-        "mix": "GuardRight"
-      }
-    },
     "press": {
       "left": {
         "clip": "press_left",
@@ -632,23 +614,23 @@
   "bindings": [
     {
       "path": "src/godot-game/content/config/items.json",
-      "sha256": "b8efa0883f3556580f939370726038076f463b86d82b2ee94b8813b685e553b1"
+      "sha256": "31aa7e6fc8375f7f78f520cf1caa4ce665ce28152addca6b75049daadfbc8719"
     },
     {
       "path": "src/godot-game/content/config/combat.json",
-      "sha256": "4e246c00aa310a35e129db3541bcbb8746bbe518965465a01623cb3c422271e7"
+      "sha256": "828d80e94fe3aa79ba445a8b216058a056a87a46f4d895ce7868ed922044d487"
     },
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "5d25711127a84285bbce987cf5637c8da893d03a9e4320490da64fe617c6b896"
+      "sha256": "ccfd1bc5bf97522fa5178886e6518ffc1391dc89192f945a187699ee09361c32"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "ec6c668e9d5d6d66e018429d3d7fa25ec7db33271e58811607c162541ba64cb1"
+      "sha256": "496bb1672950a05df9f01450a1fbf6115bc341aaa0467e5f7f2f2bd34cc17e42"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "8ce7c4cae9ecc93cb1dfe8394259313df3836aaceb4eeab222c5ab227e5ebc20"
+      "sha256": "8e481c71f2b1f877f91767f2ae121394aa14c99e07dcaef3ff992b5ed406a45d"
     }
   ],
   "acceptance": {

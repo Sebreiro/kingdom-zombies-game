@@ -10,7 +10,7 @@ const {ADDITIVE, death} = require('./falls.cjs');
 const {GAITS, gaits} = require('./gaits.cjs');
 const {HEAVY, KICK, STAGGER, heavies, kick, overGround, staggers} = require('./heavies.cjs');
 const {GRIP, solver} = require('./solve.cjs');
-const {IDLE, guards, stances} = require('./stances.cjs');
+const {IDLE, stances} = require('./stances.cjs');
 const {CONTACT, DRAWN, FOLLOW, strikes} = require('./strikes.cjs');
 const {FALL, RISE, tumbles} = require('./tumbles.cjs');
 const {presses, wounds} = require('./wounds.cjs');
@@ -109,7 +109,7 @@ function library(spec, J, bones) {
     add(name, 0.1, false, () => pose, {fps: 10, solved: true, additive: true});
   }
 
-  for (const [name, pose] of Object.entries({...guards, ...presses})) add(name, 0.1, false, () => pose, {fps: 10});
+  for (const [name, pose] of Object.entries(presses)) add(name, 0.1, false, () => pose, {fps: 10});
 
   const phases = Object.fromEntries(Object.keys(GAITS).map((name) => [name, legs.facts(name)]));
   return {clips, gaits: phases, solver: solve};

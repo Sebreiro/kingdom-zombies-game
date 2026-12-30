@@ -146,7 +146,6 @@ public sealed class FightHeavyBlowTests
     [InlineData("IT-06", 0, 0)]
     [InlineData("IT-07", 1, 0)]
     [InlineData("IT-02", 1, 0)]
-    [InlineData("IT-31", 1, 0)]
     public void Landing_StrikesWithTheHandOfTheMoment(string? then, int condition, int damage)
     {
         FoundationSession session = Facing();
@@ -359,7 +358,6 @@ public sealed class FightHeavyBlowTests
     /// that costs or changes anything.
     /// </summary>
     [Theory]
-    [InlineData("IT-31", CombatStatus.HandsBusy)]
     [InlineData("IT-02", CombatStatus.HandsBusy)]
     [InlineData("IT-07", CombatStatus.EmptyAmmo)]
     [InlineData("broken", CombatStatus.BrokenWeapon)]

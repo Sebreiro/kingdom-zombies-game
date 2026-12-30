@@ -80,7 +80,7 @@ public sealed class BuildingDefinitionsTests
                 ], ignoreOrder: true);
     }
 
-    /// <summary>The settings of the sawmill and the workshop with the six recipes in the order of the menu.</summary>
+    /// <summary>The settings of the sawmill and the workshop with the five recipes in the order of the menu.</summary>
     [Fact]
     public void Work_SawmillAndWorkshop_FollowTheSettingsTable()
     {
@@ -91,7 +91,7 @@ public sealed class BuildingDefinitionsTests
                 recipe.Milliseconds)).ShouldBe(expected:
                 [
                     ("IT-26", 1, 3, 60_000m), ("IT-25", 1, 2, 40_000m), ("IT-07", 1, 3, 60_000m),
-                    ("IT-02", 10, 1, 30_000m), ("IT-04", 1, 2, 40_000m), ("IT-31", 1, 3, 60_000m),
+                    ("IT-02", 10, 1, 30_000m), ("IT-04", 1, 2, 40_000m),
                 ]);
     }
 

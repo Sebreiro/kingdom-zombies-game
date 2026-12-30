@@ -26,13 +26,12 @@ const WORN = {
 };
 const HELD = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-25', 'IT-26', 'IT-28',
-  'IT-31',
 ];
 const CLIPS = [
   'RESET', 'idle', 'idle_tired', 'idle_ready', 'fidget_a', 'fidget_b', 'fidget_c', 'walk', 'jog', 'run', 'back', 'turn',
   'skid', 'jump', 'land', 'bag_open', 'bag_search', 'bag_close', 'pocket_open', 'pocket_search', 'pocket_close',
   'hammer', 'chop', 'carry', 'reach', 'eat', 'spit', 'sit', 'gather', 'forage', 'death', 'flinch', 'tired', 'lean',
-  'guard_right', 'guard_left', 'limp', 'kick', 'stagger_a', 'stagger_b', 'fall_back_a', 'fall_back_b', 'fall_back_c',
+  'limp', 'kick', 'stagger_a', 'stagger_b', 'fall_back_a', 'fall_back_b', 'fall_back_c',
   'fall_front_a', 'fall_front_b', 'rise_back_a', 'rise_back_b', 'rise_front_a', 'rise_front_b', 'hit_head', 'hit_fold',
   'hit_turn', 'hit_back', 'hurt', 'windup', 'press_right', 'press_left',
   ...['right', 'left'].flatMap((hand) => ['punch', 'thrust', 'swing'].map((style) => 'heavy_' + hand + '_' + style)),
@@ -45,9 +44,8 @@ const CLIPS = [
 const TREE_NODES = [
   'Idle', 'IdleSeek', 'Gait', 'GaitSeek', 'JumpSeek', 'BackSeek', 'LandSeek', 'SkidSeek', 'TurnSeek', 'Fidget',
   'FidgetSeek', 'Loco', 'Act', 'ActSeek', 'BowFront', 'BowBack', 'UpperMix', 'Full', 'FullSeek', 'FullBowFront',
-  'FullBowBack', 'FullMix', 'Limp', 'PressLeft', 'PressRight', 'GuardLeft', 'GuardRight', 'Lean', 'Tired', 'Hurt',
-  'Windup',
-  'Flinch', 'HitHead', 'HitFold', 'HitTurn', 'HitBack',
+  'FullBowBack', 'FullMix', 'Limp', 'PressLeft', 'PressRight', 'Lean', 'Tired', 'Hurt', 'Windup', 'Flinch', 'HitHead',
+  'HitFold', 'HitTurn', 'HitBack',
 ];
 const GAITS = ['walk', 'jog', 'run', 'back'];
 // The drawing of a body has 8 pixels for one of the world, and the world has 16 for one u.
@@ -55,7 +53,7 @@ const RIG_PIXELS = 128;
 // The content validators take a scene below one MiB, and a small later change must still fit.
 const SCENE_LIMIT = 1048576 - 15 * 1024;
 // The pack of the items whose only picture is their icon on the icon sheet.
-const ITEM_PACK = 'content/packs/items-25-31.json';
+const ITEM_PACK = 'content/packs/items-25-30.json';
 
 const built = outputs(RESOURCE_DIR);
 // The motion of every body as solved joint angles.
@@ -463,32 +461,10 @@ test('the arrow line of a drawn bow runs through the point where the host lets t
   }
 });
 
-test('a raised shield covers the front of every body from the mouth to the belly', () => {
-  const edge = heldArt(new Painter('g'))['IT-31'].box[2];
-  for (const body of motion) {
-    const {scale, posture} = body.solver;
-    for (const [hand, side] of [['right', 'Front'], ['left', 'Back']]) {
-      const world = body.solver.forward(clipOf(body, 'guard_' + hand).samples[0].pose);
-      const at = (bone, x, y) => world.point(bone, [(GRIP[0] + x) * scale, (GRIP[1] + y) * scale]);
-      const [top, bottom] = [at('Hand' + side, edge, 0), at('Hand' + side, -edge, 0)].sort((a, b) => a[1] - b[1]);
-      const chin = world.point('Head', [15 * scale * body.spec.head, 9 * scale * body.spec.head]);
-      const belly = world.point('Spine', [0, 0]);
-      const name = body.id + ' ' + hand;
-      assert.ok(top[1] < chin[1] && bottom[1] > belly[1], name + ' leaves the front open');
-      assert.ok(top[1] > chin[1] - 45 * scale, name + ' hides the head');
-      const [wrist, tip] = [world.point('Hand' + side, [0, 0]), at('Hand' + side, 0, 20)];
-      assert.ok(tip[0] > wrist[0] + 25 * scale, name + ' points forward');
-      assert.ok(wrist[0] > world.point('Chest', [0, 0])[0], name + ' is in front of the chest');
-      const joints = clipOf(body, 'guard_' + hand).samples[0].pose;
-      assert.ok(joints['nock' + side[0]] > 20, name + ' turns the shield to the front ' + posture.elbow);
-    }
-  }
-});
-
-test('a raised shield takes the joints of its own arm and leaves the rest of the body', () => {
+test('a hand on a wound takes the joints of its own arm and leaves the rest of the body', () => {
   for (const body of BODIES) {
     const scene = built.files.get(body + '.tscn');
-    for (const [clip, side] of [['guard_left', 'Back'], ['guard_right', 'Front']]) {
+    for (const [clip, side] of [['press_left', 'Back'], ['press_right', 'Front']]) {
       const block = scene.split('\n\n').find((entry) => entry.startsWith('[sub_resource type="AnimationNodeBlend2"')
         && entry.includes('id="' + clip + '"'));
       const paths = [...block.matchAll(/Skeleton\/[A-Za-z/]+:[a-z]+/g)].map(([path]) => path);
@@ -577,16 +553,16 @@ test('every icon is a real picture that stays in its rectangle and fills it', ()
     assert.ok(high >= 0.55, id + ' fills ' + high.toFixed(2) + ' of its height');
     if (fresh.includes(id)) pictures.push(lines[index].slice(lead.length));
   });
-  assert.equal(pictures.length, 7);
+  assert.equal(pictures.length, 6);
   assert.equal(new Set(pictures).size, pictures.length, 'the new icons differ from each other');
   for (const [tag] of pictures.join('').matchAll(/<circle\b[^>]*>/g)) {
     assert.match(tag, / r="[0-9.]+"/, 'a circle of a new icon has a radius');
   }
 });
 
-test('the held hammer, axe, potatoes and shield are real drawings that fill their hand cells', () => {
+test('the held hammer, axe and potatoes are real drawings that fill their hand cells', () => {
   const held = heldArt(new Painter('g'));
-  for (const name of ['hammer', 'axe', 'IT-28', 'IT-31', 'shieldback']) {
+  for (const name of ['hammer', 'axe', 'IT-28']) {
     const {svg, box: [x1, y1, x2, y2]} = held[name];
     const box = drawn(svg);
     const over = Math.max(x1 - box.x1, y1 - box.y1, box.x2 - x2, box.y2 - y2);
@@ -613,7 +589,7 @@ test('the item pack names the icon sheet, its size and the icon of each of its i
   for (const extent of [pack.atlas.width, pack.atlas.height]) {
     assert.ok(Number.isSafeInteger(extent) && extent >= 1 && extent <= 16384, 'atlas extent ' + extent);
   }
-  assert.equal(own.length, 7);
+  assert.equal(own.length, 6);
   assert.deepEqual(pack.items, own.map((item) => ({
     id: item.id, name: item.name, nameKey: item.nameKey, descriptionKey: item.descriptionKey,
     inventoryFootprint: item.footprint, canonicalIcon: item.appearance.canonicalIcon,

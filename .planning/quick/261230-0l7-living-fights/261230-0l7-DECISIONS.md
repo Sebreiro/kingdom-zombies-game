@@ -138,3 +138,16 @@ Rule: docs/workflow/unattended-decisions.md
 - **Options:** a new helmet sound; the existing plate sound for the helmet
 - **Chosen:** The plate sound. The helmet is drawn as a metal shell, and the plate cue fits; no new cue.
 - **Follow-up:** none
+
+## U-14: The shield is gone from the fights, and the wire protocol is version 10
+- **Step:** merge of pull request 63 after its shield was taken out
+- **Kind:** scope
+- **Question or problem:** The creator took the shield out of pull request 63, and its wire protocol is version 9
+  again. This branch was built on the shield and had version 11 (U-07). The number that marks a hurt zombie stood
+  behind the two numbers of the raised shields.
+- **Options:** keep version 11 and the gap in the numbers; take version 10 and close the gap
+- **Chosen:** Every rule, picture, test and note about a shield is gone, and the other fight rules stay as they were.
+  The protocol has version 10, one above pull request 63. A hurt zombie has the number 128 in its row instead of 512.
+  Where U-05, U-07 and U-12 name a shield or version 11, this decision replaces them.
+- **Follow-up:** the creator will discuss the shield later; whoever lands after another protocol change takes the
+  next number

@@ -28,8 +28,6 @@ internal static class EquipmentProjectionZombies
             Archetype = entry.Archetype,
             Survivor = entry.Corpse is null ? null : entry.Id,
             Strike = entry.Blow,
-            LeftShieldUp = entry.LeftShieldUp,
-            RightShieldUp = entry.RightShieldUp,
             WindUp = entry.WindUp,
             Hit = entry.Hit,
             Fall = entry.Fall,

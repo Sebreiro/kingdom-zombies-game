@@ -15,7 +15,6 @@ const {
 const FAR = 0.78;
 const HELD = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-25', 'IT-26', 'IT-28',
-  'IT-31',
 ];
 const TOOLS = ['hammer', 'axe'];
 // A held item that is drawn with the drawing of a work tool. Every other held item has a drawing of its own id.
@@ -24,11 +23,6 @@ const DRAWING = {'IT-25': 'hammer', 'IT-26': 'axe'};
 const STRING = 2;
 // How far the tips of the bow follow the string, as a share of its pull.
 const BEND = 0.2;
-// The columns of the shield, as shares of its half width, and how far each one follows the pull of the nock bone. The
-// guard pulls that bone to the wrist, which makes the shield narrow, as if it turned to the front. The boss stands out
-// of the outer side, so it moves less than the middle of the inner side.
-const TURNED = [-1, -0.32, 0.32, 1];
-const OUTER = [0, 0.24, 0.56, 1];
 
 // How far a drawn line may stand out of its points.
 const LINE = 3;
@@ -156,11 +150,6 @@ function layersOf(painter, spec, J) {
         stave(side, shift, far, slot);
         continue;
       }
-      if (name === 'IT-31') {
-        // The near shield covers the arm that holds it, so it is drawn after that arm.
-        if (far) shield(side, shift, far, slot);
-        continue;
-      }
       const options = {far, slot: TOOLS.includes(name) ? 'tool' : slot, item: name};
       const art = DRAWING[name] ?? name;
       quad((TOOLS.includes(name) ? 'Tool_' : 'Held' + side + '_') + tag(name), 'Held_' + tag(art),
@@ -181,20 +170,6 @@ function layersOf(painter, spec, J) {
       bones: new Map([['Hand' + side, pull.map((value) => 1 - value)], ['Nock' + side, pull]]),
       vertices: points.map(([x, y]) => placed.turn(x, y)), uvs: points.map(([x, y]) => [x - x1, y - y1]),
       color: far ? FAR : 1, hidden: true, slot, item: 'IT-07',
-    });
-  };
-  const shield = (side, shift, far, slot) => {
-    const cellName = far ? 'shieldback' : 'IT-31';
-    const placed = place(held[cellName], spec, J, shift);
-    const {x1, y1, x2, y2} = placed.local;
-    const points = TURNED.flatMap((column) => [[column * x2, y1], [column * x2, y2]]);
-    const pull = TURNED.flatMap((column, index) => Array(2).fill(far ? (column + 1) / 2 : OUTER[index]));
-    layers.push({
-      name: 'Held' + side + '_IT31', cell: 'Held_' + tag(cellName),
-      quads: TURNED.slice(1).map((_, index) => [2 * index, 2 * index + 2, 2 * index + 3, 2 * index + 1]),
-      bones: new Map([['Hand' + side, pull.map((value) => 1 - value)], ['Nock' + side, pull]]),
-      vertices: points.map(([x, y]) => placed.turn(x, y)), uvs: points.map(([x, y]) => [x - x1, y - y1]),
-      color: far ? FAR : 1, hidden: true, slot, item: 'IT-31',
     });
   };
   const bowExtras = (side, shift, far, slot) => {
@@ -273,7 +248,6 @@ function layersOf(painter, spec, J) {
       item});
   }
   arm('Front', [0, 0], false);
-  shield('Front', [0, 0], false, 'right');
   for (const [item, front] of fronts) {
     const options = {hidden: true, slot: 'backpack-front', item};
     rigid(tag(item) + '_Front', tag(item) + '_Front', front.bag.box, 'Pack', options);

@@ -12,11 +12,11 @@
       "name": "Survivor",
       "scene": {
         "path": "res://assets/characters/rig/ch01.tscn",
-        "sha256": "391d6e5e252eb2c11a15c66cdd858fcaab0a21b0c864d4359c05b1f317aa0872"
+        "sha256": "9741a14616dcbd2744f5d8157121b0954344a923947d5cd9ac6470f2f313c50b"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch01.svg",
-        "sha256": "f60f6cc6db951947ebdcea6317ead66899d366a6f4c61ba8e9f50a225a614add"
+        "sha256": "a9fac01e5d3bd73b7dee5f518758116c40d7010380d366e5c9b1d83aa4c27398"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -135,11 +135,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -433,11 +428,6 @@
           "item": "IT-30"
         },
         {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
-        },
-        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -474,11 +464,11 @@
       "name": "Shambler",
       "scene": {
         "path": "res://assets/characters/rig/ch02.tscn",
-        "sha256": "fc52ddcec6a07fb08f196531a0358469b359e2b4ff89a3f71991781b5c281f23"
+        "sha256": "b78b511848ea1e1c746ef8ed298ceaca99644930c9b94158c3eb4998e7275ae4"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch02.svg",
-        "sha256": "b2d4a659b56f4b2e35ad5be4debcf0b33c81a5193c28fcbe1aaeaea7487e7347"
+        "sha256": "52f9305b02ae080df2fa154ba2fd00cf3dc76a2107e664e1aece1382d521d715"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -597,11 +587,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -895,11 +880,6 @@
           "item": "IT-30"
         },
         {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
-        },
-        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -936,11 +916,11 @@
       "name": "Runner",
       "scene": {
         "path": "res://assets/characters/rig/ch03.tscn",
-        "sha256": "a703d5d1c01abb6a58ef3560d1e9fbfb734dfddf76404691ed4432a6b681b92c"
+        "sha256": "29784f982784b52416c143fe86511804982f73bc6e94b38cfb14d725f03e5824"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch03.svg",
-        "sha256": "60b10edccfa7677c04d5e3b7ddef0e4effd07ed22fa74355e07f41709a5b1534"
+        "sha256": "76d17a6879be192164e4b8a142948b64be127131c0a0d5d1ddd2a7e6b50dfab0"
       },
       "heightUnits": 2.055,
       "strideUnits": {
@@ -1059,11 +1039,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -1355,11 +1330,6 @@
           "name": "IT30_ArmFront",
           "slot": "cloak",
           "item": "IT-30"
-        },
-        {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
         },
         {
           "name": "IT23_Front",

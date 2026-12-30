@@ -771,47 +771,11 @@
       "phaseEnd": true
     },
     {
-      "id": "survivors.headless.shield",
-      "adapter": "scenario",
-      "group": "survivors.headless",
-      "runGroup": "survivors.headless",
-      "order": 7,
-      "owner": 6,
-      "tier": 2,
-      "title": "Raise the shield by its hand button and stop an arrow from the front",
-      "requirements": [
-        "COMBAT-02"
-      ],
-      "importance": "High",
-      "rationale": "The held native button must raise the shield on the host, and only a raised shield that faces the arrow may stop it and pay for it.",
-      "tags": [
-        "survivors",
-        "headless"
-      ],
-      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
-      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
-      "setup": "Start the shield fixture with a shield in the left hand, a club in the right hand, the bowman 2 u to the left and a hostile stand-in with a shield 1.4 u to the right.",
-      "actions": [
-        "Hold the button of the shield hand with the pointer on the left, trigger the bowman, click the button of the club hand and release.",
-        "Hold the button of the shield hand with the pointer on the right, trigger the bowman and release."
-      ],
-      "expected": "The hostile stand-in holds its shield up near its enemy. The held button raises the shield and the tile of its hand says so. The arrow from the front ends at the shield without damage, costs the stamina and the durability of the shield and sounds like wood, and the club hand strikes beside the raised shield. The arrow from behind hits, and the shield pays nothing. Each release lowers the shield.",
-      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
-      "roles": [
-        "solo"
-      ],
-      "evidence": [
-        "current scoped observations",
-        "owned process and terminal records"
-      ],
-      "phaseEnd": true
-    },
-    {
       "id": "survivors.headless.lan-privacy",
       "adapter": "scenario",
       "group": "survivors.headless",
       "runGroup": "survivors.headless",
-      "order": 8,
+      "order": 7,
       "owner": 6,
       "tier": 2,
       "title": "Verify four independent scopes and contested stash",

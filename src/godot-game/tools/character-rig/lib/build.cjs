@@ -78,7 +78,7 @@ function upperFilter(bones) {
   return resetClip(bones).tracks.map((track) => track.path).filter((path) => path.startsWith('Skeleton/Hips/Spine'));
 }
 
-// The joints of one arm that a raised shield takes. The place of the shoulder stays with the body.
+// The joints of one arm that a hand on a wound takes. The place of the shoulder stays with the body.
 function armFilter(bones, side) {
   const shoulder = trackPath(bones.find((bone) => bone.name === 'Arm' + side + 'Upper'), 'position');
   return upperFilter(bones).filter((path) => path.includes('/Arm' + side + 'Upper') && path !== shoulder);

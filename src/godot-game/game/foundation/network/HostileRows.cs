@@ -12,8 +12,8 @@ namespace KingdomZombies.Foundation.Network;
 /// Knows the format of a chunk of zombies in the public world: it checks an arriving chunk and reads its entries. A
 /// chunk holds one list for each value, and short rows that start with the index of a zombie for the rare values.
 /// Places are in steps of 10 subunits. The number in <c>Bits</c> holds the facing (1), the movement (2 and 4), the
-/// archetype (8 to 32), a ready arrow (64) and, for a living zombie only, the raised shield of the left hand (128),
-/// that of the right hand (256) and whether it is hurt (512). <see cref="HostileFights"/> knows the lists of a fight.
+/// archetype (8 to 32), a ready arrow (64) and, for a living zombie only, whether it is hurt (128).
+/// <see cref="HostileFights"/> knows the lists of a fight.
 /// </summary>
 internal static class HostileRows
 {
@@ -23,7 +23,7 @@ internal static class HostileRows
     internal static ImmutableArray<string> Archetypes { get; } =
             ["shambler", "runner", "brute", "armored", "spitter", "archer", "bloater"];
 
-    /// <summary>The pairs of drawn slot and item in the order of their letters, A to Z and then a to n.</summary>
+    /// <summary>The pairs of drawn slot and item in the order of their letters, A to Z and then a to l.</summary>
     internal static ImmutableArray<(string slot, string item)> Letters { get; } =
     [
         ("headwear", "IT-14"), ("headwear", "IT-18"), ("face", "IT-15"), ("torso", "IT-11"), ("torso", "IT-13"),
@@ -35,7 +35,6 @@ internal static class HostileRows
         ("right", "IT-07"), ("right", "IT-08"), ("right", "IT-09"), ("right", "IT-10"),
         ("left", "IT-25"), ("left", "IT-26"), ("left", "IT-28"),
         ("right", "IT-25"), ("right", "IT-26"), ("right", "IT-28"), ("cloak", "IT-30"),
-        ("left", "IT-31"), ("right", "IT-31"),
     ];
 
     internal static bool IsCollection(string name)
@@ -58,11 +57,10 @@ internal static class HostileRows
             valid = columns[index].ValueKind == JsonValueKind.Undefined
                     || columns[index].ValueKind == JsonValueKind.Array
                             && Column(name: names[index], column: columns[index], count: count,
-                                    bits: collection is "Bodies" ? 127 : 1023);
+                                    bits: collection is "Bodies" ? 127 : 255);
         }
 
-        Require(valid: valid && Guards(bits: columns[Array.IndexOf(array: names, value: "Bits")],
-                looks: columns[Array.IndexOf(array: names, value: "Looks")]), collection: collection);
+        Require(valid: valid, collection: collection);
     }
 
     /// <summary>
@@ -101,8 +99,6 @@ internal static class HostileRows
                 Facing = (value & 1) == 0 ? -1 : 1,
                 Movement = _movements[(value >> 1) & 3],
                 ArrowReady = (value & 64) != 0,
-                LeftShieldUp = (value & 128) != 0,
-                RightShieldUp = (value & 256) != 0,
                 Layers = Layers(look: Text(value: looks[index: at])),
                 Strike = striking ? (strike[index: 1].GetDouble(), strike[index: 2].GetDouble()) : null,
                 Aim = striking && strike[index: 3].ValueKind == JsonValueKind.Number
@@ -112,7 +108,7 @@ internal static class HostileRows
                 WindUp = HostileFights.WindUp(row: windUps[at]),
                 Hit = HostileFights.Hit(row: hits[at]),
                 Fall = HostileFights.Fall(row: falls[at]),
-                Hurt = (value & 512) != 0,
+                Hurt = (value & 128) != 0,
                 DiedAt = dead ? died[index: at].GetDouble() : null,
             });
         }
@@ -211,30 +207,6 @@ internal static class HostileRows
         Require(valid: !names.Where(predicate: (name, index) => columns[index].ValueKind == JsonValueKind.Undefined
                 && !HostileFights.IsColumn(name: name)).Any(), collection: collection);
         return columns;
-    }
-
-    /// <summary>
-    /// Checks that a raised shield has its hand: the hand of each flag in the checked bits holds a thing that is not
-    /// broken in the checked look.
-    /// </summary>
-    private static bool Guards(JsonElement bits, JsonElement looks)
-    {
-        for (int at = 0; at < bits.GetArrayLength(); at++)
-        {
-            int value = bits[index: at].GetInt32();
-            if ((value & 384) != 0)
-            {
-                ImmutableArray<EquipmentProjectionLayer> worn = Layers(look: Text(value: looks[index: at]));
-                if (((value & 128) != 0 && !worn.Any(predicate: layer => layer is { Slot: "left", Broken: false }))
-                        || ((value & 256) != 0
-                                && !worn.Any(predicate: layer => layer is { Slot: "right", Broken: false })))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
     }
 
     private static bool Column(string name, JsonElement column, int count, int bits)

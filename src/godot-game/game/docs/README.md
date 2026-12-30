@@ -39,9 +39,9 @@ The diagnostics of a test run have a `sounds` record: the last 32 character soun
 
 [Ground](ground.md) describes the seven kinds of ground, how the game draws them, their steps and the ground line at screen row 624.
 
-## Hands, shields and item facts
+## Hands and item facts
 
-[Hands, shields and item facts](hands-and-items.md) describes the button, interval and strike of each hand, the shield, the facts about items and the dark inside of the main building.
+[Hands and item facts](hands-and-items.md) describes the button, interval and strike of each hand, the facts about items and the dark inside of the main building.
 
 ## Falling bodies and dropped items
 

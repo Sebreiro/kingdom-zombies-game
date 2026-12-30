@@ -50,7 +50,6 @@ function solver(spec, J, bones) {
     nape: (world) => world.point('Head', [-14 * k, -6 * k]),
     chest: (world) => world.point('Chest', [17 * wide, -4 * scale]),
     strap: (world) => world.point('Chest', [12 * wide, -17 * scale]),
-    shield: (world, side) => world.point('Chest', [30 * wide + (side === 'B' ? 27 : 21) * scale, -11 * scale]),
     belly: (world) => world.point('Spine', [22 * wide, 2 * scale]),
     wound: (world, side) => world.point('Spine', side === 'B' ? [27 * wide + spec.belly * 0.8 * scale, 8 * scale]
       : [15 * wide + spec.belly * 0.6 * scale, 8 * scale]),

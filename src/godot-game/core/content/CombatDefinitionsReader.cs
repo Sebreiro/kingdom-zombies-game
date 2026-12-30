@@ -10,8 +10,8 @@ using static KingdomZombies.Core.Content.JsonFields;
 namespace KingdomZombies.Core.Content;
 
 /// <summary>
-/// Reads the DT-05 combat document: the fists, the five weapons, the arrow, armor, shields and durability, checked
-/// against the DT-04 item definitions and the fixed combat policies. The campaign reads the spit.
+/// Reads the DT-05 combat document: the fists, the five weapons, the arrow, armor and durability, checked against the
+/// DT-04 item definitions and the fixed combat policies. The campaign reads the spit.
 /// </summary>
 internal static class CombatDefinitionsReader
 {
@@ -32,8 +32,7 @@ internal static class CombatDefinitionsReader
                         Contacts(limits: contacts, field: "survivor")));
         return new RunCombatDefinitions(fists: ReadAttack(row: fists, ranged: false),
                 weapons: ReadWeapons(rows: rows), armorByItem: ReadArmor(root: root, items: items),
-                shieldByItem: ReadShields(root: root), arrow: ReadArrow(row: arrow), draw: ReadDraw(root: root),
-                impact: ImpactReader.Read(root: root),
+                arrow: ReadArrow(row: arrow), draw: ReadDraw(root: root), impact: ImpactReader.Read(root: root),
                 armorCap: Number(parent: root, field: "maximumReductionFraction", minimum: 0, maximum: 1),
                 meleeWear: Number(parent: wear, field: "meleeLossPerSuccessfulStrike", minimum: 0, maximum: 10000),
                 bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000),
@@ -139,25 +138,6 @@ internal static class CombatDefinitionsReader
         }
 
         Require(condition: rules.Count == 3, field: "armor.itemRef");
-        return rules.ToImmutable();
-    }
-
-    private static ImmutableDictionary<string, ShieldDefinition> ReadShields(JsonElement root)
-    {
-        ImmutableDictionary<string, ShieldDefinition>.Builder rules =
-                ImmutableDictionary.CreateBuilder<string, ShieldDefinition>(keyComparer: StringComparer.Ordinal);
-        foreach (JsonElement shield in JsonFields.Array(parent: root, field: "shields").EnumerateArray())
-        {
-            string id = Text(parent: shield, field: "itemRef");
-            Require(condition: id is "IT-31" && !rules.ContainsKey(key: id), field: "shields." + id);
-            rules.Add(key: id, value: new ShieldDefinition(
-                    stamina: Number(parent: shield, field: "staminaCost", minimum: 0.001m, maximum: 10000),
-                    wear: Number(parent: shield, field: "wear", minimum: 0, maximum: 10000),
-                    raiseRange: Number(parent: shield, field: "raiseRangeUnits", minimum: 0.001m, maximum: 1000)
-                            * RunWorld.SubunitsPerUnit));
-        }
-
-        Require(condition: rules.Count == 1, field: "shields.itemRef");
         return rules.ToImmutable();
     }
 

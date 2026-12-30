@@ -14,9 +14,9 @@ using static KingdomZombies.Core.Projections.ItemProjections;
 namespace KingdomZombies.Core.Projections;
 
 /// <summary>
-/// Decodes and dispatches one living-control action request: movement, attacks, shoves, the drawn bow, the raised
-/// shield, the open bag, food, camp actions, the debug fixtures and the item actions. Requests are read with strict
-/// JSON options into private request rows.
+/// Decodes and dispatches one living-control action request: movement, attacks, shoves, the drawn bow, the open bag,
+/// food, camp actions, the debug fixtures and the item actions. Requests are read with strict JSON options into
+/// private request rows.
 /// </summary>
 internal static class RunActionDispatch
 {
@@ -41,8 +41,6 @@ internal static class RunActionDispatch
                         input: Read<ShoveData>(request: request)),
                 "draw" => Draw(session: session, controller: controller, sequence: sequence,
                         input: Read<DrawData>(request: request)),
-                "guard" => Guard(session: session, controller: controller, sequence: sequence,
-                        input: Read<GuardData>(request: request)),
                 "bag" => (session.Postures.Bag(controller: controller, open: Read<BagData>(request: request).Open)
                         ? "Accepted" : "AccessLost", false),
                 "food" => Food(session: session, root: root, controller: controller, sequence: sequence,
@@ -128,20 +126,6 @@ internal static class RunActionDispatch
 
         CombatAim? aim = input.AimX is { } x && input.AimY is { } y ? new CombatAim(x: x, y: y) : null;
         return (session.Postures.Draw(controller: controller, sequence: sequence, drawn: input.Drawn, aim: aim)
-                .ToString(), false);
-    }
-
-    // Raising names its hand; lowering may leave it out and then lowers both shields.
-    private static (string status, bool replayed) Guard(FoundationSession session,
-            ItemActionController controller, long sequence, GuardData input)
-    {
-        CombatHand? hand = input.Hand is null ? null : RunHands.Named(name: input.Hand);
-        if (input.Hand is null ? input.Raised : hand is null)
-        {
-            return ("InvalidAction", false);
-        }
-
-        return (session.Postures.Guard(controller: controller, sequence: sequence, hand: hand, raised: input.Raised)
                 .ToString(), false);
     }
 
@@ -343,14 +327,6 @@ internal static class RunActionDispatch
         public required bool Drawn { get; init; }
         public double? AimX { get; init; }
         public double? AimY { get; init; }
-    }
-
-    private sealed class GuardData
-    {
-        public required bool Raised { get; init; }
-
-        // "left" or "right": the hand whose shield goes up or comes down.
-        public string? Hand { get; init; }
     }
 
     private sealed class BagData

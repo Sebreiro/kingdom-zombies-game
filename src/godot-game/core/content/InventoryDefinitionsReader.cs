@@ -76,8 +76,7 @@ internal static class InventoryDefinitionsReader
         "either-logical-hand", "either-logical-hand", "either-logical-hand", "either-logical-hand",
         "either-logical-hand", null, null, null, "torso-clothing", "legs", "torso-clothing", "headwear", "face",
         "gloves", "boots", "headwear", "body-armor", "body-armor", "belt", null, "backpack", "backpack",
-        "either-logical-hand", "either-logical-hand", null, null, null, "cloak",
-        "either-logical-hand"];
+        "either-logical-hand", "either-logical-hand", null, null, null, "cloak"];
 
     private static ItemDefinition ReadItem(JsonElement row, string id, string? slot, GridSize stash)
     {
@@ -118,7 +117,7 @@ internal static class InventoryDefinitionsReader
     {
         JsonElement condition = Field(parent: row, field: "conditionMaximum");
         if (id is "IT-03" or "IT-04" or "IT-05" or "IT-06" or "IT-07" or "IT-18" or "IT-19" or "IT-20"
-                or "IT-25" or "IT-26" or "IT-31")
+                or "IT-25" or "IT-26")
         {
             return Number(parent: row, field: "conditionMaximum", minimum: 1, maximum: 10000);
         }

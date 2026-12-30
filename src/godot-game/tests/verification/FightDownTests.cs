@@ -82,7 +82,7 @@ public sealed class FightDownTests
     }
 
     /// <summary>
-    /// A player that is down does not strike, shoot, draw a bow, raise a shield, eat, open its bag or act in the camp.
+    /// A player that is down does not strike, shoot, draw a bow, eat, open its bag or act in the camp.
     /// Nothing of that costs or changes anything. After 1.4 s it can do all of it again.
     /// </summary>
     [Fact]
@@ -90,23 +90,20 @@ public sealed class FightDownTests
     {
         FoundationSession session = SpitAndAcidTests.Field(person: 20_000);
         FightDriver.Throw(session: session, id: Owner);
-        Acts(session: session, sequence: 1).ShouldBe(expected: ["Rejected", "Rejected", "Rejected", "False",
-            "Rejected", "Rejected"]);
+        Acts(session: session, sequence: 1).ShouldBe(expected: ["Rejected", "Rejected", "False", "Rejected",
+            "Rejected"]);
         CampOrderTests.Root(session: session).Combat.Arrows.ShouldBeEmpty();
         session.Step(elapsedMilliseconds: 1399);
-        Acts(session: session, sequence: 11).ShouldBe(expected: ["Rejected", "Rejected", "Rejected", "False",
-            "Rejected", "Rejected"]);
+        Acts(session: session, sequence: 11).ShouldBe(expected: ["Rejected", "Rejected", "False", "Rejected",
+            "Rejected"]);
         session.Step(elapsedMilliseconds: 1);
-        Acts(session: session, sequence: 21).ShouldBe(expected: ["Accepted", "Accepted", "Accepted", "True",
-            "Consumed", "Accepted"]);
+        Acts(session: session, sequence: 21).ShouldBe(expected: ["Accepted", "Accepted", "True", "Consumed",
+            "Accepted"]);
     }
 
-    /// <summary>
-    /// The fall lets the string down, lowers the shields and closes the bag. The things stay in the hands.
-    /// </summary>
+    /// <summary>The fall lets the string down and closes the bag. The things stay in the hands.</summary>
     [Theory]
     [InlineData("draw")]
-    [InlineData("shield")]
     [InlineData("bag")]
     public void Player_ThrownDown_LetsGo(string posture)
     {
@@ -117,41 +114,21 @@ public sealed class FightDownTests
             _ = Bow(session: session);
             Draw(session: session, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
         }
-        else if (posture is "shield")
-        {
-            _ = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand");
-            Guard(session: session, sequence: 1).ShouldBe(expected: CombatStatus.Accepted);
-        }
         else
         {
             session.Postures.Bag(controller: SurvivorsMeleeTests.Control(), open: true).ShouldBeTrue();
         }
 
         RunSurvivor before = Body(session: session);
-        (before.Draw is not null || before.ShieldUp || before.BagOpen).ShouldBeTrue();
+        (before.Draw is not null || before.BagOpen).ShouldBeTrue();
         int items = session.Inventory.Items.Length;
         FightDriver.Change(session: session, id: Owner, edit: row => row with { Stamina = 0 });
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand", owner: "enemy");
         session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.ShouldHaveSingleItem();
         RunSurvivor after = Body(session: session);
         after.IsDown(now: 0).ShouldBeTrue();
-        (after.Draw, after.ShieldUp, after.BagOpen).ShouldBe(expected: (null, false, false));
+        (after.Draw, after.BagOpen).ShouldBe(expected: (null, false));
         session.Inventory.Items.Length.ShouldBe(expected: items + 1);
-    }
-
-    /// <summary>
-    /// Nobody but a player raises a shield by an own command, so the core lowers that of a fallen person.
-    /// </summary>
-    [Fact]
-    public void Shield_OfAFallenPerson_IsDown()
-    {
-        FoundationSession session = SurvivorsMeleeTests.Start();
-        SurvivorsMeleeTests.Enemy(session: session, id: "enemy", x: -7500);
-        InventoryItem shield = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand", owner: Other);
-        Raised(session: session, shield: shield, now: 0).ShouldBeTrue();
-        FightDriver.Throw(session: session, id: Other);
-        Raised(session: session, shield: shield, now: 1399).ShouldBeFalse();
-        Raised(session: session, shield: shield, now: 1400).ShouldBeTrue();
     }
 
     /// <summary>
@@ -287,7 +264,6 @@ public sealed class FightDownTests
 
     private const string Owner = SpitAndAcidTests.Person;
     private const string Other = "survivor-02";
-    private const string Shield = "IT-31";
 
     private static readonly CombatAim _aim = new(x: 40_000, y: SurvivorsMeleeTests.LevelAim);
 
@@ -325,24 +301,11 @@ public sealed class FightDownTests
                 aim: _aim);
     }
 
-    private static CombatStatus Guard(FoundationSession session, long sequence)
-    {
-        return session.Postures.Guard(controller: SurvivorsMeleeTests.Control(), sequence: sequence,
-                hand: CombatHand.Left, raised: true);
-    }
-
     /// <summary>Puts a bow and arrows into the hands of the player and gives the arrows.</summary>
     private static InventoryItem Bow(FoundationSession session)
     {
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-07", slot: "right-hand");
         return SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "left-hand", quantity: 5);
-    }
-
-    private static bool Raised(FoundationSession session, InventoryItem shield, decimal now)
-    {
-        return RunShields.Raised(population: session.Population, rules: session.Definitions.Combat,
-                survivor: SurvivorsMeleeTests.Survivor(session: session, id: Other), left: shield, right: null,
-                now: now).left;
     }
 
     private static decimal Work(FoundationSession session)
@@ -353,7 +316,7 @@ public sealed class FightDownTests
 
     /// <summary>
     /// Tries everything that a player can start, one after the other, and gives the answers: strike or shot, bow,
-    /// shield, bag, food and an action of the camp.
+    /// bag, food and an action of the camp.
     /// </summary>
     private static List<string> Acts(FoundationSession session, long sequence)
     {
@@ -366,8 +329,6 @@ public sealed class FightDownTests
                 .Id];
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.RemoveAll(
                 match: item => held.Contains(value: item.Id)), nextItemId: inventory.NextItemId)).ShouldBeTrue();
-        InventoryItem shield = SurvivorsMeleeTests.Equip(session: session, id: Shield, slot: "left-hand");
-        answers.Add(item: Guard(session: session, sequence: sequence + 1).ToString());
         _ = session.Postures.Bag(controller: host, open: true);
         answers.Add(item: Body(session: session).BagOpen.ToString());
         long food = CampReservesTests.Carry(session: session, survivorId: Owner, definitionId: "IT-08", quantity: 1);
@@ -377,7 +338,7 @@ public sealed class FightDownTests
                 prepare: (current, _) => new PreparedCampAction(status: CampActionStatus.Accepted,
                         candidate: new CampCandidate(camp: current.Camp))).status.ToString());
         session.TryEditInventory(edit: (inventory, _, _) => inventory.WithItems(items: inventory.Items.RemoveAll(
-                match: item => item.Id == shield.Id || item.Id == food), nextItemId: inventory.NextItemId))
+                match: item => item.Id == food), nextItemId: inventory.NextItemId))
                 .ShouldBeTrue();
         return answers;
     }

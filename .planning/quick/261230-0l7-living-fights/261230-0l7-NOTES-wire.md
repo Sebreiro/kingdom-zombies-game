@@ -66,7 +66,7 @@ the 1.5 intervals. The time of the state is `RunTime`.
 | Wind-up | `LandsAt` in the air, `LandedAt` after the landing, both null after a cancel | `WindUp` `{Hand, At, LandsAt}` | `WindUps` `[index, at, landsAt]` |
 | Heavy strike | `HandStrike.Heavy` | `StrikeHeavy` | none |
 | Kick | `ShoveAt` | `ShoveAt` | none |
-| Hurt | `Health` | `Hurt` | bit 512 of `Bits` |
+| Hurt | `Health` | `Hurt` | bit 128 of `Bits` |
 
 - `core/projections/FightProjections.cs` has the rules for both. `look` is the kind (0 to 5) + 8 heavy + 16 right side +
   32 stagger or 64 down.
@@ -93,7 +93,8 @@ no hand tile. A refused heavy blow uses the words of `attack`.
 
 ## Decisions
 
-- The LAN protocol has version 11 and the search asks with `KZ11?`. A client with version 10 is refused.
+- The LAN protocol has version 10, one above pull request 63, and the search asks with `KZ10?`. A client with
+  version 9 or older is refused.
 - Hits have their own counter instead of a new field of `BodyHit`, so equal hits stay equal in the core.
 - The side of the fall is its own datum, because a later hit on the lying body replaces the last hit.
 - The landing time stays public after the landing, so a late state still shows the follow-through and a cancel is clear
@@ -104,11 +105,11 @@ no hand tile. A refused heavy blow uses the words of `attack`.
 
 ## Tests changed
 
-- Version 11 instead of 10: `CampWireTests`, `FoundationLanProtocolTests`, `HostileRowsTests` (hello),
+- Version 10 instead of 9: `CampWireTests`, `FoundationLanProtocolTests`, `HostileRowsTests` (hello),
   `SurvivorsPublicationTests.GameplayVersion_CurrentEpoch_IdentifiesScopedPublicationFrames`.
 - `HostileRowsTests.HostileRows_StandInAndSurvivor_StayInTheirRows`: the six new members in the list of an actor row.
-  Its row of forged `Bits`: 512 is legal now, so the first bad number is 1024.
-- `ShieldViewTests.Zombie_ForgedShieldFlag_IsRefused`: 512 and 640 are legal now; 1024 and 1152 are the refused ones.
+  Its row of forged `Bits`: 128 is legal for a living zombie now, so its first bad number is 256. A corpse
+  still ends at 127.
 - `SurvivorsSnapshotTests.RunSnapshot_ActiveCues_PreserveAppearanceWithoutReplay`: the loaded run has no last hit;
   everything else is still compared exactly.
 - `ImpactDefinitionTests`: the new number and three wrong tables. `FightDriver`: sets and clears the new state.
@@ -119,5 +120,5 @@ no hand tile. A refused heavy blow uses the words of `attack`.
 
 - `combat.json` `/impact/hurtHealthFraction`: number, 0 to 1, value 0.35. It needs its row in `docs/content/fields.md` and
   in `game/content/schema/fields-items-combat.json`, with the other rows of `/impact`.
-- `specs/0.1/initial-spec.md`, the Network item: protocol version 11, `KZ11?`, the heavy flag of an attack request and
+- `specs/0.1/initial-spec.md`, the Network item: protocol version 10, `KZ10?`, the heavy flag of an attack request and
   the request `shove`.

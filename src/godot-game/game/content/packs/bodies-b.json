@@ -12,11 +12,11 @@
       "name": "Brute",
       "scene": {
         "path": "res://assets/characters/rig/ch04.tscn",
-        "sha256": "2d90025a130592d23b0bad33c333c46b35b864fdea17965cf027550ed9a6dee2"
+        "sha256": "0e9422f2f669cd6a9bdb64c4ee801a665862ab9f92ada7b8d72c25823f9dc216"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch04.svg",
-        "sha256": "5e43e1b6a0c2c5e949716d3c912febdc7460f1efbee95a82244a850288532c88"
+        "sha256": "59487665c8bac5a55851947353ffe523305b201b21da36e0390b1fbacfb9dd11"
       },
       "heightUnits": 2.163,
       "strideUnits": {
@@ -135,11 +135,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -433,11 +428,6 @@
           "item": "IT-30"
         },
         {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
-        },
-        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -474,11 +464,11 @@
       "name": "Armored zombie",
       "scene": {
         "path": "res://assets/characters/rig/ch05.tscn",
-        "sha256": "e3edd8bc37d54e5bd01243968686747e7710b14e99f483606efc2a876374e07a"
+        "sha256": "8abe59efecff15088306b2adcacc0d91b645887e162a99bbf4a06e89135b5e89"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch05.svg",
-        "sha256": "07155be933dbc2bc0e0388fba746f2424ca2df1cef2dc11eda41b7f5f8b31b85"
+        "sha256": "2d9651e60d1eb8614876d38485d587b29929b3aecd2538a41df904448d7fe35e"
       },
       "heightUnits": 2.008,
       "strideUnits": {
@@ -597,11 +587,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -895,11 +880,6 @@
           "item": "IT-30"
         },
         {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
-        },
-        {
           "name": "IT23_Front",
           "slot": "backpack-front",
           "item": "IT-23"
@@ -936,11 +916,11 @@
       "name": "Acid bloater",
       "scene": {
         "path": "res://assets/characters/rig/ch08.tscn",
-        "sha256": "aa191456bf317c015352567154dd15871987ba9a5d9c08e1ac648e87d7a36c4f"
+        "sha256": "f237a14a470db0a1066b442915afca0926aae1344a19d001d56b58446ac0ebf6"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch08.svg",
-        "sha256": "a93b251691294b598789ad9fb8737c570fc402273765fc37c756160bab4e849e"
+        "sha256": "402eb8c732194927244bab457566257db86a241a964111d1680277c13105bbc9"
       },
       "heightUnits": 1.887,
       "strideUnits": {
@@ -1059,11 +1039,6 @@
           "item": "IT-28"
         },
         {
-          "name": "HeldBack_IT31",
-          "slot": "left",
-          "item": "IT-31"
-        },
-        {
           "name": "HeldBack_String",
           "slot": "left",
           "item": "IT-07"
@@ -1355,11 +1330,6 @@
           "name": "IT30_ArmFront",
           "slot": "cloak",
           "item": "IT-30"
-        },
-        {
-          "name": "HeldFront_IT31",
-          "slot": "right",
-          "item": "IT-31"
         },
         {
           "name": "IT23_Front",

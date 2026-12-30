@@ -8,7 +8,6 @@
 //   Act -> UpperMix        an arm action over the legs, upper-body bones only
 //   Full -> FullMix        an action or state of the whole body; it holds the arm actions too, for a body that stands
 //   PressLeft, PressRight  a hand on a wound, the joints of that arm only
-//   GuardLeft, GuardRight  the raised shield of a hand over everything before it, the joints of that arm only
 //   Lean, Tired, Hurt, Windup, Flinch, HitHead, HitFold, HitTurn, HitBack   additive layers on top of everything
 //
 // Every clip is positioned by a TimeSeek node, so the game clock decides the pose and nothing drifts. The Act and
@@ -28,10 +27,7 @@ const ADDITIVE = [['Lean', 'lean'], ['Tired', 'tired'], ['Hurt', 'hurt'], ['Wind
 // A hand on a wound: the node, its clip and the arm whose joints it takes.
 const PRESSES = [['PressLeft', 'press_left', 'Back'], ['PressRight', 'press_right', 'Front']];
 
-// The guard of each hand, in the same words. It lies over a hand on a wound.
-const GUARDS = [['GuardLeft', 'guard_left', 'Back'], ['GuardRight', 'guard_right', 'Front']];
-
-// The filters are the bone tracks of the upper body and, for each arm, the tracks that a raised shield takes.
+// The filters are the bone tracks of the upper body and, for each arm, the tracks that a hand on a wound takes.
 function tree(scene, filters, arms) {
   const connections = [];
   const nodes = {};
@@ -140,7 +136,7 @@ function tree(scene, filters, arms) {
   line();
 
   let last = 'FullMix';
-  for (const [name, clip, side] of [...PRESSES, ...GUARDS]) {
+  for (const [name, clip, side] of PRESSES) {
     place(name + 'Pose', animation(clip));
     place(name, scene.sub('AnimationNodeBlend2', clip, {filter_enabled: true, filters: arms[side]}));
     connect(name, 0, last);
@@ -213,4 +209,4 @@ function reduce(keys, tolerance, marks = []) {
   return kept;
 }
 
-module.exports = {ADDITIVE, GAIT_POINTS, GUARDS, IDLE_POINTS, LOCO, LOCO_FADE, PRESSES, animation, reduce, tree};
+module.exports = {ADDITIVE, GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE, PRESSES, animation, reduce, tree};

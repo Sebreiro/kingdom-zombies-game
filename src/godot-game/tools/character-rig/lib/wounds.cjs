@@ -44,7 +44,7 @@ function wounds(solver, guard) {
 }
 
 // A hand pressed on the side, one still pose for each hand. The game lays the arm of this pose over the rest of the
-// body, as it does with a raised shield, so the hand stays on the wound while the body walks.
+// body, so the hand stays on the wound while the body walks.
 const presses = Object.fromEntries([['F', 'right'], ['B', 'left']].map(([side, hand]) => ['press_' + hand,
   {...blank(), ['sh' + side]: 20, ['el' + side]: 90, [side + '@wound']: 1, ['wr' + side]: 26}]));
 

@@ -14,8 +14,8 @@ internal static class RunShove
 {
     /// <summary>
     /// Prepares one shove toward the aim. An accepted one costs its stamina and starts its own wait, also when it hits
-    /// nobody; it ends a running draw, closes an open bag and leaves the shields and the hands as they are. A refused
-    /// one costs nothing.
+    /// nobody; it ends a running draw, closes an open bag and leaves the hands as they are. A refused one costs
+    /// nothing.
     /// </summary>
     internal static (CombatStatus status, CombatCandidate? candidate) Prepare(RunPublication current,
             RunSurvivor survivor, CombatAim aim)

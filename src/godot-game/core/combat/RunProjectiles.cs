@@ -144,14 +144,6 @@ internal static class RunProjectiles
                 cursor = contact.At;
             }
 
-            if (contact.Kind == ProjectileKind.Survivor && RunShields.Stop(frame: frame, contact: contact,
-                    current: current))
-            {
-                _ = spent.Add(item: contact.Arrow.Id);
-                marks.Add(item: new ProjectileMark(contact: contact, stopped: true));
-                continue;
-            }
-
             ProjectileImpact? applied = Apply(frame: frame, contact: contact, rules: current.Definitions.Combat,
                     health: health);
             if (applied is { } impact)

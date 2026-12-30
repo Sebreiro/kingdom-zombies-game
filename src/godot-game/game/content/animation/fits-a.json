@@ -253,14 +253,6 @@
         "IT30_Mantle",
         "IT30_ArmFront"
       ]
-    },
-    {
-      "id": "IT-31",
-      "slot": "hand",
-      "layers": [
-        "HeldBack_IT31",
-        "HeldFront_IT31"
-      ]
     }
   ],
   "props": {
@@ -284,14 +276,14 @@
     "pixelsPerCell": 64,
     "sheet": {
       "path": "res://assets/characters/rig/icons.svg",
-      "sha256": "1ed94e461da6b3c1748df0e8a4c8c6bd042f14b0aa3846fdcfaa0f694f321424"
+      "sha256": "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053"
     },
     "items": [
       {
         "id": "IT-01",
         "key": "IT_01_master",
         "rect": [
-          608,
+          472,
           460,
           64,
           64
@@ -301,7 +293,7 @@
         "id": "IT-02",
         "key": "IT_02_bundle",
         "rect": [
-          868,
+          736,
           264,
           64,
           128
@@ -311,7 +303,7 @@
         "id": "IT-03",
         "key": "IT_03_master",
         "rect": [
-          936,
+          804,
           264,
           64,
           128
@@ -361,7 +353,7 @@
         "id": "IT-08",
         "key": "IT_08_master",
         "rect": [
-          676,
+          540,
           460,
           64,
           64
@@ -371,7 +363,7 @@
         "id": "IT-09",
         "key": "IT_09_master",
         "rect": [
-          744,
+          608,
           460,
           64,
           64
@@ -381,8 +373,8 @@
         "id": "IT-10",
         "key": "IT_10_master",
         "rect": [
-          4,
-          460,
+          872,
+          264,
           64,
           128
         ]
@@ -421,7 +413,7 @@
         "id": "IT-14",
         "key": "IT_14_master",
         "rect": [
-          344,
+          208,
           460,
           128,
           64
@@ -431,7 +423,7 @@
         "id": "IT-15",
         "key": "IT_15_master",
         "rect": [
-          812,
+          676,
           460,
           64,
           64
@@ -441,7 +433,7 @@
         "id": "IT-16",
         "key": "IT_16_master",
         "rect": [
-          880,
+          744,
           460,
           64,
           64
@@ -451,8 +443,8 @@
         "id": "IT-17",
         "key": "IT_17_master",
         "rect": [
-          72,
-          460,
+          940,
+          264,
           64,
           128
         ]
@@ -491,7 +483,7 @@
         "id": "IT-21",
         "key": "IT_21_master",
         "rect": [
-          476,
+          340,
           460,
           128,
           64
@@ -501,7 +493,7 @@
         "id": "IT-22",
         "key": "IT_22_master",
         "rect": [
-          140,
+          4,
           460,
           64,
           128
@@ -531,7 +523,7 @@
         "id": "IT-25",
         "key": "IT_25_master",
         "rect": [
-          208,
+          72,
           460,
           64,
           128
@@ -551,7 +543,7 @@
         "id": "IT-27",
         "key": "IT_27_master",
         "rect": [
-          276,
+          140,
           460,
           64,
           128
@@ -561,7 +553,7 @@
         "id": "IT-28",
         "key": "IT_28_master",
         "rect": [
-          948,
+          812,
           460,
           64,
           64
@@ -571,8 +563,8 @@
         "id": "IT-29",
         "key": "IT_29_master",
         "rect": [
-          4,
-          592,
+          880,
+          460,
           64,
           64
         ]
@@ -586,31 +578,21 @@
           128,
           192
         ]
-      },
-      {
-        "id": "IT-31",
-        "key": "IT_31_master",
-        "rect": [
-          736,
-          264,
-          128,
-          128
-        ]
       }
     ]
   },
   "bindings": [
     {
       "path": "src/godot-game/content/packs/bodies-a.json",
-      "sha256": "5d25711127a84285bbce987cf5637c8da893d03a9e4320490da64fe617c6b896"
+      "sha256": "ccfd1bc5bf97522fa5178886e6518ffc1391dc89192f945a187699ee09361c32"
     },
     {
       "path": "src/godot-game/content/packs/bodies-b.json",
-      "sha256": "ec6c668e9d5d6d66e018429d3d7fa25ec7db33271e58811607c162541ba64cb1"
+      "sha256": "496bb1672950a05df9f01450a1fbf6115bc341aaa0467e5f7f2f2bd34cc17e42"
     },
     {
       "path": "src/godot-game/content/packs/bodies-c.json",
-      "sha256": "8ce7c4cae9ecc93cb1dfe8394259313df3836aaceb4eeab222c5ab227e5ebc20"
+      "sha256": "8e481c71f2b1f877f91767f2ae121394aa14c99e07dcaef3ff992b5ed406a45d"
     }
   ],
   "acceptance": {

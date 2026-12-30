@@ -236,11 +236,4 @@ function stances(spec) {
   return {ready, idle, idleTired, idleReady, fidgets, turn, skid, jump, land};
 }
 
-// Holding a shield up: the hand of the shield is in front of the chest and points forward, and the shield turns to the
-// front, from the mouth to the belly. The game lays the arm of this pose over whatever the rest of the body does.
-const GUARD_PULL = 32;
-const guards = Object.fromEntries([['F', 'right'], ['B', 'left']].map(([side, hand]) => ['guard_' + hand,
-  {...blank(), ['sh' + side]: 45, ['el' + side]: 60, [side + '@shield']: 1, ['wh' + side]: 96,
-    ['nock' + side]: GUARD_PULL}]));
-
-module.exports = {IDLE, STAND, guards, stances};
+module.exports = {IDLE, STAND, stances};

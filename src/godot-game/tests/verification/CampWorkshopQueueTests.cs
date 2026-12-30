@@ -56,7 +56,7 @@ public sealed class CampWorkshopQueueTests
 
         Craft(session: session, sequence: 9, product: Axe).status.ShouldBe(expected: CampActionStatus.QueueFull);
         Bench(session: session).Queue.Length.ShouldBe(expected: 8);
-        Rows(session: session).ShouldBe(expected: Enumerable.Repeat(element: CampActionStatus.QueueFull, count: 6));
+        Rows(session: session).ShouldBe(expected: Enumerable.Repeat(element: CampActionStatus.QueueFull, count: 5));
         TakeBack(session: session, sequence: 10, position: 7, product: Arrows).ShouldBe(
                 expected: CampActionStatus.Accepted);
         Craft(session: session, sequence: 11, product: Axe).status.ShouldBe(expected: CampActionStatus.Accepted);

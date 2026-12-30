@@ -1266,12 +1266,12 @@
       "sha256": "b5dafe0a20348a9b667e9eda74c4250fdcbf2ce2fffac38ab7193b19059a4219"
     },
     {
-      "file": "content/packs/items-25-31.json",
-      "sha256": "9ee7e0858124d0f991be7225a4d15f9d023182782cda305ecd8d6bfee251dbfd"
+      "file": "content/packs/items-25-30.json",
+      "sha256": "fd9474284ce60bf22cce1ea2609c2077105df6cf72500ca777098e403ae56a9c"
     },
     {
       "file": "assets/characters/rig/icons.svg",
-      "sha256": "1ed94e461da6b3c1748df0e8a4c8c6bd042f14b0aa3846fdcfaa0f694f321424"
+      "sha256": "52a028c1d03e82a93e89cf18b2e8ef926604c72760be64f2e82ccb35f8405053"
     }
   ],
   "selection": {

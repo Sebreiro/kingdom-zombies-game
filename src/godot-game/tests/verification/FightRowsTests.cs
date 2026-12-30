@@ -184,7 +184,7 @@ public sealed class FightRowsTests
         Chunk(session: session).ShouldBe(expected: Idle);
         FightDriver.Change(session: session, id: Zombie, edit: row => Fighting(row: row, now: 0));
         Chunk(session: session).ShouldBe(expected: Idle.Replace(oldValue: "\"Bits\":[0]",
-                newValue: "\"Bits\":[512]", comparisonType: StringComparison.Ordinal).Replace(
+                newValue: "\"Bits\":[128]", comparisonType: StringComparison.Ordinal).Replace(
                         oldValue: "\"Strikes\":[],\"Flinches\":[],\"Heights\":[]", newValue:
                                 "\"Strikes\":[[0,0,1000,null,null,1]],\"Flinches\":[[0,0]],\"Heights\":[],"
                                         + "\"Hits\":[[0,0,82,20,123]],\"Falls\":[[0,0,1400,1]],\"WindUps\":[[0,0,450]]",

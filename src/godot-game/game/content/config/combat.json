@@ -162,14 +162,6 @@
       "rawDamageWearFraction": 0.1
     }
   ],
-  "shields": [
-    {
-      "itemRef": "IT-31",
-      "staminaCost": 5,
-      "wear": 1,
-      "raiseRangeUnits": 16
-    }
-  ],
   "impact": {
     "survivorWeight": 2,
     "pushUnitsPerPoint": 0.4,

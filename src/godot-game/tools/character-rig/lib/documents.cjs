@@ -10,7 +10,7 @@ const path = require('node:path');
 const {AIM_LIMIT, BAG, BOW, BOW_POINTS, CONTACT, DIGS, DRAWN, FALLS, FIDGETS, FULL, HEAVIES, HEAVY, KICK,
   PACK_SWITCH, RISES, SECOND_CONTACT, STAGGERS, UPPER, WORK_CONTACT} = require('./clips.cjs');
 const {CELL} = require('./icons.cjs');
-const {ADDITIVE, GAIT_POINTS, GUARDS, IDLE_POINTS, LOCO, LOCO_FADE, PRESSES} = require('./tree.cjs');
+const {ADDITIVE, GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE, PRESSES} = require('./tree.cjs');
 
 const GENERATOR = 'src/godot-game/tools/character-rig/generate.cjs';
 const PACKS = {
@@ -19,11 +19,11 @@ const PACKS = {
   'bodies-c': ['CH-06', 'CH-07'],
 };
 // The pack of the items whose only picture is their icon on the icon sheet.
-const ITEM_PACK = 'items-25-31';
+const ITEM_PACK = 'items-25-30';
 const ITEMS = [
   'IT-02', 'IT-03', 'IT-04', 'IT-05', 'IT-06', 'IT-07', 'IT-08', 'IT-09', 'IT-10', 'IT-11', 'IT-12', 'IT-13',
   'IT-14', 'IT-15', 'IT-16', 'IT-17', 'IT-18', 'IT-19', 'IT-20', 'IT-21', 'IT-23', 'IT-24', 'IT-25', 'IT-26', 'IT-28',
-  'IT-30', 'IT-31',
+  'IT-30',
 ];
 
 const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
@@ -198,7 +198,6 @@ function locomotion(game, built, bodyFiles) {
       },
       upperBody: {transition: 'Act', inputs: [...UPPER, 'bow_front', 'bow_back'], seek: 'ActSeek', mix: 'UpperMix'},
       fullBody: {transition: 'Full', inputs: [...FULL, 'bow_front', 'bow_back'], seek: 'FullSeek', mix: 'FullMix'},
-      guard: Object.fromEntries(GUARDS.map(([mix, clip]) => [clip.replace('guard_', ''), {clip, mix}])),
       press: Object.fromEntries(PRESSES.map(([mix, clip]) => [clip.replace('press_', ''), {clip, mix}])),
       additive: Object.fromEntries(ADDITIVE.map(([node, clip]) => [clip, node])),
     },

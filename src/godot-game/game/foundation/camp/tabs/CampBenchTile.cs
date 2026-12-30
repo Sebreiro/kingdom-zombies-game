@@ -26,10 +26,10 @@ internal sealed class CampBenchTile
     /// <summary>Makes a product tile: the picture at the left, the name and the wood beside it.</summary>
     internal static CampBenchTile Product(MainThreadGateway gateway, string name)
     {
-        var picture = new Rect2(x: 2, y: 2, width: 36, height: 44);
+        var picture = new Rect2(x: 2, y: 2, width: 20, height: 44);
         return new CampBenchTile(gateway: gateway, root: Press(name: name, size: _productSize), picture: picture,
-                above: picture, caption: new Rect2(x: 42, y: 32, width: 86, height: 15),
-                title: new Rect2(x: 42, y: 1, width: 86, height: 31));
+                above: picture, caption: new Rect2(x: 24, y: 32, width: 50, height: 15),
+                title: new Rect2(x: 24, y: 1, width: 50, height: 31));
     }
 
     /// <summary>
@@ -46,7 +46,7 @@ internal sealed class CampBenchTile
             MouseFilter = Control.MouseFilterEnum.Stop,
         };
         return new CampBenchTile(gateway: gateway, root: root, picture: picture, above: picture,
-                caption: new Rect2(x: 23, y: 8, width: 29, height: 16), title: null);
+                caption: new Rect2(x: 24, y: 8, width: 38, height: 16), title: null);
     }
 
     /// <summary>
@@ -88,12 +88,8 @@ internal sealed class CampBenchTile
     private const int SmallText = 12;
     private const float BlockedAlpha = 0.45f;
     private static readonly Vector2 _slotSize = new(x: 46, y: 48);
-
-    /// <summary>Three products stand in one row of the column, which is 400 wide beside its scroll bar.</summary>
-    private static readonly Vector2 _productSize = new(x: 130, y: 48);
-
-    /// <summary>The cells of six products stand in one row beside the label of the shelf.</summary>
-    private static readonly Vector2 _cellSize = new(x: 53, y: 32);
+    private static readonly Vector2 _productSize = new(x: 76, y: 48);
+    private static readonly Vector2 _cellSize = new(x: 64, y: 32);
     private readonly MainThreadGateway _gateway;
     private readonly Rect2 _picture;
     private readonly Rect2 _above;

@@ -14,8 +14,8 @@
   unit tests need `KZ_PROOF_ROOT` set to the worktree.
 - Decisions of the step: a lethal blow only writes the record; a blow without damage writes nothing; both hands
   hit before the pushes apply and the record merges them; at the same place the push follows the attacker's look;
-  a jump while down answers `Airborne`, other actions `Rejected`; a staggered person may draw a bow or hold a
-  shield; moving items in the inventory stays allowed while down; a worker that is down earns no work; a zombie
+  a jump while down answers `Airborne`, other actions `Rejected`; a staggered person may draw a bow; moving
+  items in the inventory stays allowed while down; a worker that is down earns no work; a zombie
   that is down does not leave by its portal.
 - Existing tests changed for the pushes and states: `SurvivorsMeleeTests` E095, `PortalBarrierTests`
   (Melee_BodyInReach, E012), `CampRolesTests.Approach`, `ExplorationTests` Spectator, `CampaignCoherenceTests` E152
@@ -90,7 +90,7 @@ and was not changed; the sound has to follow the landing.
 - `attack {AimX, AimY, Hand, Heavy}`: `Heavy` is optional and false at first. `Heavy` without `Hand` is `InvalidAction`.
   In code: `session.Attack(..., hand, heavy: true)`, `RunCombat.Prepare(..., heavy: true)`.
 - `shove {AimX, AimY}`: both numbers are required and nothing else is allowed. In code: `session.Shove`,
-  `RunShove.Prepare`. The dispatch of the core knows it; `ProtocolFrame.KnownAction` does not know it yet.
+  `RunShove.Prepare`. The dispatch of the core knows it; `ProtocolFrame.KnownAction` knows it since the public state step.
 
 **Answers** (names of `CombatStatus`):
 
