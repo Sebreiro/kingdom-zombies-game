@@ -90,6 +90,32 @@ internal sealed class EquipmentProjectionSubject
     /// <summary>Gets whether the character wants the shield of the right hand up. The rig checks the shield.</summary>
     internal bool RightShieldUp { get; init; }
 
+    /// <summary>
+    /// Gets whether the running strike is a heavy blow of its hand. Its picture then comes from <see cref="WindUp"/>
+    /// alone, and without one the blow was cancelled.
+    /// </summary>
+    internal bool StrikeHeavy { get; init; }
+
+    /// <summary>
+    /// Gets the blow that winds up or that landed a moment ago, of a zombie or the heavy blow of a player; none when
+    /// there is none or when it was cancelled. A heavy blow stays here while the other hand strikes.
+    /// </summary>
+    internal EquipmentProjectionWindUp? WindUp { get; init; }
+
+    /// <summary>Gets when the character kicked, until it can kick again; none for a zombie.</summary>
+    internal double? ShoveAt { get; init; }
+
+    /// <summary>Gets the last hit while it shows, 1 s; none for a body.</summary>
+    internal EquipmentProjectionHit? Hit { get; init; }
+
+    /// <summary>Gets the fall of a character that lies on the ground or gets up; none for a body.</summary>
+    internal EquipmentProjectionFall? Fall { get; init; }
+
+    /// <summary>
+    /// Gets whether a living character has so little health that everybody sees it. The health itself stays private.
+    /// </summary>
+    internal bool Hurt { get; init; }
+
     /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
     internal string? Binding { get; init; }
 
@@ -125,6 +151,12 @@ internal sealed class EquipmentProjectionSubject
             StrikeTurn = StrikeTurn,
             LeftShieldUp = LeftShieldUp,
             RightShieldUp = RightShieldUp,
+            StrikeHeavy = StrikeHeavy,
+            WindUp = WindUp,
+            ShoveAt = ShoveAt,
+            Hit = Hit,
+            Fall = Fall,
+            Hurt = Hurt,
             Survivor = Survivor,
             Stamina = Stamina,
         };

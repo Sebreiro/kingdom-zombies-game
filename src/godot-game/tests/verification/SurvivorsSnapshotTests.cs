@@ -197,7 +197,10 @@ public sealed class SurvivorsSnapshotTests
         restored.Population.Survivors[0].Stamina.ShouldBe(expected: 62.123456789m);
     }
 
-    /// <summary>Active sprint, bow recovery and flinch restore into the exact same public appearance.</summary>
+    /// <summary>
+    /// Active sprint, bow recovery and flinch restore into the exact same public appearance. Only the last hit is gone,
+    /// because a run on disk does not hold it, so nobody sees an old blow again.
+    /// </summary>
     [Fact]
     public void RunSnapshot_ActiveCues_PreserveAppearanceWithoutReplay()
     {
@@ -223,7 +226,11 @@ public sealed class SurvivorsSnapshotTests
 
         byte[] captured = source.CaptureRunSnapshot();
         FoundationSession restored = Load(data: captured);
-        AssertSameProjection(expected: world, actual: restored.ReadRunPublic().ShouldNotBeNull().world);
+        pose.GetProperty(propertyName: "Hit").GetProperty(propertyName: "At").GetDecimal().ShouldBe(expected: 100);
+        JsonNode unhit = JsonNode.Parse(json: world.GetRawText()).ShouldNotBeNull();
+        unhit["Actors"].ShouldNotBeNull()[0].ShouldNotBeNull()["Hit"] = null;
+        AssertSameProjection(expected: JsonSerializer.SerializeToElement(value: unhit),
+                actual: restored.ReadRunPublic().ShouldNotBeNull().world);
         restored.Attack(controller: controller, sequence: 2, aim: aim).Replayed.ShouldBeTrue();
         restored.CaptureRunSnapshot().ShouldBe(expected: captured);
         RejectEdit(session: restored, baseline: captured, edit: root =>

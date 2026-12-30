@@ -128,6 +128,7 @@ internal static class ViewProjections
         InventoryItem? right = AtHand(items: worn, hand: "right-hand");
         bool striking = actor.StrikeAt.HasValue && actor.AttackAvailableAt > root.ElapsedMilliseconds;
         CombatAim? aim = actor.Draw?.Aim ?? (striking ? actor.StrikeAim : null);
+        CombatHand? shown = striking ? actor.StrikeHand : null;
         (bool left, bool right) shields = RunShields.Raised(population: root.Population,
                 rules: root.Definitions.Combat, survivor: actor, left: left, right: right,
                 now: root.ElapsedMilliseconds);
@@ -144,7 +145,7 @@ internal static class ViewProjections
             StrikeAt = striking ? actor.StrikeAt : null,
             StrikeUntil = striking ? actor.AttackAvailableAt : null,
             Strike = actor.Strikes,
-            StrikeHand = striking ? RunHands.Name(hand: actor.StrikeHand) : null,
+            StrikeHand = RunHands.Name(hand: shown),
             StrikeTurn = striking ? RunHands.Turn(actor: actor) : null,
             AimX = aim?.X,
             AimY = aim?.Y,
@@ -161,6 +162,14 @@ internal static class ViewProjections
                     || right is { DefinitionId: "IT-07" } && left is { DefinitionId: "IT-02" },
             LeftShieldUp = shields.left,
             RightShieldUp = shields.right,
+            StrikeHeavy = shown is CombatHand.Left && actor.LeftStrike is { Heavy: true }
+                    || shown is CombatHand.Right && actor.RightStrike is { Heavy: true },
+            WindUp = FightProjections.WindUp(survivor: actor, now: root.ElapsedMilliseconds),
+            ShoveAt = FightProjections.ShoveAt(definitions: root.Definitions, survivor: actor,
+                    now: root.ElapsedMilliseconds),
+            Hit = FightProjections.Hit(survivor: actor, now: root.ElapsedMilliseconds),
+            Fall = FightProjections.Fall(survivor: actor, now: root.ElapsedMilliseconds),
+            Hurt = FightProjections.Hurt(definitions: root.Definitions, survivor: actor),
             Equipment = VisibleEquipment(items: worn),
         });
     }

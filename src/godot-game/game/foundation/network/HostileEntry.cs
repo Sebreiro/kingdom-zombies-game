@@ -36,5 +36,14 @@ internal sealed record HostileEntry
     internal int Blow { get; init; }
 
     internal double? FlinchAt { get; init; }
+
+    /// <summary>Gets the blow that winds up or landed a moment ago; none when it was cancelled.</summary>
+    internal EquipmentProjectionWindUp? WindUp { get; init; }
+
+    internal EquipmentProjectionHit? Hit { get; init; }
+    internal EquipmentProjectionFall? Fall { get; init; }
+
+    /// <summary>Gets whether a living zombie has so little health that everybody sees it.</summary>
+    internal bool Hurt { get; init; }
     internal double? DiedAt { get; init; }
 }

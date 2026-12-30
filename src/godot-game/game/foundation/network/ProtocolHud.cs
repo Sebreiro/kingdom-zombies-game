@@ -18,14 +18,36 @@ internal static class ProtocolHud
         FoundationProtocol.Shape(value: hud, names: ["Rest", "Weight", "Load", "Speed", "Cost", "Soft", "Severe",
             "Money", "Left", "Right", "LeftAttack", "RightAttack", "LeftShieldUp", "RightShieldUp", "Ammo",
             "AttackAt", "AttackReady", "LeftAt", "LeftReady", "RightAt", "RightReady", "FoodAt", "FoodReady",
-            "FlinchAt", "SprintBlock", "Food"]);
+            "FlinchAt", "SprintBlock", "Food", "HeavyHand", "HeavyLands", "ShoveAt", "ShoveReady", "StaggerUntil",
+            "DownAt", "DownUntil"]);
         JsonElement slots = hud.GetProperty(propertyName: "Food");
-        return ValidHudScalars(hud: hud) && slots.ValueKind == JsonValueKind.Array && slots.GetArrayLength() == 4
+        return ValidHudScalars(hud: hud) && ValidFight(hud: hud) && slots.ValueKind == JsonValueKind.Array
+                && slots.GetArrayLength() == 4
                 && ValidHudItem(item: hud.GetProperty(propertyName: "Left"))
                 && ValidHudItem(item: hud.GetProperty(propertyName: "Right"))
                 && ValidShield(hud: hud, flag: "LeftShieldUp", hand: "Left")
                 && ValidShield(hud: hud, flag: "RightShieldUp", hand: "Right")
                 && slots.EnumerateArray().All(predicate: ValidHudItem);
+    }
+
+    /// <summary>
+    /// Checks the members of a fight that belong together: a heavy blow has its hand and its landing time, and a shove
+    /// and a fall have their beginning and their end.
+    /// </summary>
+    private static bool ValidFight(JsonElement hud)
+    {
+        JsonElement hand = hud.GetProperty(propertyName: "HeavyHand");
+        bool named = hand.ValueKind is JsonValueKind.String && hand.GetString() is "left" or "right";
+        return (named || hand.ValueKind is JsonValueKind.Null)
+                && Together(hud: hud, first: "HeavyHand", second: "HeavyLands")
+                && Together(hud: hud, first: "ShoveAt", second: "ShoveReady")
+                && Together(hud: hud, first: "DownAt", second: "DownUntil");
+    }
+
+    private static bool Together(JsonElement hud, string first, string second)
+    {
+        return hud.GetProperty(propertyName: first).ValueKind is JsonValueKind.Null
+                == hud.GetProperty(propertyName: second).ValueKind is JsonValueKind.Null;
     }
 
     /// <summary>
@@ -59,7 +81,7 @@ internal static class ProtocolHud
     {
         string[] required = ["Weight", "Speed", "Cost", "Soft", "Severe"];
         string[] optional = ["AttackAt", "AttackReady", "LeftAt", "LeftReady", "RightAt", "RightReady", "FoodAt",
-            "FoodReady", "FlinchAt"];
+            "FoodReady", "FlinchAt", "HeavyLands", "ShoveAt", "ShoveReady", "StaggerUntil", "DownAt", "DownUntil"];
         return required.All(predicate: name => NonnegativeNumber(value: data.GetProperty(propertyName: name)))
                 && optional.All(predicate: name => OptionalNonnegative(value: data.GetProperty(propertyName: name)));
     }

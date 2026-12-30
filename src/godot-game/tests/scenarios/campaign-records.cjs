@@ -17,9 +17,10 @@ const publicMembers = {
     Outcome: leaves('VictoryAt VictoryDay Dismissed DefeatAt DefeatDay MainDestroyed NoSurvivors'),
     Actors: [{...leaves('Id X Y Facing Hostile BindingId Movement Fatigue AimX AimY ArrowReady BagAt BagOpen DrawAt '
       + 'DrawUntil EatAt FlinchAt ReachAt Strike StrikeAt StrikeHand StrikeTurn StrikeUntil LeftShieldUp '
-      + 'RightShieldUp'), Equipment: gear}],
+      + 'RightShieldUp StrikeHeavy ShoveAt Hurt'), Equipment: gear, WindUp: leaves('Hand At LandsAt'),
+      Hit: leaves('At Kind Heavy Side Effect Push Number'), Fall: leaves('At Until Side')}],
     Hostiles: [{Id: true, ...Object.fromEntries('Ids X Heights Looks Bits'.split(' ').map(name => [name, [true]])),
-      Strikes: [[true]], Flinches: [[true]]}],
+      Strikes: [[true]], Flinches: [[true]], Hits: [[true]], Falls: [[true]], WindUps: [[true]]}],
     Corpses: [{...leaves('Id SurvivorId X Y At Facing Hostile'), Equipment: gear}],
     Bodies: [{Id: true, ...Object.fromEntries('Ids Targets X Heights Looks Bits Died'.split(' ')
       .map(name => [name, [true]]))}],

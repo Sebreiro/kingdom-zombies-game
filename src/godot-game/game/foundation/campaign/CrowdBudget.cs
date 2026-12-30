@@ -92,13 +92,14 @@ internal static class CrowdBudget
 
     /// <summary>
     /// Gets whether a character moves in every frame of any crowd: the player's own one, one of another player, and one
-    /// that strikes or was just hit.
+    /// that strikes, winds up a blow, was just hit or lies on the ground.
     /// </summary>
     internal static bool Always(EquipmentProjectionSubject subject, string? own, long elapsed)
     {
         return subject.Binding is not null || StringComparer.Ordinal.Equals(x: subject.Id, y: own)
                 || subject.StrikeAt <= elapsed && elapsed < subject.StrikeUntil
-                || subject.FlinchAt <= elapsed && elapsed - subject.FlinchAt < RigMotion.FlinchMilliseconds;
+                || subject.FlinchAt <= elapsed && elapsed - subject.FlinchAt < RigMotion.FlinchMilliseconds
+                || subject.Hit is not null || subject.Fall is not null || elapsed < subject.WindUp?.LandsAt;
     }
 
     /// <summary>

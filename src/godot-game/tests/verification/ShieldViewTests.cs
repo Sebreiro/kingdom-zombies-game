@@ -304,7 +304,7 @@ public sealed class ShieldViewTests
 
     /// <summary>
     /// A chunk of living zombies takes a raised shield only in a hand that holds a thing which is not broken, and no
-    /// number beyond both flags. A chunk of corpses takes no raised shield at all.
+    /// number beyond both flags and the one of a hurt zombie. A chunk of corpses takes no raised shield at all.
     /// </summary>
     [Theory]
     [InlineData("Hostiles", 128, "m", true)]
@@ -318,8 +318,10 @@ public sealed class ShieldViewTests
     [InlineData("Hostiles", 256, "m", false)]
     [InlineData("Hostiles", 384, "mn!", false)]
     [InlineData("Hostiles", 384, "m!n", false)]
-    [InlineData("Hostiles", 512, "mn", false)]
-    [InlineData("Hostiles", 640, "mn", false)]
+    [InlineData("Hostiles", 512, "mn", true)]
+    [InlineData("Hostiles", 640, "mn", true)]
+    [InlineData("Hostiles", 1024, "mn", false)]
+    [InlineData("Hostiles", 1152, "mn", false)]
     [InlineData("Bodies", 0, "mn", true)]
     [InlineData("Bodies", 128, "mn", false)]
     [InlineData("Bodies", 256, "mn", false)]

@@ -30,6 +30,10 @@ internal static class EquipmentProjectionZombies
             Strike = entry.Blow,
             LeftShieldUp = entry.LeftShieldUp,
             RightShieldUp = entry.RightShieldUp,
+            WindUp = entry.WindUp,
+            Hit = entry.Hit,
+            Fall = entry.Fall,
+            Hurt = entry.Hurt,
         };
     }
 }

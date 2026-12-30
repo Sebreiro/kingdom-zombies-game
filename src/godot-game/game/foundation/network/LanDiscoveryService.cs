@@ -53,7 +53,7 @@ internal sealed class LanDiscoveryService : IDiscoveryService
             Open();
             if (_query)
             {
-                Send(bytes: Encoding.UTF8.GetBytes(s: "KZ10?"));
+                Send(bytes: Encoding.UTF8.GetBytes(s: "KZ11?"));
                 _query = false;
             }
 
@@ -186,7 +186,7 @@ internal sealed class LanDiscoveryService : IDiscoveryService
                 continue;
             }
 
-            if (count == 5 && Encoding.UTF8.GetString(bytes: _receive, index: 0, count: count) is "KZ10?")
+            if (count == 5 && Encoding.UTF8.GetString(bytes: _receive, index: 0, count: count) is "KZ11?")
             {
                 _nextAdvertisement = 0;
             }
