@@ -126,10 +126,12 @@ internal static class CampShelter
     /// </summary>
     internal static void Validate(RunPublication root)
     {
+        var activities = root.Camp.People.Activities.ToDictionary(keySelector: row => row.SurvivorId,
+                comparer: StringComparer.Ordinal);
         foreach (RunSurvivor survivor in root.Population.Survivors.Where(predicate: row => row.InsideId is not null))
         {
             RunCamp.Require(valid: !root.Population.Leased(survivorId: survivor.Id)
-                    && root.Camp.People.ActivityOf(survivorId: survivor.Id) is { } activity
+                    && activities.TryGetValue(key: survivor.Id, value: out CampActivity? activity)
                     && StringComparer.Ordinal.Equals(x: activity.TargetId, y: survivor.InsideId)
                     && Admitted(survivor: survivor, activity: activity, camp: root.Camp, world: root.World,
                             definitions: root.Definitions) is not null, problem: "INSIDE");

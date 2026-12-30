@@ -242,11 +242,14 @@ internal static class RunInventoryRules
     /// <summary>
     /// Is true when each container reaches a place outside of all containers within the allowed levels. A ring of
     /// containers never reaches one. No chain is longer than the number of items, so that number ends a ring also when
-    /// a save allows more levels. The placement check ran before, so every container of an item exists.
+    /// a save allows more levels. The placement check ran before, so every container of an item exists. The levels of
+    /// a container are counted once, so a deep chain costs no more than its length.
     /// </summary>
     private static bool ValidContainerDepth(RunInventory inventory, int maximum)
     {
         int most = Math.Min(val1: maximum, val2: inventory.Items.Length);
+        var known = new Dictionary<long, int>();
+        var chain = new Stack<long>();
         foreach (InventoryItem item in inventory.Items)
         {
             if (!item.StorageGrid.HasValue)
@@ -254,10 +257,21 @@ internal static class RunInventoryRules
                 continue;
             }
 
-            int levels = 1;
-            for (InventoryItem? current = item; levels <= most && current?.Location is ContainerCell cell; levels++)
+            int levels = 0;
+            for (InventoryItem? current = item; current is not null
+                    && !known.TryGetValue(key: current.Id, value: out levels); current = current.Location is
+                            ContainerCell cell ? inventory.Find(itemId: cell.ContainerId) : null)
             {
-                current = inventory.Find(itemId: cell.ContainerId);
+                chain.Push(item: current.Id);
+                if (chain.Count > most)
+                {
+                    return false;
+                }
+            }
+
+            while (chain.TryPop(result: out long id))
+            {
+                known.Add(key: id, value: ++levels);
             }
 
             if (levels > most)

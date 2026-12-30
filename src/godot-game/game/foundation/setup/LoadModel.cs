@@ -10,7 +10,8 @@ namespace KingdomZombies.Foundation.Setup;
 
 /// <summary>
 /// Decides the Load screen without the engine: its rows, its selection, its focus, its question and what each press
-/// does. After a press that loads or deletes, it takes no other one until the answer is there.
+/// does. After a press that loads or deletes, it takes no other one until the answer is there. While a save is read,
+/// Escape and Back still leave, because a large save takes a while.
 /// </summary>
 internal sealed class LoadModel
 {
@@ -203,7 +204,7 @@ internal sealed class LoadModel
     {
         if (_waits)
         {
-            return LoadAction.None;
+            return _reads && key is RunMenuKey.Escape ? LoadAction.Back : LoadAction.None;
         }
 
         if (Question is not null && key is not RunMenuKey.Accept)
@@ -263,12 +264,12 @@ internal sealed class LoadModel
                 LoadAction asked = Question ?? LoadAction.None;
                 Question = null;
                 Focus = asked is LoadAction.DeleteRun ? LoadFocus.Runs : LoadFocus.Saves;
-                _waits = target is LoadFocus.Delete;
+                (_waits, _reads) = (target is LoadFocus.Delete, false);
                 return _waits ? asked : LoadAction.None;
             case LoadFocus.Back:
                 return LoadAction.Back;
             default:
-                _waits = true;
+                (_waits, _reads) = (true, true);
                 return target is LoadFocus.Solo ? LoadAction.Solo : LoadAction.Hosted;
         }
     }
@@ -302,6 +303,9 @@ internal sealed class LoadModel
     /// <summary>Whether a load or a delete has no answer yet.</summary>
     private bool _waits;
 
+    /// <summary>Whether that answer is the one of a load.</summary>
+    private bool _reads;
+
     private (SaveReason reason, string text) Note => _failure ?? (Save switch
     {
         null => (SaveReason.None, ""),
@@ -313,7 +317,7 @@ internal sealed class LoadModel
     /// <summary>Tells whether a control can be used now. An open question leaves only its two answers.</summary>
     private bool Reachable(LoadFocus target)
     {
-        return !_waits && Enabled(target: target)
+        return (!_waits || _reads && target is LoadFocus.Back) && Enabled(target: target)
                 && Question is not null == (target is LoadFocus.Keep or LoadFocus.Delete);
     }
 

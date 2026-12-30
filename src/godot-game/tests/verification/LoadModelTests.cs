@@ -58,6 +58,40 @@ public sealed class LoadModelTests
         opened.Count.ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// A large save takes a while to read. Escape and Back leave the screen in this time, every other press waits, and
+    /// the run that comes later opens nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Back_WhileASaveIsRead_Leaves(bool mouse)
+    {
+        using var bench = new SaveServiceBench();
+        bench.Save();
+        bench.Settle();
+        List<SavedRun> opened = [];
+        LoadVisit? visit = null;
+        visit = new LoadVisit(model: Fresh(), saves: bench.Service, load: (entry, _) => visit?.Read(entry: entry,
+                start: opened.Add), back: () => visit?.Close());
+        visit.Open(now: 0);
+        bench.Settle();
+        visit.Do(action: visit.Model.Click(target: LoadFocus.Solo, row: 0));
+        Press(model: visit.Model, keys: [RunMenuKey.Accept, RunMenuKey.Forward, RunMenuKey.Clear]).ShouldBe(
+                expected: LoadAction.None);
+        visit.Model.Click(target: LoadFocus.Hosted, row: 0).ShouldBe(expected: LoadAction.None);
+        visit.Do(action: mouse ? visit.Model.Click(target: LoadFocus.Back, row: 0)
+                : Press(model: visit.Model, keys: [RunMenuKey.Escape]));
+        visit.Shown.ShouldBeFalse();
+        bench.Settle();
+        opened.ShouldBeEmpty();
+        visit.Open(now: 0);
+        bench.Settle();
+        visit.Do(action: visit.Model.Click(target: LoadFocus.Solo, row: 0));
+        bench.Settle();
+        opened.Count.ShouldBe(expected: 1);
+    }
+
     /// <summary>One bad save hides no other one. It has its status and its reason, and it cannot be loaded.</summary>
     [Fact]
     public void Rows_BadSaves_NameTheirStateAndCannotBeLoaded()
@@ -98,7 +132,7 @@ public sealed class LoadModelTests
         string row = model.Saves[0].Second;
         model.Click(target: LoadFocus.Hosted, row: 0).ShouldBe(expected: LoadAction.Hosted);
         model.Click(target: LoadFocus.Solo, row: 0).ShouldBe(expected: LoadAction.None);
-        Press(model: model, keys: [RunMenuKey.Escape]).ShouldBe(expected: LoadAction.None);
+        Press(model: model, keys: [RunMenuKey.Accept]).ShouldBe(expected: LoadAction.None);
         model.Refuse(reason: SaveReason.UnknownContent);
         const string Text = "Manual save · Day 4 was not loaded: It needs content that this game does not have.";
         (model.Message, model.Reason, model.Saves[0].Second, model.Focus).ShouldBe(expected:

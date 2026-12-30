@@ -56,8 +56,7 @@ internal static class CampPeopleValidation
         foreach (string id in state.JobChanges)
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: id)
-                    && root.Population.Survivors.Any(predicate: survivor => survivor.Health > 0
-                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: id))
+                    && root.Population.Find(id: id) is { Health: > 0 }
                     && (previous is null || StringComparer.Ordinal.Compare(x: previous, y: id) < 0),
                     problem: "PEOPLE_JOB_CHANGE");
             previous = id;
@@ -166,8 +165,10 @@ internal static class CampPeopleValidation
         HashSet<long> cargo = [.. state.Activities.SelectMany(selector: row => row.Cargo)];
         RunCamp.Require(valid: !state.Reservations.Any(predicate: row => cargo.Contains(item: row.ItemId)),
                 problem: "PEOPLE_RESERVED_CARGO");
+        var activities = state.Activities.ToDictionary(keySelector: row => row.SurvivorId,
+                comparer: StringComparer.Ordinal);
         RunCamp.Require(valid: state.Reservations.All(predicate: row => !RunCampLoot.InAnySource(inventory: inventory,
-                itemId: row.ItemId) || Loots(activity: state.ActivityOf(survivorId: row.SurvivorId))),
+                itemId: row.ItemId) || Loots(activity: activities.GetValueOrDefault(key: row.SurvivorId))),
                 problem: "PEOPLE_RESERVATION_OWNER");
     }
 }

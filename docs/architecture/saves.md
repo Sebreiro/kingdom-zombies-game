@@ -27,6 +27,8 @@ A new exit save takes away every exit save of its run that is not further in the
 | [SaveConversions](../../src/godot-game/core/saves/SaveConversions.cs) | The steps from an older format to the present one |
 | [SaveFolder](../../src/godot-game/game/foundation/saves/SaveFolder.cs), [SaveStore](../../src/godot-game/game/foundation/saves/SaveStore.cs) | The names in the folder; writing, listing, reading and deleting |
 
+No number of rows is refused, because a long run really has many. So the checks of a load never compare each row of one list with each row of another: use a set or a table. [SaveSizeTests](../../src/godot-game/tests/verification/SaveSizeTests.cs) loads 100,000 piles, 50,000 people and 40,000 dead.
+
 A run plays by the 17 files of its save, not by those of the installed game. So a new number in a configuration file reaches an old run only when a step puts it there.
 
 ## 2. What never changes

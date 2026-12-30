@@ -123,6 +123,7 @@ internal static class RunCampResources
                 && animal.Health > 0), problem: "ANIMAL");
         RunCamp.Require(valid: state.WildlifeDay >= 0 && state.WildlifeDay <= today, problem: "WILDLIFE_DAY");
         ImmutableDictionary<string, Prey> prey = root.Definitions.Camp.Wildlife.Prey;
+        var taken = root.World.Ids().ToHashSet(comparer: StringComparer.Ordinal);
         foreach (CampAnimal animal in state.Animals)
         {
             Prey? species = prey.GetValueOrDefault(key: animal.Species);
@@ -131,7 +132,7 @@ internal static class RunCampResources
             RunCamp.Require(valid: Math.Abs(value: animal.X) <= RunWorld.TravelLimitSubunits,
                     problem: "WILDLIFE_POSITION");
             string carcass = CarcassId(animalId: animal.Id);
-            RunCamp.Require(valid: RunCamp.ValidId(id: carcass) && !root.World.OccupiesId(id: carcass),
+            RunCamp.Require(valid: RunCamp.ValidId(id: carcass) && !taken.Contains(item: carcass),
                     problem: "WILDLIFE_CARCASS");
         }
 
@@ -173,14 +174,13 @@ internal static class RunCampResources
     internal static void ValidateHarvests(RunPublication root, CampResourcesState state)
     {
         string? previous = null;
+        var plants = state.Plants.Select(selector: plant => plant.Id).ToHashSet(comparer: StringComparer.Ordinal);
         foreach (CampHarvest row in state.Harvests)
         {
             RunCamp.Require(valid: (previous is null
                     || StringComparer.Ordinal.Compare(x: previous, y: row.SurvivorId) < 0)
-                    && root.Population.Survivors.Any(predicate: survivor => !survivor.Hostile
-                            && StringComparer.Ordinal.Equals(x: survivor.Id, y: row.SurvivorId))
-                    && state.Plants.Any(predicate: plant => StringComparer.Ordinal.Equals(x: plant.Id,
-                            y: row.PlantId))
+                    && root.Population.Find(id: row.SurvivorId) is { Hostile: false }
+                    && plants.Contains(item: row.PlantId)
                     && row.WorkMilliseconds > 0 && row.WorkMilliseconds < MaximumGatherMilliseconds,
                     problem: "PLANT_HARVEST");
             previous = row.SurvivorId;

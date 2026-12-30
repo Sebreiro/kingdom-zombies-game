@@ -137,7 +137,6 @@ internal static class RunCampWorks
 
     private static bool Lives(RunPopulation population, string id)
     {
-        return population.Survivors.Any(predicate: survivor => !survivor.Hostile && survivor.Health > 0
-                && StringComparer.Ordinal.Equals(x: survivor.Id, y: id));
+        return population.Find(id: id) is { Hostile: false, Health: > 0 };
     }
 }

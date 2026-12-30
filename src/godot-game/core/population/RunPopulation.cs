@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -138,6 +139,27 @@ internal sealed class RunPopulation
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
     }
 
+    /// <summary>
+    /// Gets the survivor with this ID, or null. The rows never change, so the table is built once, on its first use.
+    /// For a repeated ID the first row wins.
+    /// </summary>
+    internal RunSurvivor? Find(string id)
+    {
+        if (_byId is null)
+        {
+            var rows = new Dictionary<string, RunSurvivor>(capacity: Survivors.Length,
+                    comparer: StringComparer.Ordinal);
+            foreach (RunSurvivor survivor in Survivors)
+            {
+                _ = rows.TryAdd(key: survivor.Id, value: survivor);
+            }
+
+            _byId = rows;
+        }
+
+        return _byId.GetValueOrDefault(key: id);
+    }
+
     internal ControlLease? FindLease(string bindingId)
     {
         return Leases.FirstOrDefault(predicate: lease => StringComparer.Ordinal.Equals(x: lease.BindingId,
@@ -214,4 +236,6 @@ internal sealed class RunPopulation
         return new RunPopulation(survivors: Survivors, leases: Leases.Add(item: lease),
                 issuedBindings: IssuedBindings, lastControlGeneration: generation);
     }
+
+    private Dictionary<string, RunSurvivor>? _byId;
 }

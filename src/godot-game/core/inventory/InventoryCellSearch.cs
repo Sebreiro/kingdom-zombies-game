@@ -11,12 +11,22 @@ namespace KingdomZombies.Core.Inventory;
 /// </summary>
 internal static class InventoryCellSearch
 {
+    /// <summary>
+    /// Finds the first free place in the stash, or the first one on a new page. A thing that fits no empty page fits
+    /// nowhere, so no page is looked at for it. Any other thing fits the first empty page at the latest, so the search
+    /// never looks at more pages than have things on them, plus one, however many pages the stash counts.
+    /// </summary>
     internal static StashCell? FindStashCell(RunInventory inventory, ItemDefinition definition)
     {
         ILookup<int, StashCell> pages = inventory.Items
                 .Select(selector: item => item.Location).OfType<StashCell>()
                 .ToLookup(keySelector: cell => cell.Page);
         GridSize room = StashRoom(inventory: inventory);
+        if (FindOnPage(bounds: room, occupied: [], definition: definition, page: 0) is null)
+        {
+            return null;
+        }
+
         for (int page = 0; page < inventory.StashPageCount; page++)
         {
             StashCell? cell = FindOnPage(bounds: room, occupied: pages[page],

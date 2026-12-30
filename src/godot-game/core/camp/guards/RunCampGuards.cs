@@ -219,13 +219,11 @@ internal static class RunCampGuards
                 profile.IntervalMilliseconds);
         RunCamp.Require(valid: state.Slots.All(predicate: slot => Sourced(root: root, slot: slot)
                 && slot.ReadyAt <= latest
-                && (slot.TargetId is null || root.Population.Survivors.Any(predicate: survivor => survivor.Hostile
-                        && StringComparer.Ordinal.Equals(x: survivor.Id, y: slot.TargetId)))),
+                && (slot.TargetId is null || root.Population.Find(id: slot.TargetId) is { Hostile: true })),
                 problem: "GUARD_SLOT_SOURCE");
         var pairs = new HashSet<(string, string)>();
         RunCamp.Require(valid: state.Attackers.All(predicate: pair => Defended(sites: root.Camp.Sites,
-                id: pair.StructureId) && root.Population.Survivors.Any(predicate: survivor => survivor.Hostile
-                        && StringComparer.Ordinal.Equals(x: survivor.Id, y: pair.SurvivorId))
+                id: pair.StructureId) && root.Population.Find(id: pair.SurvivorId) is { Hostile: true }
                 && pair.At >= 0 && pair.At <= root.ElapsedMilliseconds
                 && pairs.Add(item: (pair.StructureId, pair.SurvivorId))), problem: "GUARD_ATTACKER");
     }
