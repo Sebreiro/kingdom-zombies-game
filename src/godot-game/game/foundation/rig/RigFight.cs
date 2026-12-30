@@ -60,7 +60,7 @@ internal sealed class RigFight
         Reaction.Advance(subject: subject, elapsed: elapsed, delta: delta, share: 1 - Tumble.Down);
         (RigAct? special, double? blow) = Blow(subject: subject, elapsed: elapsed);
         RigAct? stumble = special is null && blow is null
-                ? Reaction.Stagger(hit: subject.Hit, facing: subject.Facing, elapsed: elapsed) : null;
+                ? Reaction.Stagger(facing: subject.Facing, elapsed: elapsed) : null;
         RigAct? plain = _hands.Choose(subject: subject, elapsed: elapsed, aim: aim, work: work, blow: blow);
         Pain = ground is not null || stumble is not null || Reaction.Pain;
         RigAct? act = ground ?? special ?? stumble ?? plain;

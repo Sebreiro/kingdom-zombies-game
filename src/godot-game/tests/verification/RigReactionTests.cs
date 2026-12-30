@@ -86,6 +86,41 @@ public sealed class RigReactionTests
     }
 
     /// <summary>
+    /// The host publishes only the last hit. A weaker one in the middle of a stumble does not end it, because the host
+    /// still holds the body; a new stumble replaces it.
+    /// </summary>
+    [Theory]
+    [InlineData("thrust")]
+    [InlineData("arrow")]
+    public void Stagger_ThenAWeakHit_GoesOn(string kind)
+    {
+        Dictionary<long, RigFrame> frames = Show(hostile: true, fight: time => Fighter(hostile: true,
+                hit: time < Start + 100 ? Hit(effect: "stagger", push: 16)
+                        : Hit(kind: kind, number: 2, at: Start + 100)));
+        frames[Start + 90].Act.ShouldNotBeNull().ShouldStartWith(expected: "stagger_");
+        frames[Start + 400].Act.ShouldBe(expected: frames[Start + 90].Act);
+        frames[Start + 400].ActSeek.ShouldBe(expected: 0.4, tolerance: 0.001);
+        frames[Start + 900].FullMix.ShouldBe(expected: 0);
+
+        Dictionary<long, RigFrame> again = Show(fight: time => Fighter(hit: Hit(effect: "stagger", push: 16,
+                number: time < Start + 200 ? 1 : 2, at: time < Start + 200 ? Start : Start + 200)));
+        again[Start + 300].ActSeek.ShouldBe(expected: 0.1, tolerance: 0.001);
+        again[Start + 300].Act.ShouldNotBe(expected: again[Start + 190].Act, comparer: StringComparer.Ordinal);
+    }
+
+    /// <summary>A fall ends a stumble for good: it does not come back when the body gets up early.</summary>
+    [Fact]
+    public void Stagger_ThenAFall_DoesNotComeBack()
+    {
+        Dictionary<long, RigFrame> frames = Show(fight: time => Fighter(hit: time < Start + 100
+                ? Hit(effect: "stagger", push: 20) : Hit(effect: "down", number: 2, at: Start + 100),
+                fall: time is >= Start + 100 and < Start + 400 ? Fall(at: Start + 100, lasts: 300) : null));
+        frames[Start + 90].Act.ShouldNotBeNull().ShouldStartWith(expected: "stagger_");
+        frames.Where(predicate: frame => frame.Key >= Start + 400).ShouldAllBe(elementPredicate: frame =>
+                frame.Value.Act != "stagger_a" && frame.Value.Act != "stagger_b");
+    }
+
+    /// <summary>
     /// The ground wins over everything, a stumble over every blow that began before it, and what it ended does not
     /// come back. A blow that begins after the stumble shows.
     /// </summary>
