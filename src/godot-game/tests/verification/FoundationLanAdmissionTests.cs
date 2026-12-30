@@ -51,6 +51,46 @@ public sealed class FoundationLanAdmissionTests
     }
 
     /// <summary>
+    /// A player comes back over a silent connection, and so much arrives that the host cannot judge it yet. Then the
+    /// old connection answers and the greeting comes again, so it is refused. After that the old connection is silent
+    /// once more. The refused greeting stays refused and is judged no second time. A new attempt gets the player in.
+    /// </summary>
+    [Fact]
+    public void Return_RefusedAndThenSilentAgain_IsNotJudgedTwice()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator old = room.Join(sender: 2);
+        room.Time += 2001;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        back.Update(elapsedMilliseconds: 0);
+        byte[] hello = room.GuestPort(sender: 5).WireSent.ShouldHaveSingleItem().Payload;
+        room.HostPort.Raw(sender: 5, payload: hello);
+        Flood(room: room, count: 63);
+        room.GuestPort(sender: 2).WireSent.Clear();
+        old.Replica.SendLiveness();
+        room.HostPort.Raw(sender: 2, payload: room.GuestPort(sender: 2).WireSent.ShouldHaveSingleItem().Payload);
+        room.HostPort.Raw(sender: 5, payload: hello);
+        Flood(room: room, count: 62);
+        room.Time += 2001;
+        for (int update = 0; update < 3; update++)
+        {
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        room.HostPort.Sent.Where(predicate: row => row.Peer == 5 && row.Envelope.Kind is "reject" or "baseline")
+                .Where(predicate: row => row.Peer == 5).Select(selector: row => row.Envelope.Reason)
+                .ShouldBe(expected: ["connected"]);
+        room.Host.Link.Peers.Keys.ShouldBe(expected: [2]);
+        FoundationCoordinator again = room.Knock(sender: 6, player: "guest2");
+        for (int pulse = 0; pulse < 4 && !again.Ready; pulse++)
+        {
+            room.Exchange(sender: 6, guest: again);
+        }
+
+        (again.Ready, again.Entry).ShouldBe(expected: (true, EntryKind.Returned));
+    }
+
+    /// <summary>
     /// The session list says "Available" exactly while the host gives a new guest a place: also after a victory, but
     /// not with four players or after a defeat. Without a free survivor the guest gets a place and watches.
     /// </summary>
@@ -103,6 +143,17 @@ public sealed class FoundationLanAdmissionTests
                 release: "0.1.0", limit: 4);
         DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: row), address: "127.0.0.1")
                 .ShouldNotBeNull();
+    }
+
+    /// <summary>Fills one update of the host with messages that nobody can read.</summary>
+    private static void Flood(SurvivorsPublicationTests.Room room, int count)
+    {
+        for (int index = 0; index < count; index++)
+        {
+            room.HostPort.Raw(sender: 9, payload: new byte[] { 1, 2 });
+        }
+
+        room.Host.Update(elapsedMilliseconds: 0);
     }
 
     private static void CheckMovingBaseline()

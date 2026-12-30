@@ -333,17 +333,19 @@ internal sealed class FoundationHostAdmission
         Link.Peers.Add(key: sender, value: new FoundationPeerBinding(bindingId: binding, playerId: hello.PlayerId,
                 actorId: actor, baselineRevision: state.Revision, baseline: baseline, startedAt: Link.Now(),
                 connectionGeneration: Link.Connection?.PeerGeneration(peer: sender) ?? ""));
-        AdmissionHistory(sender: sender).Outcomes.Add(key: hello.AttemptId, value: baseline);
+        AdmissionHistory(sender: sender).Outcomes[key: hello.AttemptId] = baseline;
         Link.Send(peer: sender, envelope: baseline);
         Link.RecordEvent(value: "baseline-offered:" + binding);
     }
 
+    /// <summary>Refuses a greeting for good. One that waited for a silent connection waits no longer.</summary>
     private void Refuse(int sender, FoundationEnvelope hello, SessionReason reason)
     {
+        _returns.Remove(key: sender);
         string word = SessionRefusal.Code(reason: reason);
         var outcome = new FoundationEnvelope(kind: "reject", attemptId: hello.AttemptId,
                 playerId: hello.PlayerId, reason: word);
-        AdmissionHistory(sender: sender).Outcomes.Add(key: hello.AttemptId, value: outcome);
+        AdmissionHistory(sender: sender).Outcomes[key: hello.AttemptId] = outcome;
         Link.Send(peer: sender, envelope: outcome);
         Link.RecordEvent(value: "admission-rejected:" + word);
     }
