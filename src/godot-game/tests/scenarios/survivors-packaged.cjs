@@ -292,18 +292,22 @@ function verifyResources(state, files) {
   return receipts;
 }
 
+// The generator writes the places on a sheet in hundredths of a pixel, and the engine keeps them as 32-bit numbers. So
+// both sides are rounded to the hundredths of the scene before they are compared.
+const hundredths = values => values.map(value => Math.round(value * 100) / 100);
+
 // The sheet rectangle [x, y, width, height] each rig layer draws: the bounds of its uv points in the generated scene
-// source. The generator places every layer on whole sheet pixels, so the live values compare exactly.
+// source. A piece of clothing draws only those cells of the grid of its body that its art touches, so its rectangle can
+// begin and end between two pixels.
 function layerRegions(scene) {
   const regions = {};
   const layers = /^\[node name="([^"]+)" type="Polygon2D" parent="Art"\]\n((?:(?!\[).*\n)*)/gm;
   for (const [, name, body] of scene.matchAll(layers)) {
     const points = body.match(/^uv = PackedVector2Array\(([^)]*)\)$/m)[1].split(',').map(Number);
     const xs = points.filter((_, index) => index % 2 === 0), ys = points.filter((_, index) => index % 2 === 1);
-    const region = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs),
-      Math.max(...ys) - Math.min(...ys)];
-    assert(points.length >= 6 && region.every(Number.isInteger), 'whole-pixel sheet region of ' + name);
-    regions[name] = region;
+    assert(points.length >= 6 && String(points) === String(hundredths(points)), 'sheet points of ' + name);
+    regions[name] = hundredths([Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs),
+      Math.max(...ys) - Math.min(...ys)]);
   }
   return regions;
 }
@@ -349,7 +353,8 @@ function ordered(assets, blink) {
   const rigs = assets.rigs.map(rig => ({...rig, shown: rig.shown.filter(name => name !== blink)}));
   return {...assets, rigs: rigs.sort((a, b) => a.shown.length - b.shown.length),
     crowned: assets.crowned.map(rig => ({...rig, bones: [...rig.bones].sort(),
-      clips: rig.clips.filter(name => name !== 'RESET').sort()}))};
+      clips: rig.clips.filter(name => name !== 'RESET').sort(),
+      regions: Object.fromEntries(Object.entries(rig.regions).map(([name, region]) => [name, hundredths(region)]))}))};
 }
 
 function verifyArt(state, assets) {

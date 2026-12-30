@@ -1371,6 +1371,16 @@ test('StartingSurvivors_OfRunJson_AreTheCountTheDriversWaitFor', async t => {
     assert.deepEqual([art.actors, art.rigs.length, art.crowned.length], [startingSurvivors, startingSurvivors, 1]);
     assert(packaged.gameplayProbe.includes('get_child_count() != ' + startingSurvivors + ':'));
     packaged.verifyArt(state, structuredClone(art));
+    // The engine keeps the places on the sheet as 32-bit numbers. Another place is refused all the same.
+    const moved = by => {
+      const live = structuredClone(art);
+      const [rig] = live.crowned;
+      for (const [name, region] of Object.entries(rig.regions)) rig.regions[name] = region.map(value => Math.fround(value));
+      rig.regions.IT19_ArmBack[1] += by;
+      return live;
+    };
+    packaged.verifyArt(state, moved(0));
+    assert.throws(() => packaged.verifyArt(state, moved(0.01)), {code: 'ERR_ASSERTION'});
   });
   // Godot writes the import and remap files, so a fresh clone does not hold all of them.
   await t.test('every source file the package must hold is a file of the project', () => {
