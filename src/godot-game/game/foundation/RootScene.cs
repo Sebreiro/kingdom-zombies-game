@@ -8,6 +8,7 @@ using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Fight.Drawing;
 using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
@@ -38,6 +39,7 @@ internal sealed class RootScene : IDisposable
         _worldInput.Dispose();
         _appearance?.Dispose();
         _appearance = null;
+        Fight.Dispose();
     }
 
     internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input,
@@ -45,6 +47,7 @@ internal sealed class RootScene : IDisposable
             Action quit)
     {
         _gateway = gateway;
+        Fight = new FightEffects(gateway: gateway);
         _workspace = workspace;
         _names = new ControlNames(gateway: gateway, settings: input.Controls);
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, authority: coordinator);
@@ -86,6 +89,9 @@ internal sealed class RootScene : IDisposable
 
     /// <summary>Gets the volumes of this computer; every player of sounds or music uses its buses.</summary>
     internal SoundSettings Sound { get; }
+
+    /// <summary>Gets what hits do to the picture. The settings switch parts of it off.</summary>
+    internal FightEffects Fight { get; }
 
     internal IInputWorkspace Workspace => _runMenu;
 
@@ -201,6 +207,11 @@ internal sealed class RootScene : IDisposable
             _appearance.Project(readback: readback, local: control?.survivorId, aim: aim);
         }
 
+        if (_appearance?.Drawn is { } drawn)
+        {
+            Fight.Advance(world: world, elapsed: drawn.Elapsed, now: now);
+        }
+
         _campaign.Observe(frame: view with
         {
             Equipment = _appearance?.Drawn,
@@ -254,6 +265,7 @@ internal sealed class RootScene : IDisposable
         _campCues.Reset();
         _spectator.Reset();
         _worldInput.DetachWorld();
+        Fight.Reset();
         _appearance?.Dispose();
         _appearance = null;
     }

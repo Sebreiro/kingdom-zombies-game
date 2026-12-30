@@ -123,6 +123,7 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
+        _scene.Fight.Settle();
 #if DEBUG
         FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _coordinator);
 #endif
@@ -169,6 +170,7 @@ public sealed partial class FoundationRoot : Control
                 polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.Feedback,
                 nowMilliseconds: _runtime.NowMilliseconds, services: _services);
         Observe();
+        _scene.Fight.Shake(world: GetNodeOrNull<Node2D>(path: "World"), now: _runtime.NowMilliseconds);
     }
 
     /// <summary>
