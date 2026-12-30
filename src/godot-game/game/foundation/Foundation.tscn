@@ -362,7 +362,9 @@ offset_top = 480.0
 offset_right = 1120.0
 offset_bottom = 600.0
 theme_override_font_sizes/font_size = 16
-autowrap_mode = 2
+autowrap_mode = 3
+text_overrun_behavior = 3
+max_lines_visible = 4
 theme_override_styles/normal = SubResource("DetailBacking")
 
 [node name="Roster" type="VBoxContainer" parent="."]

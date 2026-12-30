@@ -57,7 +57,7 @@ internal sealed record JoinedState
 
     /// <summary>
     /// Gets the name of a run for a message. When nothing of it is left, the name of the host stands in its place, and
-    /// when that is one endless letter, a part of this letter.
+    /// when that is one endless letter, a part of this letter. The list of sessions shows the same name.
     /// </summary>
     internal static string NameOf(string run, string host)
     {
@@ -69,7 +69,7 @@ internal sealed record JoinedState
         }
 
         int bytes = 0;
-        return string.Concat(values: host.Trim().EnumerateRunes().TakeWhile(predicate: rune =>
+        return string.Concat(values: FoundationDisplay.Line(value: host).EnumerateRunes().TakeWhile(predicate: rune =>
                 (bytes += rune.Utf8SequenceLength) <= MostNameBytes));
     }
 
@@ -82,7 +82,8 @@ internal sealed record JoinedState
         var text = new StringBuilder();
         int bytes = 0;
         int letters = 0;
-        TextElementEnumerator parts = StringInfo.GetTextElementEnumerator(str: name.Trim());
+        TextElementEnumerator parts = StringInfo.GetTextElementEnumerator(str: FoundationDisplay.Line(
+                value: name));
         while (parts.MoveNext())
         {
             string letter = parts.GetTextElement();

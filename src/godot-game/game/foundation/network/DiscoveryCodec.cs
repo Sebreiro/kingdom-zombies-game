@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using KingdomZombies.Multiplayer.Abstractions;
@@ -29,7 +28,8 @@ internal static class DiscoveryCodec
 
     /// <summary>
     /// Reads one datagram, or gives null when it is no session. A host of an older game does not tell its release and
-    /// its limit. It stays in the list, so that a player can read why he cannot join it.
+    /// its limit. It stays in the list, so that a player can read why he cannot join it. A name with a line break is no
+    /// name of a session, because it would cover what stands below it.
     /// </summary>
     internal static SessionAdvertisement? Decode(ReadOnlyMemory<byte> bytes, string address)
     {
@@ -56,7 +56,8 @@ internal static class DiscoveryCodec
             if (root.GetProperty(propertyName: "schema").GetInt32() != 1 || string.IsNullOrWhiteSpace(value: id)
                     || string.IsNullOrWhiteSpace(value: name) || port is < 1 or > 65535
                     || occupied is < 1 or > MostPlayers || limit is < 1 or > MostPlayers
-                    || release.Any(predicate: char.IsControl)
+                    || !FoundationDisplay.IsLine(value: name) || !FoundationDisplay.IsLine(value: host)
+                    || !FoundationDisplay.IsLine(value: release)
                     || status is not ("Available" or "Full" or "Unavailable")
                     || !FoundationEndpoint.TryParse(value: address, address: out _, port: out _))
             {

@@ -6,6 +6,7 @@ using System.Net;
 using System.Net.Sockets;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Multiplayer.Abstractions;
 
 namespace KingdomZombies.Foundation.Setup;
@@ -52,14 +53,16 @@ internal static class RunAdvert
 
     /// <summary>
     /// Gets the row of a hosted run in the session list. The address is left to the discovery. The limit is the one of
-    /// the run, and not of this computer.
+    /// the run, and not of this computer. The name is the one that a guest reads after joining. It is short enough that
+    /// the message always fits, whatever a changed save or profile holds.
     /// </summary>
     internal static SessionAdvertisement Of(FoundationSnapshot snapshot, string sessionName, PlayerProfile profile,
             (string availability, int limit) places, int port, PeerVersion own)
     {
         return new SessionAdvertisement(sessionId: snapshot.SessionId,
-                sessionName: FoundationDisplay.Label(value: sessionName),
-                hostLabel: FoundationDisplay.Label(value: profile.DisplayName), address: "", port: port,
+                sessionName: JoinedState.NameOf(run: sessionName, host: profile.DisplayName),
+                hostLabel: FoundationDisplay.Label(value: FoundationDisplay.Line(value: profile.DisplayName)),
+                address: "", port: port,
                 occupied: snapshot.Participants.Length, availability: places.availability,
                 protocol: own.Protocol, content: own.Content, release: own.Release, limit: places.limit);
     }

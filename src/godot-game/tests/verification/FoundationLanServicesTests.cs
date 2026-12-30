@@ -8,6 +8,7 @@ using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Multiplayer.Abstractions;
 using Shouldly;
 using Xunit;
@@ -215,6 +216,54 @@ public sealed class FoundationLanServicesTests
     }
 
     /// <summary>
+    /// A name with a line break or another control character is no session, so no row and no detail line grows over
+    /// the controls below. Every other letter stays allowed.
+    /// </summary>
+    [Fact]
+    public void Advert_ControlCharactersInAName_AreDropped()
+    {
+        foreach (char letter in "\n\r\t\0\u001b\u007f\u0085\u2028\u2029")
+        {
+            string name = "a" + letter + "b";
+            Heard(row: Row(name: name)).ShouldBeNull(customMessage: "name " + (int)letter);
+            Heard(row: Row(host: name)).ShouldBeNull(customMessage: "host " + (int)letter);
+        }
+
+        foreach (string name in new[]
+        {
+            "Old Mill", "\u5e9f\u571f", "e\u0301", "\U0001F468\u200D\U0001F469", "a\u00a0b",
+        })
+        {
+            SessionAdvertisement read = Heard(row: Row(name: name, host: name)).ShouldNotBeNull();
+            (read.SessionName, read.HostLabel).ShouldBe(expected: (name, name));
+        }
+
+        Heard(row: Row(host: "")).ShouldNotBeNull();
+    }
+
+    /// <summary>
+    /// A save or a profile that a person changed can hold any name. The host still tells one that every guest reads.
+    /// </summary>
+    [Fact]
+    public void Advert_EveryOwnName_IsHeard()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        string many = string.Concat(values: Enumerable.Repeat(element: "\U0001F9DF", count: 300));
+        foreach ((string run, string host, string shown) in new[]
+        {
+            ("Old\nMill\u2028", "Ki\tm", "Old Mill"), ("   ", "Kim", "Kim"), ("\n", "K\nm", "K m"),
+            (many, many, string.Concat(values: Enumerable.Repeat(element: "\U0001F9DF", count: 40))),
+        })
+        {
+            SessionAdvertisement read = Heard(row: RunAdvert.Of(snapshot: room.Host.Snapshot.ShouldNotBeNull(),
+                    sessionName: run, profile: new PlayerProfile(playerId: "p", displayName: host, ordinal: 1),
+                    places: ("Available", 4), port: 47778, own: PeerVersion.Unknown)).ShouldNotBeNull();
+            read.SessionName.ShouldBe(expected: shown);
+            (read.SessionName + read.HostLabel).Any(predicate: char.IsControl).ShouldBeFalse();
+        }
+    }
+
+    /// <summary>
     /// The session file of this computer says how long it waits. The text of an attempt that took too long names the
     /// same number.
     /// </summary>
@@ -284,11 +333,18 @@ public sealed class FoundationLanServicesTests
         return browser;
     }
 
+    /// <summary>Sends an advert and gives what another player reads of it.</summary>
+    private static SessionAdvertisement? Heard(SessionAdvertisement row)
+    {
+        return DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: row), address: "192.168.1.2");
+    }
+
     private static SessionAdvertisement Row(string id = "id", string name = "Equal", string address = "192.168.1.2",
-            int occupied = 1, int limit = 4, string availability = "Available", string release = "0",
+            string host = "Equal", int occupied = 1, int limit = 4, string availability = "Available",
+            string release = "0",
             string? content = null, int protocol = FoundationProtocol.Version)
     {
-        return new SessionAdvertisement(sessionId: id, sessionName: name, hostLabel: "Equal", address: address,
+        return new SessionAdvertisement(sessionId: id, sessionName: name, hostLabel: host, address: address,
                 port: 47778, occupied: occupied, availability: availability, protocol: protocol,
                 content: content ?? PeerVersion.Unknown.Content, release: release, limit: limit);
     }

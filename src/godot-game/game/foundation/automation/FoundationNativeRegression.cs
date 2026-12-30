@@ -70,6 +70,7 @@ internal static class FoundationNativeRegression
                     message: "READY_RETURN_BROWSER_STALE_JOIN_PROGRESS");
         }
         LineAfterAttempt(root: root, menu: menu, services: services, show: list => discovery.Rows = list);
+        DetailOfLongNames(root: root, menu: menu, show: list => discovery.Rows = list);
         foreach (Node child in rows.GetChildren()) { rows.RemoveChild(node: child); child.QueueFree(); }
         root.GetNode<Control>(path: "Browser").Visible = false;
         root.GetNode<Control>(path: "Menu/Start").GrabFocus();
@@ -341,6 +342,29 @@ internal static class FoundationNativeRegression
                     message: "BROWSER_LINE_STANDS_STILL_AFTER_" + reason);
             Require(value: StringComparer.Ordinal.Equals(x: root.GetNode<Label>(path: "Browser/Feedback").Text,
                     y: told), message: "BROWSER_REASON_LOST_AFTER_" + reason);
+        }
+    }
+
+    /// <summary>
+    /// Another computer can announce a name as long as a page, of many words or of one. The line about the chosen
+    /// session stays above the buttons and inside the screen.
+    /// </summary>
+    private static void DetailOfLongNames(Control root, FoundationMenu menu, Action<SessionAdvertisement[]> show)
+    {
+        foreach ((string id, string name) in new[]
+        {
+            ("words", string.Concat(values: Enumerable.Repeat(element: "W ", count: 512))),
+            ("word", new string(c: 'W', count: 1024)),
+        })
+        {
+            show(obj: [Advertisement(id: id, name: name, occupied: 1)]);
+            menu.Tick(nowMilliseconds: 11);
+            root.GetNode<Control>(path: "Browser/Scroll/Rows").GetChild<Control>(idx: 0).GrabFocus();
+            Label detail = root.GetNode<Label>(path: "Browser/Detail");
+            float end = detail.Position.Y + Math.Max(val1: detail.Size.Y, val2: detail.GetCombinedMinimumSize().Y);
+            Require(value: detail.Visible && end <= root.GetNode<Control>(path: "Browser/Footer").Position.Y,
+                    message: "BROWSER_DETAIL_OVER_THE_BUTTONS_" + id);
+            Require(value: detail.GetVisibleLineCount() == 4, message: "BROWSER_DETAIL_OUTSIDE_THE_SCREEN_" + id);
         }
     }
 
