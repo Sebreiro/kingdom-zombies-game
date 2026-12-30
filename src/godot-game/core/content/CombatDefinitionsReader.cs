@@ -121,7 +121,7 @@ internal static class CombatDefinitionsReader
                 reach: ranged ? null : Number(parent: row, field: "reachUnits", minimum: 0.001m, maximum: 1000)
                         * RunWorld.SubunitsPerUnit,
                 stamina: Number(parent: row, field: "staminaCost", minimum: 0.001m, maximum: 10000),
-                force: ranged ? 0 : Number(parent: row, field: "force", minimum: 0,
+                force: ranged ? 0 : CampaignFields.Exact(parent: row, field: "force", minimum: 0,
                         maximum: ImpactReader.MaximumForce));
     }
 

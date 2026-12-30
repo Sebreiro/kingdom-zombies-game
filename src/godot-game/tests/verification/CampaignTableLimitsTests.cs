@@ -88,19 +88,6 @@ public sealed partial class CampaignTableLimitsTests
                         comparisonType: StringComparison.Ordinal));
     }
 
-    /// <summary>
-    /// Is true when the reason names only the number of a blow itself. The reader of these numbers gives the field, but
-    /// no limits.
-    /// </summary>
-    private static bool Blow(string field, string? reason)
-    {
-        string? name = field.StartsWith(value: "/impact/", comparisonType: StringComparison.Ordinal)
-                ? field[1..].Replace(oldChar: '/', newChar: '.')
-                : field.EndsWith(value: Force, comparisonType: StringComparison.Ordinal) ? Force[1..] : null;
-        return name is not null && reason?.EndsWith(value: ": " + name, comparisonType: StringComparison.Ordinal)
-                == true;
-    }
-
     private static string Text(JsonElement row, string name)
     {
         return row.GetProperty(propertyName: name).GetString().ShouldNotBeNull();
@@ -140,7 +127,7 @@ public sealed partial class CampaignTableLimitsTests
             }
 
             if (limit.Follows is null && (Message(edits: (path, field, value)) is not null
-                    || !(Own().IsMatch(input: reason ?? "") || Blow(field: field, reason: reason))))
+                    || !Own().IsMatch(input: reason ?? "")))
             {
                 yield return FormattableString.Invariant(
                         formattable: $"{field} {value} depends on another value, and no text says so: {reason}");
