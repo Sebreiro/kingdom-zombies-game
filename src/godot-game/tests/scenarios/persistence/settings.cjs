@@ -1,7 +1,7 @@
 'use strict';
 
 // The settings of a run: a new run with changed values, Load game without a name, the save with the locked form after a
-// file was edited, a broken file, a host whose port another program holds, and the settings after a defeat.
+// file was edited, broken files, a host whose port another program holds, and the settings after a defeat.
 
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -267,6 +267,39 @@ async function emptyName(state, peer) {
   await menu(state, peer);
 }
 
+// The session file of this computer is wrong. A host reads that and not that the save is bad, and with the corrected
+// file the next press of Start opens the save. The file is not part of a save.
+async function brokenSession(state, peer, save, roots) {
+  const file = path.join(state.project, 'content/config/session-save.json');
+  const shipped = fs.readFileSync(file, 'utf8');
+  const wrong = JSON.parse(shipped);
+  wrong.session.connectionLossSeconds = WrongLength;
+  const own = path.join(roots[1], save.runId);
+  const before = hashes(own);
+  await session.openLoad(state, peer);
+  await session.openLocked(state, peer, {...save, hosted: true});
+  let shown;
+  try {
+    fs.writeFileSync(file, JSON.stringify(wrong, null, 2));
+    await activate(state, peer, 'Setup/Start');
+    const field = 'session.connectionLossSeconds';
+    ({persistence: {Setup: shown}} = await form(state, peer, setup => !setup.Starting && setup.Errors.length > 0,
+      'the wrong session file'));
+    assert.equal(fourParts({side: shown.Side, errors: shown.Errors, roots, wanted: {file: 'session-save.json', field,
+      label: field, value: WrongLength, reason: 'config.reason.number', text: reasonText('number')}}), null,
+    'the parts of the session file');
+    assert.deepEqual([shown.Locked, shown.CanStart, shown.Focused], [true, true, 'Start'], 'the form stays');
+    assert.deepEqual(hashes(own), before, 'the save stays as it is');
+  } finally {
+    fs.writeFileSync(file, shipped);
+  }
+  await activate(state, peer, 'Setup/Start');
+  await world(state, peer, 'the hosted run after the correction');
+  await native.endRun(state, peer);
+  await menu(state, peer);
+  return shown.Side;
+}
+
 // A text in the place of the day length. The press of Start reads the files again, so the corrected one opens the run.
 async function brokenFile(state, peer, time, roots) {
   time.write(WrongLength);
@@ -395,6 +428,7 @@ async function run(state) {
     const loaded = await loadLocked(state, peer, save);
     await native.endRun(state, peer);
     await menu(state, peer);
+    const wrongSession = await brokenSession(state, peer, save, roots);
     const edited = await openNew(state, peer);
     assert.deepEqual(edited.Values, {...Shipped, DayLength: String(EditedSeconds / 60)}, 'a new run takes the edit');
     await activate(state, peer, 'Setup/Back');
@@ -409,8 +443,8 @@ async function run(state) {
     assert.equal(paths(errors.join('\n'), roots), null, 'no error shows a path');
     assert.equal(addresses(JSON.stringify({header: save.header, body: save.body}),
       ['127.0.0.1:' + state.port, ':' + state.port]), null, 'no address in the save');
-    return native.evidence(state, id, [peer], {first: opened, filled, nights, sequence, loaded, edited: edited.Values,
-      broken, host, defeat, errors, steps: campaign.allSteps(state)});
+    return native.evidence(state, id, [peer], {first: opened, filled, nights, sequence, loaded, wrongSession,
+      edited: edited.Values, broken, host, defeat, errors, steps: campaign.allSteps(state)});
   } finally {
     time.restore();
   }

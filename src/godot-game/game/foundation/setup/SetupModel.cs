@@ -62,7 +62,7 @@ internal sealed class SetupModel
         {
             ImmutableArray<(SetupFocus? field, DefinitionFault fault)>.Builder errors = ImmutableArray
                     .CreateBuilder<(SetupFocus? field, DefinitionFault fault)>();
-            if (Form.Files.Fault is { } file)
+            if ((Form.Files.Fault ?? _fault) is { } file)
             {
                 errors.Add(item: (null, file));
             }
@@ -89,6 +89,11 @@ internal sealed class SetupModel
                 return Form.Files.Fault is { } file ? FaultText.Side(fault: file, copy: _copy,
                         title: Locked ? "config.error.saved-title" : FaultText.FileTitle)
                         : Failure(id: "run-settings.error.start");
+            }
+
+            if (_fault is not null)
+            {
+                return FaultText.Side(fault: _fault, copy: _copy, title: FaultText.FileTitle);
             }
 
             if (_failure is not null)
@@ -155,7 +160,7 @@ internal sealed class SetupModel
         switch (target)
         {
             case SetupFocus.Start:
-                _failure = null;
+                (_failure, _fault) = (null, null);
                 _starting = 1;
                 break;
             case SetupFocus.Reset:
@@ -225,11 +230,13 @@ internal sealed class SetupModel
     /// <summary>
     /// Ends a start that did not work. The values stay, and Start has the focus while it works.
     /// <paramref name="failure"/> is the key of a sentence, or null when a wrong value says it all.
+    /// <paramref name="fault"/> is a wrong value of a file that the form does not hold. It shows instead of the text.
     /// </summary>
-    internal void Stop(string? failure)
+    internal void Stop(string? failure, DefinitionFault? fault = null)
     {
         _starting = 0;
         _failure = failure;
+        _fault = fault;
         Editing = false;
         Focus = First;
     }
@@ -272,6 +279,9 @@ internal sealed class SetupModel
 
     /// <summary>The key of the sentence about a start that failed. It goes with the next change.</summary>
     private string? _failure;
+
+    /// <summary>The wrong value that ended the start, in a file that the form does not hold.</summary>
+    private DefinitionFault? _fault;
     private int _starting;
 
     private SetupFocus First => Enabled(target: SetupFocus.Start) ? SetupFocus.Start : SetupFocus.Back;
@@ -339,7 +349,7 @@ internal sealed class SetupModel
     /// <summary>Follows a change of the values. A button that no longer works loses the focus.</summary>
     private void Changed()
     {
-        _failure = null;
+        (_failure, _fault) = (null, null);
         Focus = Enabled(target: Focus) ? Focus : First;
     }
 }

@@ -331,6 +331,33 @@ public sealed class SetupVisitTests : IDisposable
         _load.Model.Message.ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// The session file of this computer is wrong, and a host loads a good save. The form names this file and its field
+    /// (U-58) and keeps the save. Start reads the file again, so the corrected one opens the run.
+    /// </summary>
+    [Fact]
+    public void Start_LockedHostWithAWrongSessionFile_NamesTheFile()
+    {
+        Open(row: 0, hosted: true);
+        SetupModel model = _visit.Model.ShouldNotBeNull();
+        _failure = Should.Throw<InvalidDataException>(actual: () => FoundationLanServicesTests.Limits(loss: 900,
+                join: 30));
+        _opening = false;
+        Start();
+        _visit.Model.ShouldBeSameAs(expected: model);
+        (model.Side.Title, model.CanStart, model.Focus, _load.Shown).ShouldBe(expected: ("config.error.title", true,
+                SetupFocus.Start, false));
+        model.Side.Lines.Take(count: 3).ShouldBe(expected: ["File: session-save.json",
+            "Field: session.connectionLossSeconds", "Value: 900"]);
+        model.Side.Lines[^1].ShouldBe(expected: "Correct the file, then press Start again.");
+        (SetupFocus? field, DefinitionFault fault) = model.Errors.ShouldHaveSingleItem();
+        (field, fault.File, model.Form.Files.Error).ShouldBe(expected: (null, "session-save.json", null));
+        _failure = null;
+        Start();
+        (_begun.Count, _begun[^1].saved is null, model.Errors.Length).ShouldBe(expected: (2, false, 0));
+        _home.ShouldBeEmpty();
+    }
+
     private readonly SaveServiceBench _bench = new();
     private readonly LoadVisit _load;
     private readonly SetupVisit _visit;

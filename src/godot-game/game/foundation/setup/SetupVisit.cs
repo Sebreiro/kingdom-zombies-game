@@ -97,7 +97,8 @@ internal sealed class SetupVisit
     /// <summary>
     /// Takes the error of a run that did not open. The values stay on the screen, and Start can try the save again.
     /// Only a save that cannot be opened leads to the opener. That is an <see cref="InvalidDataException"/> while
-    /// <paramref name="opening"/> says that the saved run was being opened. No other error blames the save.
+    /// <paramref name="opening"/> says that the saved run was being opened. No other error blames the save. A wrong
+    /// file of this computer is named with its field.
     /// </summary>
     internal void Fail(Exception error, bool opening)
     {
@@ -117,7 +118,8 @@ internal sealed class SetupVisit
 
         bool network = model.Hosted && (error.Message is FoundationServices.VersionMissing
                 || error.Message.StartsWith(value: "ENET_ERROR:", comparisonType: StringComparison.Ordinal));
-        model.Stop(failure: network ? "run-settings.error.network" : OtherFailure);
+        model.Stop(failure: network ? "run-settings.error.network" : OtherFailure,
+                fault: DefinitionFault.Of(error: error));
     }
 
     /// <summary>Hides the screen.</summary>
