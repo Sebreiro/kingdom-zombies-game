@@ -5,6 +5,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using KingdomZombies.Core;
 
 namespace KingdomZombies.Inspection.Data;
 
@@ -13,7 +14,8 @@ internal static class DataTextJson
 {
     internal static JsonElement Parse(byte[] bytes, string file)
     {
-        Require(valid: bytes.Length is > 0 and <= 1048576 && bytes[0] != 239, reason: file + " bytes bound/BOM");
+        Require(valid: bytes.Length > 0 && bytes.Length <= ContentPack.DocumentLimit(path: file) && bytes[0] != 239,
+                reason: file + " bytes bound/BOM");
         string text;
         try
         {

@@ -13,8 +13,8 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves that the field reference names the limits that the loader has: for every number of the campaign tables, and
-/// of the part of the combat table that belongs to the campaign, the lowest and the highest documented value load, and
-/// a value a little beyond each of them is refused.
+/// of the parts of the combat table that belong to the campaign and to the force of a blow, the lowest and the highest
+/// documented value load, and a value a little beyond each of them is refused.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed partial class CampaignTableLimitsTests
@@ -73,16 +73,32 @@ public sealed partial class CampaignTableLimitsTests
                         allowed: row.GetProperty(propertyName: "allowed")), comparer: StringComparer.Ordinal);
     }
 
+    private const string Force = "/force";
+
     /// <summary>
     /// Is true for every number of a campaign table, and in the combat table for the spit, the number of zombies that
-    /// can strike one target, and the gravity of the arrow.
+    /// can strike one target, the gravity of the arrow, and the force of a blow with what it does.
     /// </summary>
     private static bool Campaign(string path, string field)
     {
-        string[] parts = ["/attacks/6/", "/projectiles/1/", "/contactLimits/",
+        string[] parts = ["/attacks/6/", "/projectiles/1/", "/contactLimits/", "/impact/",
             "/projectiles/0/gravityUnitsPerSecondSquared"];
-        return path is not Combat || parts.Any(predicate: part => field.StartsWith(value: part,
-                comparisonType: StringComparison.Ordinal));
+        return path is not Combat || field.EndsWith(value: Force, comparisonType: StringComparison.Ordinal)
+                || parts.Any(predicate: part => field.StartsWith(value: part,
+                        comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Is true when the reason names only the number of a blow itself. The reader of these numbers gives the field, but
+    /// no limits.
+    /// </summary>
+    private static bool Blow(string field, string? reason)
+    {
+        string? name = field.StartsWith(value: "/impact/", comparisonType: StringComparison.Ordinal)
+                ? field[1..].Replace(oldChar: '/', newChar: '.')
+                : field.EndsWith(value: Force, comparisonType: StringComparison.Ordinal) ? Force[1..] : null;
+        return name is not null && reason?.EndsWith(value: ": " + name, comparisonType: StringComparison.Ordinal)
+                == true;
     }
 
     private static string Text(JsonElement row, string name)
@@ -124,7 +140,7 @@ public sealed partial class CampaignTableLimitsTests
             }
 
             if (limit.Follows is null && (Message(edits: (path, field, value)) is not null
-                    || !Own().IsMatch(input: reason ?? "")))
+                    || !(Own().IsMatch(input: reason ?? "") || Blow(field: field, reason: reason))))
             {
                 yield return FormattableString.Invariant(
                         formattable: $"{field} {value} depends on another value, and no text says so: {reason}");

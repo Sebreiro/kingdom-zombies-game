@@ -210,8 +210,7 @@ public sealed partial class InspectionRoot : Node2D
 
             using var file = Godot.FileAccess.Open(path: native, flags: Godot.FileAccess.ModeFlags.Read);
             int limit = path.EndsWith(value: ".json", comparisonType: StringComparison.Ordinal)
-                    ? ContentPack.MaxDocumentBytes : ContentPack.MaxResourceBytes;
-            limit = path is "content/packs/common.json" ? 2_097_152 : limit;
+                    ? ContentPack.DocumentLimit(path: path) : ContentPack.MaxResourceBytes;
             if (file is null)
             {
                 throw new IOException(message: "missing or oversized resource");

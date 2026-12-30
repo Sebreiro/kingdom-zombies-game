@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using KingdomZombies.Core;
 
 namespace KingdomZombies.Foundation.Fight;
 
@@ -14,11 +15,11 @@ internal static class FightNumbersReader
     /// <summary>The path of the document inside the game.</summary>
     internal const string DocumentPath = "content/config/presentation.json";
 
-    /// <summary>The document also holds the description of its own fields, which makes it large.</summary>
-    internal const int MaximumBytes = 4_194_304;
-
     /// <summary>The most drops, spots, sparks or puffs that a table may keep at once.</summary>
     internal const int MostPieces = 1000;
+
+    /// <summary>The document also holds the description of its own fields, which makes it large.</summary>
+    internal static int MaximumBytes => ContentPack.DocumentLimit(path: DocumentPath);
 
     internal static FightNumbers Parse(ReadOnlyMemory<byte> bytes)
     {

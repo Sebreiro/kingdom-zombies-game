@@ -1188,8 +1188,8 @@
     "sourceSections": [
       {
         "id": "13.2",
-        "sha256": "6e6afc12d0e8dd44c481fcdfd99a92c0890799de92d41da58ac8598fd0fc829e",
-        "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
+        "sha256": "138a444258a4bd2548246b6427f1af4a344dc87308701c6fa822bd9868102bbb",
+        "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Heavy blow of a hand | Hold Ctrl, then press the button of the hand |\n| Shove | F |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Two switches, for blood and for the hit pause with the camera kick, are on by default and saved locally (section 17.15). Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
       },
       {
         "id": "3.4",
@@ -1203,8 +1203,13 @@
       },
       {
         "id": "13.3",
-        "sha256": "3a7b8097c33db3157c02ce9f09e3236104d7818fcbd59bb1fdd2574d5db7db91",
-        "text": "### 13.3 Art and animation completeness\n\nUse the supplied references for pixel-art materials, proportions, palette, and atmosphere. The written progression takes precedence over their exact silhouettes.\n\nRequired finished content:\n\n- A coherent handcrafted environment with readable foreground, ground, background, day/night lighting, and boundaries.\n- Three main-building appearances: campfire/boxes, wooden shelter, metal-reinforced building with two separate attached guard towers.\n- Three wall tiers and three standalone tower tiers, including construction, damage, and destroyed-site states.\n- Portals with visible damage, defense/retaliation warning, destruction, and permanently destroyed states.\n- Visually distinct silhouettes for all seven zombie types, including the fat bloater.\n- Survivor and zombie equipment presentation for every applicable slot and all required items.\n- Character idle, walking, sprinting where used, jumping/landing where used, melee, bow firing, hit reaction, and death states.\n- NPC gathering, building/repairing, carrying, and relevant work feedback; tower firing; spitting and cosmetic bloater death effects.\n- Rabbit and deer idle/movement/flee/hit/death presentation.\n- A readable icon for every inventory definition, with stack, rotation, durability, and legacy-layout feedback.\n- A leadership crown with player identification using both color and number/name. It must not hide actual equipment status.\n- Corpse and loot-pile interactions that remain readable when many bodies overlap.\n\nReused assets are permitted. Placeholder or missing visuals that obscure a required mechanic do not meet completion. Animation layers must work with one-handed pairs, bows/arrows, clothing, armor, and bags across the supported character shapes. Cosmetic effects cannot hide essential targets or delete their loot.\n"
+        "sha256": "be55c09c81b7b92b9b0556220718237b6682182d88ca2ee5ec5b5cb6dd7db9d4",
+        "text": "### 13.3 Art and animation completeness\n\nUse the supplied references for pixel-art materials, proportions, palette, and atmosphere. The written progression takes precedence over their exact silhouettes.\n\nRequired finished content:\n\n- A coherent handcrafted environment with readable foreground, ground, background, day/night lighting, and boundaries.\n- Three main-building appearances: campfire/boxes, wooden shelter, metal-reinforced building with two separate attached guard towers.\n- Three wall tiers and three standalone tower tiers, including construction, damage, and destroyed-site states.\n- Portals with visible damage, defense/retaliation warning, destruction, and permanently destroyed states.\n- Visually distinct silhouettes for all seven zombie types, including the fat bloater.\n- Survivor and zombie equipment presentation for every applicable slot and all required items.\n- Character idle, walking, sprinting where used, jumping/landing where used, melee, bow firing, hit reaction, and death states. Section 17.15 adds the wind-up, the heavy blow, the shove, the stumble, the fall, the rise and the signs of wounds.\n- NPC gathering, building/repairing, carrying, and relevant work feedback; tower firing; spitting and cosmetic bloater death effects.\n- Rabbit and deer idle/movement/flee/hit/death presentation.\n- A readable icon for every inventory definition, with stack, rotation, durability, and legacy-layout feedback.\n- A leadership crown with player identification using both color and number/name. It must not hide actual equipment status.\n- Corpse and loot-pile interactions that remain readable when many bodies overlap.\n\nReused assets are permitted. Placeholder or missing visuals that obscure a required mechanic do not meet completion. Animation layers must work with one-handed pairs, bows/arrows, clothing, armor, and bags across the supported character shapes. Cosmetic effects cannot hide essential targets or delete their loot.\n"
+      },
+      {
+        "id": "17.15",
+        "sha256": "737f2c905ac608c8adcd3b9280ac127cebadcfe33e0718ebd0b691888c31d793",
+        "text": "### 17.15 Living fights: force, wind-ups, heavy blows and a shove (2026-12-30, quick 261230-0l7)\n\nRequested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls.\n\n- **Force and weight.** Every melee attack has a force (table in section 4.3), and every body has a weight: 2 for a survivor, and the weight of its kind for a zombie (table in section 9.1). An unarmed zombie strikes with the unarmed force of its kind. A weapon in the hands of a zombie has the force of the weapon times the weapon multiplier of the kind. When a melee blow takes health, the force minus the weight of the target is the surplus of the blow. Without a surplus the blow only hurts. An arrow and a spit never push, stagger or throw down.\n- **Push.** A surplus moves the target away from the attacker at once, 0.4 u for each point and at most 2 u. When both stand at the same place, the target moves the way the attacker looks. The push stops where walking would stop: at the ends of the map, at a living portal for a survivor and at a finished wall for a zombie.\n- **Stagger.** A surplus also makes the target stagger, 0.15 seconds for each point and at most 0.75 seconds. A staggering body can walk, but it begins no strike, heavy blow, shove, shot or spit, and it loses a blow that it was winding up. When it is hit again, the later end counts.\n- **Knockdown.** A surplus of 3 or more throws the target down. A target with less than 10 stamina is thrown down by every melee blow that takes health. The body lies for 0.8 seconds and needs 0.6 seconds to stand up. In this time it does not move, jump, attack, eat or work; a drawn bow comes down and an open bag closes. Items can still be moved in an open inventory. Blows hurt a lying body as usual. While a body lies or stands up, and for 1.5 seconds after that, no blow and no shove pushes it, staggers it or throws it down again.\n- **Who is never pushed.** Structures, portals and the archers of the towers and of the main building take no push, no stagger and no knockdown. A blow that kills does not push either; the dead body falls as in section 17.12.\n- **Wind-up of a zombie.** Every melee blow of a zombie, against a survivor or a structure, begins with a wind-up. Its length is in the table of section 9.1. At its start the zombie turns to its target and pays the stamina. While it winds up it stands still and does not turn. The interval counts from the start of the wind-up, and the next blow begins only when the interval is over and the last blow has landed or was lost. Shots and spits have no wind-up.\n- **Landing and miss.** The blow lands at the end of the wind-up. It hits only the target that it was meant for, and only when that target still lives, is not inside a building, stands in front of the zombie, is within the reach of the blow and is not behind terrain. Otherwise the blow misses: it does no damage and wears nothing. A survivor can therefore step away from a blow, or stop it with a hit that staggers the zombie. A lost or missed blow keeps its stamina cost and its interval. This replaces the older rule that a melee attack of a zombie hurts in the moment in which it begins. Strikes of survivors still hurt at once, except the heavy blow.\n- **Heavy blow.** While the player holds \"Heavy blow\", a press of a hand button begins a heavy blow of that hand. It needs a usable melee weapon or an empty hand; a hand with a bow draws the bow as usual. The hand pays 2.5 times its stamina at once and waits 1.5 times its interval, counted from the press. The blow lands 0.4 seconds after the press on the nearest enemy in front of the survivor within the reach of that hand, or on a portal, or it misses. It does 1.5 times the damage and has 2 times the force. During the wind-up the survivor can walk, turn, jump, shove and strike with the other hand; the side in which it looks at the landing counts. A survivor has only one heavy blow in the air. The blow is lost when the survivor staggers, is thrown down, dies, goes inside a building or loses its player. A button that stays held does not repeat a heavy blow.\n- **Shove.** A press of \"Shove\" turns the survivor to the mouse pointer and kicks. It works with any items in the hands. It reaches the nearest living enemies in front within 1.2 u that terrain does not hide, at most 3. A shove has the force 5 and pushes and staggers by the same rule as a blow, but it takes no health, wears nothing and never throws down. It costs 8 stamina, more with a heavy load as for every action, also when it reaches nobody. The next shove is possible after 0.9 seconds; the hands do not wait for it. A shove lets a drawn bow down and closes an open bag. It does nothing to portals and structures. A staggering or lying survivor, or one inside a building, cannot shove.\n- **Characters without a player.** Camp survivors without a player and zombies use neither the heavy blow nor the shove. Force, weight, stagger and knockdown apply to them as to everybody.\n\n| Rule of a hit | Value |\n| --- | --- |\n| Weight of a survivor | 2 |\n| Push for each point of surplus | 0.4 u |\n| Longest push | 2 u |\n| Stagger for each point of surplus | 0.15 s |\n| Longest stagger | 0.75 s |\n| Surplus that throws down | 3 |\n| Stamina below which every blow throws down | 10 |\n| Time on the ground | 0.8 s |\n| Time to stand up | 0.6 s |\n| Steady time after standing up | 1.5 s |\n| Share of health at which wounds show | 35% |\n| Heavy blow: force | 2 times |\n| Heavy blow: damage | 1.5 times |\n| Heavy blow: stamina | 2.5 times |\n| Heavy blow: interval | 1.5 times |\n| Heavy blow: wind-up | 0.4 s |\n| Shove: force | 5 |\n| Shove: reach | 1.2 u |\n| Shove: stamina | 8 |\n| Shove: interval | 0.9 s |\n| Shove: most targets | 3 |\n\n- **Controls.** \"Heavy blow\" (Ctrl, held) and \"Shove\" (F) are actions of the controls page of section 17.10 and can be changed. Ctrl is also a part of the quick transfer; that one works in the inventory only, and the heavy blow in the world only. A stored file of controls without the two actions gets their defaults.\n- **HUD.** The action row has a tile for the shove beside the two hands. It shows the current button and the wait for the next shove. The tile of a hand shows \"Heavy\" with a bar that fills during the wind-up, and then the longer wait. All three tiles show \"Staggered\" or \"Down\" while the survivor is in that state. A refused press says why: \"Attack cooling down.\", \"Not enough stamina to attack.\", \"Shove cooling down.\", \"Not enough stamina to shove.\", \"Staggered. Wait a moment.\" or \"Knocked down. Wait until you stand.\"\n- **Two switches.** The start menu and the in-run menu have the page \"Picture\" with the switches \"Blood\" and \"Hit pause and camera kick\". Both are on at first. They act at once, belong to the player's computer and are saved there in their own file, apart from saves and from the host.\n- **Motion.** A zombie draws its arm back until just before the blow lands, so a player can see it coming. A heavy blow is held back and then released. A body that is hit moves with the blow: the head for a punch, the belly for a thrust, the whole trunk for a swing, and forward for a blow from behind. A staggering body stumbles. A blow from the front throws a body on its back and one from behind on its face, and it stands up from there; there are five falls and four ways to rise. Everybody sees the same fall.\n- **Wounds are only shown.** A character with at most 35% of its health left shows its wounds: a zombie drags a leg, and a survivor bends and presses an empty hand to its side. This changes neither speed nor any other value.\n- **Blood.** Every hit that takes health throws drops of blood away from the blow, dark ones from a zombie, red ones from a survivor and the acid color from a bloater. Worn armor lets less through. Drops that fall leave spots on the ground for 26 seconds, and the weapon and the body that was hit keep stains that fade within 80 seconds. At most 220 drops fly and 120 spots lie at the same time. A shove draws no blood. Blood is a picture: it takes no health, and no wound bleeds on. It never hides or deletes loot. Bodies are never cut apart.\n- **Sparks and dust.** A blow on plated armor or a helmet throws sparks, one on improvised armor dust, and one on clothes a few threads. Armor that has broken counts as clothes.\n- **Hit pause and camera kick.** When a hit staggers, throws down or kills, the pictures of both characters stand still for 0.07 seconds and then catch up. A hit within 9 u of the player's own survivor also moves the picture by at most 5 px for 0.15 seconds. Neither changes the time or a place in the game.\n- **Sounds.** Heavy blows, the kick and its hit, a body that falls to the ground, the effort of standing up and blood have their own sounds. The voice of a zombie sounds at the start of its wind-up, and the blow at its landing. A helmet sounds like metal. Without blood there is no sound of blood. The sound generator computes all of them; nothing comes from a recording.\n- **Only on this computer.** Each computer draws the effects of a fight for itself from the published hits. They are not sent and not saved, so single drops can differ between players.\n- **Nothing new is saved.** Stagger, knockdown, a blow in the air and the wait for a shove are kept only while the run is open, like a drawn bow. In a loaded run nobody is staggered, lies down or winds up.\n- **Network.** The LAN protocol has version 10, and the search for games in the LAN asks with `KZ10?`. This replaces version 9 and `KZ9?` in 17.14. An attack request can ask for a heavy blow of its hand, and there is a new request for the shove. The public state of a character has its last hit for one second (time, kind of blow, side, effect, push), a fall with its end, a blow that winds up with its landing, a heavy strike, the last shove, and whether the wounds show. The private state of a player has the ends of its stagger and its fall, the wait of the shove and the heavy blow in the air. Computers with different protocol versions cannot play together.\n- **Unchanged.** Damage, reach, intervals and stamina costs of the normal attacks, the draw and the flight of an arrow, armor and wear, the limits on how many zombies strike one target, the priorities of zombies, the rule that friends do each other no harm, the save format and the list of items.\n"
       },
       {
         "id": "13.4",
@@ -1213,8 +1218,8 @@
       },
       {
         "id": "9.1",
-        "sha256": "a988e3918f981df83e225389872842aa2394311dff263fd9f519f230d5197f91",
-        "text": "### 9.1 Required zombie roster — proposed baseline stats\n\nEach archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse.\n\n| Archetype | Health | Walk speed | Unarmed damage / interval | Equipped-weapon damage multiplier | Defining behavior |\n| --- | ---: | ---: | --- | ---: | --- |\n| Shambler | 65 | 1.5 u/s | 8 / 1.2 s | 1.0 | Basic slow attacker |\n| Runner | 45 | 2.7 u/s | 6 / 0.65 s | 0.9 | Fast, fragile attacker |\n| Brute | 240 | 1.0 u/s | 22 / 1.6 s | 1.35 | Tough, strong attacker |\n| Armored | 120 | 1.3 u/s | 10 / 1.2 s | 1.0 | Guaranteed usable body armor |\n| Spitter | 80 | 1.2 u/s | 6 / 1.4 s | 0.85 | Natural direct-hit spit attack |\n| Zombie archer | 65 | 1.4 u/s | 6 / 1.1 s | 1.0 | Guaranteed usable bow and physical arrows |\n| Acid bloater | 180 | 1.0 u/s | 12 / 1.5 s | 1.0 | Fat silhouette; cosmetic acid splash on death |\n\n**Additional proposed defaults:** zombie stamina 100, regeneration 12 per second after the common 0.5-second action delay, unarmed stamina cost 3, unarmed reach 1.1 u, and no natural health recovery or food consumption. Weight penalties and actual item durability still apply. Bloater splash radius is 3 u and cosmetic stain lifetime 20 seconds.\n\nAny archetype can use compatible equipped weapons, including bows. Its type name does not exempt it from physical ammunition or armor rules. The default archer loadout guarantees 24–48 arrows; an armored zombie guarantees body armor. Other random loadouts must remain legal.\n\n**Proposed attack priorities:** use a usable melee attack at contact range; otherwise use an equipped bow with arrows; otherwise use the spitter's natural ranged attack if available; otherwise close for melee. A zombie seeks the main building, attacks obstructing defenses, and engages nearby threatening survivors or exposed standalone towers within 12 u. Towers are valid attack targets even though they do not establish a camp border. Portal defenders prioritize nearby attackers while their portal is threatened.\n"
+        "sha256": "77c4c6038d53374b55a3a07f588141164b47524b93ad4e142ab8b0a6e54d72e2",
+        "text": "### 9.1 Required zombie roster — proposed baseline stats\n\nEach archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse.\n\n| Archetype | Health | Walk speed | Unarmed damage / interval | Equipped-weapon damage multiplier | Defining behavior | Weight | Wind-up | Unarmed force |\n| --- | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: |\n| Shambler | 65 | 1.5 u/s | 8 / 1.2 s | 1.0 | Basic slow attacker | 2 | 0.45 s | 1 |\n| Runner | 45 | 2.7 u/s | 6 / 0.65 s | 0.9 | Fast, fragile attacker | 1 | 0.25 s | 1 |\n| Brute | 240 | 1.0 u/s | 22 / 1.6 s | 1.35 | Tough, strong attacker | 6 | 0.7 s | 5 |\n| Armored | 120 | 1.3 u/s | 10 / 1.2 s | 1.0 | Guaranteed usable body armor | 3 | 0.5 s | 2 |\n| Spitter | 80 | 1.2 u/s | 6 / 1.4 s | 0.85 | Natural direct-hit spit attack | 2 | 0.45 s | 1 |\n| Zombie archer | 65 | 1.4 u/s | 6 / 1.1 s | 1.0 | Guaranteed usable bow and physical arrows | 2 | 0.45 s | 1 |\n| Acid bloater | 180 | 1.0 u/s | 12 / 1.5 s | 1.0 | Fat silhouette; cosmetic acid splash on death | 4 | 0.6 s | 2 |\n\nWeight, wind-up and force belong to the rules of section 17.15. The multiplier for equipped weapons also applies to the force of the weapon.\n\n**Additional proposed defaults:** zombie stamina 100, regeneration 12 per second after the common 0.5-second action delay, unarmed stamina cost 3, unarmed reach 1.1 u, and no natural health recovery or food consumption. Weight penalties and actual item durability still apply. Bloater splash radius is 3 u and cosmetic stain lifetime 20 seconds.\n\nAny archetype can use compatible equipped weapons, including bows. Its type name does not exempt it from physical ammunition or armor rules. The default archer loadout guarantees 24–48 arrows; an armored zombie guarantees body armor. Other random loadouts must remain legal.\n\n**Proposed attack priorities:** use a usable melee attack at contact range; otherwise use an equipped bow with arrows; otherwise use the spitter's natural ranged attack if available; otherwise close for melee. A zombie seeks the main building, attacks obstructing defenses, and engages nearby threatening survivors or exposed standalone towers within 12 u. Towers are valid attack targets even though they do not establish a camp border. Portal defenders prioritize nearby attackers while their portal is threatened.\n"
       }
     ],
     "files": [
@@ -1359,7 +1364,7 @@
                   0
                 ],
                 "lootLifetimeIndependent": true,
-                "bloodParticles": 0,
+                "bloodParticles": 220,
                 "dismemberment": false,
                 "stainDamages": false,
                 "profiles": [
@@ -2068,6 +2073,96 @@
                   "energy": 0.7,
                   "radiusPixels": 70,
                   "cosmeticOnly": true
+                }
+              },
+              "blood": {
+                "fullRangeUnits": 9,
+                "rangeUnits": 20,
+                "personColor": [
+                  0.52,
+                  0.035,
+                  0.035
+                ],
+                "zombieColor": [
+                  0.24,
+                  0.07,
+                  0.09
+                ],
+                "drops": {
+                  "base": 7,
+                  "perDamage": 0.65,
+                  "impactMaximum": 34,
+                  "killFactor": 1.5,
+                  "slowestUnitsPerSecond": 1.2,
+                  "fastestUnitsPerSecond": 13,
+                  "gravityUnitsPerSecondSquared": 20,
+                  "smallPixels": 0.32,
+                  "largePixels": 0.8,
+                  "largeShare": 0.13,
+                  "armorShares": {
+                    "cloth": 0.85,
+                    "improvised": 0.5,
+                    "plate": 0.2,
+                    "helmet": 0.25
+                  }
+                },
+                "ground": {
+                  "limit": 120,
+                  "seconds": 26,
+                  "fadeSeconds": 10,
+                  "opacity": 0.85
+                },
+                "mist": {
+                  "amount": 4,
+                  "seconds": 0.16,
+                  "pixels": 4,
+                  "opacity": 0.6
+                },
+                "sparks": {
+                  "limit": 60,
+                  "amount": 9,
+                  "seconds": 0.26,
+                  "fastestUnitsPerSecond": 11,
+                  "color": [
+                    1,
+                    0.72,
+                    0.25
+                  ]
+                },
+                "dust": {
+                  "limit": 60,
+                  "amount": 5,
+                  "seconds": 0.7,
+                  "pixels": 6.5,
+                  "opacity": 0.55,
+                  "color": [
+                    0.72,
+                    0.66,
+                    0.55
+                  ]
+                },
+                "fibers": {
+                  "amount": 5,
+                  "seconds": 0.7,
+                  "fastestUnitsPerSecond": 4,
+                  "color": [
+                    0.62,
+                    0.55,
+                    0.42
+                  ]
+                },
+                "stains": {
+                  "bodyPerDamage": 0.009,
+                  "weaponPerDamage": 0.014,
+                  "seconds": 80,
+                  "opacity": 0.85
+                },
+                "hitPauseSeconds": 0.07,
+                "cameraKick": {
+                  "pixels": 5,
+                  "seconds": 0.15,
+                  "fullRangeUnits": 3,
+                  "rangeUnits": 9
                 }
               },
               "audio": {
@@ -4538,7 +4633,7 @@
                 0
               ],
               "lootLifetimeIndependent": true,
-              "bloodParticles": 0,
+              "bloodParticles": 220,
               "dismemberment": false,
               "stainDamages": false,
               "profiles": [
@@ -5763,22 +5858,23 @@
             "id": "presentation:/effects/bloodParticles",
             "path": "/effects/bloodParticles",
             "type": "number",
-            "meaning": "presentation /effects/bloodParticles baseline",
+            "meaning": "Most drops of blood that fly at once; new drops are left out while this many fly",
             "unit": "count",
-            "default": 0,
+            "default": 220,
             "allowed": {
-              "minimum": 0,
-              "maximum": 1000000,
-              "integer": true
+              "minimum": 34,
+              "maximum": 1000,
+              "integer": true,
+              "follows": "The lowest value is /blood/drops/impactMaximum."
             },
             "dependencies": [
-              "specs/0.1/initial-spec.md#13.3",
+              "specs/0.1/initial-spec.md#17.15",
               "src/godot-game/content/config/presentation.json/effects"
             ],
             "source": {
               "document": "specs/0.1/initial-spec.md",
-              "section": "13.3",
-              "evidence": "Use the supplied references for pixel-art materials, proportions, palette, and atmosphere. The written progression takes precedence over their exact silhouettes."
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
             },
             "referenceKind": "none"
           },
@@ -20662,6 +20758,1878 @@
               "document": "specs/0.1/initial-spec.md",
               "section": "13.3",
               "evidence": "Use the supplied references for pixel-art materials, proportions, palette, and atmosphere. The written progression takes precedence over their exact silhouettes."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood",
+            "path": "/blood",
+            "type": "object",
+            "meaning": "Pictures of a hit: blood, sparks, dust, threads, stains, hit pause and camera kick; none of them changes a rule",
+            "unit": "record",
+            "default": {
+              "fullRangeUnits": 9,
+              "rangeUnits": 20,
+              "personColor": [
+                0.52,
+                0.035,
+                0.035
+              ],
+              "zombieColor": [
+                0.24,
+                0.07,
+                0.09
+              ],
+              "drops": {
+                "base": 7,
+                "perDamage": 0.65,
+                "impactMaximum": 34,
+                "killFactor": 1.5,
+                "slowestUnitsPerSecond": 1.2,
+                "fastestUnitsPerSecond": 13,
+                "gravityUnitsPerSecondSquared": 20,
+                "smallPixels": 0.32,
+                "largePixels": 0.8,
+                "largeShare": 0.13,
+                "armorShares": {
+                  "cloth": 0.85,
+                  "improvised": 0.5,
+                  "plate": 0.2,
+                  "helmet": 0.25
+                }
+              },
+              "ground": {
+                "limit": 120,
+                "seconds": 26,
+                "fadeSeconds": 10,
+                "opacity": 0.85
+              },
+              "mist": {
+                "amount": 4,
+                "seconds": 0.16,
+                "pixels": 4,
+                "opacity": 0.6
+              },
+              "sparks": {
+                "limit": 60,
+                "amount": 9,
+                "seconds": 0.26,
+                "fastestUnitsPerSecond": 11,
+                "color": [
+                  1,
+                  0.72,
+                  0.25
+                ]
+              },
+              "dust": {
+                "limit": 60,
+                "amount": 5,
+                "seconds": 0.7,
+                "pixels": 6.5,
+                "opacity": 0.55,
+                "color": [
+                  0.72,
+                  0.66,
+                  0.55
+                ]
+              },
+              "fibers": {
+                "amount": 5,
+                "seconds": 0.7,
+                "fastestUnitsPerSecond": 4,
+                "color": [
+                  0.62,
+                  0.55,
+                  0.42
+                ]
+              },
+              "stains": {
+                "bodyPerDamage": 0.009,
+                "weaponPerDamage": 0.014,
+                "seconds": 80,
+                "opacity": 0.85
+              },
+              "hitPauseSeconds": 0.07,
+              "cameraKick": {
+                "pixels": 5,
+                "seconds": 0.15,
+                "fullRangeUnits": 3,
+                "rangeUnits": 9
+              }
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fullRangeUnits",
+            "path": "/blood/fullRangeUnits",
+            "type": "number",
+            "meaning": "Distance from the own survivor within which a hit shows all of its pieces",
+            "unit": "u",
+            "default": 9,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 19.999,
+              "integer": false,
+              "follows": "The highest value stays 0.001 below /blood/rangeUnits."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/rangeUnits",
+            "path": "/blood/rangeUnits",
+            "type": "number",
+            "meaning": "Distance from which on a hit shows no pieces",
+            "unit": "u",
+            "default": 20,
+            "allowed": {
+              "minimum": 9.001,
+              "maximum": 1000,
+              "integer": false,
+              "follows": "The lowest value stays 0.001 above /blood/fullRangeUnits."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/personColor",
+            "path": "/blood/personColor",
+            "type": "array",
+            "meaning": "Color of the blood of a survivor: red, green and blue",
+            "unit": "ordered-list",
+            "default": [
+              0.52,
+              0.035,
+              0.035
+            ],
+            "allowed": {
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/personColor/0",
+            "path": "/blood/personColor/0",
+            "type": "number",
+            "meaning": "Color of the blood of a survivor: red, green and blue",
+            "unit": "ratio",
+            "default": 0.52,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/personColor/1",
+            "path": "/blood/personColor/1",
+            "type": "number",
+            "meaning": "Color of the blood of a survivor: red, green and blue",
+            "unit": "ratio",
+            "default": 0.035,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/personColor/2",
+            "path": "/blood/personColor/2",
+            "type": "number",
+            "meaning": "Color of the blood of a survivor: red, green and blue",
+            "unit": "ratio",
+            "default": 0.035,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/zombieColor",
+            "path": "/blood/zombieColor",
+            "type": "array",
+            "meaning": "Color of the blood of a zombie: red, green and blue; a bloater uses /effects/spitColor",
+            "unit": "ordered-list",
+            "default": [
+              0.24,
+              0.07,
+              0.09
+            ],
+            "allowed": {
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/zombieColor/0",
+            "path": "/blood/zombieColor/0",
+            "type": "number",
+            "meaning": "Color of the blood of a zombie: red, green and blue; a bloater uses /effects/spitColor",
+            "unit": "ratio",
+            "default": 0.24,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/zombieColor/1",
+            "path": "/blood/zombieColor/1",
+            "type": "number",
+            "meaning": "Color of the blood of a zombie: red, green and blue; a bloater uses /effects/spitColor",
+            "unit": "ratio",
+            "default": 0.07,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/zombieColor/2",
+            "path": "/blood/zombieColor/2",
+            "type": "number",
+            "meaning": "Color of the blood of a zombie: red, green and blue; a bloater uses /effects/spitColor",
+            "unit": "ratio",
+            "default": 0.09,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops",
+            "path": "/blood/drops",
+            "type": "object",
+            "meaning": "Drops of blood that fly from the wound",
+            "unit": "record",
+            "default": {
+              "base": 7,
+              "perDamage": 0.65,
+              "impactMaximum": 34,
+              "killFactor": 1.5,
+              "slowestUnitsPerSecond": 1.2,
+              "fastestUnitsPerSecond": 13,
+              "gravityUnitsPerSecondSquared": 20,
+              "smallPixels": 0.32,
+              "largePixels": 0.8,
+              "largeShare": 0.13,
+              "armorShares": {
+                "cloth": 0.85,
+                "improvised": 0.5,
+                "plate": 0.2,
+                "helmet": 0.25
+              }
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/base",
+            "path": "/blood/drops/base",
+            "type": "number",
+            "meaning": "Drops of every hit that takes health",
+            "unit": "count",
+            "default": 7,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1000,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/perDamage",
+            "path": "/blood/drops/perDamage",
+            "type": "number",
+            "meaning": "More drops for each point of lost health",
+            "unit": "count/health",
+            "default": 0.65,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1000,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/impactMaximum",
+            "path": "/blood/drops/impactMaximum",
+            "type": "number",
+            "meaning": "Most drops of one hit",
+            "unit": "count",
+            "default": 34,
+            "allowed": {
+              "minimum": 1,
+              "maximum": 220,
+              "integer": true,
+              "follows": "The highest value is /effects/bloodParticles."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/killFactor",
+            "path": "/blood/drops/killFactor",
+            "type": "number",
+            "meaning": "How many times more drops a deadly hit has",
+            "unit": "ratio",
+            "default": 1.5,
+            "allowed": {
+              "minimum": 1,
+              "maximum": 100,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/slowestUnitsPerSecond",
+            "path": "/blood/drops/slowestUnitsPerSecond",
+            "type": "number",
+            "meaning": "Speed of the slowest drop at its start",
+            "unit": "u/second",
+            "default": 1.2,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 13,
+              "integer": false,
+              "follows": "The highest value is /blood/drops/fastestUnitsPerSecond."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/fastestUnitsPerSecond",
+            "path": "/blood/drops/fastestUnitsPerSecond",
+            "type": "number",
+            "meaning": "Speed of the fastest drop at its start",
+            "unit": "u/second",
+            "default": 13,
+            "allowed": {
+              "minimum": 1.2,
+              "maximum": 1000,
+              "integer": false,
+              "follows": "The lowest value is /blood/drops/slowestUnitsPerSecond."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/gravityUnitsPerSecondSquared",
+            "path": "/blood/drops/gravityUnitsPerSecondSquared",
+            "type": "number",
+            "meaning": "How fast a drop is pulled to the ground",
+            "unit": "u/second2",
+            "default": 20,
+            "allowed": {
+              "minimum": 0.1,
+              "maximum": 1000,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/smallPixels",
+            "path": "/blood/drops/smallPixels",
+            "type": "number",
+            "meaning": "Radius of the smallest drop",
+            "unit": "pixels",
+            "default": 0.32,
+            "allowed": {
+              "minimum": 0.05,
+              "maximum": 0.8,
+              "integer": false,
+              "follows": "The highest value is /blood/drops/largePixels."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/largePixels",
+            "path": "/blood/drops/largePixels",
+            "type": "number",
+            "meaning": "Radius of the largest drop",
+            "unit": "pixels",
+            "default": 0.8,
+            "allowed": {
+              "minimum": 0.32,
+              "maximum": 100,
+              "integer": false,
+              "follows": "The lowest value is /blood/drops/smallPixels."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/largeShare",
+            "path": "/blood/drops/largeShare",
+            "type": "number",
+            "meaning": "Share of the drops that are large",
+            "unit": "ratio",
+            "default": 0.13,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/armorShares",
+            "path": "/blood/drops/armorShares",
+            "type": "object",
+            "meaning": "Share of the drops that passes what the body wears at the place of the hit",
+            "unit": "record",
+            "default": {
+              "cloth": 0.85,
+              "improvised": 0.5,
+              "plate": 0.2,
+              "helmet": 0.25
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/armorShares/cloth",
+            "path": "/blood/drops/armorShares/cloth",
+            "type": "number",
+            "meaning": "Share of the drops that passes clothes and broken armor",
+            "unit": "ratio",
+            "default": 0.85,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/armorShares/improvised",
+            "path": "/blood/drops/armorShares/improvised",
+            "type": "number",
+            "meaning": "Share of the drops that passes improvised body armor",
+            "unit": "ratio",
+            "default": 0.5,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/armorShares/plate",
+            "path": "/blood/drops/armorShares/plate",
+            "type": "number",
+            "meaning": "Share of the drops that passes plated body armor",
+            "unit": "ratio",
+            "default": 0.2,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/drops/armorShares/helmet",
+            "path": "/blood/drops/armorShares/helmet",
+            "type": "number",
+            "meaning": "Share of the drops that passes a helmet",
+            "unit": "ratio",
+            "default": 0.25,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/ground",
+            "path": "/blood/ground",
+            "type": "object",
+            "meaning": "Spots that drops leave on the ground",
+            "unit": "record",
+            "default": {
+              "limit": 120,
+              "seconds": 26,
+              "fadeSeconds": 10,
+              "opacity": 0.85
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/ground/limit",
+            "path": "/blood/ground/limit",
+            "type": "number",
+            "meaning": "Most spots that lie at once; the oldest goes first",
+            "unit": "count",
+            "default": 120,
+            "allowed": {
+              "minimum": 1,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/ground/seconds",
+            "path": "/blood/ground/seconds",
+            "type": "number",
+            "meaning": "How long a spot lies, with its fading",
+            "unit": "seconds",
+            "default": 26,
+            "allowed": {
+              "minimum": 10,
+              "maximum": 600,
+              "integer": false,
+              "follows": "The lowest value is /blood/ground/fadeSeconds."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/ground/fadeSeconds",
+            "path": "/blood/ground/fadeSeconds",
+            "type": "number",
+            "meaning": "How long a spot fades at the end of its time",
+            "unit": "seconds",
+            "default": 10,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 26,
+              "integer": false,
+              "follows": "The highest value is /blood/ground/seconds."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/ground/opacity",
+            "path": "/blood/ground/opacity",
+            "type": "number",
+            "meaning": "Opacity of a fresh spot",
+            "unit": "ratio",
+            "default": 0.85,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/mist",
+            "path": "/blood/mist",
+            "type": "object",
+            "meaning": "Short cloud of blood at the wound",
+            "unit": "record",
+            "default": {
+              "amount": 4,
+              "seconds": 0.16,
+              "pixels": 4,
+              "opacity": 0.6
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/mist/amount",
+            "path": "/blood/mist/amount",
+            "type": "number",
+            "meaning": "Puffs of one hit",
+            "unit": "count",
+            "default": 4,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/mist/seconds",
+            "path": "/blood/mist/seconds",
+            "type": "number",
+            "meaning": "How long a puff shows",
+            "unit": "seconds",
+            "default": 0.16,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/mist/pixels",
+            "path": "/blood/mist/pixels",
+            "type": "number",
+            "meaning": "Largest radius of a puff",
+            "unit": "pixels",
+            "default": 4,
+            "allowed": {
+              "minimum": 0.05,
+              "maximum": 100,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/mist/opacity",
+            "path": "/blood/mist/opacity",
+            "type": "number",
+            "meaning": "Opacity of a fresh puff",
+            "unit": "ratio",
+            "default": 0.6,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks",
+            "path": "/blood/sparks",
+            "type": "object",
+            "meaning": "Sparks of a blow on plated armor or a helmet",
+            "unit": "record",
+            "default": {
+              "limit": 60,
+              "amount": 9,
+              "seconds": 0.26,
+              "fastestUnitsPerSecond": 11,
+              "color": [
+                1,
+                0.72,
+                0.25
+              ]
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/limit",
+            "path": "/blood/sparks/limit",
+            "type": "number",
+            "meaning": "Most sparks that fly at once; the oldest goes first",
+            "unit": "count",
+            "default": 60,
+            "allowed": {
+              "minimum": 1,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/amount",
+            "path": "/blood/sparks/amount",
+            "type": "number",
+            "meaning": "Sparks of one hit",
+            "unit": "count",
+            "default": 9,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/seconds",
+            "path": "/blood/sparks/seconds",
+            "type": "number",
+            "meaning": "How long a spark flies",
+            "unit": "seconds",
+            "default": 0.26,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/fastestUnitsPerSecond",
+            "path": "/blood/sparks/fastestUnitsPerSecond",
+            "type": "number",
+            "meaning": "Speed of the fastest spark at its start",
+            "unit": "u/second",
+            "default": 11,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 1000,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/color",
+            "path": "/blood/sparks/color",
+            "type": "array",
+            "meaning": "Color of a spark: red, green and blue",
+            "unit": "ordered-list",
+            "default": [
+              1,
+              0.72,
+              0.25
+            ],
+            "allowed": {
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/color/0",
+            "path": "/blood/sparks/color/0",
+            "type": "number",
+            "meaning": "Color of a spark: red, green and blue",
+            "unit": "ratio",
+            "default": 1,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/color/1",
+            "path": "/blood/sparks/color/1",
+            "type": "number",
+            "meaning": "Color of a spark: red, green and blue",
+            "unit": "ratio",
+            "default": 0.72,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/sparks/color/2",
+            "path": "/blood/sparks/color/2",
+            "type": "number",
+            "meaning": "Color of a spark: red, green and blue",
+            "unit": "ratio",
+            "default": 0.25,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust",
+            "path": "/blood/dust",
+            "type": "object",
+            "meaning": "Dust of a blow on improvised armor",
+            "unit": "record",
+            "default": {
+              "limit": 60,
+              "amount": 5,
+              "seconds": 0.7,
+              "pixels": 6.5,
+              "opacity": 0.55,
+              "color": [
+                0.72,
+                0.66,
+                0.55
+              ]
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/limit",
+            "path": "/blood/dust/limit",
+            "type": "number",
+            "meaning": "Most puffs of dust, threads and puffs of blood at once; the oldest goes first",
+            "unit": "count",
+            "default": 60,
+            "allowed": {
+              "minimum": 1,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/amount",
+            "path": "/blood/dust/amount",
+            "type": "number",
+            "meaning": "Puffs of dust of one hit",
+            "unit": "count",
+            "default": 5,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/seconds",
+            "path": "/blood/dust/seconds",
+            "type": "number",
+            "meaning": "How long a puff of dust shows",
+            "unit": "seconds",
+            "default": 0.7,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/pixels",
+            "path": "/blood/dust/pixels",
+            "type": "number",
+            "meaning": "Largest radius of a puff of dust",
+            "unit": "pixels",
+            "default": 6.5,
+            "allowed": {
+              "minimum": 0.05,
+              "maximum": 100,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/opacity",
+            "path": "/blood/dust/opacity",
+            "type": "number",
+            "meaning": "Opacity of fresh dust",
+            "unit": "ratio",
+            "default": 0.55,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/color",
+            "path": "/blood/dust/color",
+            "type": "array",
+            "meaning": "Color of the dust: red, green and blue",
+            "unit": "ordered-list",
+            "default": [
+              0.72,
+              0.66,
+              0.55
+            ],
+            "allowed": {
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/color/0",
+            "path": "/blood/dust/color/0",
+            "type": "number",
+            "meaning": "Color of the dust: red, green and blue",
+            "unit": "ratio",
+            "default": 0.72,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/color/1",
+            "path": "/blood/dust/color/1",
+            "type": "number",
+            "meaning": "Color of the dust: red, green and blue",
+            "unit": "ratio",
+            "default": 0.66,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/dust/color/2",
+            "path": "/blood/dust/color/2",
+            "type": "number",
+            "meaning": "Color of the dust: red, green and blue",
+            "unit": "ratio",
+            "default": 0.55,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers",
+            "path": "/blood/fibers",
+            "type": "object",
+            "meaning": "Threads that a blow tears from clothes",
+            "unit": "record",
+            "default": {
+              "amount": 5,
+              "seconds": 0.7,
+              "fastestUnitsPerSecond": 4,
+              "color": [
+                0.62,
+                0.55,
+                0.42
+              ]
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/amount",
+            "path": "/blood/fibers/amount",
+            "type": "number",
+            "meaning": "Threads of one hit",
+            "unit": "count",
+            "default": 5,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1000,
+              "integer": true
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/seconds",
+            "path": "/blood/fibers/seconds",
+            "type": "number",
+            "meaning": "How long a thread flies",
+            "unit": "seconds",
+            "default": 0.7,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/fastestUnitsPerSecond",
+            "path": "/blood/fibers/fastestUnitsPerSecond",
+            "type": "number",
+            "meaning": "Speed of the fastest thread at its start",
+            "unit": "u/second",
+            "default": 4,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 1000,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/color",
+            "path": "/blood/fibers/color",
+            "type": "array",
+            "meaning": "Color of a thread: red, green and blue",
+            "unit": "ordered-list",
+            "default": [
+              0.62,
+              0.55,
+              0.42
+            ],
+            "allowed": {
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/color/0",
+            "path": "/blood/fibers/color/0",
+            "type": "number",
+            "meaning": "Color of a thread: red, green and blue",
+            "unit": "ratio",
+            "default": 0.62,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/color/1",
+            "path": "/blood/fibers/color/1",
+            "type": "number",
+            "meaning": "Color of a thread: red, green and blue",
+            "unit": "ratio",
+            "default": 0.55,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/fibers/color/2",
+            "path": "/blood/fibers/color/2",
+            "type": "number",
+            "meaning": "Color of a thread: red, green and blue",
+            "unit": "ratio",
+            "default": 0.42,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/stains",
+            "path": "/blood/stains",
+            "type": "object",
+            "meaning": "Stains on the body that was hit and on the weapon that hit it",
+            "unit": "record",
+            "default": {
+              "bodyPerDamage": 0.009,
+              "weaponPerDamage": 0.014,
+              "seconds": 80,
+              "opacity": 0.85
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/stains/bodyPerDamage",
+            "path": "/blood/stains/bodyPerDamage",
+            "type": "number",
+            "meaning": "How much of the full stain of a body one point of lost health adds",
+            "unit": "ratio/health",
+            "default": 0.009,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/stains/weaponPerDamage",
+            "path": "/blood/stains/weaponPerDamage",
+            "type": "number",
+            "meaning": "How much of the full stain of a weapon one point of lost health adds",
+            "unit": "ratio/health",
+            "default": 0.014,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/stains/seconds",
+            "path": "/blood/stains/seconds",
+            "type": "number",
+            "meaning": "How long a full stain needs to fade",
+            "unit": "seconds",
+            "default": 80,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/stains/opacity",
+            "path": "/blood/stains/opacity",
+            "type": "number",
+            "meaning": "Opacity of a full stain",
+            "unit": "ratio",
+            "default": 0.85,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 1,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/hitPauseSeconds",
+            "path": "/blood/hitPauseSeconds",
+            "type": "number",
+            "meaning": "How long the pictures of both characters stand still when a hit staggers, throws down or kills",
+            "unit": "seconds",
+            "default": 0.07,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/cameraKick",
+            "path": "/blood/cameraKick",
+            "type": "object",
+            "meaning": "Short move of the picture when a hit lands near the own survivor",
+            "unit": "record",
+            "default": {
+              "pixels": 5,
+              "seconds": 0.15,
+              "fullRangeUnits": 3,
+              "rangeUnits": 9
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/cameraKick/pixels",
+            "path": "/blood/cameraKick/pixels",
+            "type": "number",
+            "meaning": "Farthest move of the picture",
+            "unit": "pixels",
+            "default": 5,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 100,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/cameraKick/seconds",
+            "path": "/blood/cameraKick/seconds",
+            "type": "number",
+            "meaning": "How long the move takes to end",
+            "unit": "seconds",
+            "default": 0.15,
+            "allowed": {
+              "minimum": 0.001,
+              "maximum": 600,
+              "integer": false
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/cameraKick/fullRangeUnits",
+            "path": "/blood/cameraKick/fullRangeUnits",
+            "type": "number",
+            "meaning": "Distance from the own survivor within which a hit moves the picture with full strength",
+            "unit": "u",
+            "default": 3,
+            "allowed": {
+              "minimum": 0,
+              "maximum": 8.999,
+              "integer": false,
+              "follows": "The highest value stays 0.001 below /blood/cameraKick/rangeUnits."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "presentation:/blood/cameraKick/rangeUnits",
+            "path": "/blood/cameraKick/rangeUnits",
+            "type": "number",
+            "meaning": "Distance from which on a hit does not move the picture",
+            "unit": "u",
+            "default": 9,
+            "allowed": {
+              "minimum": 3.001,
+              "maximum": 1000,
+              "integer": false,
+              "follows": "The lowest value stays 0.001 above /blood/cameraKick/fullRangeUnits."
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#17.15",
+              "src/godot-game/content/config/presentation.json/blood"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "17.15",
+              "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
             },
             "referenceKind": "none"
           },

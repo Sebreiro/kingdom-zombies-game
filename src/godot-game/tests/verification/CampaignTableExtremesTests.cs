@@ -40,6 +40,7 @@ public sealed class CampaignTableExtremesTests
     [InlineData(Combat, "/projectiles/1/")]
     [InlineData(Combat, "/projectiles/0/gravityUnitsPerSecondSquared")]
     [InlineData(Combat, "/contactLimits/")]
+    [InlineData(Combat, "/impact/")]
     public void LowestAndHighestValue_PlayAndLoad(string path, string part)
     {
         string[] fields = [.. Numbers(node: Table(path: path), at: "").Where(predicate: field =>

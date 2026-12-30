@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Foundation.Fight;
@@ -66,6 +68,81 @@ public sealed class FightNumbersTests
                 expected: "PRESENTATION_BLOOD effects.dismemberment");
         Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Parse(bytes: Array.Empty<byte>()))
                 .Message.ShouldBe(expected: "PRESENTATION_BLOOD size");
+    }
+
+    /// <summary>
+    /// The documentation inside the document names the limits that the reader has: the lowest and the highest value of
+    /// every number of a fight load with the packaged numbers, and a value a little beyond each of them is refused.
+    /// </summary>
+    [Fact]
+    public void Parse_DocumentedLimits_AreTheLimitsOfTheReader()
+    {
+        JsonNode root = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull();
+        JsonNode[] rows = [.. root["fieldDocumentation"].ShouldNotBeNull()["files"].ShouldNotBeNull()[0]
+                .ShouldNotBeNull()["fields"].ShouldNotBeNull().AsArray().OfType<JsonNode>().Where(predicate: row =>
+                        (string?)row["type"] is "number" && ((string?)row["path"] is "/effects/bloodParticles"
+                                || ((string?)row["path"])?.StartsWith(value: "/blood/",
+                                        comparisonType: StringComparison.Ordinal) == true))];
+        rows.Length.ShouldBe(expected: 61);
+        foreach (JsonNode row in rows)
+        {
+            string path = ((string?)row["path"]).ShouldNotBeNull();
+            JsonNode allowed = row["allowed"].ShouldNotBeNull();
+            decimal lowest = allowed["minimum"].ShouldNotBeNull().GetValue<decimal>();
+            decimal highest = allowed["maximum"].ShouldNotBeNull().GetValue<decimal>();
+            decimal step = allowed["integer"].ShouldNotBeNull().GetValue<bool>() ? 1 : 0.0005m;
+            Loads(path: path, value: lowest).ShouldBeTrue(customMessage: path);
+            Loads(path: path, value: highest).ShouldBeTrue(customMessage: path);
+            Loads(path: path, value: lowest - step).ShouldBeFalse(customMessage: path);
+            Loads(path: path, value: highest + step).ShouldBeFalse(customMessage: path);
+            Loads(path: path, value: lowest + 0.5m * step).ShouldBe(expected: step < 1, customMessage: path);
+        }
+    }
+
+    /// <summary>The document may have 2 MiB, because it carries the description of its fields, and no byte more.
+    /// </summary>
+    [Fact]
+    public void Parse_LargestDocument_IsReadAndOneByteMoreIsNot()
+    {
+        string text = Encoding.UTF8.GetString(bytes: FightSamples.Document());
+        int spare = 2_097_152 - Encoding.UTF8.GetByteCount(s: text);
+        FightNumbersReader.Parse(bytes: Encoding.UTF8.GetBytes(s: text + new string(c: ' ', count: spare)))
+                .ShouldNotBeNull();
+        Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Parse(bytes: Encoding.UTF8.GetBytes(
+                s: text + new string(c: ' ', count: spare + 1)))).Message.ShouldBe(
+                        expected: "PRESENTATION_BLOOD size");
+    }
+
+    /// <summary>Tells whether the packaged document loads with another value at a place.</summary>
+    private static bool Loads(string path, decimal value)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull().AsObject();
+        _ = root.Remove(propertyName: "fieldDocumentation");
+        string[] steps = path.Split(separator: '/')[1..];
+        JsonNode parent = root;
+        foreach (string step in steps[..^1])
+        {
+            parent = parent[step].ShouldNotBeNull();
+        }
+
+        if (parent is JsonArray parts)
+        {
+            parts[index: int.Parse(s: steps[^1], provider: CultureInfo.InvariantCulture)] = value;
+        }
+        else
+        {
+            parent[steps[^1]] = value;
+        }
+
+        try
+        {
+            _ = FightNumbersReader.Parse(bytes: Encoding.UTF8.GetBytes(s: root.ToJsonString()));
+            return true;
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
     }
 
     private static string Refused(Action<JsonObject> edit)
