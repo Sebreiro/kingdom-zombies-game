@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -172,8 +173,8 @@ internal sealed class CampSiteFlow : IDisposable
     }
 
     /// <summary>
-    /// Gets the world hint reach line while every panel is closed (UA-6): the main building, otherwise the nearest site
-    /// in reach by its label.
+    /// Gets the world hint reach line while every panel is closed (UA-6): the number of several targets, else the main
+    /// building or the site in reach by its label.
     /// </summary>
     internal string? ReachHint()
     {
@@ -181,6 +182,7 @@ internal sealed class CampSiteFlow : IDisposable
         {
             null => null,
             Model.SiteHintCopy => SiteHint(),
+            Model.CountHintCopy => TargetText.Hint(copy: _copy, count: _model.Current?.Targets ?? 0),
             { } id => _copy.Text(id: id),
         };
     }

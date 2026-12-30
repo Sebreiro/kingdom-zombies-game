@@ -5,7 +5,6 @@ using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
-using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
@@ -52,7 +51,7 @@ internal sealed class TargetPanel : IDisposable
             Open = Choice.Open,
             Focus = Choice.Focus,
             Rows = Choice.Rows,
-            Count = Find(readback: frame.Readback).Length,
+            Count = frame.Targets.Length,
         };
     }
 
@@ -107,15 +106,10 @@ internal sealed class TargetPanel : IDisposable
 
     private TargetChoice Choice => _context.Workspace.Choice;
 
-    private ImmutableArray<(TargetKind kind, string id, int count)> Find(FoundationRunReadback? readback)
-    {
-        return TargetChoice.Find(readback: readback, epoch: _frame.Generation, survivor: _frame.Survivor);
-    }
-
     private ImmutableArray<TargetRow> Rows()
     {
-        return TargetText.Rows(copy: _context.Copy, world: _frame.Readback?.World, found: Find(
-                readback: _frame.Readback), offer: _rally.Offer);
+        return TargetText.Rows(copy: _context.Copy, world: _frame.Readback?.World, found: _frame.Targets,
+                offer: _rally.Offer);
     }
 
     private bool Press()
@@ -123,7 +117,7 @@ internal sealed class TargetPanel : IDisposable
         _context.Gateway.RequireThread();
         if (!Choice.Open)
         {
-            return Choice.Press(found: Find(readback: _frame.Readback), rows: Rows, send: _rally.Press);
+            return Choice.Press(found: _frame.Targets, rows: Rows, send: _rally.Press);
         }
 
         Choose();
@@ -134,8 +128,9 @@ internal sealed class TargetPanel : IDisposable
     private void Choose()
     {
         _context.Gateway.RequireThread();
-        string? lost = Choice.Take(find: () => Find(readback: _context.Coordinator()?.ReadRunRender()),
-                copy: _context.Copy, send: _rally.Press, use: _context.Workspace.Use);
+        string? lost = Choice.Take(find: () => TargetChoice.Find(readback: _context.Coordinator()?.ReadRunRender(),
+                epoch: _frame.Generation, survivor: _frame.Survivor), copy: _context.Copy, send: _rally.Press,
+                use: _context.Workspace.Use);
         if (lost is not null)
         {
             _rally.Prompt.Tell(text: _context.Names.InText(text: lost), now: _frame.Now);

@@ -61,7 +61,7 @@ internal sealed class RallyPanel : IDisposable
                 now: _now, shown: _shown);
         Prompt.Resolve(feedback: _context.Coordinator()?.CampActionFeedback is { } answer
                 ? (answer.sequence, answer.status, answer.replayed) : null, now: _now);
-        Draw(view: free && Prompt.Show(now: _now) is { } view
+        Draw(view: free && Prompt.Show(now: _now, several: frame.Several) is { } view
                 ? view with { Action = _context.Names.InText(text: view.Action) } : null);
         Report = free ? Prompt.Report(now: _now) : null;
         DrawNotice();

@@ -25,6 +25,7 @@ internal sealed class FoundationCampInteraction
     internal const string CaptureCopy = "camp.hud.close-camp-first";
     internal const string HintCopy = "camp.hint.main";
     internal const string SiteHintCopy = "camp.hint.site";
+    internal const string CountHintCopy = "target.hint";
     internal const string SiteCaptureCopy = "camp.hud.close-site-first";
     internal const string SiteAccessCopy = "camp.access.site";
     internal const string SiteCloseCopy = "camp.site.close";
@@ -54,10 +55,10 @@ internal sealed class FoundationCampInteraction
     internal string? CaptureId => Site is not null ? SiteCaptureCopy : Open ? CaptureCopy : null;
 
     /// <summary>
-    /// Gets the world hint reach row while every panel is closed: the main building first, then the nearest site in
-    /// reach (UA-3, UA-6). A rally that wins over the site has its own prompt, so the hint is silent.
+    /// Gets the world hint reach row while every panel is closed: the number of the targets when E opens their list,
+    /// else the main building or the site in reach (UA-3, UA-6). A rally alone has its own prompt.
     /// </summary>
-    internal string? ReachId => Open || Site is not null || Current?.Rally is not null ? null
+    internal string? ReachId => Open || Site is not null ? null : Current is { Targets: >= 2 } ? CountHintCopy
             : Current is { AtMainBuilding: true } ? HintCopy : !Sites.IsEmpty ? SiteHintCopy : null;
 
     /// <summary>Gets or sets the target that the player chose for the next Interact, or null.</summary>
@@ -87,14 +88,14 @@ internal sealed class FoundationCampInteraction
     /// <summary>
     /// Reads the main-building signal from the camp scope of the given living control epoch. A missing scope, a scope
     /// of another epoch or an AtMainBuilding value that is not a JSON boolean gives no signal (fail closed: T-07-65).
-    /// With the own survivor the signal also names the rally that E uses.
+    /// With the own survivor the signal also says how many targets E finds.
     /// </summary>
     internal static CampWindowSignal? Read(FoundationRunReadback? readback, long epoch, string? survivor = null)
     {
         return AtMain(readback: readback, epoch: epoch) is not { } at ? null
                 : new CampWindowSignal(epoch: epoch, atMainBuilding: at)
                 {
-                    Rally = RallyReach.Winner(readback: readback, epoch: epoch, survivor: survivor),
+                    Targets = TargetChoice.Find(readback: readback, epoch: epoch, survivor: survivor).Length,
                 };
     }
 
@@ -218,7 +219,7 @@ internal sealed class FoundationCampInteraction
     /// <summary>
     /// Routes E, I and Escape for the site panel before <see cref="Decide"/> (UA-3). Open, the panel answers every
     /// command: E is consumed, I closes and Escape steps. Closed, E opens it only away from the main building, with
-    /// the camp window and the own workspace closed, at least one site in reach and no rally that wins over it; every
+    /// the camp window and the own workspace closed, and a site in reach that is the only target; every
     /// other case gives None, so the window's route (main building, then the nearby workspace) keeps the rest. A chosen
     /// site opens it also at the main building and beside a rally, and another chosen target never does.
     /// </summary>
@@ -236,7 +237,7 @@ internal sealed class FoundationCampInteraction
 
         return command is InputWorkspaceCommand.Interact && !Open && !workspaceOpen
                 && !Sites.IsEmpty && (Aim is { } aim ? aim.Kind is TargetKind.Site
-                        : Current is { AtMainBuilding: false, Rally: null }) ? CampWindowSiteRoute.Open
+                        : Current is { AtMainBuilding: false, Targets: < 2 }) ? CampWindowSiteRoute.Open
                 : CampWindowSiteRoute.None;
     }
 

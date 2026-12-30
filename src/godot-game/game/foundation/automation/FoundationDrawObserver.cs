@@ -172,7 +172,7 @@ internal sealed class FoundationDrawObserver
         var remaining = new Stack<Node>();
         foreach (string layer in new[] { "RunHud", "AlarmSign", "InventoryWorkspace", "SpectatorCard",
                 "DamageTint", "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap",
-                "MapStrip", "RallyPanel", "RallyNotice", "OutcomeCard", "DefeatScreen" })
+                "MapStrip", "RallyPanel", "RallyNotice", "OutcomeCard", "TargetSelector", "DefeatScreen" })
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -185,7 +185,8 @@ internal sealed class FoundationDrawObserver
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
                             || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint" or "MapStrip"
-                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "DefeatScreen"
+                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "TargetSelector"
+                                    or "DefeatScreen"
                                     or "Surface"))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());

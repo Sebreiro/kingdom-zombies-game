@@ -123,6 +123,7 @@ internal sealed class RootCampaign : IDisposable
             ViewportWidth = width,
             View = ((int)size.X, (int)size.Y),
             MapOpen = Workspace.MapOpen,
+            Targets = TargetChoice.Find(readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor),
         };
         _backdrop.Observe(frame: shown);
         _portal.Observe(frame: shown);

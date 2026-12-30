@@ -49,6 +49,13 @@ internal static class TargetText
         }
     }
 
+    /// <summary>Gets the line of the world hint for this many targets. It names the shipped key.</summary>
+    internal static string Hint(FoundationCampCopy copy, int count)
+    {
+        return copy.Format(id: FoundationCampInteraction.CountHintCopy, arguments: [CampCopyArgument.Integer(
+                name: "count", value: count)]);
+    }
+
     /// <summary>Gets the delivered text for a target that has just gone.</summary>
     internal static string Lost(FoundationCampCopy copy, TargetRow row)
     {

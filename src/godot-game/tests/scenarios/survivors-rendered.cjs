@@ -89,7 +89,7 @@ const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', co
 // must be whole.
 const textLayers = new RegExp('^(?!CampaignMap/Body/Picture/Player_\\d+$)(?:(?:RunHud|AlarmSign|InventoryWorkspace'
   + '|SpectatorCard|ControlTransferred|CampWindow|SitePanel|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard'
-  + '|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
+  + '|TargetSelector|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 

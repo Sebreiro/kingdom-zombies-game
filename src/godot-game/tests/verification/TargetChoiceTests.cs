@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -362,18 +363,26 @@ public sealed class TargetChoiceTests
 
     /// <summary>A target that has just gone gives its text and nothing is done.</summary>
     [Theory]
-    [InlineData(0, "Main building out of reach. Move closer and press E to reopen the camp.")]
-    [InlineData(1, "You are out of reach.")]
-    [InlineData(2, "Tower 1 (left) is out of reach. Move closer to reopen.")]
-    [InlineData(3, null)]
-    public void Choose_TargetJustGone_ShowsTheDeliveredText(int row, string? notice)
+    [InlineData(0, "Camp")]
+    [InlineData(1, "Rally")]
+    [InlineData(2, "Site")]
+    [InlineData(3, "Nearby")]
+    public void Choose_TargetJustGone_ShowsTheDeliveredText(int row, string kind)
     {
+        string? notice = kind switch
+        {
+            "Camp" => "Main building out of reach. Move closer and press E to reopen the camp.",
+            "Rally" => "You are out of reach.",
+            "Site" => "Tower 1 (left) is out of reach. Move closer to reopen.",
+            _ => null,
+        };
         FoundationRunReadback world = Build(main: true, rally: -9000, sites: [("left.tower.1", -10_000)],
                 nearby: [_stash, ("Corpse", "7")]);
         var used = new List<TargetKind>();
         var choice = new TargetChoice();
         choice.Show(rows: Rows(world: world));
         choice.Point(row: row);
+        choice.Rows[index: row].Kind.ToString().ShouldBe(expected: kind);
         choice.Take(find: () => [], copy: English, send: Never, use: target => used.Add(item: target.Kind))
                 .ShouldBe(expected: notice);
         used.ShouldBe(expected: notice is null ? [TargetKind.Nearby] : []);
@@ -452,6 +461,99 @@ public sealed class TargetChoiceTests
         TargetLayout.At(y: 0, scroll: scroll, rows: rows).ShouldBe(expected: 2);
         TargetLayout.At(y: 220, scroll: scroll, rows: rows).ShouldBeNull();
         TargetLayout.Shown(rows: [44, 68, 44]).ShouldBe(expected: 156, customMessage: "a wrapped text needs more");
+    }
+
+    /// <summary>With several targets the hint counts them and names the key in use; with one it is the hint of it.
+    /// </summary>
+    [Fact]
+    public void Hint_TwoTargets_ShowsTheCount()
+    {
+        Model tower = Camp(world: Build(sites: [("left.tower.1", -10_000)]));
+        tower.ReachId.ShouldBe(expected: "camp.hint.site");
+        Camp(world: Build(main: true)).ReachId.ShouldBe(expected: "camp.hint.main");
+        Camp(world: Build(rally: -9000)).ReachId.ShouldBeNull(customMessage: "the prompt speaks");
+        Model two = Camp(world: Beside());
+        Model three = Camp(world: Build(main: true, rally: -9000, sites: [("left.tower.1", -10_000)]));
+        foreach ((Model model, string text) in new[] { (two, "2 things in reach (F)."),
+            (three, "3 things in reach (F).") })
+        {
+            model.ReachId.ShouldBe(expected: "target.hint");
+            ControlCopy.Current(text: TargetText.Hint(copy: English, count: model.Current.ShouldNotBeNull().Targets),
+                    interact: "F", inventory: "I").ShouldBe(expected: text);
+        }
+
+        three.Show(epoch: Epoch);
+        three.ReachId.ShouldBeNull(customMessage: "an open window has no hint");
+    }
+
+    /// <summary>A rally alone keeps the key in its line.</summary>
+    [Fact]
+    public void Prompt_Alone_HasTheKey()
+    {
+        RallyView view = Prompt(offer: Offer(price: 25)).Show(now: 0).ShouldNotBeNull();
+        (view.Action, view.CanPress).ShouldBe(expected: ("E: Send squad · 25 money", true));
+    }
+
+    /// <summary>Beside another target the line has no key. The offer can be used at the same time as without one.
+    /// </summary>
+    [Fact]
+    public void Prompt_WithAnotherTarget_HasNoKey()
+    {
+        RallyPrompt prompt = Prompt(offer: Offer(price: 25));
+        RallyView view = prompt.Show(now: 0, several: true).ShouldNotBeNull();
+        (view.Action, view.CanPress).ShouldBe(expected: ("Send squad · 25 money", true));
+        RallyOfferView before = Offer(price: 25);
+        prompt.Observe(offer: before with
+        {
+            Recall = "Accepted",
+            Row = before.Row with { State = "Out", Order = "assault.left.1", Target = "left.portal.1", Out = 8 },
+        }, control: Epoch, now: 5000);
+        foreach (long now in new[] { 5000L, 5999, 6000 })
+        {
+            RallyView alone = prompt.Show(now: now).ShouldNotBeNull();
+            RallyView beside = prompt.Show(now: now, several: true).ShouldNotBeNull();
+            (alone.CanPress, beside.CanPress).ShouldBe(expected: (now == 6000, now == 6000));
+            (alone.Action, beside.Action).ShouldBe(expected: (now == 6000 ? "E: Recall squad · free"
+                    : "Recall squad · free", "Recall squad · free"));
+            beside.ShouldBe(expected: alone with { Action = beside.Action });
+        }
+    }
+
+    /// <summary>In 60 worlds the hint, the prompt and the key agree whether there is a choice.</summary>
+    [Fact]
+    public void Same_RuleForHintPromptAndKey()
+    {
+        (string id, long x)[] towers = [("left.tower.1", -10_000), ("left.tower.2", -9000)];
+        int worlds = 0;
+        foreach (bool main in new[] { false, true })
+        {
+            foreach (bool rally in new[] { false, true })
+            {
+                for (int mix = 0; mix < 15; mix++, worlds++)
+                {
+                    (string, string)[] people = [.. Enumerable.Range(start: 1, count: mix / 3).Select(
+                            selector: index => ("Corpse", index.ToString(provider: null)))];
+                    FoundationRunReadback world = Build(main: main, rally: rally ? -9000 : null,
+                            sites: towers[..(mix % 3)], nearby: main ? [_stash, .. people] : people);
+                    int count = (main ? 1 : 0) + (rally ? 1 : 0) + (mix % 3) + (mix / 3 > 0 ? 1 : 0);
+                    CampaignViewFrame frame = Frame() with
+                    {
+                        Targets = TargetChoice.Find(readback: world, epoch: Epoch, survivor: Owner),
+                    };
+                    Model model = Camp(world: world);
+                    model.Current.ShouldNotBeNull().Targets.ShouldBe(expected: count);
+                    CampaignWorkspace workspace = Workspace(panels: new TargetRecording(), world: world,
+                            send: () => true);
+                    _ = workspace.Handle(command: Command.Interact);
+                    bool keyless = Prompt(offer: Offer(price: 25)).Show(now: 0, several: frame.Several)?.Action
+                            is "Send squad · 25 money";
+                    (model.ReachId is "target.hint", keyless, workspace.Choice.Open).ShouldBe(
+                            expected: (count > 1, count > 1, count > 1), customMessage: "world " + worlds);
+                }
+            }
+        }
+
+        worlds.ShouldBe(expected: 60);
     }
 
     /// <summary>The nearby row of the stash, which the host sends first.</summary>
