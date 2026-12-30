@@ -68,6 +68,8 @@ The frames of all three failed rows show the open list at the place of the stop.
 - At the rally the list has a third row, people and items. The check of the plan for "the rally and the tower" must allow it.
 - With an open list the first Escape only closes the list. The way out of a run (`run-menu.cjs`) then waits for the menu. This made the second message in two of the failed rows. It goes away when the drivers choose a row.
 
+`basic.repository` is also red, for one self-test. `OffersOf_EachState_HasTheWordsOfTheView` in `campaign-window.test.cjs` reads `RallyText.cs` and looks for `usable ? …`. The word is now `keyed`: usable and no other target. The test and `campaign-window.cjs` change together in task 4 (step 4 below), so the judge knows both lines. The four files of driver self-tests have 1027 tests: 1026 passed and this one failed.
+
 Times before any change, on `091fc176`: `campaign.headless.assault` 95.3 s and `camp.headless.walls` 32.0 s, both passed.
 
 ## Open work: task 4
