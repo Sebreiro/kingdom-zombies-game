@@ -88,8 +88,9 @@ internal sealed class StainPaint : IDisposable
 
     /// <summary>
     /// Mixes the colour of the blood into the picture. The spots come from a smooth noise over the pixels of the sheet,
-    /// so they stay where they are on the cloth. They shrink as the stain fades. The picture keeps a part of its own
-    /// light and shade, which makes the blood soak in instead of lying on top like paint.
+    /// so they stay where they are on the cloth. They shrink as the stain fades, and even the strongest stain leaves
+    /// about half of the cloth, so that a figure keeps its colours. The picture keeps a part of its own light and
+    /// shade, which makes the blood soak in instead of lying on top like paint.
     /// </summary>
     private const string Code = """
             shader_type canvas_item;
@@ -114,7 +115,7 @@ internal sealed class StainPaint : IDisposable
             void fragment() {
                 vec2 at = UV / TEXTURE_PIXEL_SIZE;
                 float spots = cloud(at / 17.0) * 0.65 + cloud(at / 6.0 + 31.0) * 0.35;
-                float reach = level * 0.62;
+                float reach = level * 0.46;
                 vec2 way = tip - grip;
                 if (dot(way, way) > 0.0) {
                     float along = clamp(dot(at - grip, way) / dot(way, way), 0.0, 1.0);

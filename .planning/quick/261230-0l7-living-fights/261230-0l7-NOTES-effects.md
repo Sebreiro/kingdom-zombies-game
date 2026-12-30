@@ -119,3 +119,70 @@ The new rows:
 `/blood/stains/seconds`, `/blood/stains/opacity`, `/blood/hitPauseSeconds`, `/blood/cameraKick`,
 `/blood/cameraKick/pixels`, `/blood/cameraKick/seconds`, `/blood/cameraKick/fullRangeUnits`,
 `/blood/cameraKick/rangeUnits`
+
+## Step 7b: the effects on real hits
+
+### What calls what
+
+1. `FoundationAppearanceCrowd.Project` gives each drawn state to `FightStage.Follow` before the figures take their pose.
+   `FightHits` finds the new hits (a changed `Hit.Number`, or a new corpse) and `HitPause.Hold` holds both bodies from the
+   contact on when the hit shakes, throws down or kills.
+2. The figures take their pose at `HitPause.Drawn`. Their places and the leg speed keep the real time. `BodyPush` and the
+   corpse push ask the same function (constructor of `AppearanceTimeline`), so the push waits too.
+3. `FightStage.Land` takes the hits whose contact is reached, asks `RigActor.Places` where the body and the weapon are,
+   and calls `Fight.Impact` once. The host and a guest run the same code on the same published facts.
+4. `RigStains` shows the stains on each rig that had its turn. `RootScene` only passes `Fight` on and connects
+   `GameSound.FallClip`.
+
+A hit first seen more than 250 ms after it was counted is silent (join). A body without a figure is too far to be seen.
+
+### Where a hit lands
+
+| Kind | Place | From |
+| --- | --- | --- |
+| punch | head | nearest point of the flesh circle to the line from hand to knuckles |
+| thrust | belly (`Spine`) | the same with the end of the weapon |
+| swing | chest, and shoulder for even hit numbers | the same |
+| kick | hips | the side of the attacker |
+| arrow, spit | the published place, kept on the drawn trunk and head | flies on with its velocity |
+
+A helmet that holds is met on the helmet, not on the face. Worn armour: `IT-18` head; `IT-20`, `IT-19` chest, shoulder
+and belly; broken armour is cloth. The contact is 50 ms after the hit for a light blow of a person and for a kick, and at the
+hit for a zombie, a heavy blow, an arrow and a spit; with a known attacker it is the contact of that hand.
+
+### The attacker
+
+`FightStriker`: an enemy within 4 units whose blow was due at the hit by `SoundHands.Landed`. Order: weapon fits the kind,
+stands on the published side, nearest. One that fails both of the first two is no attacker. A weapon that broke in this blow
+still counts. A second hand of the same attack gets its own impact 140 ms later. Without an attacker the hit still shows, and
+only the weapon stays clean.
+
+### A kill
+
+The new corpse tells it: an arrow or a spit in `Impacts` within 150 ms, else `FightStriker` at the death. `DeathBlow` asks the
+same function first, so the body falls the way the blood flies. A death with neither (hunger, illness) shows nothing. The
+corpse keeps the stains and the pause of the character (`Survivor`).
+
+### Decisions
+
+- The lost health is not published. `FightHarm` works it out from `combat.json` and `zombies.json`.
+- A shove has no blood, stain or sparks; on clothes it gives dust. Pause and kick stay.
+- A stained weapon in the bag stays remembered for its owner, goes on fading, and shows the rest when it is taken again. On
+  the ground and with another owner it is clean.
+- A fist stains the glove or the bare arm. One picture has one paint, so an arm less stained than the body follows the body.
+- The strongest stain covers about half of the clothes (shader factor 0.46, was 0.62): the pictures showed a zombie that was
+  brown all over after five blows.
+- The sound of a hit asks `FightPlaces` for the armour, so sparks and the clank agree. Before it was by chance. A loss of
+  health without a hit still uses chance.
+- `SoundHands.KickMilliseconds` is 50 (was 140): the rig starts the kick with the knee up and the foot lands after 50 ms.
+
+### Cost
+
+Drawn on the development PC, 300 bodies near the camera, each hit twice a second: finding and starting the hits takes 0.4 to
+0.8 ms a frame, all stains 1.2 to 2.9 ms, with at most 400 pieces and 256 stains. In peace it is 0.01 ms.
+
+### Tests
+
+New: `FightHitsTests`, `FightPlacesTests`, `RigTumbleTests.Falls_NamesTheDrawnClip`. Changed: `FightSoundTests`
+`Shove_ThatHits_LandsWithTheDrawnFoot` and `RealFight_HeavyBlowThenShove_IsHeardAtTheContacts` expect the kick at 50 ms
+instead of 140, because that is what the rig draws.

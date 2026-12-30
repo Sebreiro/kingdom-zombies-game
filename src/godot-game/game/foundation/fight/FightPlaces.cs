@@ -55,12 +55,18 @@ internal static class FightPlaces
     /// <summary>
     /// Gets the point of a round part of the body that a blow meets, from the middle of the part. The blow is the line
     /// from the hand to the end of its weapon, also from that middle. Without one it comes from the side alone. The
-    /// point is always on the part and never on the far side of it.
+    /// point is always on the part and never on the far side of it. What a helmet stops meets the helmet and not the
+    /// face below it.
     /// </summary>
     internal static (double x, double y) Contact(double radius,
-            ((double x, double y) hand, (double x, double y) tip)? blow, int side)
+            ((double x, double y) hand, (double x, double y) tip)? blow, int side, bool helmet = false)
     {
         double most = radius * Surface;
+        if (helmet)
+        {
+            return (side * most * 0.7, -most * 0.7);
+        }
+
         if (blow is not { } line)
         {
             return (side * most, 0);

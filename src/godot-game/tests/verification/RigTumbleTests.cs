@@ -71,6 +71,17 @@ public sealed class RigTumbleTests
         (late.Act, late.ActSeek, late.FullMix).ShouldBe(expected: (watched.Act, watched.ActSeek, 1));
     }
 
+    /// <summary>The thud of a fall asks for its clip and gets the one that is drawn; who stands has none.</summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void Falls_NamesTheDrawnClip(int side)
+    {
+        RigFrame drawn = Show(offset: 0.37, fight: _ => Fighter(fall: Fall(side: side)))[Start + 100];
+        RigTumble.Falls(subject: Fighter(fall: Fall(side: side)), offset: 0.37).ShouldBe(expected: drawn.Act);
+        RigTumble.Falls(subject: Fighter(), offset: 0.37).ShouldBeNull();
+    }
+
     /// <summary>
     /// Whoever dies in a fall goes on turning over, and whoever dies lying or getting up does not turn: the physics
     /// takes the pose that shows.

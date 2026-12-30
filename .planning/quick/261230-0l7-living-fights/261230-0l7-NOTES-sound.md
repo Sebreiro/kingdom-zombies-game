@@ -42,7 +42,7 @@ blood, cries, deaths), `SoundFalls` (thud and rise), `SoundWalls` (hits on walls
 | `hit.flesh.*`, `zombie.claw`, `hit.armor.*`, `hit.cloth` | a new `Hit.Number` (or a death) | at the drawn contact: the landing of a blow with a wind-up, 50 ms after a light strike |
 | `hit.wall.*` | a structure or portal lost health and a blow landed there | the same; a blow in the air or a cancelled one never counts |
 | `kick.swing` | a new `ShoveAt` | loudest 130 to 146 ms after the shove |
-| `kick.hit` | a new `Hit` of the kind `kick` | 140 ms after the shove, `contact_kick` of the rig; no blood, no cry |
+| `kick.hit` | a new `Hit` of the kind `kick` | 50 ms after the shove (corrected in step 7b), `contact_kick` of the rig; no blood, no cry |
 | `fall.body` | a new `Fall` | the thud (70 ms after its start) when the body meets the ground, see below |
 | `effort.rise`, `zombie.rise` | `Fall` | 600 ms before `Fall.Until` |
 | `blood.splat` | each hit that takes health, also an arrow, a spit and a death | with the first contact; nothing while the blood switch is off |
@@ -53,7 +53,7 @@ within 20 ms): `fall_back_a` 370, `fall_back_b` 300 (hip), `fall_back_c` 260 (se
 
 ### For the merge with the rig runtime
 
-- **`GameSound.FallClip` is not connected yet.** The rig runtime chooses the variant of a fall. Set this property to a function
+- **`GameSound.FallClip` is connected since step 7b.** The rig runtime chooses the variant of a fall. Set this property to a function
   that gives the clip name of a character, for example `fall_back_b`. Until then the thud uses 315 ms, up to 55 ms
   away from the drawn contact.
 - The kick must be drawn from its start at `ShoveAt`, so that the foot lands 140 ms later. If the rig starts it later in

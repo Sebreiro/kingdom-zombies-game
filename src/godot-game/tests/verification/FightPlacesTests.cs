@@ -56,6 +56,8 @@ public sealed class FightPlacesTests
         (x > 0, y < 0).ShouldBe(expected: (true, true));
         FightPlaces.Contact(radius: 10, blow: ((-40, 6), (-20, 6)), side: 1).x.ShouldBe(expected: 0);
         FightPlaces.Contact(radius: 10, blow: ((4, 4), (4, 4)), side: 1).ShouldBe(expected: (4, 4));
+        (x, y) = FightPlaces.Contact(radius: 10, blow: ((40, 3), (5, 3)), side: 1, helmet: true);
+        (x > 5, y < -5).ShouldBe(expected: (true, true));
     }
 
     /// <summary>

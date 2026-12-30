@@ -64,7 +64,8 @@ internal sealed class FightStage
             RigPlaces? striker = hit.Blow is { Kick: false } blow && Find(id: blow.Actor.Id, frame: frame) is { } actor
                     ? find(arg: actor) : null;
             _effects.Impact(impact: FightImpacts.Make(hit: hit, victim: victim, at: Place(hit: hit, body: body,
-                    striker: striker), ground: WorldCamera.GroundWorldPixels,
+                    striker: striker, helmet: FightPlaces.Wear(actor: victim, place: hit.Place) is FightWear.Helmet),
+                    ground: WorldCamera.GroundWorldPixels,
                     distance: Math.Abs(value: victim.At.x - viewer) / 1000, damage: _harm.Of(hit: hit, victim: victim),
                     elapsed: frame.Elapsed));
         }
@@ -85,7 +86,7 @@ internal sealed class FightStage
     }
 
     /// <summary>Gets where the blow meets the drawn body, in pixels of the world layer.</summary>
-    private (double x, double y) Place(FightHit hit, RigPlaces body, RigPlaces? striker)
+    private (double x, double y) Place(FightHit hit, RigPlaces body, RigPlaces? striker, bool helmet)
     {
         _gateway.RequireThread();
         Transform2D world = _root.GetGlobalTransform().AffineInverse();
@@ -106,7 +107,8 @@ internal sealed class FightStage
             line = ((hand.X, hand.Y), (tip.X, tip.Y));
         }
 
-        (double x, double y) = FightPlaces.Contact(radius: radius * RigNames.WorldScale, blow: line, side: hit.Side);
+        (double x, double y) = FightPlaces.Contact(radius: radius * RigNames.WorldScale, blow: line, side: hit.Side,
+                helmet: helmet);
         return (middle.X + x, middle.Y + y);
     }
 

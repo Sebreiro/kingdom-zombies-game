@@ -48,6 +48,7 @@ internal sealed class RigStains : IDisposable
         }
 
         bool changed = _version != _layers.Version;
+        FightStain body = fight.Stains.Of(key: actor, elapsed: elapsed);
         for (int side = 0; side < 2; side++)
         {
             bool right = side == 0;
@@ -63,7 +64,7 @@ internal sealed class RigStains : IDisposable
             }
 
             FightStain fist = fight.Stains.Of(key: _keys[Fists + side], elapsed: elapsed);
-            Polygon2D? hand = fist.Level > 0 ? _layers.Hand(right: right) : null;
+            Polygon2D? hand = fist.Level > body.Level ? _layers.Hand(right: right) : null;
             changed |= hand != _hands[side];
             _hands[side] = hand;
             if (hand is null)
@@ -77,7 +78,6 @@ internal sealed class RigStains : IDisposable
             }
         }
 
-        FightStain body = fight.Stains.Of(key: actor, elapsed: elapsed);
         if (Paint(fight: fight, index: 0, seed: seed, stain: body) is { } paint)
         {
             if (changed)
@@ -102,7 +102,10 @@ internal sealed class RigStains : IDisposable
     private readonly StainPaint?[] _paints = new StainPaint?[5];
     private readonly string[] _keys = ["", "", "", "", ""];
 
-    /// <summary>The pictures of the hands with a stain of their own. The paint of the body leaves them out.</summary>
+    /// <summary>
+    /// The pictures of the hands that are bloodier than the body. The paint of the body leaves them out, because a
+    /// picture has one paint; on a body that is stained more, the hand is stained like the rest of it.
+    /// </summary>
     private readonly Polygon2D?[] _hands = new Polygon2D?[2];
     private readonly List<Polygon2D> _pieces = [];
     private string _actor = "";
