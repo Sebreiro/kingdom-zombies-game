@@ -1338,6 +1338,34 @@ test('RunStart_FrameStandsStill_IsJudgedByItsOwnLimit', async t => {
   });
 });
 
+test('FightRounds_Late_AreRepeatedAndNamed', async t => {
+  const {Late, rounds} = require('./survivors-fights.cjs');
+  const printed = t.mock.method(console, 'log', () => {});
+  const play = (...ends) => async () => {
+    const end = ends.shift();
+    if (end instanceof Error) throw end;
+    return end;
+  };
+  const left = [];
+  const run = (state, ...ends) => rounds(state, async () => { left.push(state.case); }, play(...ends));
+  await t.test('a late round is left, named in the output and in the evidence, and played again', async () => {
+    const state = {case: 'a'};
+    assert.equal(await run(state, new Late('STEP_OUT_LATE 710 for 700'), 'in time'), 'in time');
+    assert.deepEqual([left.splice(0), state.late], [['a'], [{round: 1, reason: 'STEP_OUT_LATE 710 for 700'}]]);
+    assert.equal(printed.mock.calls.at(-1).arguments[0], 'LATE ROUND 1 of 3 in a: STEP_OUT_LATE 710 for 700');
+  });
+  await t.test('the third late round fails the case', async () => {
+    const state = {case: 'b'};
+    await assert.rejects(run(state, new Late('one'), new Late('two'), new Late('three'), 'never'), {message: 'three'});
+    assert.deepEqual([left.splice(0).length, state.late.length], [2, 3]);
+  });
+  await t.test('a wrong game is never played again', async () => {
+    const state = {case: 'c'};
+    await assert.rejects(run(state, new assert.AssertionError({message: 'the blow missed'}), 'never'), /the blow missed/);
+    assert.deepEqual([left, state.late], [[], undefined]);
+  });
+});
+
 const lan = require('./survivors-lan.cjs').helpers;
 const people = [['local', 'Host'], ['b1', 'Guest 1'], ['b2', 'Guest 2'], ['b3', 'Guest 3']];
 

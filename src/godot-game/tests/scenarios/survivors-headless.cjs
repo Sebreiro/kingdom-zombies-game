@@ -200,17 +200,18 @@ function evidence(state, id, peers, observations, captures = []) {
   const interleaved = (state.interleaved ?? []).filter(entry => entry.case === id);
   state.interleaved = [];
   fs.writeFileSync(file, JSON.stringify({id, revision: state.revision, nonce: state.nonce, rendered: state.rendered,
-    roles, starts: state.starts ?? [], observations, interleaved, captures}, null, 2), {flag: 'wx'});
+    roles, starts: state.starts ?? [], late: state.late ?? [], observations, interleaved, captures}, null, 2),
+  {flag: 'wx'});
   return [file, path.join(state.directory, 'ordinary-cleanup.json'),
     ...peers.flatMap(peer => ['launch.json', 'frames.ndjson', 'terminal.json', 'console.log']
     .map(name => path.join(peer.directory, name))), ...captures];
 }
 
-// Each case starts with no run starts and no interleaved receipts, and tags the ones it records with its own id, so a case that fails
-// before writing its evidence cannot leave its receipts in the next case's record.
+// Each case starts with no run starts, no late rounds and no interleaved receipts, and tags the receipts it records with
+// its own id, so a case that fails before writing its evidence cannot leave them in the next case's record.
 function begin(state, id) {
   state.case = id;
-  state.starts = [];
+  [state.starts, state.late] = [[], []];
   state.interleaved = [];
 }
 

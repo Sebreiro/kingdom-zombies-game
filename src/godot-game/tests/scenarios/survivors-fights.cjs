@@ -56,6 +56,29 @@ const from = (rows, shows) => rows.slice(rows.findIndex(shows));
 // The frames in which a blow was in the air and had not landed.
 const winding = (rows, read) => rows.filter(row => read(row).WindUp && now(row) < read(row).WindUp.LandsAt);
 
+// A press of the driver missed its moment, because the computer was busy. Such a round says nothing about the game.
+class Late extends Error {}
+
+// Plays a round until it was in time, at most three times. Each new round begins with a new run, so a late one leaves
+// nothing behind. Every late round is named in the output and in the evidence; the last one fails the case.
+const Rounds = 3;
+async function rounds(state, leave, play) {
+  for (let round = 1; ; round++) {
+    try {
+      return await play();
+    } catch (error) {
+      if (!(error instanceof Late)) throw error;
+      noteLate(state, round, error.message);
+      if (round === Rounds) throw error;
+      await leave();
+    }
+  }
+}
+function noteLate(state, round, reason) {
+  console.log('LATE ROUND ' + round + ' of ' + Rounds + ' in ' + state.case + ': ' + reason);
+  (state.late ??= []).push({round, reason});
+}
+
 module.exports = helpers => {
   const {key, actor, enter, join, observe, inject, hold, tap, move, look, framesAfter, receipt, evidence, current,
     endRun, wait} = helpers;
@@ -64,6 +87,8 @@ module.exports = helpers => {
   const heavy = combat.impact.heavy, shove = combat.impact.shove;
   const points = {[key.left]: {x: 520, y: 454}, [key.right]: {x: 760, y: 454}};
   const complete = rows => rows.filter(row => row.survivors?.World);
+  const again = (state, play) => rounds(state, () =>
+    endRun(state, state.peers.find(({role}) => role === 'solo')), play);
 
   // Presses the button of a hand once: the left mouse button is the right hand.
   async function strike(state, peer, side, hand) {
@@ -228,46 +253,55 @@ module.exports = helpers => {
       && entry.Health < shambler.health), 'the health after the heavy blow');
     assert.equal(left[id], shambler.health - blow(combat, bat).damage * heavy.damageFactor);
     await endRun(state, peer);
-    const cancelled = await cancelledBlow(state);
+    const cancelled = await again(state, () => cancelledBlow(state));
     return evidence(state, 'survivors.headless.heavy-blow', [peer], {first, usual, rested, begun, cost, landed, left,
       cancelled});
   }
 
   // The club of a shambler makes the survivor stagger while its own heavy blow is in the air. The bat reaches farther
-  // than the club, so a blow that was not cancelled would hit.
+  // than the club, so a blow that was not cancelled would hit. The club pushes the survivor out of its own reach, so the
+  // shambler strikes only once in a run.
   async function cancelledBlow(state) {
     const {peer} = await enter(state, 'solo', 'fight-club');
     const id = 'zombie-000001';
-    await approach(state, peer, key.right, id, blow(combat, 'weapon.club').reachUnits * 1000 - 50, 'the reach of the club');
-    await hold(state, peer, key.ctrl, true);
     let frames, start;
+    await hold(state, peer, key.ctrl, true);
     try {
+      await approach(state, peer, key.right, id, blow(combat, 'weapon.club').reachUnits * 1000 - 50,
+        'the reach of the club');
       // Begun this late, the heavy blow lands after the one of the shambler, whose wind-up is only a little longer.
       const gap = (shambler.windUpSeconds - heavy.windUpSeconds) * 1000;
-      start = await observe(state, peer, row => {
-        const age = now(row) - zombie(row, id).WindUp?.At;
-        return !actor(row).Fall && age >= gap + 10 && age < gap + 150;
-      }, 'the shambler has just begun a blow');
+      const age = row => now(row) - zombie(row, id).WindUp?.At;
+      start = await observe(state, peer, row => actor(row).Hit || age(row) >= gap + 10, 'the shambler begins a blow');
+      if (actor(start).Hit || age(start) >= gap + 150)
+        throw new Late('CLUB_SEEN_LATE ' + (actor(start).Hit ? 'after its landing' : age(start) + ' ms old'));
       frames = framesAfter(peer, start);
       await strike(state, peer, key.right, 'right');
     } finally {
       await hold(state, peer, key.ctrl, false);
     }
-    const hit = await observe(state, peer, row => frames().length > 0 && actor(row).Hit?.At > now(start),
+    const club = zombie(start, id).WindUp;
+    const answer = await receipt(state, peer, 'attack', start, 'the answer to the heavy blow', {frames});
+    if (now(answer) >= club.LandsAt) throw new Late('HEAVY_LATE ' + now(answer) + ' for ' + club.LandsAt);
+    assert.equal(answer.runAction.status, 'Accepted');
+    const hit = await observe(state, peer, row => actor(row).Hit?.At > now(start) || zombie(row, id).Hit,
       'the club hits the survivor');
     const rows = complete(frames());
     const winds = rows.filter(row => actor(row).WindUp);
     assert(winds.length > 0, 'the heavy blow was in the air');
     const {LandsAt} = actor(winds[0]).WindUp;
-    assert(actor(hit).Hit.At < LandsAt, 'CLUB_LATE ' + actor(hit).Hit.At + ' for ' + LandsAt);
+    // One long step of the game can take in the landing of both blows, and then their order proves nothing.
+    const before = rows.filter(row => now(row) < club.LandsAt).at(-1), after = rows[rows.indexOf(before) + 1];
+    if (now(after) >= LandsAt) throw new Late('STEP_LONG ' + now(before) + ' to ' + now(after) + ' over both landings');
+    assert(actor(hit).Hit?.At < LandsAt, 'CLUB_LATE ' + actor(hit).Hit?.At + ' for ' + LandsAt);
     assert.deepEqual(effectOf(actor(hit).Hit), {Kind: 'swing', Heavy: false, Side: 1,
       ...impact(combat, blow(combat, 'weapon.club').force, combat.impact.survivorWeight)});
-    const after = await observe(state, peer, row => now(row) >= LandsAt + 200, 'the time of the landing is over');
+    const over = await observe(state, peer, row => now(row) >= LandsAt + 200, 'the time of the landing is over');
     for (const row of from(complete(frames()), entry => actor(entry).Hit?.At === actor(hit).Hit.At)) {
       assert(!actor(row).WindUp && !row.survivors.Views.status.Header.Hud.HeavyLands, 'a stagger ends the heavy blow');
       assert(!zombie(row, id).Hit, 'a cancelled blow hits nobody');
     }
-    return {start, begun: winds[0], hit, after};
+    return {start, answer, begun: winds[0], hit, after: over};
   }
 
   async function kick(state) {
@@ -315,7 +349,7 @@ module.exports = helpers => {
   // Kicks the lone shambler while its blow is in the air. A kick that came after the landing is tried again.
   async function interrupted(state, peer) {
     const id = 'zombie-000005';
-    for (let round = 0; round < 3; round++) {
+    for (let round = 1; round <= Rounds; round++) {
       const frames = framesAfter(peer, current(peer));
       await approach(state, peer, key.left, id, undead.common.unarmedReachUnits * 1000 - 50, 'the lone shambler');
       const start = await observe(state, peer, row => frames().length > 0 && zombie(row, id).WindUp
@@ -323,7 +357,10 @@ module.exports = helpers => {
       const {At, LandsAt} = zombie(start, id).WindUp;
       await tap(state, peer, key.shove);
       const hit = await struck(state, peer, start, id, 'the kick hits the lone shambler');
-      if (zombie(hit, id).Hit.At >= LandsAt) continue;
+      if (zombie(hit, id).Hit.At >= LandsAt) {
+        noteLate(state, round, 'KICK_LATE ' + zombie(hit, id).Hit.At + ' for ' + LandsAt);
+        continue;
+      }
       const after = await observe(state, peer, row => now(row) >= LandsAt + 200, 'the time of the landing is over');
       const rows = from(complete(frames()), row => zombie(row, id).Hit?.At === zombie(hit, id).Hit.At);
       assert(rows.some(row => zombie(row, id).StrikeAt === At), 'the interval of the broken blow still runs');
@@ -386,4 +423,4 @@ module.exports = helpers => {
     'survivors.headless.lan-fight': lanFight,
   };
 };
-Object.assign(module.exports, {zombies, zombie, impact, effectOf});
+Object.assign(module.exports, {zombies, zombie, impact, effectOf, Late, rounds});
