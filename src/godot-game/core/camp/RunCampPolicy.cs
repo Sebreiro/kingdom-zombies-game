@@ -20,12 +20,12 @@ namespace KingdomZombies.Core.Camp;
 /// <summary>
 /// Decides every unleased ordinary survivor once per step in DT-07 order over the step's candidate bundle (C-03): it
 /// never publishes, never edits sites, territory, resources or orders, and commits each civilian interruption once.
-/// A survivor that sleeps inside a building is left as it is, before the overrides. While the alarm of the bell is
-/// active, the bell duty decides next, in place of the overrides and the duties, for every survivor it owns. At
-/// night the shelter duty decides after the overrides and before the duties of the jobs. A record that the job of its
-/// survivor does not own ends before these duties (<see cref="RecordOwner"/>). A walk that only makes room ends before
-/// all of them in danger, at night and during an alarm (<see cref="RoomWalk"/>). With a hostile near, a guard at the
-/// stash first puts down the goods in its hand (<see cref="HandGoods.PutDown"/>).
+/// A survivor that is down is left as it is, and so is one that sleeps inside a building, before the overrides.
+/// While the alarm of the bell is active, the bell duty decides next, in place of the overrides and the duties, for
+/// every survivor it owns. At night the shelter duty decides after the overrides and before the duties of the jobs. A
+/// record that the job of its survivor does not own ends before these duties (<see cref="RecordOwner"/>). A walk that
+/// only makes room ends before all of them in danger, at night and during an alarm (<see cref="RoomWalk"/>). With a
+/// hostile near, a guard at the stash first puts down the goods in its hand (<see cref="HandGoods.PutDown"/>).
 /// </summary>
 internal static class RunCampPolicy
 {
@@ -54,7 +54,7 @@ internal static class RunCampPolicy
         var board = new HaulBoard();
         foreach (RunSurvivor survivor in candidate.Population.Ordinary())
         {
-            if (candidate.Population.Leased(survivorId: survivor.Id))
+            if (candidate.Population.Leased(survivorId: survivor.Id) || survivor.IsDown(now: interval.Now))
             {
                 continue;
             }

@@ -44,6 +44,7 @@ internal sealed class SoundSheet
             }
         }
 
+        _last = _scene?.Frame.Elapsed;
         _scene = scene;
         for (int index = 0; index < _notes.Count; index++)
         {
@@ -120,6 +121,29 @@ internal sealed class SoundSheet
                 ? Scene.Frame.Elapsed - time : null;
     }
 
+    /// <summary>
+    /// Gets how many milliseconds ago the run reached a moment, or null when it lies ahead or when the last frame had
+    /// reached it already. A <paramref name="fresh"/> moment, which the last frame did not know, counts also then.
+    /// Unlike a delay, a moment waits with a run that stands still.
+    /// </summary>
+    internal double? Reached(double moment, bool fresh)
+    {
+        double late = Scene.Frame.Elapsed - moment;
+        return late >= 0 && (fresh || moment > _last) ? late : null;
+    }
+
+    /// <summary>Gets whether a moment of the run was still ahead in the last frame.</summary>
+    internal bool Ahead(double moment)
+    {
+        return moment > _last;
+    }
+
+    /// <summary>Gets a living actor of this frame, or null.</summary>
+    internal EquipmentProjectionSubject? Find(string id)
+    {
+        return _actors.GetValueOrDefault(key: id);
+    }
+
     internal void Clear()
     {
         _plays.Clear();
@@ -128,6 +152,7 @@ internal sealed class SoundSheet
         _actors.Clear();
         _heard.Clear();
         _scene = null;
+        _last = null;
     }
 
     private const double Inaudible = 0.012;
@@ -144,6 +169,9 @@ internal sealed class SoundSheet
     private readonly Dictionary<string, (int Variant, double At, double Loudness)> _heard = new(
             comparer: StringComparer.Ordinal);
     private SoundScene? _scene;
+
+    /// <summary>The run time of the last heard frame.</summary>
+    private double? _last;
 
     private void Add(SoundNote note)
     {

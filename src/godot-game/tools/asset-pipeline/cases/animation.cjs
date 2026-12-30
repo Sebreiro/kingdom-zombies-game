@@ -22,6 +22,11 @@ const STRIKES = [
     'strike_' + hand + '_' + style + '_' + turn))),
   ...['thrust', 'swing'].flatMap(right => ['thrust', 'swing'].map(left => 'strike_both_' + right + '_' + left)),
 ];
+const HEAVIES = ['right', 'left'].flatMap(hand => ['punch', 'thrust', 'swing'].map(style =>
+  'heavy_' + hand + '_' + style));
+const STAGGERS = ['stagger_a', 'stagger_b'];
+const FALLS = ['fall_back_a', 'fall_back_b', 'fall_back_c', 'fall_front_a', 'fall_front_b'];
+const RISES = ['rise_back_a', 'rise_back_b', 'rise_front_a', 'rise_front_b'];
 const GAITS = ['walk', 'jog', 'run', 'back'];
 const BAG = ['bag', 'pocket'].flatMap(place => ['open', 'search', 'close'].map(act => place + '_' + act));
 const ARM_WORK = ['spit', 'hammer', 'chop', 'reach', 'eat', ...BAG];
@@ -29,6 +34,9 @@ const BOW_INPUTS = ['bow_front', 'bow_back'];
 const CONTACT = {punch: 0.18, thrust: 0.18, swing: 0.21, second: 0.49};
 // When a hit shows after the host counted it. RigFightTests checks that the game shows it at these times.
 const FLINCH = {from: 0.02, peak: 0.07, until: 0.3};
+// The parts of the heavy blow and of the kick in seconds, and when a strike has its arm drawn back.
+const FIGHT = {strikeDrawnFraction: {punch: 0.09, thrust: 0.08, swing: 0.09},
+  heavySeconds: {held: [0.2, 0.32], contact: 0.4}, kickSeconds: {chamber: 0.07, contact: 0.14}};
 const PENDING = {visual: 'pending', humanApproval: null, completedObligations: []};
 const ICONS = RIG + 'icons.svg';
 const LEGS = ['HipsY', 'Hips', 'LegBackUpper', 'LegBackLower', 'FootBack', 'LegFrontUpper', 'LegFrontLower',
@@ -212,7 +220,8 @@ function validateLibrary(d) {
   const timing = doc.timing ?? {};
   need(timing.unit === 'seconds' && timing.clock === 'explicit-elapsed-only' && timing.gameplayEvents === 0
     && timing.source === 'content/config/combat.json' && equal(timing.contactFraction, CONTACT)
-    && equal(timing.flinchSeconds, FLINCH), 'ANIMATION_TIMING');
+    && equal(timing.flinchSeconds, FLINCH)
+    && Object.entries(FIGHT).every(([key, value]) => equal(timing[key], value)), 'ANIMATION_TIMING');
   for (const body of BODIES) {
     const scene = d.scenes[body].clips, declared = new Set([...Object.keys(clips), ...BOW_CLIPS, 'RESET']);
     for (const [name, clip] of Object.entries(clips)) {
@@ -225,6 +234,9 @@ function validateLibrary(d) {
   need(loops(6, 'idle', 'idle_tired', 'idle_ready') && loops(1, ...GAITS)
     && once(3.2, 'fidget_a', 'fidget_b', 'fidget_c') && once(1, 'turn', 'death') && once(0.3, 'skid', 'land')
     && once(0.8, 'jump') && once(0.1, 'flinch', 'tired', 'lean'), 'ANIMATION_LOCOMOTION');
+  need(loops(1, 'limp') && once(1.2, ...HEAVIES) && once(0.7, 'kick') && once(0.75, ...STAGGERS) && once(0.8, ...FALLS)
+    && once(0.6, ...RISES) && once(0.1, 'hit_head', 'hit_fold', 'hit_turn', 'hit_back', 'hurt', 'windup', 'press_left',
+    'press_right'), 'ANIMATION_FIGHT');
   need(equal(doc.inventory, {clips: BAG, withBackpack: 'bag', withoutBackpack: 'pocket'})
     && once(0.55, 'bag_open', 'pocket_open') && loops(2, 'bag_search', 'pocket_search')
     && once(0.4, 'bag_close', 'pocket_close'), 'ANIMATION_INVENTORY');
@@ -250,19 +262,23 @@ function validateTree(tree) {
   const legs = {
     transition: 'Loco', inputs: ['idle', 'move', 'air', 'back', 'land', 'skid', 'turn', 'fidget'], fadeSeconds: 0.1,
     idleBlend: {node: 'Idle', points: {idle_tired: -1, idle: 0, idle_ready: 1}},
-    gaitBlend: {node: 'Gait', points: {walk: 0, jog: 1, run: 2}},
+    gaitBlend: {node: 'Gait', points: {walk: 0, jog: 1, run: 2}}, limp: {clip: 'limp', mix: 'Limp', over: 'Gait'},
     fidgets: {transition: 'Fidget', inputs: ['fidget_a', 'fidget_b', 'fidget_c']},
     seeks: ['Idle', 'Gait', 'Jump', 'Back', 'Land', 'Skid', 'Turn', 'Fidget'].map(state => state + 'Seek'),
   };
   // A body that stands strikes and works with all of it, so both transitions know those clips. Carrying is only for
-  // the arms; sitting, gathering, foraging and dying are only for the whole body.
+  // the arms; sitting, gathering, foraging, dying, kicking, falling and rising are only for the whole body.
   const same = (inputs, expected) => Array.isArray(inputs) && equal([...inputs].sort(), [...expected].sort());
   const {inputs: arms, ...upper} = tree.upperBody ?? {}, {inputs: whole, ...full} = tree.fullBody ?? {};
   need(equal(tree.locomotion, legs) && equal(upper, {transition: 'Act', seek: 'ActSeek', mix: 'UpperMix'})
     && equal(full, {transition: 'Full', seek: 'FullSeek', mix: 'FullMix'})
-    && same(arms, [...STRIKES, ...ARM_WORK, 'carry', ...BOW_INPUTS])
-    && same(whole, [...STRIKES, ...ARM_WORK, 'sit', 'gather', 'forage', 'death', ...BOW_INPUTS])
-    && equal(tree.additive, {lean: 'Lean', tired: 'Tired', flinch: 'Flinch'}), 'ANIMATION_TREE');
+    && same(arms, [...STRIKES, ...ARM_WORK, ...HEAVIES, ...STAGGERS, 'carry', ...BOW_INPUTS])
+    && same(whole, [...STRIKES, ...ARM_WORK, 'sit', 'gather', 'forage', 'death', ...HEAVIES, ...STAGGERS, 'kick',
+      ...FALLS, ...RISES, ...BOW_INPUTS])
+    && equal(tree.press, {left: {clip: 'press_left', mix: 'PressLeft'}, right: {clip: 'press_right',
+      mix: 'PressRight'}})
+    && equal(tree.additive, {lean: 'Lean', tired: 'Tired', hurt: 'Hurt', windup: 'Windup', flinch: 'Flinch',
+      hit_head: 'HitHead', hit_fold: 'HitFold', hit_turn: 'HitTurn', hit_back: 'HitBack'}), 'ANIMATION_TREE');
 }
 
 function withoutClip(d, name) {
@@ -286,6 +302,8 @@ const LIBRARY_CONTROLS = [
   }, 'ANIMATION_LOCOMOTION'],
   ['weapon-without-style', d => { delete d.library.strikeStyles['IT-05']; }, 'ANIMATION_STRIKE_STYLES'],
   ['unknown-style', d => { d.library.strikeStyles['IT-06'] = 'slam'; }, 'ANIMATION_STRIKE_STYLES'],
+  ['no-way-up', d => withoutClip(d, 'rise_front_b'), 'ANIMATION_FIGHT'],
+  ['late-heavy-blow', d => { d.library.timing.heavySeconds.contact = 0.5; }, 'ANIMATION_TIMING'],
   ['no-backward-walk', d => withoutClip(d, 'back'), 'ANIMATION_LOCOMOTION'],
   ['pack-cannot-close', d => withoutClip(d, 'bag_close'), 'ANIMATION_INVENTORY'],
   ['club-and-knife-without-clip', d => withoutClip(d, 'strike_both_swing_thrust'), 'ANIMATION_HAND_COMBINATION'],

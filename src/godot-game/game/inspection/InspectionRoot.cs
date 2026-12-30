@@ -210,8 +210,7 @@ public sealed partial class InspectionRoot : Node2D
 
             using var file = Godot.FileAccess.Open(path: native, flags: Godot.FileAccess.ModeFlags.Read);
             int limit = path.EndsWith(value: ".json", comparisonType: StringComparison.Ordinal)
-                    ? ContentPack.MaxDocumentBytes : ContentPack.MaxResourceBytes;
-            limit = path is "content/packs/common.json" ? 2_097_152 : limit;
+                    ? ContentPack.DocumentLimit(path: path) : ContentPack.MaxResourceBytes;
             if (file is null)
             {
                 throw new IOException(message: "missing or oversized resource");
@@ -392,6 +391,11 @@ public sealed partial class InspectionRoot : Node2D
                 _previews.Audio = AudioPreview.Open(shell: _previews.Shell, gateway: _gateway, read: Read,
                         category: _selected);
                 previewStatus = _previews.Audio.Status;
+            }
+            else if (FightPreview.Handles(id: _selected))
+            {
+                _previews.Fight = FightPreview.Open(shell: _previews.Shell, gateway: _gateway, read: Read);
+                previewStatus = _previews.Fight.Status;
             }
             else if (WorldPreview.InspectorHandles(id: _selected))
             {

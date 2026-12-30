@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Physics;
+using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Rig;
@@ -45,7 +46,8 @@ internal sealed class RigLibrary : IDisposable
             _gateway.RequireThread();
             if (_arrow is null)
             {
-                Texture2D loaded = ResourceLoader.Load<Texture2D>(path: "res://" + RigBodies.ArrowPath)
+                Texture2D loaded = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(
+                        path: "res://" + RigBodies.ArrowPath))
                         ?? throw new InvalidDataException(message: "RIG_ARROW_MISSING");
                 _arrowCopy = Smooth(sheet: loaded);
                 _arrow = _arrowCopy ?? loaded;
@@ -119,7 +121,7 @@ internal sealed class RigLibrary : IDisposable
         if (!_scenes.TryGetValue(key: body, value: out PackedScene? scene))
         {
             string path = RigBodies.ScenePath(body: body);
-            scene = ResourceLoader.Load<PackedScene>(path: "res://" + path)
+            scene = HubResources.Keep(resource: ResourceLoader.Load<PackedScene>(path: "res://" + path))
                     ?? throw new InvalidDataException(message: "RIG_SCENE_MISSING " + path);
             _scenes.Add(key: body, value: scene);
         }
@@ -170,6 +172,7 @@ internal sealed class RigLibrary : IDisposable
     private static RigFacts Read(Node2D rig)
     {
         float[] pack = rig.GetMeta(name: "bag_front").AsFloat32Array();
+        float[] held = rig.GetMeta(name: "windup_heavy").AsFloat32Array();
         return new RigFacts
         {
             Walk = Cycle(rig: rig, gait: "walk"),
@@ -179,6 +182,13 @@ internal sealed class RigLibrary : IDisposable
             Punch = Number(rig: rig, key: "contact_punch"),
             Thrust = Number(rig: rig, key: "contact_thrust"),
             Swing = Number(rig: rig, key: "contact_swing"),
+            DrawnPunch = Number(rig: rig, key: "windup_punch"),
+            DrawnThrust = Number(rig: rig, key: "windup_thrust"),
+            DrawnSwing = Number(rig: rig, key: "windup_swing"),
+            Held = (held[0], held[1]),
+            Heavy = Number(rig: rig, key: "contact_heavy"),
+            Chamber = Number(rig: rig, key: "windup_kick"),
+            Kick = Number(rig: rig, key: "contact_kick"),
             Second = Number(rig: rig, key: "contact_second"),
             PackFront = pack[0],
             PackBack = pack[1],

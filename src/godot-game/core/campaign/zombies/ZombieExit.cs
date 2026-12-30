@@ -72,7 +72,8 @@ internal static class ZombieExit
 
     /// <summary>
     /// Lists the living retreating zombies that stand exactly at their living portal. In a step over a dusk only those
-    /// count that were there by the dusk.
+    /// count that were there by the dusk. One that was down when the step began does not leave, and one that winds up
+    /// a blow lands it first.
     /// </summary>
     private static HashSet<string> Arrived(CampaignFrame frame, Dictionary<string, long> portals)
     {
@@ -84,7 +85,9 @@ internal static class ZombieExit
             if (record.Mode == ZombieMode.Retreat && record.DestinationId is { } destination
                     && portals.TryGetValue(key: destination, value: out long portal)
                     && bodies.TryGetValue(key: record.Id, value: out RunSurvivor? body)
-                    && origin + body.PositionSubunitsExact == portal)
+                    && origin + body.PositionSubunitsExact == portal
+                    && !body.IsDown(now: frame.Moment.Interval.Previous)
+                    && !Striking(previous: frame.Moment.Previous, body: body))
             {
                 _ = arrived.Add(item: record.Id);
             }
@@ -103,17 +106,33 @@ internal static class ZombieExit
     }
 
     /// <summary>
+    /// Is true while the zombie has a blow in the air that keeps it at its portal. One whose last blow ended in this
+    /// step goes, also when it began the next one at once: a short interval must not hold it there for good.
+    /// </summary>
+    private static bool Striking(RunPublication previous, RunSurvivor body)
+    {
+        return body.LandsAt is { } at && (Before(previous: previous, id: body.Id)?.LandsAt is not { } last
+                || last == at);
+    }
+
+    /// <summary>
     /// Is true when the zombie walked the way from its last place until the instant or earlier. Both sides are
     /// distances, so nothing is rounded.
     /// </summary>
     private static bool Reached(RunPublication previous, decimal at, string id, long by)
     {
-        RunSurvivor? body = previous.Population.Survivors.FirstOrDefault(predicate: row =>
-                StringComparer.Ordinal.Equals(x: row.Id, y: id));
+        RunSurvivor? body = Before(previous: previous, id: id);
         return body is not null && Math.Abs(value: at - body.PositionSubunitsExact)
                 <= ActorProfile.Of(definitions: previous.Definitions, survivor: body).WalkSpeed
                         * RunLocomotion.Load(inventory: previous.Inventory, definitions: previous.Definitions,
                                 survivorId: id).Speed * (by - previous.ElapsedMilliseconds);
+    }
+
+    /// <summary>Finds the row as it was before the step, or null.</summary>
+    private static RunSurvivor? Before(RunPublication previous, string id)
+    {
+        return previous.Population.Survivors.FirstOrDefault(predicate: row =>
+                StringComparer.Ordinal.Equals(x: row.Id, y: id));
     }
 
     /// <summary>

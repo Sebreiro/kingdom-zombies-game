@@ -32,6 +32,10 @@ internal static class RigNames
     internal const string Blink = "blink";
     internal const string Strain = "strain";
     internal const string Pain = "pain";
+    internal const string Punch = "punch";
+    internal const string Thrust = "thrust";
+    internal const string Swing = "swing";
+    internal const string Kick = "kick";
     internal const double IdleSeconds = 6;
     internal const double FidgetSeconds = 3.2;
     internal const double JumpSeconds = 0.8;
@@ -47,6 +51,11 @@ internal static class RigNames
     /// </summary>
     internal const double DigLeadSeconds = 0.05;
 
+    internal const double HeavySeconds = 1.2;
+    internal const double KickSeconds = 0.7;
+    internal const double StaggerSeconds = 0.75;
+    internal const double FallSeconds = 0.8;
+    internal const double RiseSeconds = 0.6;
     internal const double OpenSeconds = 0.55;
     internal const double SearchSeconds = 2;
     internal const double CloseSeconds = 0.4;

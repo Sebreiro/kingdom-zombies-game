@@ -174,16 +174,21 @@ function headPlace(spec, J) {
   return (point) => [J.head[0] + point[0] * k, J.head[1] + point[1] * k, point[2]];
 }
 
+// The outline of the bare head of a body.
+function skullOf(spec) {
+  return SKULL.map((point) => {
+    if (spec.face === 'spitter' && point[1] > -9 && point[0] > 0) return [point[0] + 3, point[1] + 3.5, point[2]];
+    if (spec.face === 'bloater' && point[1] > -12) return [point[0] * 1.12, point[1] * 1.1 + 1.5, point[2]];
+    return point;
+  });
+}
+
 function drawHead(painter, spec, J, tones) {
   const at = headPlace(spec, J);
   const skin = tones.skin;
   const k = spec.scale * spec.head;
   const zombie = spec.face !== 'human';
-  const skull = SKULL.map((point) => {
-    if (spec.face === 'spitter' && point[1] > -9 && point[0] > 0) return [point[0] + 3, point[1] + 3.5, point[2]];
-    if (spec.face === 'bloater' && point[1] > -12) return [point[0] * 1.12, point[1] * 1.1 + 1.5, point[2]];
-    return point;
-  });
+  const skull = skullOf(spec);
   let svg = painter.shape(skull.map(at), skin, {tension: 0.42});
   svg += painter.line([[7.5, 2.6], [2, 1.4], [-4, -1], [-8, -5]].map(at), skin.dark, {width: 1.1 * k, opacity: 0.7});
   svg += painter.patch([[2, -10], [7, -9], [9, -4], [5, -1.5], [0, -4]].map(at), skin.dark, {opacity: 0.16});
@@ -343,6 +348,6 @@ function partBoxes(spec, J) {
 }
 
 module.exports = {
-  drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, handPoints, headPlace, inflate, partBoxes, profile,
-  slice,
+  drawArm, drawExpressions, drawHand, drawHead, drawLeg, drawTorso, footPoints, handPoints, headPlace, inflate,
+  partBoxes, profile, skullOf, slice,
 };

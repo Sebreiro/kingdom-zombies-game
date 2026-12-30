@@ -121,12 +121,16 @@ public sealed class SavedCounterTests
         return [.. run.CaptureRunSnapshot()];
     }
 
-    /// <summary>Recruits, shoots, replaces a dead player, moves and steps until the zombie has killed.</summary>
+    /// <summary>
+    /// Recruits, shoots, replaces a dead player, moves and steps until the zombie has killed. Its victim lies on the
+    /// ground, so it cannot step away from the blow.
+    /// </summary>
     private static ImmutableArray<string> Played(FoundationSession run)
     {
         ImmutableArray<string> answers = [.. _actions.Select(selector: action => CampDefeatTests.Act(session: run,
                 entry: action))];
         Walk(run: run);
+        FightDriver.Throw(session: run, id: Victim);
         for (int second = 0; second < 4; second++)
         {
             run.Step(elapsedMilliseconds: 1000);

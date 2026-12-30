@@ -110,6 +110,18 @@ internal static class FoundationEquipmentProjection
         return [.. _fittedOrder.Where(predicate: worn.ContainsKey).Select(selector: slot => worn[slot])];
     }
 
+    /// <summary>Reads a number that a time or a place can have.</summary>
+    internal static double Finite(JsonElement data, string field)
+    {
+        double value = data.GetProperty(propertyName: field).GetDouble();
+        if (!double.IsFinite(d: value) || Math.Abs(value: value) > (double)decimal.MaxValue)
+        {
+            throw new InvalidDataException(message: "RUN_APPEARANCE_NUMBER " + field);
+        }
+
+        return value;
+    }
+
     private static readonly string[] _fittedOrder =
     [
         "headwear", "face", "torso", "legs", "armor", "gloves", "boots", "backpack", "belt", "cloak", "left",
@@ -152,6 +164,7 @@ internal static class FoundationEquipmentProjection
                 arrowReady: data.GetProperty(propertyName: "ArrowReady").GetBoolean())
         {
             Binding = binding.GetString(),
+            StandIn = hostile,
             DrawAt = drawAt,
             DrawUntil = drawUntil,
             BagAt = Number(data: data, field: "BagAt"),
@@ -161,6 +174,12 @@ internal static class FoundationEquipmentProjection
             Strike = data.GetProperty(propertyName: "Strike").GetInt32(),
             StrikeHand = hand.GetString(),
             StrikeTurn = turn.ValueKind is JsonValueKind.Number ? turn.GetInt32() : null,
+            StrikeHeavy = EquipmentProjectionFights.StrikeHeavy(actor: data, hand: hand.GetString()),
+            WindUp = EquipmentProjectionFights.WindUp(actor: data),
+            ShoveAt = Number(data: data, field: "ShoveAt"),
+            Hit = EquipmentProjectionFights.Hit(actor: data),
+            Fall = EquipmentProjectionFights.Fall(actor: data),
+            Hurt = EquipmentProjectionFights.Flag(data: data, name: "Hurt"),
             Stamina = 100 - fatigue,
         };
     }
@@ -268,17 +287,6 @@ internal static class FoundationEquipmentProjection
     {
         JsonElement value = data.GetProperty(propertyName: field);
         return value.ValueKind == JsonValueKind.Null ? null : Finite(data: data, field: field);
-    }
-
-    private static double Finite(JsonElement data, string field)
-    {
-        double value = data.GetProperty(propertyName: field).GetDouble();
-        if (!double.IsFinite(d: value) || Math.Abs(value: value) > (double)decimal.MaxValue)
-        {
-            throw new InvalidDataException(message: "RUN_APPEARANCE_NUMBER " + field);
-        }
-
-        return value;
     }
 
     private static int Facing(JsonElement data)

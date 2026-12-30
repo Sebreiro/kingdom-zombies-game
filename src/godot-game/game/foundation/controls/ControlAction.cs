@@ -17,6 +17,14 @@ internal enum ControlAction
     /// <summary>Uses what the left hand holds.</summary>
     LeftHand,
 
+    /// <summary>
+    /// Is held while the button of a hand is pressed: that hand then winds up a heavy blow. Alone it does nothing.
+    /// </summary>
+    HeavyBlow,
+
+    /// <summary>Kicks the nearest enemies in front away. It needs no free hand.</summary>
+    Shove,
+
     /// <summary>Lets the string of a drawn bow down without a shot.</summary>
     CancelShot,
     Interact,

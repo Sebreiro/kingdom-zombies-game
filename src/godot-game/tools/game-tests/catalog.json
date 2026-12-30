@@ -273,6 +273,48 @@
       "phaseEnd": true
     },
     {
+      "id": "survivors.solo.fight",
+      "adapter": "scenario",
+      "group": "survivors.solo",
+      "runGroup": "survivors.solo",
+      "order": 7,
+      "owner": 6,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "See a wind-up, a heavy blow, a shove and blood",
+      "requirements": [
+        "COMBAT-01"
+      ],
+      "sourceIds": [
+        "A-26"
+      ],
+      "importance": "High",
+      "rationale": "A player reads a fight from the bodies, so the drawn figures must follow the fight state of the host.",
+      "tags": [
+        "survivors",
+        "rendered"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-solo.cjs",
+      "setup": "Fight-group seed: four shamblers at one place, one alone, and a survivor with a bat, a knife and armor.",
+      "actions": [
+        "Hold Ctrl and click at the group, press F, then walk to the lone shambler and wait for its blow."
+      ],
+      "expected": "One picture each of the raised bat, the shambler on the ground, the kicked group and the raised arm of the lone shambler, with the matching fight state. The blood of the heavy blow is on the picture of the fall.",
+      "reset": "Leave through the in-run menu in the same owned viewport. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical viewport separate from the four-peer session.",
+      "phaseEnd": true
+    },
+    {
       "id": "survivors.lan.population",
       "adapter": "scenario",
       "group": "survivors.lan",
@@ -771,11 +813,191 @@
       "phaseEnd": true
     },
     {
-      "id": "survivors.headless.lan-privacy",
+      "id": "survivors.headless.zombie-blow",
       "adapter": "scenario",
       "group": "survivors.headless",
       "runGroup": "survivors.headless",
       "order": 7,
+      "owner": 6,
+      "tier": 2,
+      "title": "Step out of a blow of a zombie, then be thrown down by it",
+      "requirements": [
+        "COMBAT-01"
+      ],
+      "importance": "High",
+      "rationale": "A blow of a zombie must announce itself, miss who leaves its reach, and throw down by force and weight.",
+      "tags": [
+        "survivors",
+        "headless"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
+      "setup": "Start the fight-brute fixture: one brute 1.5 u to the right of the survivor.",
+      "actions": [
+        "Walk into the reach of the brute, and out of it again while its blow is in the air.",
+        "Walk into the reach again and stay. While the survivor is down, press the button of a hand, jump and a walk key."
+      ],
+      "expected": "The first blow lands after the wind-up of a brute and hits nobody. The second one throws the survivor down for 1.4 s. The survivor is pushed, answers no button while down, then stands up and walks.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "survivors.headless.weapon-force",
+      "adapter": "scenario",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
+      "order": 8,
+      "owner": 6,
+      "tier": 2,
+      "title": "Hit a shambler with a bat and with a knife",
+      "requirements": [
+        "COMBAT-01"
+      ],
+      "importance": "High",
+      "rationale": "Only the force of a weapon above the weight of a body may push it and make it stagger.",
+      "tags": [
+        "survivors",
+        "headless"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
+      "setup": "Start the fight-group fixture: four shamblers at one place to the right, one alone to the left, a bat in the right hand and a knife in the left one.",
+      "actions": [
+        "Click the left button at the group.",
+        "Walk to the lone shambler and click the right button at it."
+      ],
+      "expected": "The bat hits one body, pushes it 0.8 u and makes it stagger. The knife takes health and does neither. The host counts the damage of each weapon.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "survivors.headless.heavy-blow",
+      "adapter": "scenario",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
+      "order": 9,
+      "owner": 6,
+      "tier": 2,
+      "title": "Throw a shambler down with a heavy blow, and lose one to a stagger",
+      "requirements": [
+        "COMBAT-01"
+      ],
+      "importance": "High",
+      "rationale": "A heavy blow is paid when it begins, lands later and harder, and must end when its fighter is hit hard enough.",
+      "tags": [
+        "survivors",
+        "headless"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
+      "setup": "Start the fight-group fixture with rested stamina, and after it the fight-club fixture: one shambler with a club.",
+      "actions": [
+        "Click once at the group. When the stamina is full again, hold Ctrl and click.",
+        "In the second session walk into the reach of the club and begin a heavy blow just after the shambler began its own."
+      ],
+      "expected": "The stamina goes at once, by 2.5 times the normal cost. The blow lands 0.4 s later with 1.5 times the damage and throws the shambler down. The club makes the survivor stagger, and the second heavy blow hits nobody.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "survivors.headless.shove",
+      "adapter": "scenario",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
+      "order": 10,
+      "owner": 6,
+      "tier": 2,
+      "title": "Kick a group back and break a blow of a zombie",
+      "requirements": [
+        "COMBAT-01"
+      ],
+      "importance": "High",
+      "rationale": "The kick is the answer of a surrounded survivor, so it must reach three bodies, take no health and end a blow in the air.",
+      "tags": [
+        "survivors",
+        "headless"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
+      "setup": "Start the fight-group fixture.",
+      "actions": [
+        "Press F twice, and once more after the wait.",
+        "Walk to the lone shambler and press F while its blow is in the air."
+      ],
+      "expected": "Three of four bodies are pushed 1.2 u and stagger, and none loses health. The second press is refused, because the kick has its own wait. The kick ends the blow of the lone shambler, and nobody is hit.",
+      "reset": "Return to the menu in the same solo process and start a distinct authority session.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "survivors.headless.lan-fight",
+      "adapter": "scenario",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
+      "order": 11,
+      "owner": 6,
+      "tier": 2,
+      "title": "Fight as a guest and see the same fight as the host",
+      "requirements": [
+        "COMBAT-01"
+      ],
+      "importance": "High",
+      "rationale": "A guest has only its requests and the published fight state of the protocol, so both must carry a whole fight.",
+      "tags": [
+        "survivors",
+        "headless"
+      ],
+      "procedure": ".planning/phases/06-survivors-inventory-and-combat/06-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/survivors-headless.cjs",
+      "setup": "Host the fight-group fixture and join one isolated profile on one owned loopback port.",
+      "actions": [
+        "As the guest hold Ctrl and click at the group, then press F."
+      ],
+      "expected": "The host lands the heavy blow and the kick of the guest. Both peers show the same wind-up, hits, fall and kick at the same times, and the guest has its own fight HUD.",
+      "reset": "Leave the run on the guest and then on the host. Both processes stay for the next case.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "current scoped observations",
+        "owned process and terminal records"
+      ],
+      "phaseEnd": true
+    },
+    {
+      "id": "survivors.headless.lan-privacy",
+      "adapter": "scenario",
+      "group": "survivors.headless",
+      "runGroup": "survivors.headless",
+      "order": 12,
       "owner": 6,
       "tier": 2,
       "title": "Verify four independent scopes and contested stash",

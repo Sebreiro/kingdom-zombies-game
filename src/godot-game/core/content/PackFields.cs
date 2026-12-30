@@ -18,9 +18,7 @@ internal static class PackFields
 {
     internal static JsonDocument Parse(byte[]? bytes, string path = "")
     {
-        int limit = StringComparer.Ordinal.Equals(x: path, y: "content/packs/common.json")
-                ? 2_097_152 : MaxDocumentBytes;
-        if (bytes is null || bytes.Length == 0 || bytes.Length > limit)
+        if (bytes is null || bytes.Length == 0 || bytes.Length > DocumentLimit(path: path))
         {
             throw new FormatException(message: "document missing/empty/oversized");
         }

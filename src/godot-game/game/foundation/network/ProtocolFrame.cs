@@ -101,8 +101,8 @@ internal static class ProtocolFrame
 
     private static bool KnownAction(string action)
     {
-        return action is "move" or "attack" or "draw" or "bag" or "food" or "select" or "browse" or "close" or "drop"
-                or "quick" or "place" or "merge" or "respawn" or "window" or "assign" or "workspace"
+        return action is "move" or "attack" or "draw" or "shove" or "bag" or "food" or "select" or "browse" or "close"
+                or "drop" or "quick" or "place" or "merge" or "respawn" or "window" or "assign" or "workspace"
                 or "nearby-page" or "external-items-page" or "camp-view"
 #if DEBUG
                 || action is "fixture-portal-attack"

@@ -16,12 +16,18 @@ namespace KingdomZombies.Foundation.World;
 /// </summary>
 internal sealed class AppearanceTimeline
 {
+    /// <summary>The drawn time of an actor holds the push of a blow, see <see cref="BodyPush"/>.</summary>
+    internal AppearanceTimeline(Func<string, long, long>? drawn = null)
+    {
+        _push = new BodyPush(drawn: drawn);
+    }
+
     /// <summary>Gets the state that the last call chose.</summary>
     internal EquipmentProjectionFrame? Drawn { get; private set; }
 
     /// <summary>
     /// Gets the state to draw at a moment of the guest's real time in milliseconds. A direct state, which is the
-    /// host's own, passes unchanged.
+    /// host's own, passes unchanged but for the bodies that a blow pushes.
     /// </summary>
     internal EquipmentProjectionFrame Next(EquipmentProjectionFrame newest, double now, bool direct)
     {
@@ -30,7 +36,7 @@ internal sealed class AppearanceTimeline
             _frames.Clear();
         }
 
-        Drawn = direct ? newest : Choose(newest: newest, now: now);
+        Drawn = _push.Follow(frame: direct ? newest : Choose(newest: newest, now: now));
         return Drawn;
     }
 
@@ -87,6 +93,7 @@ internal sealed class AppearanceTimeline
     /// <summary>A place that moves further between two states is a new place, not a movement.</summary>
     private const double LeapSubunits = 3000;
 
+    private readonly BodyPush _push;
     private readonly List<EquipmentProjectionFrame> _frames = [];
     private readonly double[] _leads = new double[Window];
     private readonly double[] _sorted = new double[Window];
@@ -245,8 +252,10 @@ internal sealed class AppearanceTimeline
     {
         double share = (time - before.Elapsed) / (after.Elapsed - before.Elapsed);
         return new EquipmentProjectionFrame(revision: before.Revision, elapsed: (long)time, origin: before.Origin,
-                ground: before.Ground, actors: Subjects(before: before.Actors, after: after.Actors, share: share),
-                corpses: Subjects(before: before.Corpses, after: after.Corpses, share: share),
+                ground: before.Ground, actors: Subjects(before: before.Actors, after: after.Actors,
+                        time: before.Elapsed, share: share),
+                corpses: Subjects(before: before.Corpses, after: after.Corpses, time: before.Elapsed,
+                        share: share),
                 arrows: [.. before.Arrows.Select(selector: arrow => Arrow(arrow: arrow, before: before, after: after,
                         time: time))], impacts: before.Impacts);
     }
@@ -258,7 +267,7 @@ internal sealed class AppearanceTimeline
     /// </summary>
     private static ImmutableArray<EquipmentProjectionSubject> Subjects(
             ImmutableArray<EquipmentProjectionSubject> before, ImmutableArray<EquipmentProjectionSubject> after,
-            double share)
+            double time, double share)
     {
         ImmutableArray<EquipmentProjectionSubject>.Builder subjects =
                 ImmutableArray.CreateBuilder<EquipmentProjectionSubject>(initialCapacity: before.Length);
@@ -279,10 +288,21 @@ internal sealed class AppearanceTimeline
             }
 
             subjects.Add(item: later is null || later.At == subject.At ? subject
-                    : subject.Moved(at: Place(from: subject.At, to: later.At, share: share)));
+                    : subject.Moved(at: Place(from: subject.At, to: Unpushed(later: later, since: time),
+                            share: share)));
         }
 
         return subjects.MoveToImmutable();
+    }
+
+    /// <summary>
+    /// Gets where a character would be without a push that comes after a moment. The state with the hit draws that
+    /// push, see <see cref="BodyPush"/>, and the way there must not begin before the blow.
+    /// </summary>
+    private static (double x, double y) Unpushed(EquipmentProjectionSubject later, double since)
+    {
+        return later.Hit is { Push: > 0 } hit && hit.At > since
+                ? (later.At.x - BodyPush.Way(hit: hit), later.At.y) : later.At;
     }
 
     private static bool Same(EquipmentProjectionSubject first, EquipmentProjectionSubject second)

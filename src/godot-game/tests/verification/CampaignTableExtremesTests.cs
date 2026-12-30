@@ -40,6 +40,7 @@ public sealed class CampaignTableExtremesTests
     [InlineData(Combat, "/projectiles/1/")]
     [InlineData(Combat, "/projectiles/0/gravityUnitsPerSecondSquared")]
     [InlineData(Combat, "/contactLimits/")]
+    [InlineData(Combat, "/impact/")]
     public void LowestAndHighestValue_PlayAndLoad(string path, string part)
     {
         string[] fields = [.. Numbers(node: Table(path: path), at: "").Where(predicate: field =>
@@ -130,6 +131,7 @@ public sealed class CampaignTableExtremesTests
             copy.CaptureRunSnapshot().AsSpan().SequenceEqual(other: saved).ShouldBeTrue(customMessage: name);
             foreach (FoundationSession session in new[] { run, copy })
             {
+                FightDriver.Calm(session: session);
                 session.Step(elapsedMilliseconds: 16);
                 session.Step(elapsedMilliseconds: 2000);
             }

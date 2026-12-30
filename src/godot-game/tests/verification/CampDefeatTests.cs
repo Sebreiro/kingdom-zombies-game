@@ -109,8 +109,8 @@ public sealed class CampDefeatTests
     }
 
     /// <summary>
-    /// E117: in a step a zombie kills the only survivor, or strikes the main building down. Either one ends the run and
-    /// is the only cause in the record.
+    /// E117: the blow of a zombie kills the only survivor, or strikes the main building down. Either one ends the run
+    /// when the blow lands and is the only cause in the record.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -134,13 +134,15 @@ public sealed class CampDefeatTests
         session.Step(elapsedMilliseconds: 0);
         Root(session: session).Campaign.Outcome.ShouldBe(expected: CampaignOutcome.Open);
         session.Step(elapsedMilliseconds: 100);
-        Root(session: session).Campaign.Outcome.ShouldBe(expected: Lost(at: 100, main: main, people: !main));
+        Root(session: session).Campaign.Outcome.ShouldBe(expected: CampaignOutcome.Open);
+        session.Step(elapsedMilliseconds: 700);
+        Root(session: session).Campaign.Outcome.ShouldBe(expected: Lost(at: 800, main: main, people: !main));
         PortalDefenseTests.Restored(session: session);
     }
 
     /// <summary>
-    /// E118: an arrow and a zombie bring both causes in one step. The arrow comes first inside the step: once it hits
-    /// the main building, once the last survivor. The one record holds both causes each time.
+    /// E118: an arrow and the landing blow of a zombie bring both causes in one step. The arrow comes first inside the
+    /// step: once it hits the main building, once the last survivor. The one record holds both causes each time.
     /// </summary>
     [Theory]
     [InlineData(true)]
@@ -154,13 +156,16 @@ public sealed class CampDefeatTests
         Batter(session: session, health: 1);
         Zombie(session: session, at: mainFirst ? 30_900 : 1350);
         CampGuardTests.Hostile(session: session, id: "archer", contactX: mainFirst ? -20_000 : 45_000, bow: true);
+        session.Step(elapsedMilliseconds: 0);
+        session.Step(elapsedMilliseconds: 1);
+        SurvivorsMeleeTests.Survivor(session: session, id: "zombie-000001").LandsAt.ShouldBe(expected: 701);
         session.AttackUncontrolled(survivorId: "archer", sequence: 1, aim: new CombatAim(x: mainFirst ? 0 : 30_000,
                 y: mainFirst ? 0 : 1000)).Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 0);
         Root(session: session).Campaign.Outcome.ShouldBe(expected: CampaignOutcome.Open);
         session.Step(elapsedMilliseconds: 1000);
         RunPublication lost = Root(session: session);
-        lost.Campaign.Outcome.ShouldBe(expected: Lost(at: 1000, main: true, people: true));
+        lost.Campaign.Outcome.ShouldBe(expected: Lost(at: 1001, main: true, people: true));
         lost.Combat.Impacts.ShouldHaveSingleItem().TargetId.ShouldBe(expected: mainFirst ? RunCampSites.MainId
                 : SurvivorsMeleeTests.Owner);
         PortalDefenseTests.Restored(session: session);

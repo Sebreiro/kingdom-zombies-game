@@ -13,8 +13,8 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves that the field reference names the limits that the loader has: for every number of the campaign tables, and
-/// of the part of the combat table that belongs to the campaign, the lowest and the highest documented value load, and
-/// a value a little beyond each of them is refused.
+/// of the parts of the combat table that belong to the campaign and to the force of a blow, the lowest and the highest
+/// documented value load, and a value a little beyond each of them is refused.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed partial class CampaignTableLimitsTests
@@ -73,16 +73,19 @@ public sealed partial class CampaignTableLimitsTests
                         allowed: row.GetProperty(propertyName: "allowed")), comparer: StringComparer.Ordinal);
     }
 
+    private const string Force = "/force";
+
     /// <summary>
     /// Is true for every number of a campaign table, and in the combat table for the spit, the number of zombies that
-    /// can strike one target, and the gravity of the arrow.
+    /// can strike one target, the gravity of the arrow, and the force of a blow with what it does.
     /// </summary>
     private static bool Campaign(string path, string field)
     {
-        string[] parts = ["/attacks/6/", "/projectiles/1/", "/contactLimits/",
+        string[] parts = ["/attacks/6/", "/projectiles/1/", "/contactLimits/", "/impact/",
             "/projectiles/0/gravityUnitsPerSecondSquared"];
-        return path is not Combat || parts.Any(predicate: part => field.StartsWith(value: part,
-                comparisonType: StringComparison.Ordinal));
+        return path is not Combat || field.EndsWith(value: Force, comparisonType: StringComparison.Ordinal)
+                || parts.Any(predicate: part => field.StartsWith(value: part,
+                        comparisonType: StringComparison.Ordinal));
     }
 
     private static string Text(JsonElement row, string name)

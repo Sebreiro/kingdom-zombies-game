@@ -6,6 +6,7 @@
 const {BRACE} = require('./clips.cjs');
 const {tones} = require('./bodies.cjs');
 const {drawArm, drawExpressions, drawHead, drawLeg, drawTorso, partBoxes} = require('./figure.cjs');
+const {drawn} = require('./draw.cjs');
 const {mesh, weights} = require('./rig.cjs');
 const {
   armArt, cloakArt, headArt, heldArt, legArt, packArt, packFront, place, slingArt, torsoArt
@@ -22,6 +23,9 @@ const DRAWING = {'IT-25': 'hammer', 'IT-26': 'axe'};
 const STRING = 2;
 // How far the tips of the bow follow the string, as a share of its pull.
 const BEND = 0.2;
+
+// How far a drawn line may stand out of its points.
+const LINE = 3;
 
 const grow = (box, by) => ({x1: Math.floor(box.x1 - by), y1: Math.floor(box.y1 - by), x2: Math.ceil(box.x2 + by),
   y2: Math.ceil(box.y2 + by)});
@@ -49,7 +53,8 @@ function layersOf(painter, spec, J) {
   // A grid mesh over a cell, moved by `offset` in rig space.
   const grid = (name, cellName, box, weightAt, options = {}) => {
     const offset = options.offset ?? [0, 0];
-    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step);
+    const built = mesh(box, (x, y) => weightAt(x + offset[0], y + offset[1]), options.step,
+      options.step ? box : grow(drawn(cells.find((entry) => entry.name === cellName).svg), LINE));
     layers.push({
       name, cell: cellName, quads: built.quads, bones: built.bones,
       vertices: built.vertices.map(([x, y]) => [x + offset[0], y + offset[1]]),

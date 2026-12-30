@@ -12,7 +12,7 @@ internal static class RunFood
     /// Prepares one meal from the survivor's carried food. The single <c>Survivor.FoodAvailableAt</c> records when
     /// the survivor may eat next (B-10): an NPC meal passes the DT-08 NPC cooldown in
     /// <paramref name="cooldownMilliseconds"/>, a controlled meal passes nothing and keeps the player cooldown, and a
-    /// control change never rewrites the stored value.
+    /// control change never rewrites the stored value. A survivor that is down cannot eat.
     /// </summary>
     internal static FoodStatus Prepare(RunPublication current, RunSurvivor survivor,
             FoodRequest request, out RunInventory? inventory, out RunSurvivor? fed,
@@ -20,6 +20,11 @@ internal static class RunFood
     {
         inventory = null;
         fed = null;
+        if (survivor.IsDown(now: current.ElapsedMilliseconds))
+        {
+            return FoodStatus.Rejected;
+        }
+
         RunDefinitions definitions = current.Definitions;
         ItemPath expected = request.Expected;
         if (expected.Items.IsDefaultOrEmpty || !expected.IsCarriedBy(survivorId: survivor.Id)

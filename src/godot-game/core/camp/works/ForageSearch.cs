@@ -100,6 +100,7 @@ internal static class ForageSearch
         {
             _candidate = candidate;
             _definitions = interval.Definitions;
+            _since = interval.Previous;
             _settings = interval.Definitions.Camp.Buildings.Foraging;
             _daylight = RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval);
             _survivors = candidate.Population.Ordinary();
@@ -123,7 +124,8 @@ internal static class ForageSearch
                 return;
             }
 
-            if (_daylight <= 0 || activity.Stage != 1 || !AtSpot(survivor: survivor, spot: trip.X))
+            if (_daylight <= 0 || activity.Stage != 1 || survivor.IsDown(now: _since)
+                    || !AtSpot(survivor: survivor, spot: trip.X))
             {
                 _trips.Add(item: trip);
                 return;
@@ -152,6 +154,7 @@ internal static class ForageSearch
 
         private readonly CampBundle _candidate;
         private readonly RunDefinitions _definitions;
+        private readonly decimal _since;
         private readonly ForageSettings _settings;
         private readonly decimal _daylight;
         private readonly ImmutableArray<RunSurvivor> _survivors;

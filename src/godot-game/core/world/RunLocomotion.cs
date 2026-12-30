@@ -30,10 +30,13 @@ internal static class RunLocomotion
         return 1 - (1 - curve.MinimumSpeed) * Fraction(curve: curve, weight: weight);
     }
 
+    /// <summary>
+    /// Starts a jump. A body that is down has no feet on the ground, so it gets the answer of a body in the air.
+    /// </summary>
     internal static (RunSurvivor? survivor, LocomotionBlock reason) Jump(RunSurvivor survivor,
             RunDefinitions definitions, LocomotionBurden load, long now)
     {
-        if (survivor.JumpStartedAt.HasValue)
+        if (survivor.JumpStartedAt.HasValue || survivor.IsDown(now: now))
         {
             return (null, LocomotionBlock.Airborne);
         }
@@ -76,6 +79,18 @@ internal static class RunLocomotion
         return AdvanceGround(survivor: survivor, definitions: definitions, profile: profile, intent: intent,
                 generation: generation, world: world, load: load, previous: groundedFrom, current: current,
                 bound: bound);
+    }
+
+    /// <summary>
+    /// Moves a body at once by a distance in one direction, as far as a walk would come: to the travel limit, a portal
+    /// that holds people or a wall that holds hostiles. The body keeps its facing.
+    /// </summary>
+    internal static RunSurvivor Push(RunSurvivor survivor, RunDefinitions definitions, RunWorld world, int direction,
+            decimal distance)
+    {
+        return Move(survivor: survivor, direction: distance == 0 ? 0 : direction, speed: 1, duration: distance,
+                bound: Bound(survivor: survivor, definitions: definitions, world: world, direction: direction,
+                        stopX: null));
     }
 
     /// <summary>Turns the survivor to a side; side 0 or the faced side keeps the same instance.</summary>

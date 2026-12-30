@@ -57,6 +57,19 @@ internal sealed class FoundationHudState
 
     /// <summary>Gets when the last strike of the right hand alone began and when that hand is ready again.</summary>
     internal (decimal at, decimal ready)? RightStrike { get; private init; }
+
+    /// <summary>Gets the stagger, the fall, the shove and the heavy blow of the survivor.</summary>
+    internal required HudStateFight Fight { get; init; }
+
+    /// <summary>Gets what the tile of the left hand shows about the fight.</summary>
+    internal HudStateTile LeftTile => new(fight: Fight, wait: LeftShade, windUp: Fight.LeftWindUp);
+
+    /// <summary>Gets what the tile of the right hand shows about the fight.</summary>
+    internal HudStateTile RightTile => new(fight: Fight, wait: RightShade, windUp: Fight.RightWindUp);
+
+    /// <summary>Gets what the tile of the shove shows.</summary>
+    internal HudStateTile ShoveTile => new(fight: Fight, wait: Fight.ShoveShade);
+
     internal decimal FoodShade { get; private init; }
     internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
@@ -132,6 +145,7 @@ internal sealed class FoundationHudState
                     due: right?.ready)),
             LeftStrike = left,
             RightStrike = right,
+            Fight = HudStateFight.Read(hud: hud, elapsed: elapsed, leftAt: left?.at, rightAt: right?.at),
             FoodShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "FoodAt"),
                     due: Optional(value: hud, field: "FoodReady")),
             Food = [.. hud.GetProperty(propertyName: nameof(Food)).EnumerateArray().Select(selector: ReadItem)],
@@ -244,6 +258,34 @@ internal sealed class FoundationHudState
         };
     }
 
+    /// <summary>
+    /// Gets which tiles the notice of a refused request marks: the hands of <see cref="RefusedHands"/>, or the tile of
+    /// the shove.
+    /// </summary>
+    internal (bool left, bool right, bool shove) RefusedTiles(string? kind, string? hand)
+    {
+        (bool left, bool right) = RefusedHands(kind: kind, hand: hand);
+        return (left, right, kind is "shove");
+    }
+
+    /// <summary>
+    /// Gets the text of the notice of a refused request, or null when it says nothing. <paramref name="text"/> is what
+    /// <see cref="BlockedNotice"/> gave for the answer of the host, or empty for a rejected one. The answer does not
+    /// tell that the survivor is down or staggers, so then the state of the survivor names the reason.
+    /// </summary>
+    internal string? Notice(string kind, string text)
+    {
+        bool waits = text.Length == 0 || StringComparer.Ordinal.Equals(x: text, y: BlockedNotice(kind: kind,
+                status: "Cooldown"));
+        if (waits && Fight.Fall.HasValue)
+        {
+            return "Knocked down. Wait until you stand.";
+        }
+
+        bool staggers = waits && text.Length > 0 && Fight.Held && kind is "attack" or "shove";
+        return staggers ? "Staggered. Wait a moment." : text.Length == 0 ? null : text;
+    }
+
     internal static string? BlockedNotice(string kind, string status)
     {
         return (kind, status) switch
@@ -252,6 +294,8 @@ internal sealed class FoundationHudState
             ("attack", "InsufficientStamina") => "Not enough stamina to attack.",
             ("attack", "BrokenWeapon") => "Weapon broken. Free that hand or change weapons.",
             ("attack", "HandsBusy" or "IncompatibleHands") => "That hand holds no weapon.",
+            ("shove", "Cooldown") => "Shove cooling down.",
+            ("shove", "InsufficientStamina") => "Not enough stamina to shove.",
             ("food", "Cooldown") => "Food cooling down.",
             ("food", "StaleFood" or "InvalidFood") => "Food stack unavailable. Assign carried food.",
             ("jump", "Overloaded") => "Too much weight to jump.",
@@ -267,6 +311,28 @@ internal sealed class FoundationHudState
         return value.ToString(format: "0.##", provider: CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Gets how much of the time between two moments is left, from 1 to 0. It is 0 without an end, and 1 when only the
+    /// end is known and lies ahead.
+    /// </summary>
+    internal static decimal Sweep(long elapsed, decimal? from, decimal? due)
+    {
+        if (due is not { } end || end <= elapsed)
+        {
+            return 0;
+        }
+
+        return from is { } start && end > start
+                ? Math.Clamp(value: (end - elapsed) / (end - start), min: 0, max: 1) : 1;
+    }
+
+    /// <summary>Reads a number that can be null.</summary>
+    internal static decimal? Optional(JsonElement value, string field)
+    {
+        JsonElement result = value.GetProperty(propertyName: field);
+        return result.ValueKind == JsonValueKind.Null ? null : result.GetDecimal();
+    }
+
     private static string Band(decimal weight, decimal soft, decimal severe)
     {
         return weight >= severe ? "Overloaded" : weight > soft ? "Heavy" : "Normal";
@@ -277,17 +343,6 @@ internal sealed class FoundationHudState
     {
         return Optional(value: hud, field: hand + "At") is { } at
                 && Optional(value: hud, field: hand + "Ready") is { } ready ? (at, ready) : null;
-    }
-
-    private static decimal Sweep(long elapsed, decimal? from, decimal? due)
-    {
-        if (due is not { } end || end <= elapsed)
-        {
-            return 0;
-        }
-
-        return from is { } start && end > start
-                ? Math.Clamp(value: (end - elapsed) / (end - start), min: 0, max: 1) : 1;
     }
 
     private static HudStateItem? ReadItem(JsonElement value)
@@ -308,11 +363,5 @@ internal sealed class FoundationHudState
     private static decimal Take(JsonElement value, string field)
     {
         return value.GetProperty(propertyName: field).GetDecimal();
-    }
-
-    private static decimal? Optional(JsonElement value, string field)
-    {
-        JsonElement result = value.GetProperty(propertyName: field);
-        return result.ValueKind == JsonValueKind.Null ? null : result.GetDecimal();
     }
 }

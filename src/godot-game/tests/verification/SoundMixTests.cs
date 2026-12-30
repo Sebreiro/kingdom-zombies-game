@@ -38,7 +38,7 @@ public sealed class SoundMixTests
             string zombie = "z" + frame % 40;
             double now = stage.Elapsed + 1;
             stage.Actors[zombie] = SoundStage.Person(id: zombie, x: -8_000 + 400 * (frame % 40), hostile: true,
-                    body: "CH-04", strikeAt: now, interval: 640, flinchAt: now);
+                    body: "CH-04", landsAt: now, interval: 640, flinchAt: now);
             if (frame % 20 == 0)
             {
                 stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: "IT-05", strikeAt: now,
@@ -125,6 +125,23 @@ public sealed class SoundMixTests
         {
             SoundRank.Overlap(cue: cue).ShouldBeLessThanOrEqualTo(expected: 4);
         }
+    }
+
+    /// <summary>In a full fight a landed kick counts as much as a hit, a heavy swing as much as a swing, getting up
+    /// less, and blood least of all.</summary>
+    [Theory]
+    [InlineData("kick.hit", 4, 4)]
+    [InlineData("kick.swing", 3, 4)]
+    [InlineData("heavy.club.right", 3, 4)]
+    [InlineData("fall.body", 3, 4)]
+    [InlineData("effort.rise", 2, 4)]
+    [InlineData("zombie.rise", 2, 4)]
+    [InlineData("blood.splat", 0, 2)]
+    public void Rank_OfTheSoundsOfAFight_FollowsWhatMatters(string cue, int rank, int overlap)
+    {
+        SoundCues.All.Contains(value: cue, comparer: StringComparer.Ordinal).ShouldBeTrue();
+        SoundRank.Of(cue: cue).ShouldBe(expected: rank);
+        SoundRank.Overlap(cue: cue).ShouldBe(expected: overlap);
     }
 
     /// <summary>A cross-fade keeps the power of the sum, so the music never dips or swells between two pieces.

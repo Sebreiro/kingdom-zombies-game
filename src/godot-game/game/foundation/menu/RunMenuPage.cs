@@ -5,6 +5,7 @@ internal enum RunMenuPage
 {
     Main,
     Sound,
+    Picture,
     Controls,
     Leave,
     Quit,

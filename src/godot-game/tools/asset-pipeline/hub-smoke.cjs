@@ -28,7 +28,7 @@ const contains = (node, property, value) => ({node, property, value, match:'cont
 const ENTER = 0x0d;
 const DOWN = 0x28;
 const initialResources = ['AN-01','IT-01','BL-01','UI-01','DT-01','AU-01','AN-01','AN-01'];
-const resourceCounts = [31,24,43,27,29,30,180,180];
+const resourceCounts = [31,24,44,27,29,30,180,180];
 
 async function choose(driver, node, key) {
   await driver.click(node);

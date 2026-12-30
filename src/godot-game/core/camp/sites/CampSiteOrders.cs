@@ -124,7 +124,8 @@ internal static class CampSiteOrders
         RunDefinitions definitions = interval.Definitions;
         ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
                 kind: CampActivityKind.Building, x: structure.X,
-                reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
+                reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure),
+                since: interval.Previous);
         decimal done = Math.Min(val1: total, val2: order.WorkDone
                 + (workers.Length * RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval) / 1000));
         if (done == total && (order.Kind != SiteOrderKind.Upgrade || defense.Completed))
@@ -162,7 +163,8 @@ internal static class CampSiteOrders
         RunDefinitions definitions = interval.Definitions;
         ImmutableArray<string> workers = Contributors(candidate: candidate, definitions: definitions, targetId: id,
                 kind: CampActivityKind.Repairing, x: structure.X,
-                reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure));
+                reachSubunits: ReachSubunits(definitions: definitions, world: candidate.World, structure: structure),
+                since: interval.Previous);
         decimal seconds = workers.Length * RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval)
                 / 1000;
         decimal health = Math.Min(val1: maximum, val2: defense.Health

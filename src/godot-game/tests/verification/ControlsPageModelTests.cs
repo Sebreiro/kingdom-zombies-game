@@ -15,12 +15,12 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class ControlsPageModelTests
 {
-    /// <summary>The first page of a run lists the controls after the sound.</summary>
+    /// <summary>The first page of a run lists the controls after the sound and the picture.</summary>
     [Fact]
     public void ControlsPage_FirstPage_ListsItAfterTheSound()
     {
         RunMenuModel.EntriesOf(page: RunMenuPage.Main).ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Sound,
-            RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
+            RunMenuEntry.Picture, RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
     }
 
     /// <summary>Down walks the rows, Reset and Back and wraps; the side of the focus is kept.</summary>

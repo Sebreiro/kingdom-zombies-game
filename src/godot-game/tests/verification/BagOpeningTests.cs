@@ -190,6 +190,39 @@ public sealed class BagOpeningTests
         log.ShouldBe(expected: ["halt", "bag True", "Inventory", "bag False"]);
     }
 
+    /// <summary>A survivor that lies on the ground opens no bag: the key does nothing until it stands.</summary>
+    [Fact]
+    public void Workspace_InventoryKeyWhileDown_OpensNothing()
+    {
+        (FoundationBagWorkspace bag, Panels panels, List<string> log) = Start();
+        EquipmentProjectionSubject down = Subject(bagAt: null, open: false,
+                fall: new EquipmentProjectionFall { At = 900, Until = 2300, Side = 1 });
+        _ = Observe(bag: bag, actor: down, elapsed: 1000, now: 1000);
+        bag.Handle(command: InputWorkspaceCommand.Inventory).ShouldBeTrue();
+        (bag.Opening, panels.CapturesWorld).ShouldBe(expected: (false, false));
+        Observe(bag: bag, actor: down, elapsed: 2000, now: 2000).ShouldBeFalse();
+        log.ShouldBeEmpty();
+        _ = Observe(bag: bag, actor: Subject(bagAt: null, open: false), elapsed: 2400, now: 2400);
+        bag.Handle(command: InputWorkspaceCommand.Inventory).ShouldBeTrue();
+        bag.Opening.ShouldBeTrue();
+        log.ShouldBe(expected: ["halt", "bag True"]);
+    }
+
+    /// <summary>A survivor thrown down while its bag opens gets no window, also after the patience.</summary>
+    [Fact]
+    public void Workspace_ThrownDownWhileOpening_ShowsNoWindow()
+    {
+        (FoundationBagWorkspace bag, Panels panels, List<string> log) = Start();
+        _ = bag.Handle(command: InputWorkspaceCommand.Inventory);
+        EquipmentProjectionSubject down = Subject(bagAt: null, open: false,
+                fall: new EquipmentProjectionFall { At = 1100, Until = 2500, Side = -1 });
+        Observe(bag: bag, actor: down, elapsed: 1100, now: 1100).ShouldBeFalse();
+        bag.Opening.ShouldBeFalse();
+        Observe(bag: bag, actor: down, elapsed: 2000, now: 2000).ShouldBeFalse();
+        panels.CapturesWorld.ShouldBeFalse();
+        log.ShouldBe(expected: ["halt", "bag True", "bag False"]);
+    }
+
     private static (FoundationBagWorkspace bag, Panels panels, List<string> log) Start(long halted = 0)
     {
         var log = new List<string>();
@@ -216,13 +249,15 @@ public sealed class BagOpeningTests
         return opening.Phase;
     }
 
-    private static EquipmentProjectionSubject Subject(double? bagAt, bool open)
+    private static EquipmentProjectionSubject Subject(double? bagAt, bool open,
+            EquipmentProjectionFall? fall = null)
     {
         return new EquipmentProjectionSubject(id: "own", body: "CH-01", at: (0, 0), facing: 1, layers: [],
                 crowned: true, hostile: false, movement: "idle")
         {
             BagAt = bagAt,
             BagOpen = open,
+            Fall = fall,
         };
     }
 

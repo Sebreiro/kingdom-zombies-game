@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "42fdc09fb3f084220e8208bf9d359b0dbdbb6bf837d6a62d90fe003273ac3891",
+  "sourceSha256": "046536e7356ea1a71a044716c0c0d8ba41bf8211c853159f174fc2b0291418b0",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -6718,6 +6718,8 @@
               "jump": "Space",
               "rightHand": "MouseLeft",
               "leftHand": "MouseRight",
+              "heavyBlow": "Ctrl",
+              "shove": "F",
               "cancelShot": "Q",
               "aim": "mouse-position",
               "interact": "E",
@@ -7878,6 +7880,8 @@
             "jump": "Space",
             "rightHand": "MouseLeft",
             "leftHand": "MouseRight",
+            "heavyBlow": "Ctrl",
+            "shove": "F",
             "cancelShot": "Q",
             "aim": "mouse-position",
             "interact": "E",
@@ -8122,6 +8126,50 @@
           "allowed": {
             "choices": [
               "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.heavyBlow",
+          "path": "/controls/heavyBlow",
+          "type": "string",
+          "meaning": "Binding held with a hand button for a heavy blow of that hand",
+          "unit": "binding",
+          "default": "Ctrl",
+          "allowed": {
+            "choices": [
+              "Ctrl"
+            ]
+          },
+          "dependencies": [
+            "Source section 13.2"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "### 13.2 Proposed default controls"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "survivors.controls.shove",
+          "path": "/controls/shove",
+          "type": "string",
+          "meaning": "Binding that kicks the nearest enemies in front away",
+          "unit": "binding",
+          "default": "F",
+          "allowed": {
+            "choices": [
+              "F"
             ]
           },
           "dependencies": [

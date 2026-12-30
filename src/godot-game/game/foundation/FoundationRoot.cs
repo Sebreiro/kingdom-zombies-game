@@ -42,10 +42,11 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed += Host;
         GetNode<Button>(path: "Menu/Join").Pressed += Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed += _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Picture").Pressed += _scene.OpenPicture;
         GetNode<Button>(path: "Menu/Controls").Pressed += _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed += JoinAddress;
         string profileDirectory = RootPlaces.ProfileDirectory();
-        _scene.Restore(directory: profileDirectory);
+        _scene.Settings.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway));
         _menu = new FoundationMenu(root: this, gateway: _gateway, services: _services, join: JoinAddress,
@@ -123,6 +124,7 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
+        _scene.Fight.Settle();
 #if DEBUG
         FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _coordinator);
 #endif
@@ -169,6 +171,7 @@ public sealed partial class FoundationRoot : Control
                 polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.Feedback,
                 nowMilliseconds: _runtime.NowMilliseconds, services: _services);
         Observe();
+        _scene.Fight.Shake(world: GetNodeOrNull<Node2D>(path: "World"), now: _runtime.NowMilliseconds);
     }
 
     /// <summary>
@@ -191,6 +194,7 @@ public sealed partial class FoundationRoot : Control
         GetNode<Button>(path: "Menu/Host").Pressed -= Host;
         GetNode<Button>(path: "Menu/Join").Pressed -= Browse;
         GetNode<Button>(path: "Menu/Sound").Pressed -= _scene.OpenSound;
+        GetNode<Button>(path: "Menu/Picture").Pressed -= _scene.OpenPicture;
         GetNode<Button>(path: "Menu/Controls").Pressed -= _scene.OpenControls;
         GetNode<Button>(path: "Browser/JoinAddress").Pressed -= JoinAddress;
         _menu?.Detach();
@@ -206,6 +210,11 @@ public sealed partial class FoundationRoot : Control
     }
 
     internal IInputWorkspace? WorkspaceInput { get; set; }
+
+    /// <summary>
+    /// Gets the scene of the running game. Only the observer of the tests reads it, and it changes nothing.
+    /// </summary>
+    internal RootScene Scene => _scene;
 
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();

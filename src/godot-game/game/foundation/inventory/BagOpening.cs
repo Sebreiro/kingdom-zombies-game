@@ -34,7 +34,8 @@ internal sealed class BagOpening
 
     /// <summary>
     /// Moves a running opening on: to <see cref="BagPhase.Open"/> when its time has passed, or to
-    /// <see cref="BagPhase.Closed"/> when the host closed the bag or the survivor got something else to do.
+    /// <see cref="BagPhase.Closed"/> when the host closed the bag, the survivor got something else to do or it was
+    /// thrown down. The host opens no bag for a survivor that lies on the ground.
     /// </summary>
     internal void Advance(EquipmentProjectionSubject? actor, long elapsed, long deeds, long now)
     {
@@ -44,7 +45,7 @@ internal sealed class BagOpening
         }
 
         bool open = actor is { BagOpen: true } && !Nullable.Equals(n1: actor.BagAt, n2: _before);
-        if (deeds != _deeds || _seen && actor is not null && !open)
+        if (deeds != _deeds || actor?.Fall is not null || _seen && actor is not null && !open)
         {
             Close();
             return;

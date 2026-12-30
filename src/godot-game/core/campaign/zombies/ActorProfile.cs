@@ -41,7 +41,9 @@ internal readonly record struct ActorProfile
 
     internal AttackDefinition Fists { get; }
 
-    /// <summary>The factor on the damage of a held weapon or its arrow. Fists do not use it.</summary>
+    /// <summary>
+    /// The factor on the damage of a held weapon or its arrow and on the force of a held weapon. Fists do not use it.
+    /// </summary>
     internal decimal WeaponFactor { get; }
 
     internal static ActorProfile Of(RunDefinitions definitions, RunSurvivor survivor)
@@ -62,6 +64,23 @@ internal readonly record struct ActorProfile
                 sprintSpeed: locomotion.SprintSpeed, maximumStamina: definitions.MaximumStamina,
                 staminaPerSecond: vitals.StaminaPerSecond, staminaDelay: vitals.StaminaDelay,
                 fists: definitions.Combat.Fists, weaponFactor: 1);
+    }
+
+    /// <summary>Gets the weight of a body: that of its DT-12 row, or the common one of the combat table.</summary>
+    internal static decimal WeightOf(RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return survivor.Hostile && definitions.Campaign.Zombies.Archetypes.TryGetValue(key: survivor.Role,
+                value: out ArchetypeSettings? archetype) ? archetype.Weight
+                : definitions.Combat.Impact.SurvivorWeight;
+    }
+
+    /// <summary>
+    /// Gets how long a body winds up a melee blow, in milliseconds. A body without a DT-12 row needs no time.
+    /// </summary>
+    internal static decimal WindUpOf(RunDefinitions definitions, RunSurvivor survivor)
+    {
+        return survivor.Hostile && definitions.Campaign.Zombies.Archetypes.TryGetValue(key: survivor.Role,
+                value: out ArchetypeSettings? archetype) ? archetype.WindUp : 0;
     }
 
     /// <summary>

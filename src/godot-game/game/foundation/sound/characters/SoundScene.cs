@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
@@ -22,6 +23,12 @@ internal sealed record SoundScene
 
     /// <summary>Gets what the camp at work does: the bell, the saws and the benches.</summary>
     internal SoundCampWorld Camp { get; init; } = SoundCampWorld.None;
+
+    /// <summary>Gets whether this player lets blood show; without it no blood is heard either.</summary>
+    internal bool Blood { get; init; } = true;
+
+    /// <summary>Gets the name of the clip in which a character falls, or null when nobody knows it.</summary>
+    internal Func<EquipmentProjectionSubject, string?> FallClip { get; init; } = _ => null;
 
     /// <summary>Gets a steady clock in milliseconds; delays and repeats run on it, because a guest's run time moves
     /// in steps.</summary>

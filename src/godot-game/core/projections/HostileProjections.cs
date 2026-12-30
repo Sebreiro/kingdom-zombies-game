@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
@@ -17,7 +18,7 @@ namespace KingdomZombies.Core.Projections;
 /// Builds the public rows of the living zombies and of their corpses. One row is a chunk of up to
 /// <see cref="ChunkSize"/> zombies in ordinal ID order with one list for each value. Places are in steps of 10
 /// subunits. The rare values (strikes, flinches and heights) are lists of short rows that start with the index in the
-/// chunk.
+/// chunk. The hits, falls and wind-ups of a fight are such lists too, and a chunk without any of them has no such list.
 /// </summary>
 internal static class HostileProjections
 {
@@ -95,6 +96,10 @@ internal static class HostileProjections
     private const decimal Step = 10;
     private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkl";
 
+    // A chunk leaves out the columns of a fight in which no zombie has a value.
+    private static readonly JsonSerializerOptions _sparse =
+            new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
     private static readonly string[] _held =
             ["IT-02", "IT-03", "IT-04", "IT-05", "IT-06", "IT-07", "IT-08", "IT-09", "IT-10"];
 
@@ -149,15 +154,18 @@ internal static class HostileProjections
         var strikes = new List<object?[]>();
         var flinches = new List<decimal[]>();
         var heights = new List<long[]>();
+        var fights = new HostileFightColumns();
         for (int at = 0; at < rows.Length; at++)
         {
             RunSurvivor row = rows[at];
             (decimal x, decimal y) = RunCombat.Contact(world: root.World, survivor: row);
             places[at] = Steps(value: x);
             (looks[at], bool ready) = Look(items: worn[key: row.Id]);
-            bits[at] = Bits(row: row, movement: Movement(row: row, now: now), ready: ready);
+            bits[at] = Bits(row: row, movement: Movement(row: row, now: now), ready: ready,
+                    hurt: FightProjections.Hurt(definitions: root.Definitions, survivor: row));
             AddHeight(heights: heights, root: root, index: at, y: y);
-            if (row.StrikeAt is { } since && row.AttackAvailableAt is { } until && until > now)
+            if (row.StrikeAt is { } since && FightProjections.StrikeUntil(zombie: row) is { } until
+                    && until > now)
             {
                 strikes.Add(item: [at, since, until, row.StrikeAim?.X, row.StrikeAim?.Y, row.Strikes]);
             }
@@ -166,6 +174,8 @@ internal static class HostileProjections
             {
                 flinches.Add(item: [at, flinch]);
             }
+
+            fights.Add(index: at, row: row, now: now);
         }
 
         return JsonSerializer.SerializeToElement(value: new
@@ -178,7 +188,10 @@ internal static class HostileProjections
             Strikes = strikes,
             Flinches = flinches,
             Heights = heights,
-        });
+            fights.Hits,
+            fights.Falls,
+            fights.WindUps,
+        }, options: _sparse);
     }
 
     private static JsonElement Bodies(RunPublication root, (LootDeath death, RunSurvivor zombie)[] rows, int index,
@@ -231,12 +244,16 @@ internal static class HostileProjections
         };
     }
 
-    /// <summary>Packs the facing, the movement, the archetype and a ready arrow into one number.</summary>
-    private static int Bits(RunSurvivor row, int movement, bool ready)
+    /// <summary>
+    /// Packs the facing, the movement, the archetype, a ready arrow and whether the zombie is hurt into one number. A
+    /// corpse is not hurt.
+    /// </summary>
+    private static int Bits(RunSurvivor row, int movement, bool ready, bool hurt = false)
     {
         int archetype = ProgressionReader.ArchetypeIds.IndexOf(item: row.Role, startIndex: 0,
                 count: ProgressionReader.ArchetypeIds.Length, equalityComparer: StringComparer.Ordinal);
-        return (row.Facing > 0 ? 1 : 0) | (movement << 1) | (archetype << 3) | (ready ? 1 << 6 : 0);
+        return (row.Facing > 0 ? 1 : 0) | (movement << 1) | (archetype << 3) | (ready ? 1 << 6 : 0)
+                | (hurt ? 1 << 7 : 0);
     }
 
     /// <summary>

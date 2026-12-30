@@ -80,20 +80,21 @@ internal static class RunHands
     /// Is true while the hand cannot attack yet. A hand waits for its own interval, and for the interval of the last
     /// attack when the whole body made it. It also waits while the weapon that it holds now, <paramref name="held"/>,
     /// still recovers from its last attack in the other hand: a weapon that changes the hand keeps its interval. The
-    /// whole body waits for every hand.
+    /// hand of a heavy blow waits at least until it lands. The whole body waits for every hand and for its blow in the
+    /// air, also when the interval is shorter than the wind-up.
     /// </summary>
     internal static bool Cooling(RunSurvivor attacker, CombatHand? hand, decimal now, long? held = null)
     {
         bool left = now < attacker.LeftStrike?.ReadyAt;
         bool right = now < attacker.RightStrike?.ReadyAt;
         bool body = now < attacker.AttackAvailableAt;
-        return hand switch
+        return attacker.LandsAt.HasValue && attacker.HeavyHand == hand || hand switch
         {
             CombatHand.Left => left || attacker.StrikeHand is null && body
                     || right && held.HasValue && attacker.RightStrike?.Item == held,
             CombatHand.Right => right || attacker.StrikeHand is null && body
                     || left && held.HasValue && attacker.LeftStrike?.Item == held,
-            _ => left || right || body,
+            _ => left || right || body || attacker.LandsAt.HasValue,
         };
     }
 
@@ -118,9 +119,10 @@ internal static class RunHands
     /// Notes whose attack the paid survivor just began. An attack of the whole body forgets the hands. A hand keeps its
     /// own interval and the weapon <paramref name="item"/> that it used; when the other hand began a melee blow at
     /// most <see cref="TogetherMilliseconds"/> earlier, both count as one blow, which began with the first hand and
-    /// lasts until the later hand is ready.
+    /// lasts until the later hand is ready. A <paramref name="heavy"/> blow is always a blow of its own.
     /// </summary>
-    internal static RunSurvivor Struck(RunSurvivor before, RunSurvivor paid, CombatHand? hand, long? item)
+    internal static RunSurvivor Struck(RunSurvivor before, RunSurvivor paid, CombatHand? hand, long? item,
+            bool heavy = false)
     {
         if (hand is not (CombatHand.Left or CombatHand.Right) || paid.StrikeAt is not { } at
                 || paid.AttackAvailableAt is not { } ready)
@@ -132,11 +134,11 @@ internal static class RunHands
         bool left = hand is CombatHand.Left;
         int turn = (left ? before.LeftStrike : before.RightStrike)?.Turn ?? 0;
         var own = new HandStrike(at: at, readyAt: ready, turn: paid.Strikes == before.Strikes ? turn
-                : unchecked(turn + 1), item: item);
+                : unchecked(turn + 1), item: item, heavy: heavy);
         HandStrike? other = left ? before.RightStrike : before.LeftStrike;
-        HandStrike? joined = other is not null && paid.StrikeAim is null && before.StrikeAim is null
-                && before.StrikeHand == (left ? CombatHand.Right : CombatHand.Left) && before.StrikeAt == other.At
-                && at - other.At <= TogetherMilliseconds ? other : null;
+        HandStrike? joined = !heavy && paid.StrikeAim is null
+                && before.StrikeHand == (left ? CombatHand.Right : CombatHand.Left)
+                && Joinable(before: before, other: other, at: at) ? other : null;
         return paid with
         {
             StrikeHand = joined is null ? hand : CombatHand.Both,
@@ -145,5 +147,14 @@ internal static class RunHands
             StrikeAt = joined?.At ?? at,
             AttackAvailableAt = joined is null ? ready : Math.Max(val1: ready, val2: joined.ReadyAt),
         };
+    }
+
+    /// <summary>
+    /// Is true when the last attack of the survivor was a normal melee blow of the other hand that did not land yet.
+    /// </summary>
+    private static bool Joinable(RunSurvivor before, HandStrike? other, decimal at)
+    {
+        return other is { Heavy: false } && before.StrikeAim is null && before.StrikeAt == other.At
+                && at - other.At <= TogetherMilliseconds;
     }
 }

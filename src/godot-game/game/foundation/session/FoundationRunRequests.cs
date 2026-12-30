@@ -46,8 +46,10 @@ internal sealed class FoundationRunRequests
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback { get; set; }
 
     /// <summary>
-    /// Gets or sets the notice of the last refused attack or food use. The hand is "left" or "right" when the host
-    /// refused the attack of that hand; it is null for an attack of the whole body, a draw of the bow and food.
+    /// Gets or sets the notice of the last refused attack, shove or food use. The hand is "left" or "right" when the
+    /// host refused the attack of that hand; it is null for an attack of the whole body, a draw of the bow, a shove and
+    /// food. The text is empty for a request that the host rejected without a reason; the HUD then finds the reason in
+    /// the state of the survivor or shows nothing.
     /// </summary>
     internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback { get; set; }
     internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
@@ -312,7 +314,9 @@ internal sealed class FoundationRunRequests
         }
 
         string purpose = kind switch { "move" => "jump", "draw" => "attack", _ => kind };
-        if (FoundationHudState.BlockedNotice(kind: purpose, status: status) is { } text)
+        string? text = FoundationHudState.BlockedNotice(kind: purpose, status: status)
+                ?? (status is "Rejected" && purpose is "attack" or "shove" or "food" ? "" : null);
+        if (text is not null)
         {
             if (purpose is "jump")
             {

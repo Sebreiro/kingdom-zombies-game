@@ -34,9 +34,9 @@ public sealed class MapControlTests
     [Fact]
     public void MapButton_FileWithoutTheMap_GetsAFreeM()
     {
-        ControlBindings free = Restored(json: """{"schema":1,"bindings":{"Jump":[70,null]}}""");
+        ControlBindings free = Restored(json: """{"schema":1,"bindings":{"Jump":[71,null]}}""");
         free.Of(action: ControlAction.Map).ShouldBe(expected: new ControlBinding(primary: 77));
-        free.Of(action: ControlAction.Jump).ShouldBe(expected: new ControlBinding(primary: 70));
+        free.Of(action: ControlAction.Jump).ShouldBe(expected: new ControlBinding(primary: 71));
         free.Unset.ShouldBeEmpty();
         foreach (string owner in new[] { "Jump", "Rotate", "Inventory" })
         {

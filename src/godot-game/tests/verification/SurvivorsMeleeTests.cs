@@ -169,7 +169,8 @@ public sealed class SurvivorsMeleeTests
         FoundationSession session = Start();
         _ = Armor(session: session, body: 1, helmet: 1);
         BatEnemy(session: session, id: "first");
-        BatEnemy(session: session, id: "second");
+        session.TryAddHostile(id: "second", position: -9600, facing: 1, health: 100).ShouldBeTrue();
+        _ = Equip(session: session, id: "IT-06", slot: "left-hand", owner: "second");
         Task<CombatOutcome> first = Task.Run(function: () => session.AttackUncontrolled(
                 survivorId: "first", sequence: 1), cancellationToken: TestContext.Current.CancellationToken);
         Task<CombatOutcome> second = Task.Run(function: () => session.AttackUncontrolled(

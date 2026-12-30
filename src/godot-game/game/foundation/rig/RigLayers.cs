@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Proofs;
@@ -46,6 +47,10 @@ internal sealed class RigLayers
 
                 group.Add(item: layer);
             }
+            else if (child is Polygon2D skin)
+            {
+                _skin.Add(item: skin);
+            }
         }
 
         _left = new RigDrops(rig: rig, gateway: gateway, side: "Back", outlines: outlines);
@@ -64,10 +69,46 @@ internal sealed class RigLayers
     /// <summary>Gets the pack that hangs on the back, or null without one.</summary>
     internal string? Pack => Held(slot: BackSlot) is null ? null : _worn[BackSlot];
 
+    /// <summary>Gets a number that changes with everything that the rig shows or holds.</summary>
+    internal int Version { get; private set; }
+
+    /// <summary>Gets the item in a hand, or an empty text.</summary>
+    internal string Item(bool right)
+    {
+        return _worn.GetValueOrDefault(key: right ? "right" : "left", defaultValue: "");
+    }
+
+    /// <summary>Gets the picture of what a hand holds, or null.</summary>
+    internal Polygon2D? Weapon(bool right)
+    {
+        _gateway.RequireThread();
+        return Held(slot: right ? "right" : "left") is [{ } piece, ..] ? piece : null;
+    }
+
+    /// <summary>Gets the picture that shows a hand on top: the glove, or the bare arm.</summary>
+    internal Polygon2D? Hand(bool right)
+    {
+        _gateway.RequireThread();
+        string arm = right ? "_ArmFront" : "_ArmBack";
+        return (Held(slot: "gloves") ?? _skin).Find(match: piece => piece.Name.ToString().EndsWith(value: arm,
+                comparisonType: StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Gets the pictures of the skin, the face and the clothes that show now, without what the hands hold.
+    /// </summary>
+    internal IEnumerable<Polygon2D> Clothes()
+    {
+        _gateway.RequireThread();
+        return _skin.Concat(second: _shown.Where(predicate: row => row.Key is not ("left" or "right" or "tool"
+                or "left-arrow" or "right-arrow" or "crown")).SelectMany(selector: row => _slots[row.Key][row.Value]));
+    }
+
     /// <summary>Puts on what the actor wears; a broken piece is darker. What the hands hold can be put away.</summary>
     internal void Wear(ImmutableArray<EquipmentProjectionLayer> layers, bool crowned)
     {
         _gateway.RequireThread();
+        Version++;
         _worn.Clear();
         foreach (EquipmentProjectionLayer layer in layers)
         {
@@ -136,6 +177,9 @@ internal sealed class RigLayers
     private readonly RigDrops _right;
     private readonly Dictionary<string, Dictionary<string, List<Polygon2D>>> _slots =
             new(comparer: StringComparer.Ordinal);
+
+    /// <summary>The pictures of the bare body, which always show.</summary>
+    private readonly List<Polygon2D> _skin = [];
     private readonly Dictionary<string, string> _worn = new(comparer: StringComparer.Ordinal);
     private readonly Dictionary<string, string> _shown = new(comparer: StringComparer.Ordinal);
 
@@ -164,9 +208,10 @@ internal sealed class RigLayers
             return;
         }
 
+        Version++;
         Reveal(group: shown is null ? null : items.GetValueOrDefault(key: shown), visible: false);
         Reveal(group: item is null ? null : items.GetValueOrDefault(key: item), visible: true);
-        if (item is null)
+        if (item is null || !items.ContainsKey(key: item))
         {
             _ = _shown.Remove(key: slot);
         }

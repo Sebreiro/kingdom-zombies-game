@@ -733,8 +733,8 @@ public sealed class CampaignFixtureTests
     private static readonly string[] _testOnly =
     [
         "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
-        "RunCombatFixture", "CampCombatFixture", "CampaignAuditFile", "campaign-continue", "ContinueAfterVictory",
-        "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
+        "RunCombatFixture", "CampCombatFixture", "FightFixture", "CampaignAuditFile", "campaign-continue",
+        "ContinueAfterVictory", "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
     ];
 
     private static FoundationSession Start(string? mode)
@@ -826,13 +826,16 @@ public sealed class CampaignFixtureTests
         ZombieRecord record = root.Campaign.Zombies.ShouldHaveSingleItem();
         RunSurvivor body = root.Population.Survivors.Single(predicate: survivor => CampOrderTests.Same(
                 left: survivor.Id, right: record.Id));
-        Names(row: row).ShouldBe(expected: "Id Archetype WaveId SourceId Mode DestinationId TargetId X Health Maximum"
-                + " Items");
+        Names(row: row).ShouldBe(expected: "Id Archetype WaveId SourceId Mode DestinationId TargetId X Pushed Hits"
+                + " Strike Health Maximum Items");
         (Text(row: row, name: "Id"), Text(row: row, name: "Archetype"), Text(row: row, name: "WaveId"),
                 Text(row: row, name: "SourceId"), Text(row: row, name: "Mode"), Text(row: row, name: "TargetId"))
                 .ShouldBe(expected: ("zombie-000001", body.Role, "wave.defense.right.portal.1.1", Last, "Attack",
                         record.TargetId));
         row.GetProperty(propertyName: "DestinationId").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        row.GetProperty(propertyName: "Strike").ValueKind.ShouldBe(expected: JsonValueKind.Null);
+        row.GetProperty(propertyName: "Pushed").GetDecimal().ShouldBe(expected: body.PushedSubunits);
+        row.GetProperty(propertyName: "Hits").GetInt32().ShouldBe(expected: body.Hits);
         decimal full = root.Definitions.Campaign.Zombies.Archetypes[key: body.Role].Health;
         (row.GetProperty(propertyName: "X").GetDecimal(), row.GetProperty(propertyName: "Health").GetDecimal(),
                 row.GetProperty(propertyName: "Maximum").GetDecimal()).ShouldBe(expected: (root.World.Origin.X

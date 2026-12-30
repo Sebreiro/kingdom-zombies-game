@@ -154,7 +154,8 @@ public sealed class CampaignSoundTests
 
     /// <summary>
     /// A real zombie at a wooden wall, at a metal wall and at the main building strikes four times in four seconds, and
-    /// each strike is one sound of the right material. Nobody who could fight is in the camp of the main building.
+    /// each strike is one sound of the right material when it lands. Nobody who could fight is in the camp of the main
+    /// building. The last blow lands 0.45 s after its start, so the 20 more steps of 50 ms are twice what it needs.
     /// </summary>
     [Theory]
     [InlineData(1, "hit.wall.wood")]
@@ -190,8 +191,10 @@ public sealed class CampaignSoundTests
         HostileRowsTests.Explore(session: session);
         var ears = new CampaignEars(local: Me);
         ears.Hear(session: session, middle: at);
-        for (int step = 0; step < 80; step++)
+        for (int step = 0; step < 80 || SurvivorsMeleeTests.Survivor(session: session, id: id).LandsAt.HasValue;
+                step++)
         {
+            step.ShouldBeLessThan(expected: 100, customMessage: "the blow of " + id + " never lands");
             session.Step(elapsedMilliseconds: 50);
             ears.Hear(session: session, middle: at);
         }

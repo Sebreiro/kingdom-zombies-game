@@ -8,7 +8,7 @@ function nativeCohorts(){
  for(const [prefix,category,size]of [['AN','Characters',18],['CH','Characters',8],['IT','Items',12],['BL','Buildings/world',9],['EN','Buildings/world',11],['FX','Buildings/world',12],['UI','UI',9],['AU','Audio',15],['DT','Data/text',9],['TXT','Data/text',2]]){
   const ids=authority.filter(x=>x.startsWith(prefix+'-'));for(let start=0;start<ids.length;start+=size)groups.push({id:prefix.toLowerCase()+'-'+Math.floor(start/size),category,ids:ids.slice(start,start+size),kind:'obligations',reason:'Exact finite category subset; full native traversal exceeded original15s startup tracer. Independent children preserve per-child60s and startup15s.'});
  }
- groups.push({id:'world-views',category:'Buildings/world',ids:['world.assembled','world.effects','world.portals','world.wildlife'],kind:'inspection-views',authority:'WorldPreview.InspectorIds(Buildings/world), exact existing four IDs; separate from180 obligations',reason:'Existing non-obligation inspection controls require separate native traversal'});
+ groups.push({id:'world-views',category:'Buildings/world',ids:['world.assembled','world.effects','world.fights','world.portals','world.wildlife'],kind:'inspection-views',authority:'WorldPreview.InspectorIds(Buildings/world), exact existing five IDs; separate from180 obligations',reason:'Existing non-obligation inspection controls require separate native traversal'});
  const ids=groups.filter(x=>x.kind==='obligations').flatMap(x=>x.ids);assert.equal(new Set(ids).size,180);assert.deepEqual([...ids].sort(),[...authority].sort());return groups;
 }
 const NATIVE_CENSUS_DRIVER=String.raw`extends SceneTree
@@ -247,6 +247,14 @@ func observe(id):
    selected_state = selected_state and state.characterControls.get(key,"")==required[id][key]
   state.verified = real_body and selected_state and not widgets.is_empty() and state.characterControls.get("Body","")==expected_body
   state.reason = "Actual rig body layers, animation clip, controller controls and selected source identity"
+ elif id=="world.fights" and current.get_node_or_null("Fight") != null:
+  var fight = current.get_node("Fight")
+  var situation = fight.get_node("Controls/Slots/Situation/Select")
+  state.fight = {"id":str(fight.get_meta("fight","")),"time":float(fight.get_meta("time",-1.0)),"playing":bool(fight.get_meta("playing",true)),"situations":situation.item_count,"selected":situation.selected}
+  var figures = fight.get_node("Stage/World/RunAppearance").get_children().filter(func(row):return row.is_visible_in_tree())
+  state.fight.figures = figures.size()
+  state.verified = state.fight.id=="wind-up.shambler" and state.fight.selected==0 and state.fight.situations>1 and state.fight.time==0.0 and not state.fight.playing and figures.size()==2 and not rig_layers.is_empty() and not widgets.is_empty()
+  state.reason = "Actual figures of the game in the first fight situation, waiting for Play"
  elif resource != null and resource.has_meta("resource_view"):
   state.resourceView = JSON.parse_string(str(resource.get_meta("resource_view")))
   var real_content = not (sprites.is_empty() and rig_layers.is_empty()) and not widgets.is_empty()
@@ -462,7 +470,7 @@ function nativeDataAuthority(){
 }
 async function nativeCensus(context,{startupDirectory,selectedCohorts}={}){
  const cohorts=nativeCohorts(),chosen=selectedCohorts?cohorts.filter(x=>selectedCohorts.includes(x.id)):cohorts,source=content.normalizeCurrent(ROOT),before=source.files.map(x=>({path:x.path,sha256:x.sha256,bytes:x.bytes}));need(chosen.length>0&&(!selectedCohorts||chosen.length===selectedCohorts.length),'CENSUS_NATIVE_SELECTION');
- write(context.directory,'native-cohort-selection.json',{cohorts,selected:chosen.map(x=>x.id),independent:content.expected(),expectedCompleteUnion:cohorts.filter(x=>x.kind==='obligations').flatMap(x=>x.ids),fourViews:cohorts.at(-1).ids,perChildMs:60000,startupMs:15000,reason:'Separate exact category subsets preserve original15s startup tracer and ordinary60s native child bounds; no previous timeout is reused as pass',frozen:before});
+ write(context.directory,'native-cohort-selection.json',{cohorts,selected:chosen.map(x=>x.id),independent:content.expected(),expectedCompleteUnion:cohorts.filter(x=>x.kind==='obligations').flatMap(x=>x.ids),inspectionViews:cohorts.at(-1).ids,perChildMs:60000,startupMs:15000,reason:'Separate exact category subsets preserve original15s startup tracer and ordinary60s native child bounds; no previous timeout is reused as pass',frozen:before});
  if(!startupDirectory){startupDirectory=inside(context.directory,'census-startup');fs.mkdirSync(startupDirectory);await runner.runTracer(ROOT,{...context,directory:startupDirectory});}
  const project=inside(startupDirectory,'project'),engine=content.document(startupDirectory,'engine.json'),startup=content.document(project,'tracer-runtime.json'),audio=content.document(ROOT,'src/godot-game/content/audio/events.json'),audioRoutes=Object.fromEntries(audio.events.map(x=>[x.category,x.routes.map(y=>y.id)])),effects=content.document(ROOT,'src/godot-game/content/packs/effects-portals.json'),map=content.document(ROOT,'src/godot-game/content/world/map.json'),access=content.document(ROOT,'src/godot-game/content/packs/camp-access.json'),effectFamilies=Object.fromEntries(effects.obligations.filter(x=>x.startsWith('FX-')).map(id=>[id,effects.effects.filter(x=>x.obligation===id).map(x=>x.id)])),ui=nativeUiAuthority(),dataLibraries=nativeDataAuthority(),results=[];
  // The startup tracer ran the located Godot GUI executable (godot-engine.cjs); the census children run the same one.

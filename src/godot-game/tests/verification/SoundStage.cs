@@ -16,6 +16,9 @@ internal sealed class SoundStage
     internal const string Me = "me";
     internal const int FrameMilliseconds = 16;
 
+    /// <summary>The time in which most zombies wind up a blow, in milliseconds.</summary>
+    internal const double ZombieWindUp = 450;
+
     internal SoundStage(ulong seed = 1, string? local = Me)
     {
         Catalog = SoundCatalogReader.Read(document: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
@@ -36,6 +39,12 @@ internal sealed class SoundStage
     /// <summary>Gets or sets what the camp shows at a moment of the run.</summary>
     internal Func<long, SoundCampWorld> Camp { get; set; } = _ => SoundCampWorld.None;
     internal string? Local { get; set; }
+
+    /// <summary>Gets or sets whether the player lets blood show.</summary>
+    internal bool Blood { get; set; } = true;
+
+    /// <summary>Gets or sets who knows the clip in which a character falls.</summary>
+    internal Func<EquipmentProjectionSubject, string?> FallClip { get; set; } = _ => null;
     internal long Elapsed { get; set; } = 100_000;
     internal double Now { get; set; } = 5_000;
 
@@ -44,11 +53,16 @@ internal sealed class SoundStage
 
     internal List<string> Stopped { get; } = [];
 
+    /// <summary>
+    /// Makes a character. The blow of a zombie winds up, so <paramref name="landsAt"/> gives the time of its landing.
+    /// </summary>
     internal static EquipmentProjectionSubject Person(string id, double x = 0, string right = "Empty",
             string left = "Empty", string body = "CH-01", bool hostile = false, double? strikeAt = null,
             double interval = 700, (double x, double y)? aim = null, double? flinchAt = null, double? diedAt = null,
-            string movement = "idle", double y = 0, string? hand = null, params string[] worn)
+            string movement = "idle", double y = 0, string? hand = null, double? landsAt = null,
+            bool standIn = false, params string[] worn)
     {
+        strikeAt ??= landsAt - ZombieWindUp;
         ImmutableArray<EquipmentProjectionLayer> layers =
         [
             .. worn.Select(selector: item => new EquipmentProjectionLayer(slot: Slot(item: item),
@@ -61,8 +75,11 @@ internal sealed class SoundStage
                 strikeUntil: strikeAt + interval, aim: aim, flinchAt: flinchAt, diedAt: diedAt)
         {
             Stamina = 100,
+            StandIn = standIn,
             StrikeHand = hand,
             StrikeTurn = hand is null ? null : 1,
+            WindUp = landsAt is { } lands ? new EquipmentProjectionWindUp { At = lands - ZombieWindUp, LandsAt = lands }
+                    : null,
         };
     }
 
@@ -89,6 +106,8 @@ internal sealed class SoundStage
                 Listener = (0, 0),
                 Terrain = Terrain,
                 Camp = Camp(arg: Elapsed),
+                Blood = Blood,
+                FallClip = FallClip,
                 Now = Now,
             };
             Sounds.Hear(scene: _last);

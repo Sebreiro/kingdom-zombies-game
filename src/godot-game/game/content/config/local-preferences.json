@@ -36,6 +36,10 @@
     "maximumPercent": 100,
     "independent": true
   },
+  "picture": {
+    "blood": true,
+    "hitPauseAndCameraKick": true
+  },
   "bindings": [
     {
       "action": "move-left",
@@ -74,6 +78,19 @@
       "action": "left-hand",
       "defaults": [
         "MouseRight"
+      ]
+    },
+    {
+      "action": "heavy-blow",
+      "defaults": [
+        "Ctrl"
+      ],
+      "mode": "hold"
+    },
+    {
+      "action": "shove",
+      "defaults": [
+        "F"
       ]
     },
     {
@@ -177,8 +194,8 @@
       },
       {
         "id": "13.2",
-        "sha256": "6e6afc12d0e8dd44c481fcdfd99a92c0890799de92d41da58ac8598fd0fc829e",
-        "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
+        "sha256": "138a444258a4bd2548246b6427f1af4a344dc87308701c6fa822bd9868102bbb",
+        "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Heavy blow of a hand | Hold Ctrl, then press the button of the hand |\n| Shove | F |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Two switches, for blood and for the hit pause with the camera kick, are on by default and saved locally (section 17.15). Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
       },
       {
         "id": "13.4",
@@ -234,6 +251,10 @@
                 "maximumPercent": 100,
                 "independent": true
               },
+              "picture": {
+                "blood": true,
+                "hitPauseAndCameraKick": true
+              },
               "bindings": [
                 {
                   "action": "move-left",
@@ -272,6 +293,19 @@
                   "action": "left-hand",
                   "defaults": [
                     "MouseRight"
+                  ]
+                },
+                {
+                  "action": "heavy-blow",
+                  "defaults": [
+                    "Ctrl"
+                  ],
+                  "mode": "hold"
+                },
+                {
+                  "action": "shove",
+                  "defaults": [
+                    "F"
                   ]
                 },
                 {
@@ -1107,6 +1141,74 @@
             "referenceKind": "none"
           },
           {
+            "id": "local-preferences:/picture",
+            "path": "/picture",
+            "type": "object",
+            "meaning": "local-preferences /picture baseline",
+            "unit": "record",
+            "default": {
+              "blood": true,
+              "hitPauseAndCameraKick": true
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/picture"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/picture/blood",
+            "path": "/picture/blood",
+            "type": "boolean",
+            "meaning": "local-preferences /picture/blood baseline",
+            "unit": "boolean",
+            "default": true,
+            "allowed": {
+              "choices": [
+                true
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/picture"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/picture/hitPauseAndCameraKick",
+            "path": "/picture/hitPauseAndCameraKick",
+            "type": "boolean",
+            "meaning": "local-preferences /picture/hitPauseAndCameraKick baseline",
+            "unit": "boolean",
+            "default": true,
+            "allowed": {
+              "choices": [
+                true
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/picture"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
             "id": "local-preferences:/bindings",
             "path": "/bindings",
             "type": "array",
@@ -1150,6 +1252,19 @@
                 "action": "left-hand",
                 "defaults": [
                   "MouseRight"
+                ]
+              },
+              {
+                "action": "heavy-blow",
+                "defaults": [
+                  "Ctrl"
+                ],
+                "mode": "hold"
+              },
+              {
+                "action": "shove",
+                "defaults": [
+                  "F"
                 ]
               },
               {
@@ -1233,8 +1348,8 @@
               }
             ],
             "allowed": {
-              "minItems": 19,
-              "maxItems": 19
+              "minItems": 21,
+              "maxItems": 21
             },
             "dependencies": [
               "specs/0.1/initial-spec.md#13.2",
@@ -1892,10 +2007,11 @@
             "meaning": "local-preferences /bindings/6 baseline",
             "unit": "record",
             "default": {
-              "action": "cancel-shot",
+              "action": "heavy-blow",
               "defaults": [
-                "Q"
-              ]
+                "Ctrl"
+              ],
+              "mode": "hold"
             },
             "allowed": {},
             "dependencies": [
@@ -1915,10 +2031,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/6/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "cancel-shot",
+            "default": "heavy-blow",
             "allowed": {
               "choices": [
-                "cancel-shot"
+                "heavy-blow"
               ]
             },
             "dependencies": [
@@ -1939,7 +2055,7 @@
             "meaning": "local-preferences /bindings/6/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "Q"
+              "Ctrl"
             ],
             "allowed": {
               "minItems": 1,
@@ -1962,10 +2078,33 @@
             "type": "string",
             "meaning": "local-preferences /bindings/6/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "Q",
+            "default": "Ctrl",
             "allowed": {
               "choices": [
-                "Q"
+                "Ctrl"
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/6/mode",
+            "path": "/bindings/6/mode",
+            "type": "string",
+            "meaning": "local-preferences /bindings/6/mode baseline",
+            "unit": "ordinal-policy-or-identity",
+            "default": "hold",
+            "allowed": {
+              "choices": [
+                "hold"
               ]
             },
             "dependencies": [
@@ -1986,9 +2125,9 @@
             "meaning": "local-preferences /bindings/7 baseline",
             "unit": "record",
             "default": {
-              "action": "aim",
+              "action": "shove",
               "defaults": [
-                "MousePosition"
+                "F"
               ]
             },
             "allowed": {},
@@ -2009,10 +2148,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/7/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "aim",
+            "default": "shove",
             "allowed": {
               "choices": [
-                "aim"
+                "shove"
               ]
             },
             "dependencies": [
@@ -2033,7 +2172,7 @@
             "meaning": "local-preferences /bindings/7/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "MousePosition"
+              "F"
             ],
             "allowed": {
               "minItems": 1,
@@ -2056,10 +2195,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/7/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "MousePosition",
+            "default": "F",
             "allowed": {
               "choices": [
-                "MousePosition"
+                "F"
               ]
             },
             "dependencies": [
@@ -2080,9 +2219,9 @@
             "meaning": "local-preferences /bindings/8 baseline",
             "unit": "record",
             "default": {
-              "action": "interact",
+              "action": "cancel-shot",
               "defaults": [
-                "E"
+                "Q"
               ]
             },
             "allowed": {},
@@ -2103,10 +2242,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/8/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "interact",
+            "default": "cancel-shot",
             "allowed": {
               "choices": [
-                "interact"
+                "cancel-shot"
               ]
             },
             "dependencies": [
@@ -2127,7 +2266,7 @@
             "meaning": "local-preferences /bindings/8/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "E"
+              "Q"
             ],
             "allowed": {
               "minItems": 1,
@@ -2150,10 +2289,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/8/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "E",
+            "default": "Q",
             "allowed": {
               "choices": [
-                "E"
+                "Q"
               ]
             },
             "dependencies": [
@@ -2174,9 +2313,9 @@
             "meaning": "local-preferences /bindings/9 baseline",
             "unit": "record",
             "default": {
-              "action": "inventory",
+              "action": "aim",
               "defaults": [
-                "I"
+                "MousePosition"
               ]
             },
             "allowed": {},
@@ -2197,10 +2336,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/9/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "inventory",
+            "default": "aim",
             "allowed": {
               "choices": [
-                "inventory"
+                "aim"
               ]
             },
             "dependencies": [
@@ -2221,7 +2360,7 @@
             "meaning": "local-preferences /bindings/9/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "I"
+              "MousePosition"
             ],
             "allowed": {
               "minItems": 1,
@@ -2244,10 +2383,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/9/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "I",
+            "default": "MousePosition",
             "allowed": {
               "choices": [
-                "I"
+                "MousePosition"
               ]
             },
             "dependencies": [
@@ -2268,9 +2407,9 @@
             "meaning": "local-preferences /bindings/10 baseline",
             "unit": "record",
             "default": {
-              "action": "rotate-item",
+              "action": "interact",
               "defaults": [
-                "R"
+                "E"
               ]
             },
             "allowed": {},
@@ -2291,10 +2430,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/10/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "rotate-item",
+            "default": "interact",
             "allowed": {
               "choices": [
-                "rotate-item"
+                "interact"
               ]
             },
             "dependencies": [
@@ -2315,7 +2454,7 @@
             "meaning": "local-preferences /bindings/10/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "R"
+              "E"
             ],
             "allowed": {
               "minItems": 1,
@@ -2338,10 +2477,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/10/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "R",
+            "default": "E",
             "allowed": {
               "choices": [
-                "R"
+                "E"
               ]
             },
             "dependencies": [
@@ -2362,9 +2501,9 @@
             "meaning": "local-preferences /bindings/11 baseline",
             "unit": "record",
             "default": {
-              "action": "quick-transfer",
+              "action": "inventory",
               "defaults": [
-                "Ctrl+Click"
+                "I"
               ]
             },
             "allowed": {},
@@ -2385,10 +2524,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/11/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "quick-transfer",
+            "default": "inventory",
             "allowed": {
               "choices": [
-                "quick-transfer"
+                "inventory"
               ]
             },
             "dependencies": [
@@ -2409,7 +2548,7 @@
             "meaning": "local-preferences /bindings/11/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "Ctrl+Click"
+              "I"
             ],
             "allowed": {
               "minItems": 1,
@@ -2432,10 +2571,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/11/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "Ctrl+Click",
+            "default": "I",
             "allowed": {
               "choices": [
-                "Ctrl+Click"
+                "I"
               ]
             },
             "dependencies": [
@@ -2456,11 +2595,10 @@
             "meaning": "local-preferences /bindings/12 baseline",
             "unit": "record",
             "default": {
-              "action": "split-stack",
+              "action": "rotate-item",
               "defaults": [
-                "Shift+Drag"
-              ],
-              "mode": "choose-quantity"
+                "R"
+              ]
             },
             "allowed": {},
             "dependencies": [
@@ -2480,10 +2618,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/12/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "split-stack",
+            "default": "rotate-item",
             "allowed": {
               "choices": [
-                "split-stack"
+                "rotate-item"
               ]
             },
             "dependencies": [
@@ -2504,7 +2642,7 @@
             "meaning": "local-preferences /bindings/12/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "Shift+Drag"
+              "R"
             ],
             "allowed": {
               "minItems": 1,
@@ -2527,33 +2665,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/12/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "Shift+Drag",
+            "default": "R",
             "allowed": {
               "choices": [
-                "Shift+Drag"
-              ]
-            },
-            "dependencies": [
-              "specs/0.1/initial-spec.md#13.2",
-              "src/godot-game/content/config/local-preferences.json/bindings"
-            ],
-            "source": {
-              "document": "specs/0.1/initial-spec.md",
-              "section": "13.2",
-              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
-            },
-            "referenceKind": "none"
-          },
-          {
-            "id": "local-preferences:/bindings/12/mode",
-            "path": "/bindings/12/mode",
-            "type": "string",
-            "meaning": "local-preferences /bindings/12/mode baseline",
-            "unit": "ordinal-policy-or-identity",
-            "default": "choose-quantity",
-            "allowed": {
-              "choices": [
-                "choose-quantity"
+                "R"
               ]
             },
             "dependencies": [
@@ -2574,9 +2689,9 @@
             "meaning": "local-preferences /bindings/13 baseline",
             "unit": "record",
             "default": {
-              "action": "quick-food-1",
+              "action": "quick-transfer",
               "defaults": [
-                "1"
+                "Ctrl+Click"
               ]
             },
             "allowed": {},
@@ -2597,10 +2712,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/13/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "quick-food-1",
+            "default": "quick-transfer",
             "allowed": {
               "choices": [
-                "quick-food-1"
+                "quick-transfer"
               ]
             },
             "dependencies": [
@@ -2621,7 +2736,7 @@
             "meaning": "local-preferences /bindings/13/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "1"
+              "Ctrl+Click"
             ],
             "allowed": {
               "minItems": 1,
@@ -2644,10 +2759,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/13/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "1",
+            "default": "Ctrl+Click",
             "allowed": {
               "choices": [
-                "1"
+                "Ctrl+Click"
               ]
             },
             "dependencies": [
@@ -2668,10 +2783,11 @@
             "meaning": "local-preferences /bindings/14 baseline",
             "unit": "record",
             "default": {
-              "action": "quick-food-2",
+              "action": "split-stack",
               "defaults": [
-                "2"
-              ]
+                "Shift+Drag"
+              ],
+              "mode": "choose-quantity"
             },
             "allowed": {},
             "dependencies": [
@@ -2691,10 +2807,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/14/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "quick-food-2",
+            "default": "split-stack",
             "allowed": {
               "choices": [
-                "quick-food-2"
+                "split-stack"
               ]
             },
             "dependencies": [
@@ -2715,7 +2831,7 @@
             "meaning": "local-preferences /bindings/14/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "2"
+              "Shift+Drag"
             ],
             "allowed": {
               "minItems": 1,
@@ -2738,10 +2854,33 @@
             "type": "string",
             "meaning": "local-preferences /bindings/14/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "2",
+            "default": "Shift+Drag",
             "allowed": {
               "choices": [
-                "2"
+                "Shift+Drag"
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/14/mode",
+            "path": "/bindings/14/mode",
+            "type": "string",
+            "meaning": "local-preferences /bindings/14/mode baseline",
+            "unit": "ordinal-policy-or-identity",
+            "default": "choose-quantity",
+            "allowed": {
+              "choices": [
+                "choose-quantity"
               ]
             },
             "dependencies": [
@@ -2762,9 +2901,9 @@
             "meaning": "local-preferences /bindings/15 baseline",
             "unit": "record",
             "default": {
-              "action": "quick-food-3",
+              "action": "quick-food-1",
               "defaults": [
-                "3"
+                "1"
               ]
             },
             "allowed": {},
@@ -2785,10 +2924,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/15/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "quick-food-3",
+            "default": "quick-food-1",
             "allowed": {
               "choices": [
-                "quick-food-3"
+                "quick-food-1"
               ]
             },
             "dependencies": [
@@ -2809,7 +2948,7 @@
             "meaning": "local-preferences /bindings/15/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "3"
+              "1"
             ],
             "allowed": {
               "minItems": 1,
@@ -2832,10 +2971,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/15/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "3",
+            "default": "1",
             "allowed": {
               "choices": [
-                "3"
+                "1"
               ]
             },
             "dependencies": [
@@ -2856,9 +2995,9 @@
             "meaning": "local-preferences /bindings/16 baseline",
             "unit": "record",
             "default": {
-              "action": "quick-food-4",
+              "action": "quick-food-2",
               "defaults": [
-                "4"
+                "2"
               ]
             },
             "allowed": {},
@@ -2879,10 +3018,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/16/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "quick-food-4",
+            "default": "quick-food-2",
             "allowed": {
               "choices": [
-                "quick-food-4"
+                "quick-food-2"
               ]
             },
             "dependencies": [
@@ -2903,7 +3042,7 @@
             "meaning": "local-preferences /bindings/16/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "4"
+              "2"
             ],
             "allowed": {
               "minItems": 1,
@@ -2926,10 +3065,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/16/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "4",
+            "default": "2",
             "allowed": {
               "choices": [
-                "4"
+                "2"
               ]
             },
             "dependencies": [
@@ -2950,9 +3089,9 @@
             "meaning": "local-preferences /bindings/17 baseline",
             "unit": "record",
             "default": {
-              "action": "map",
+              "action": "quick-food-3",
               "defaults": [
-                "M"
+                "3"
               ]
             },
             "allowed": {},
@@ -2973,10 +3112,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/17/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "map",
+            "default": "quick-food-3",
             "allowed": {
               "choices": [
-                "map"
+                "quick-food-3"
               ]
             },
             "dependencies": [
@@ -2997,7 +3136,7 @@
             "meaning": "local-preferences /bindings/17/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "M"
+              "3"
             ],
             "allowed": {
               "minItems": 1,
@@ -3020,10 +3159,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/17/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "M",
+            "default": "3",
             "allowed": {
               "choices": [
-                "M"
+                "3"
               ]
             },
             "dependencies": [
@@ -3044,9 +3183,9 @@
             "meaning": "local-preferences /bindings/18 baseline",
             "unit": "record",
             "default": {
-              "action": "close-panel-menu",
+              "action": "quick-food-4",
               "defaults": [
-                "Escape"
+                "4"
               ]
             },
             "allowed": {},
@@ -3067,10 +3206,10 @@
             "type": "string",
             "meaning": "local-preferences /bindings/18/action baseline",
             "unit": "ordinal-policy-or-identity",
-            "default": "close-panel-menu",
+            "default": "quick-food-4",
             "allowed": {
               "choices": [
-                "close-panel-menu"
+                "quick-food-4"
               ]
             },
             "dependencies": [
@@ -3091,7 +3230,7 @@
             "meaning": "local-preferences /bindings/18/defaults baseline",
             "unit": "ordered-list",
             "default": [
-              "Escape"
+              "4"
             ],
             "allowed": {
               "minItems": 1,
@@ -3113,6 +3252,194 @@
             "path": "/bindings/18/defaults/0",
             "type": "string",
             "meaning": "local-preferences /bindings/18/defaults/0 baseline",
+            "unit": "ordinal-policy-or-identity",
+            "default": "4",
+            "allowed": {
+              "choices": [
+                "4"
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/19",
+            "path": "/bindings/19",
+            "type": "object",
+            "meaning": "local-preferences /bindings/19 baseline",
+            "unit": "record",
+            "default": {
+              "action": "map",
+              "defaults": [
+                "M"
+              ]
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/19/action",
+            "path": "/bindings/19/action",
+            "type": "string",
+            "meaning": "local-preferences /bindings/19/action baseline",
+            "unit": "ordinal-policy-or-identity",
+            "default": "map",
+            "allowed": {
+              "choices": [
+                "map"
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/19/defaults",
+            "path": "/bindings/19/defaults",
+            "type": "array",
+            "meaning": "local-preferences /bindings/19/defaults baseline",
+            "unit": "ordered-list",
+            "default": [
+              "M"
+            ],
+            "allowed": {
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/19/defaults/0",
+            "path": "/bindings/19/defaults/0",
+            "type": "string",
+            "meaning": "local-preferences /bindings/19/defaults/0 baseline",
+            "unit": "ordinal-policy-or-identity",
+            "default": "M",
+            "allowed": {
+              "choices": [
+                "M"
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/20",
+            "path": "/bindings/20",
+            "type": "object",
+            "meaning": "local-preferences /bindings/20 baseline",
+            "unit": "record",
+            "default": {
+              "action": "close-panel-menu",
+              "defaults": [
+                "Escape"
+              ]
+            },
+            "allowed": {},
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/20/action",
+            "path": "/bindings/20/action",
+            "type": "string",
+            "meaning": "local-preferences /bindings/20/action baseline",
+            "unit": "ordinal-policy-or-identity",
+            "default": "close-panel-menu",
+            "allowed": {
+              "choices": [
+                "close-panel-menu"
+              ]
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/20/defaults",
+            "path": "/bindings/20/defaults",
+            "type": "array",
+            "meaning": "local-preferences /bindings/20/defaults baseline",
+            "unit": "ordered-list",
+            "default": [
+              "Escape"
+            ],
+            "allowed": {
+              "minItems": 1,
+              "maxItems": 1
+            },
+            "dependencies": [
+              "specs/0.1/initial-spec.md#13.2",
+              "src/godot-game/content/config/local-preferences.json/bindings"
+            ],
+            "source": {
+              "document": "specs/0.1/initial-spec.md",
+              "section": "13.2",
+              "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+            },
+            "referenceKind": "none"
+          },
+          {
+            "id": "local-preferences:/bindings/20/defaults/0",
+            "path": "/bindings/20/defaults/0",
+            "type": "string",
+            "meaning": "local-preferences /bindings/20/defaults/0 baseline",
             "unit": "ordinal-policy-or-identity",
             "default": "Escape",
             "allowed": {

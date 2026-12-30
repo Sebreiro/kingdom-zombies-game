@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Fight.Drawing;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Physics;
@@ -53,8 +54,19 @@ internal sealed class FoundationActorArt : IDisposable
     /// <summary>Gets how the body lies in which nothing moves any more; none while it is alive or falls.</summary>
     internal RigRest? Rest => _rig.Rest;
 
+    /// <summary>Gets where the parts of the drawn body and its weapons are.</summary>
+    internal RigPlaces Places => _rig.Places;
+
+    /// <summary>Shows the blood on the character, its clothes and its weapons at a game time.</summary>
+    internal void Stain(FightEffects fight, string actor, double elapsed)
+    {
+        _gateway.RequireThread();
+        _rig.Stain(fight: fight, actor: actor, seed: (int)(_offset * 1000), elapsed: elapsed);
+    }
+
     /// <summary>
     /// Goes on as the body of its character under another node name, and falls out of the last pose of the living one.
+    /// One that already falls goes on turning, and one that lies is not tipped over again.
     /// </summary>
     internal void Die(string name, EquipmentProjectionSubject corpse, EquipmentProjectionFrame frame)
     {
@@ -64,6 +76,10 @@ internal sealed class FoundationActorArt : IDisposable
         Fallen = true;
         _push = TurnedAt is null || frame.Elapsed - corpse.DiedAt > SeenMilliseconds ? null
                 : DeathBlow.Push(body: corpse, frame: frame, way: _way, offset: _offset);
+        if (_push is { } push && _roll is { } roll)
+        {
+            _push = push with { Tip = roll };
+        }
     }
 
     /// <summary>
@@ -90,13 +106,15 @@ internal sealed class FoundationActorArt : IDisposable
     /// <summary>
     /// Gives the figure its turn: it shows the subject at a moment, a place and a layer above its parent's. The cursor
     /// is the live pointer of the local actor, and the target is what an archer without a public draw is about to shoot
-    /// at. The rest is how the body lay when a figure last showed it.
+    /// at. The rest is how the body lay when a figure last showed it. A hit can hold the motion at an earlier
+    /// <paramref name="drawn"/> time, while the place goes on.
     /// </summary>
     internal void Apply(EquipmentProjectionSubject subject, long elapsed, Vector2 at,
             (double x, double y)? cursor, string? work = null, (double x, double y)? target = null, int layer = 0,
-            RigRest? rest = null)
+            RigRest? rest = null, long? drawn = null)
     {
         _gateway.RequireThread();
+        long shown = drawn ?? elapsed;
         Place(at: at, layer: layer);
         if (_layers.IsDefault || _crowned != subject.Crowned
                 || !Enumerable.SequenceEqual(first: subject.Layers, second: _layers))
@@ -106,7 +124,7 @@ internal sealed class FoundationActorArt : IDisposable
             _rig.Wear(layers: _layers, crowned: _crowned);
         }
 
-        RigFrame frame = _motion.Advance(subject: subject, elapsed: elapsed, cursor: cursor,
+        RigFrame frame = _motion.Advance(subject: subject, elapsed: shown, cursor: cursor,
                 work: subject.DiedAt.HasValue ? null : work, target: target);
         if (frame.Dead && !_falls)
         {
@@ -121,9 +139,10 @@ internal sealed class FoundationActorArt : IDisposable
             });
         }
 
+        _roll = frame.Roll;
         Move(subject: subject, elapsed: elapsed);
         (Beats, TurnedAt, Fallen) = (frame.Beats, elapsed, frame.Dead);
-        _rig.Show(frame: frame, at: at, elapsed: elapsed);
+        _rig.Show(frame: frame, at: at, elapsed: shown);
         if (!frame.Dead)
         {
             _root.SetMeta(name: "bow_stage", value: frame.BowStage);
@@ -145,6 +164,9 @@ internal sealed class FoundationActorArt : IDisposable
     private bool _crowned;
     private FallPush? _push;
     private bool _falls;
+
+    /// <summary>How fast the living body turned over in its last frame; none when it stood.</summary>
+    private double? _roll;
     private (double x, double y) _at;
     private (double x, double y) _way;
 

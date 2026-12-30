@@ -22,7 +22,8 @@ internal sealed record ZombieSettings
         Spit = spit;
         Fists = archetypes.ToImmutableDictionary(keySelector: row => row.Key, elementSelector: row =>
                 new AttackDefinition(damage: row.Value.UnarmedDamage, interval: row.Value.UnarmedInterval,
-                        reach: unarmedReach, stamina: unarmedStamina), keyComparer: StringComparer.Ordinal);
+                        reach: unarmedReach, stamina: unarmedStamina, force: row.Value.UnarmedForce),
+                keyComparer: StringComparer.Ordinal);
     }
 
     internal ImmutableArray<string> Order { get; }

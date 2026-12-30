@@ -252,10 +252,11 @@ internal static class RunCampSites
     /// Lists the workers counted for one target: activity records of the kind on the target with no interruption,
     /// from living, non-hostile, unleased survivors with the worker job (DT-07 <c>work.workerRole</c>) and a usable
     /// hammer (<see cref="RoleEssentials.Equipped"/>), whose contact lies within reach of the ground point at x and
-    /// who are not threatened, in ordinal ID order and at most the configured maximum workers.
+    /// who are not threatened and were not down when the step began at <paramref name="since"/>, in ordinal ID
+    /// order and at most the configured maximum workers.
     /// </summary>
     internal static ImmutableArray<string> Contributors(CampBundle candidate, RunDefinitions definitions,
-            string targetId, CampActivityKind kind, long x, long reachSubunits)
+            string targetId, CampActivityKind kind, long x, long reachSubunits, decimal since)
     {
         ArgumentNullException.ThrowIfNull(argument: candidate);
         ArgumentNullException.ThrowIfNull(argument: definitions);
@@ -268,6 +269,7 @@ internal static class RunCampSites
                         StringComparer.Ordinal.Equals(x: survivor.Id, y: activity.SurvivorId)))
                 .OfType<RunSurvivor>()
                 .Where(predicate: survivor => survivor.Health > 0 && !survivor.Hostile
+                        && !survivor.IsDown(now: since)
                         && StringComparer.Ordinal.Equals(x: survivor.Role, y: definitions.Camp.Jobs.Work.WorkerRole)
                         && !population.Leased(survivorId: survivor.Id)
                         && RoleEssentials.Equipped(inventory: candidate.Inventory, definitions: definitions,

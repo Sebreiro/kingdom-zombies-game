@@ -456,18 +456,21 @@ public sealed class SpitAndAcidTests
 
     /// <summary>
     /// A survivor in the reach of the hands is struck with the fists of the spitter and in their time. It is not spat
-    /// at, also not while the fists wait.
+    /// at, also not while the fists wind up or wait.
     /// </summary>
     [Fact]
     public void Spitter_TargetInContact_Strikes()
     {
         FoundationSession session = Facing(spitter: 21_100, person: 20_000);
-        foreach ((long step, int strikes) in new[] { (16L, 1), (1399, 1), (1, 2) })
+        foreach ((long step, int strikes, int landed) in new[]
+        {
+            (16L, 1, 0), (FightDriver.WindUp, 1, 1), (949, 1, 1), (1, 2, 1), (FightDriver.WindUp, 2, 2),
+        })
         {
             session.Step(elapsedMilliseconds: step);
             RunSurvivor spitter = Body(session: session);
             (spitter.Strikes, spitter.StrikeAim).ShouldBe(expected: (strikes, null));
-            Body(session: session, id: Person).Health.ShouldBe(expected: 100 - (6 * strikes));
+            Body(session: session, id: Person).Health.ShouldBe(expected: 100 - (6 * landed));
             Combat(session: session).LastArrowId.ShouldBe(expected: 0);
         }
     }

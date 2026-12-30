@@ -142,6 +142,17 @@ public sealed class CrowdBudgetTests
             CrowdBudget.Always(subject: hit, own: null, elapsed: elapsed).ShouldBe(expected: always);
         }
 
+        (string, int, long)[] reactions =
+                [("none", 0, 300), ("none", 8, 300), ("stagger", 16, 600), ("stagger", 0, 420)];
+        foreach ((string effect, int push, long length) in reactions)
+        {
+            EquipmentProjectionSubject shaken = RigFightSamples.Fighter(hostile: true, hit: RigFightSamples.Hit(
+                    effect: effect, push: push));
+            CrowdBudget.Always(subject: shaken, own: null, elapsed: 1000).ShouldBeTrue();
+            CrowdBudget.Always(subject: shaken, own: null, elapsed: 999 + length).ShouldBeTrue();
+            CrowdBudget.Always(subject: shaken, own: null, elapsed: 1000 + length).ShouldBeFalse();
+        }
+
         List<bool[]> frames = Play(rigs: 300, lengths: Enumerable.Repeat(element: 16, count: 30), always: 40);
         frames.ShouldAllBe(elementPredicate: frame => frame.Take(count: 40).All(predicate: turn => turn));
         frames.Skip(count: 1).ShouldAllBe(elementPredicate: frame => frame.Count(predicate: turn => turn) <= 40 + 87);
