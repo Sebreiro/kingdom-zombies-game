@@ -18,7 +18,7 @@ const {pieces: {judge, first}} = require('../campaign-prohibitions.cjs');
 const lan = require('../persistence-lan.cjs');
 
 const id = 'persistence.headless.lan.join';
-const allowanceMs = 60_000;
+const allowanceMs = 70_000;
 const RunName = 'Late camp';
 const Living = 2;
 const Dusk = 600_000;

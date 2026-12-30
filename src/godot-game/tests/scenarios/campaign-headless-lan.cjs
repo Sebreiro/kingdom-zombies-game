@@ -12,7 +12,7 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const solo = require('./campaign-headless.cjs');
 
-const {key, wait, launch, inject, receipt} = native.helpers;
+const {key, wait, inject, receipt, endRun} = native.helpers;
 const {join, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
   stash, stashIds} = camp.helpers;
 const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows, campaignContent, clockEdges,
@@ -37,7 +37,7 @@ const resetAllowanceMs = 40_000;
 const caseAllowanceMs = {
   'campaign.headless.lan.start': 160_000,
   'campaign.headless.lan.waves': 100_000,
-  'campaign.headless.lan.orders': 60_000,
+  'campaign.headless.lan.orders': 110_000,
   'campaign.headless.lan.outcomes': 80_000,
   'campaign.headless.lan.exploration': 130_000,
 };
@@ -596,11 +596,18 @@ const RallyPrice = 25;
 const MeleeRole = 'melee-warrior';
 const things = person => person.Items.map(({Id, Definition}) => Definition + ' ' + Id);
 async function orders(state) {
-  const {peers, host, byRole, identity} = await session(state, 'camp-siege', guestRoles.slice(0, 2));
-  const late = await launch(state, 'guest-3');
-  const pair = [byRole['guest-1'], byRole['guest-2']];
-  const taken = 'survivor-04';
-  const {Side: side} = (await freshAudit(state, host)).Warriors.find(({SurvivorId}) => SurvivorId === taken);
+  const {peers: all, host, byRole, identity} = await session(state, 'camp-siege');
+  // Each guest gets any of the free survivors, and only one of them is no warrior. The last guest with a warrior leaves
+  // again. The run remembers its survivor, so that one comes back exactly for it.
+  const {Warriors} = await freshAudit(state, host);
+  const sideOf = role => Warriors.find(row => row.SurvivorId === identity.find(entry => entry.role === role).survivor)?.Side;
+  const late = byRole[guestRoles.findLast(sideOf)];
+  const side = sideOf(late.role);
+  const taken = identity.find(({role}) => role === late.role).survivor;
+  const peers = all.filter(peer => peer !== late);
+  const pair = peers.slice(1);
+  await endRun(state, late);
+  await seen(state, host, row => row.snapshot?.Participants.length === peers.length, late.role + ' has left');
   const outward = side === 'Left' ? -1 : 1;
   const [rally, portal] = side === 'Left' ? ['left.rally', 'left.portal.1'] : ['right.rally', 'right.portal.1'];
   await walk(state, pair[0], outward * 76_500, 'the next portal', null, {host});
@@ -645,7 +652,7 @@ async function orders(state) {
   const four = [...peers, await join(state, late.role)];
   const joinedAt = reading(host).now;
   const everybody = await identities(state, four);
-  assert.equal(everybody.at(-1).survivor, taken, 'the new player gets the first free survivor');
+  assert.equal(everybody.at(-1).survivor, taken, 'the player comes back to the survivor it had');
   const joined = await freshAudit(state, host);
   assert.equal(joined.Orders[0]?.Phase, 'Outbound', 'CAMPAIGN_TIME the squad is still on its way');
   const spare = reading(host).world.Rallies.map(({Id, Ready}) => ({Id, Ready}));

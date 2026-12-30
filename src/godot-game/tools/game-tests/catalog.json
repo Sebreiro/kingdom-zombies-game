@@ -2723,14 +2723,14 @@
       ],
       "procedure": ".planning/phases/08-zombie-campaign-and-outcomes/08-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/campaign-headless-lan.cjs",
-      "setup": "Start camp-siege on a host and join two guests. The third guest waits in the menu.",
+      "setup": "Start camp-siege on a host and join three guests. The last guest who has a warrior leaves again and waits in the menu.",
       "actions": [
         "Get eight ready warriors on the side of survivor-04.",
         "Press E at the rally with two guests at the same moment.",
-        "Join the third guest while the squad is on its way out.",
+        "Join the guest who left while the squad is on its way out.",
         "Call the squad back with the guest who was refused."
       ],
-      "expected": "One send is accepted and costs 25 once. The other one is refused with SquadOut, costs nothing, and its player reads the reason. The third guest gets survivor-04. The order keeps the other seven with their things, and nobody comes in his place, although a ready warrior stands at the camp. The recall by the other player is allowed and free. Both players at the rally read Returning with the same number. No record of a guest has a hidden fact.",
+      "expected": "One send is accepted and costs 25 once. The other one is refused with SquadOut, costs nothing, and its player reads the reason. The guest who left gets the warrior it had. The order keeps the other seven with their things, and nobody comes in his place, although a ready warrior stands at the camp. The recall by the other player is allowed and free. Both players at the rally read Returning with the same number. No record of a guest has a hidden fact.",
       "reset": "Return the guests to the menu in reverse order, then the host, reusing the four owned processes, profiles and port.",
       "roles": [
         "host",
