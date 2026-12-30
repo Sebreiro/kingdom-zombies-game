@@ -4,6 +4,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
 
@@ -60,6 +61,39 @@ public sealed class FightTwoPlayersTests
         decimal full = session.Definitions.Items["IT-06"].MaximumCondition.GetValueOrDefault();
         (Held(session: session, id: SurvivorsMeleeTests.Owner), Held(session: session, id: id)).ShouldBe(
                 expected: (full - 1, full));
+    }
+
+    /// <summary>
+    /// A bat staggers the zombie and a knife does not. When both hit at one moment, everybody still sees the stagger,
+    /// in both orders, and the number of hits rises by two.
+    /// </summary>
+    [Theory]
+    [InlineData("IT-06", "IT-03")]
+    [InlineData("IT-03", "IT-06")]
+    public void Hits_InOneStep_ShowTheStrongerEffect(string first, string second)
+    {
+        (FoundationSession session, ItemActionController guest, _) = Pair(x: -7700, facing: 1, host: first,
+                other: second);
+        Press(session: session, player: SurvivorsMeleeTests.Control(), heavy: false);
+        Press(session: session, player: guest, heavy: false);
+        session.Step(elapsedMilliseconds: 16);
+        EquipmentProjectionHit hit = FightSight.Seen(session: session, id: Enemy).Hit.ShouldNotBeNull();
+        (hit.Kind, hit.Effect, hit.Side, hit.Push, hit.Number).ShouldBe(expected: ("swing", "stagger", -1, 8, 2));
+        Body(session: session).Health.ShouldBe(expected: 100 - 32 - 10);
+    }
+
+    /// <summary>A weaker hit of a later step takes the place of the stagger, as before.</summary>
+    [Fact]
+    public void Hits_InTwoSteps_ShowTheLastOne()
+    {
+        (FoundationSession session, ItemActionController guest, _) = Pair(x: -7700, facing: 1, host: "IT-06",
+                other: "IT-03");
+        Press(session: session, player: SurvivorsMeleeTests.Control(), heavy: false);
+        session.Step(elapsedMilliseconds: 16);
+        Press(session: session, player: guest, heavy: false);
+        session.Step(elapsedMilliseconds: 16);
+        EquipmentProjectionHit hit = FightSight.Seen(session: session, id: Enemy).Hit.ShouldNotBeNull();
+        (hit.At, hit.Kind, hit.Effect, hit.Push, hit.Number).ShouldBe(expected: (16, "thrust", "none", 0, 2));
     }
 
     private const string Enemy = "enemy";
