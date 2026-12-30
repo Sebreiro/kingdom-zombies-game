@@ -84,8 +84,9 @@ internal sealed class FightStage : IDisposable
     {
         _gateway.RequireThread();
         _effects = new FightEffects(gateway: _gateway);
-        _appearance = new FoundationAppearance(world: _world, gateway: _gateway);
+        _appearance = new FoundationAppearance(world: _world, gateway: _gateway, fight: _effects);
         _sound = GameSound.Load(gateway: _gateway);
+        _sound.FallClip = _appearance.FallClip;
     }
 
     /// <summary>

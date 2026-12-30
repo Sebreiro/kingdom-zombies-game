@@ -8,6 +8,7 @@ using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Physics;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.World;
@@ -33,7 +34,7 @@ internal sealed class FoundationGroundItemArt : IDisposable
         _gateway = gateway;
         _rigs = rigs;
         _held = rigs.Instantiate(body: Holder);
-        Texture2D loaded = ResourceLoader.Load<Texture2D>(path: IconSheet)
+        Texture2D loaded = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: IconSheet))
                 ?? throw new InvalidDataException(message: "RUN_GROUND_ITEM_ICONS");
         _copy = RigLibrary.Smooth(sheet: loaded);
         _icons = _copy ?? loaded;

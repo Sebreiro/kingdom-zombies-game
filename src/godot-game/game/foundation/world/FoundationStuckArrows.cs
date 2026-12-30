@@ -7,6 +7,7 @@ using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.World;
@@ -75,7 +76,7 @@ internal sealed class FoundationStuckArrows : IDisposable
     private Sprite2D Create()
     {
         _gateway.RequireThread();
-        _texture ??= ResourceLoader.Load<Texture2D>(path: TexturePath)
+        _texture ??= HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: TexturePath))
                 ?? throw new InvalidDataException(message: "RUN_APPEARANCE_STUCK_ARROW");
         var node = new Sprite2D
         {
