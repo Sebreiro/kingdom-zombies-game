@@ -37,6 +37,15 @@ internal sealed class CameraKick
         _at = now;
     }
 
+    /// <summary>
+    /// Gets when a kick starts on the clock of the machine. The clock and the run time are those of the frame before
+    /// the hit. When the run time jumps, as on a guest after a stall, the kick still starts within about one frame.
+    /// </summary>
+    internal static double Start(double now, double at, double? elapsed)
+    {
+        return now + Math.Min(val1: at - (elapsed ?? at), val2: FrameMilliseconds);
+    }
+
     /// <summary>Gets how far the drawn world is moved now, in pixels of the screen.</summary>
     internal (double x, double y) Offset(double now)
     {
@@ -48,6 +57,9 @@ internal sealed class CameraKick
     {
         _at = double.NegativeInfinity;
     }
+
+    /// <summary>A long frame, and the time between two states of a large world on a guest.</summary>
+    private const double FrameMilliseconds = 50;
 
     private readonly KickNumbers _numbers;
     private (double x, double y) _from;

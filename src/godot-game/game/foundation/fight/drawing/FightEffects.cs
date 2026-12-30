@@ -101,7 +101,7 @@ internal sealed class FightEffects : IDisposable
         }
 
         Kick.Kick(way: impact.Way, strength: Strength(impact: impact), distance: impact.Distance,
-                now: _now + impact.At - (_elapsed ?? impact.At));
+                now: CameraKick.Start(now: _now, at: impact.At, elapsed: _elapsed));
     }
 
     /// <summary>
