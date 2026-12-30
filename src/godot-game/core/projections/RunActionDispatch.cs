@@ -41,8 +41,8 @@ internal static class RunActionDispatch
                         input: Read<ShoveData>(request: request)),
                 "draw" => Draw(session: session, controller: controller, sequence: sequence,
                         input: Read<DrawData>(request: request)),
-                "bag" => (session.Postures.Bag(controller: controller, open: Read<BagData>(request: request).Open)
-                        ? "Accepted" : "AccessLost", false),
+                "bag" => (session.Postures.AnswerBag(controller: controller,
+                        open: Read<BagData>(request: request).Open).ToString(), false),
                 "food" => Food(session: session, root: root, controller: controller, sequence: sequence,
                         input: Read<FoodData>(request: request)),
                 "camp-recruit" or "camp-role" or "camp-sell" or "camp-build" or "camp-upgrade" or "camp-repair"

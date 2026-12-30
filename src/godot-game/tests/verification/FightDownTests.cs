@@ -7,6 +7,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
@@ -99,6 +100,26 @@ public sealed class FightDownTests
         session.Step(elapsedMilliseconds: 1);
         Acts(session: session, sequence: 21).ShouldBe(expected: ["Accepted", "Accepted", "True", "Consumed",
             "Accepted"]);
+    }
+
+    /// <summary>
+    /// A request to open the bag of a player that is down is refused like every other action, and nothing changes. A
+    /// closed bag can still be closed. When the player stands, the bag opens.
+    /// </summary>
+    [Fact]
+    public void Player_Down_IsToldThatTheBagStaysClosed()
+    {
+        FoundationSession session = SurvivorsMeleeTests.Start();
+        FightDriver.Throw(session: session, id: Owner);
+        FoundationSnapshot before = session.Snapshot;
+        Bag(session: session, sequence: 1, open: true).ShouldBe(expected: "Rejected");
+        Bag(session: session, sequence: 2, open: false).ShouldBe(expected: "Accepted");
+        session.Snapshot.ShouldBeSameAs(expected: before);
+        session.Step(elapsedMilliseconds: 1399);
+        Bag(session: session, sequence: 3, open: true).ShouldBe(expected: "Rejected");
+        session.Step(elapsedMilliseconds: 1);
+        Bag(session: session, sequence: 4, open: true).ShouldBe(expected: "Accepted");
+        Body(session: session).BagOpen.ShouldBeTrue();
     }
 
     /// <summary>The fall lets the string down and closes the bag. The things stay in the hands.</summary>
@@ -293,6 +314,14 @@ public sealed class FightDownTests
             LocomotionInput input)
     {
         return session.TryAcceptMotion(controller: SurvivorsMeleeTests.Control(), sequence: sequence, input: input);
+    }
+
+    private static string Bag(FoundationSession session, long sequence, bool open)
+    {
+        return SurvivorsFacingTests.Submit(session: session, sequence: sequence, kind: "bag", request: new
+        {
+            Open = open,
+        });
     }
 
     private static CombatStatus Draw(FoundationSession session, long sequence)
