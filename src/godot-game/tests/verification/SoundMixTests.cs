@@ -38,7 +38,7 @@ public sealed class SoundMixTests
             string zombie = "z" + frame % 40;
             double now = stage.Elapsed + 1;
             stage.Actors[zombie] = SoundStage.Person(id: zombie, x: -8_000 + 400 * (frame % 40), hostile: true,
-                    body: "CH-04", strikeAt: now, interval: 640, flinchAt: now);
+                    body: "CH-04", landsAt: now, interval: 640, flinchAt: now);
             if (frame % 20 == 0)
             {
                 stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: "IT-05", strikeAt: now,

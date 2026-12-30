@@ -169,6 +169,7 @@ internal sealed class RootScene : IDisposable
         _campAudio.Observe(readback: readback, parent: root);
         if (_appearance?.Drawn is { } frame)
         {
+            _sound.Blood = Fight.Blood;
             _sound.Hear(frame: frame, beats: _appearance.Beats.Take(), world: readback?.World, local: local,
                     camera: frame.Origin + WorldCamera.At(worldOffsetX: world.Position.X,
                             viewportWidth: viewportWidth) * 1_000 / FoundationSpectator.PixelsPerUnit);

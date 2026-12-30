@@ -173,7 +173,7 @@ public sealed class CharacterSoundTests
     }
 
     /// <summary>
-    /// A zombie that strikes a structure is heard on its boards or plates at the drawn contact, once for each blow,
+    /// A zombie that strikes a structure is heard on its boards or plates when its blow lands, once for each blow,
     /// also when the structure falls by it and when the news of the loss comes a little before or after the strike.
     /// </summary>
     [Theory]
@@ -197,7 +197,8 @@ public sealed class CharacterSoundTests
         _ = stage.Play(milliseconds: 600);
         stage.Heard.Count(predicate: heard => string.Equals(a: heard.Play.Cue, b: cue,
                 comparisonType: StringComparison.Ordinal)).ShouldBe(expected: 1);
-        stage.After(cue: cue, moment: start).ShouldBeInRange(from: 48, to: strikeAfter < 0 ? 120 : 66);
+        stage.After(cue: cue, moment: start).ShouldBeInRange(from: 0, to: strikeAfter < 0 ? 120
+                : strikeAfter > 0 ? 28 : 16);
         stage.Heard.ShouldNotContain(elementPredicate: heard => heard.Play.Cue.StartsWith(value: "hit.flesh",
                 comparisonType: StringComparison.Ordinal));
     }
@@ -244,7 +245,7 @@ public sealed class CharacterSoundTests
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
         _ = stage.Play(milliseconds: 100);
         stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02",
-                strikeAt: stage.Elapsed + 1);
+                landsAt: stage.Elapsed + 1);
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: stage.Elapsed + 1);
         _ = stage.Play(milliseconds: 100);
         stage.Terrain = Walls(tier: 1, health: 180);
@@ -269,7 +270,7 @@ public sealed class CharacterSoundTests
         _ = stage.Play(milliseconds: late);
         double next = start + late + 8;
         Swing(stage: stage, start: start);
-        stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02", strikeAt: next);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: -5_000, hostile: true, body: "CH-02", landsAt: next);
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: next);
         _ = stage.Play(milliseconds: 100);
         stage.Terrain = Walls(tier: 1, health: 180);
@@ -288,7 +289,7 @@ public sealed class CharacterSoundTests
         SoundStage stage = AtTheWall(tier: 1);
         double start = stage.Elapsed + 1;
         Swing(stage: stage, start: start);
-        stage.Actors["far"] = SoundStage.Person(id: "far", x: 51_000, hostile: true, body: "CH-02", strikeAt: start);
+        stage.Actors["far"] = SoundStage.Person(id: "far", x: 51_000, hostile: true, body: "CH-02", landsAt: start);
         if (deadly)
         {
             stage.Corpses.Add(item: SoundStage.Person(id: "corpse", x: 50_000, diedAt: start));
@@ -459,7 +460,7 @@ public sealed class CharacterSoundTests
         if (way is "a zombie strikes" or "on a body")
         {
             stage.Actors["z"] = SoundStage.Person(id: "z", x: -500, hostile: true, body: "CH-02",
-                    strikeAt: way is "a zombie strikes" ? start : null, flinchAt: way is "on a body" ? start : null);
+                    landsAt: way is "a zombie strikes" ? start : null, flinchAt: way is "on a body" ? start : null);
         }
         else if (way is "on a dying body")
         {
@@ -583,9 +584,10 @@ public sealed class CharacterSoundTests
         stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02");
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, worn: [worn]);
         _ = stage.Play();
-        double start = stage.Elapsed + 1;
-        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02", strikeAt: start,
+        double start = stage.Elapsed + 1 + SoundStage.ZombieWindUp;
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02", landsAt: start,
                 interval: 1_000);
+        _ = stage.Play(milliseconds: SoundStage.ZombieWindUp);
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start, worn: [worn]);
         string[] cues = stage.Play(milliseconds: 1_000).Take();
         cues.ShouldContain(expected: cue, comparer: StringComparer.Ordinal);
@@ -600,18 +602,20 @@ public sealed class CharacterSoundTests
         var stage = new SoundStage();
         stage.Actors["b"] = SoundStage.Person(id: "b", x: 900, hostile: true, body: "CH-08");
         _ = stage.Play();
-        double start = stage.Elapsed + 1;
-        stage.Actors["b"] = SoundStage.Person(id: "b", x: 900, hostile: true, body: "CH-08", strikeAt: start,
+        double start = stage.Elapsed + 1 + SoundStage.ZombieWindUp;
+        stage.Actors["b"] = SoundStage.Person(id: "b", x: 900, hostile: true, body: "CH-08", landsAt: start,
                 interval: 1_500);
+        _ = stage.Play(milliseconds: SoundStage.ZombieWindUp);
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, flinchAt: start);
         string[] blow = stage.Play(milliseconds: 1_500).Take();
         blow.Where(predicate: cue => !cue.StartsWith(value: "swing.", comparisonType: StringComparison.Ordinal))
-                .ShouldBe(expected: ["spit.gather", "zombie.claw", "spit.hit", "hurt"], ignoreOrder: true);
+                .ShouldBe(expected: ["spit.gather", "zombie.claw", "spit.hit", "blood.splat", "hurt"],
+                        ignoreOrder: true);
         _ = stage.Actors.Remove(key: "b");
         stage.Corpses.Add(item: SoundStage.Person(id: "corpse-b", x: 900, hostile: true, body: "CH-08",
                 diedAt: stage.Elapsed + 1));
         string[] cues = stage.Play(milliseconds: 1_000).Take();
-        cues.ShouldBe(expected: ["zombie.death", "zombie.burst", "death.fall"], ignoreOrder: true);
+        cues.ShouldBe(expected: ["blood.splat", "zombie.death", "zombie.burst", "death.fall"], ignoreOrder: true);
     }
 
     /// <summary>
@@ -653,7 +657,8 @@ public sealed class CharacterSoundTests
         _ = stage.Play(milliseconds: 1_000);
         stage.After(cue: "spit.hit", moment: hit).ShouldBeInRange(from: 0, to: 16);
         stage.After(cue: "hurt", moment: hit).ShouldBeInRange(from: 40, to: 64);
-        stage.Take().ShouldBe(expected: second ? ["spit.hit", "hurt", "spit.release"] : ["spit.hit", "hurt"]);
+        stage.Take().ShouldBe(expected: second ? ["blood.splat", "spit.hit", "hurt", "spit.release"]
+                : ["blood.splat", "spit.hit", "hurt"]);
     }
 
     /// <summary>A death is heard once, when it happens, with the blow that caused it.</summary>
@@ -954,7 +959,7 @@ public sealed class CharacterSoundTests
         double now = stage.Elapsed + 1;
         stage.Actors[SoundStage.Me] = SoundStage.Person(id: SoundStage.Me, right: "IT-05", strikeAt: now,
                 flinchAt: now);
-        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02", strikeAt: now,
+        stage.Actors["z"] = SoundStage.Person(id: "z", x: 900, hostile: true, body: "CH-02", landsAt: now,
                 flinchAt: now);
         stage.Corpses.Clear();
         stage.Corpses.Add(item: SoundStage.Person(id: "corpse-" + now, x: 900, diedAt: now));
@@ -976,7 +981,7 @@ public sealed class CharacterSoundTests
     private static void Swing(SoundStage stage, double start, double x = 1_500)
     {
         stage.Actors["z"] = SoundStage.Person(id: "z", x: x, right: "IT-04", hostile: true, body: "CH-02",
-                strikeAt: start, interval: 900);
+                landsAt: start, interval: 900);
     }
 
     /// <summary>A stage with a survivor beside a portal at 0 that has 200 health, or beside another place.</summary>
@@ -1024,7 +1029,7 @@ public sealed class CharacterSoundTests
         {
             string id = "crowd-" + index;
             stage.Actors[id] = SoundStage.Person(id: id, x: 1_500 + index, right: "IT-04", hostile: true,
-                    body: "CH-02", strikeAt: start, interval: 900);
+                    body: "CH-02", landsAt: start, interval: 900);
         }
 
         for (int index = 0; index < survivors; index++)
