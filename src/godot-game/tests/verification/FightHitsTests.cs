@@ -61,6 +61,25 @@ public sealed class FightHitsTests
     }
 
     /// <summary>
+    /// Who joins does not know how often a body was hit before, so its next hit counts once. A body that appears later
+    /// is known from its first hit on.
+    /// </summary>
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 3)]
+    public void FirstHit_OfABodyFromBeforeTheJoin_CountsOnce(bool before, int count)
+    {
+        var hits = new FightHits();
+        EquipmentProjectionSubject me = Person(id: "me", right: "IT-06", strike: 1000);
+        Due(hits: hits, elapsed: 900, actors: before ? [me, Zombie(id: "z", x: 1000)] : [me]).ShouldBeEmpty();
+        Due(hits: hits, elapsed: 950, actors: [me, Zombie(id: "z", x: 1000)]).ShouldBeEmpty();
+        Times(hits: hits, actors: [me, Zombie(id: "z", x: 1000, hit: Hit(kind: "swing", side: -1, number: 6))])
+                .ShouldHaveSingleItem().Hit.Count.ShouldBe(expected: count);
+        Times(hits: hits, actors: [me, Zombie(id: "z", x: 1000, hit: Hit(kind: "swing", side: -1, number: 8,
+                at: 1490))], start: 1490).ShouldHaveSingleItem().Hit.Count.ShouldBe(expected: 2);
+    }
+
+    /// <summary>
     /// The attacker is the one whose blow was due then, whose weapon fits and who stands on the side of the hit; not a
     /// nearer one that struck before, and nobody of the own side.
     /// </summary>
@@ -90,6 +109,7 @@ public sealed class FightHitsTests
     {
         EquipmentProjectionSubject both = Person(id: "me", right: "IT-06", left: "IT-03", strike: 1000);
         var together = new FightHits();
+        Due(hits: together, elapsed: 980, actors: [both]).ShouldBeEmpty();
         Due(hits: together, elapsed: 990, actors: [both, Zombie(id: "z", x: 1000)]).ShouldBeEmpty();
         FightHit[] first = [.. Times(hits: together, actors: [both, Zombie(id: "z", x: 1000, hit: Hit(kind: "thrust",
                 side: -1, number: 2))]).Select(selector: item => item.Hit)];
@@ -324,10 +344,11 @@ public sealed class FightHitsTests
 
     /// <summary>Shows a state from its hit on, half a second long.</summary>
     private static (long At, FightHit Hit)[] Times(FightHits hits, EquipmentProjectionSubject[] actors,
-            EquipmentProjectionSubject[]? corpses = null, EquipmentProjectionImpact[]? impacts = null)
+            EquipmentProjectionSubject[]? corpses = null, EquipmentProjectionImpact[]? impacts = null,
+            long start = 1000)
     {
         return [.. Enumerable.Range(start: 0, count: 50).SelectMany(selector: step => Due(hits: hits,
-                elapsed: 1000 + (step * 10), actors: actors, corpses: corpses, impacts: impacts))];
+                elapsed: start + (step * 10), actors: actors, corpses: corpses, impacts: impacts))];
     }
 
     private static ImmutableArray<(long At, FightHit Hit)> Due(FightHits hits, long elapsed,
