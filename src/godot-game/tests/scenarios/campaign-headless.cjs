@@ -1652,9 +1652,9 @@ function flownSpits({spits, fired, lost = [], impacts}, content) {
   return [...flown];
 }
 
-// The most that strikes and impacts can have taken from a target in a span of host time. A strike hits with the
-// weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie. A zombie that
-// died between two records can have struck once more in that gap, and no record shows it.
+// The most that strikes and impacts can have taken from a target in a span of host time. A strike hurts when it lands,
+// with the weapons that the zombie carries, or with its fists. An arrow that hits a survivor comes from a zombie. A
+// zombie that died between two records can have struck once more in that gap, and no record shows it.
 function hitsOn(content, told, zombies, id, from, to) {
   const {attacks} = content.combat;
   const kindOf = zombie => content.zombies.archetypes.find(entry => entry.archetypeId === zombie.Archetype);
@@ -1663,7 +1663,7 @@ function hitsOn(content, told, zombies, id, from, to) {
   const shots = [...told.impacts.values()].filter(entry => entry.TargetId === id && entry.At > from && entry.At <= to)
     .reduce((sum, entry) => sum + (entry.Type === 'Spit' ? attacks.find(attack => attack.projectile === 'spit').damage
       : damageOf(bow)) * strongest, 0);
-  const blows = [...[...told.strikes.values()].filter(({Since}) => Since > from && Since <= to),
+  const blows = [...[...told.strikes.values()].filter(({Lands}) => Lands !== null && Lands > from && Lands <= to),
     ...(told.unseen ?? []).filter(({From, Until}) => Until > from && From < to)];
   return shots + blows.filter(({Targets}) => Targets.includes(id)).reduce((sum, entry) => {
     const zombie = zombies.get(entry.Id);
@@ -2485,14 +2485,15 @@ function crossed(from, row, me, to) {
 }
 
 // The player goes to that place and shoots once. The walk can take 20 s, and a zombie that was far away at its start can
-// come near the way in that time. Then the player stops, and the result is null.
-async function finishOff(state, peer, target) {
+// come near the way in that time. Then the player stops, and the result is null. So it is when `called` says that the
+// player is needed elsewhere.
+async function finishOff(state, peer, target, called = () => false) {
   const post = bowPost(target);
   const away = () => Math.abs(reading(peer).brief.Survivor.X - post) > 1000;
   if (away()) {
     const from = audit(peer);
     await walk(state, peer, post, 'bow post', ({brief: {Survivor}}) => Survivor !== null
-      && crossed(from, audit(peer), Survivor.X, post), {near: 300, watch: true});
+      && (called() || crossed(from, audit(peer), Survivor.X, post)), {near: 300, watch: true});
     if (away()) return null;
   }
   const shot = await shootAt(state, peer, target.X);
@@ -2534,7 +2535,9 @@ async function archetypes(state) {
   const content = campaignContent(state.root);
   const table = content.zombies.archetypes;
   const [left, right] = ['left.portal.3', 'right.portal.3'];
-  const [LastCall, Calls, Crowd, Cooldown, End] = [280_000, 6, 60, 30_500, 590_000];
+  // The camp is ready at about 239 s, or at 252 s when the last order goes to workers who come from the other wall. The
+  // second call follows 30.5 s later in both cases. A bloater of the last call is at the wall 40 s before the end.
+  const [LastCall, Calls, Crowd, Cooldown, End] = [290_000, 6, 60, 30_500, 590_000];
   // The warriors stand at the walls and meet nearly every zombie before it reaches one. The tower of the second place
   // has no wall beside it, so nobody guards it, and the zombies strike it on their way.
   const outpost = 'left.tower.2';
@@ -2569,6 +2572,9 @@ async function archetypes(state) {
     const now = reading(peer).now;
     const {bursts} = told.read();
     const fresh = bursts.at(-1);
+    // A stain lasts 20 s, so the player stops on every other way when a bloater bursts. Measured: a way home that began
+    // 40 ms before a burst took him so far from it that he could not reach the stain in its time.
+    const burst = () => told.read().bursts.at(-1)?.Id !== fresh?.Id;
     const quiet = !row.Zombies.length && !row.Waves.length;
     if (quiet && !missing().length && now > (fresh?.At ?? 0) + effectLife.Stains) break;
     if (now >= End) throw new Error(missing().length ? 'CAMPAIGN_ARCHETYPE_MISSING ' + missing().join()
@@ -2604,13 +2610,13 @@ async function archetypes(state) {
     const [idle] = standing(auditRows(peer), now, me())
       .toSorted((a, b) => Math.abs(a.X - me()) - Math.abs(b.X - me()));
     if (idle) {
-      const shot = await finishOff(state, peer, idle);
+      const shot = await finishOff(state, peer, idle, burst);
       if (shot) shots.push(shot);
       continue;
     }
     const post = postBetween(row);
     if (Math.abs(me() - post) > 2000) {
-      await walk(state, peer, post, 'behind the warriors', null, near);
+      await walk(state, peer, post, 'behind the warriors', burst, near);
     } else {
       // The game shows the end of an arrow for a second, and a knife strikes twice in a second. So a record must come
       // sooner while the losses beside a stain are counted.

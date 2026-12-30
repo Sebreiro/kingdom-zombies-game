@@ -1165,7 +1165,8 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   const zombie = {Id: 'zombie-1', Archetype: 'shambler', Items: [itemOf(2, 'IT-01', null)]};
   const rows = [[0, 100, 50], [1000, 92, 49], [15_000, 92, 49]].map(([Elapsed, health, worn]) => ({Elapsed,
     People: [person('survivor-01', health, worn), person('survivor-02', 80, 60)], Zombies: [zombie]}));
-  const told = {impacts: new Map(), strikes: new Map([['s', {Id: 'zombie-1', Since: 900, Targets: ['survivor-01']}]]),
+  const told = {impacts: new Map(), strikes: new Map([['s', {Id: 'zombie-1', Since: -300, Lands: 900,
+    Targets: ['survivor-01']}]]),
     places: rows.map(row => ({at: row.Elapsed, sites: [{Id: 'right.wall.1', Health: 250}], people: [
       {Id: 'survivor-01', X: 30_000, Movement: 'idle', StrikeAt: row.Elapsed ? 800 : null},
       {Id: 'survivor-02', X: 40_000, Movement: 'idle', StrikeAt: null}]}))};
@@ -1185,6 +1186,11 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 1020;
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 1 durability, explained 0/);
   for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 800;
+  // A blow hurts when it lands, not when it begins, and a cancelled one never does.
+  for (const Lands of [null, 0, 1001]) {
+    told.strikes.get('s').Lands = Lands;
+    assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
+  }
   told.strikes.clear();
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
   // A zombie that died between two records can have struck once more, but only in its own gap and at its own victims.
