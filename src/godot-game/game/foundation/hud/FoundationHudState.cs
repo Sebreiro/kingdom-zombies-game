@@ -57,6 +57,19 @@ internal sealed class FoundationHudState
 
     /// <summary>Gets when the last strike of the right hand alone began and when that hand is ready again.</summary>
     internal (decimal at, decimal ready)? RightStrike { get; private init; }
+
+    /// <summary>Gets the stagger, the fall, the shove and the heavy blow of the survivor.</summary>
+    internal required HudStateFight Fight { get; init; }
+
+    /// <summary>Gets what the tile of the left hand shows about the fight.</summary>
+    internal HudStateTile LeftTile => new(fight: Fight, wait: LeftShade, windUp: Fight.LeftWindUp);
+
+    /// <summary>Gets what the tile of the right hand shows about the fight.</summary>
+    internal HudStateTile RightTile => new(fight: Fight, wait: RightShade, windUp: Fight.RightWindUp);
+
+    /// <summary>Gets what the tile of the shove shows.</summary>
+    internal HudStateTile ShoveTile => new(fight: Fight, wait: Fight.ShoveShade);
+
     internal decimal FoodShade { get; private init; }
     internal ImmutableArray<HudStateItem?> Food { get; private init; } = [];
     internal string SprintBlock { get; private init; } = "";
@@ -132,6 +145,7 @@ internal sealed class FoundationHudState
                     due: right?.ready)),
             LeftStrike = left,
             RightStrike = right,
+            Fight = HudStateFight.Read(hud: hud, elapsed: elapsed, leftAt: left?.at, rightAt: right?.at),
             FoodShade = Sweep(elapsed: elapsed, from: Optional(value: hud, field: "FoodAt"),
                     due: Optional(value: hud, field: "FoodReady")),
             Food = [.. hud.GetProperty(propertyName: nameof(Food)).EnumerateArray().Select(selector: ReadItem)],
@@ -244,9 +258,41 @@ internal sealed class FoundationHudState
         };
     }
 
+    /// <summary>
+    /// Gets which tiles the notice of a refused request marks: the hands of <see cref="RefusedHands"/>, or the tile of
+    /// the shove.
+    /// </summary>
+    internal (bool left, bool right, bool shove) RefusedTiles(HudNoticePart part, string? hand)
+    {
+        (bool left, bool right) = RefusedHands(part: part, hand: hand);
+        return (left, right, part is HudNoticePart.Shove);
+    }
+
     internal static string Number(decimal value)
     {
         return value.ToString(format: "0.##", provider: CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Gets how much of the time between two moments is left, from 1 to 0. It is 0 without an end, and 1 when only the
+    /// end is known and lies ahead.
+    /// </summary>
+    internal static decimal Sweep(long elapsed, decimal? from, decimal? due)
+    {
+        if (due is not { } end || end <= elapsed)
+        {
+            return 0;
+        }
+
+        return from is { } start && end > start
+                ? Math.Clamp(value: (end - elapsed) / (end - start), min: 0, max: 1) : 1;
+    }
+
+    /// <summary>Reads a number that can be null.</summary>
+    internal static decimal? Optional(JsonElement value, string field)
+    {
+        JsonElement result = value.GetProperty(propertyName: field);
+        return result.ValueKind == JsonValueKind.Null ? null : result.GetDecimal();
     }
 
     private static string Band(decimal weight, decimal soft, decimal severe)
@@ -259,17 +305,6 @@ internal sealed class FoundationHudState
     {
         return Optional(value: hud, field: hand + "At") is { } at
                 && Optional(value: hud, field: hand + "Ready") is { } ready ? (at, ready) : null;
-    }
-
-    private static decimal Sweep(long elapsed, decimal? from, decimal? due)
-    {
-        if (due is not { } end || end <= elapsed)
-        {
-            return 0;
-        }
-
-        return from is { } start && end > start
-                ? Math.Clamp(value: (end - elapsed) / (end - start), min: 0, max: 1) : 1;
     }
 
     private static HudStateItem? ReadItem(JsonElement value)
@@ -290,11 +325,5 @@ internal sealed class FoundationHudState
     private static decimal Take(JsonElement value, string field)
     {
         return value.GetProperty(propertyName: field).GetDecimal();
-    }
-
-    private static decimal? Optional(JsonElement value, string field)
-    {
-        JsonElement result = value.GetProperty(propertyName: field);
-        return result.ValueKind == JsonValueKind.Null ? null : result.GetDecimal();
     }
 }

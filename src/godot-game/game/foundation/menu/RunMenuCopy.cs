@@ -26,6 +26,7 @@ internal sealed class RunMenuCopy
             (RunMenuPage.Main, _) => "menu.run.title",
             (RunMenuPage.Settings, _) => "menu.settings.title",
             (RunMenuPage.Sound, _) => "menu.sound.title",
+            (RunMenuPage.Picture, _) => "menu.picture.title",
             (RunMenuPage.Controls, _) => "menu.controls.title",
             (RunMenuPage.Quit, _) => "menu.quit.title",
             (RunMenuPage.Saving, _) => "exit.saving.title",
@@ -46,9 +47,12 @@ internal sealed class RunMenuCopy
     {
         return page switch
         {
-            RunMenuPage.Settings or RunMenuPage.Sound => facts.Copy.Format(id: page is RunMenuPage.Sound
-                    ? "menu.sound.note" : "menu.settings.note", arguments:
-                    [CampCopyArgument.Label(name: "name", value: facts.Profile ?? "")]),
+            RunMenuPage.Settings or RunMenuPage.Sound or RunMenuPage.Picture => facts.Copy.Format(id: page switch
+            {
+                RunMenuPage.Sound => "menu.sound.note",
+                RunMenuPage.Picture => "menu.picture.note",
+                _ => "menu.settings.note",
+            }, arguments: [CampCopyArgument.Label(name: "name", value: facts.Profile ?? "")]),
             RunMenuPage.Main => _copy.Text(id: "menu.run.note"),
             RunMenuPage.Controls => _copy.Text(id: "controls.idle"),
             RunMenuPage.Leave or RunMenuPage.Quit => facts.Copy.Text(id: role switch
@@ -141,6 +145,7 @@ internal sealed class RunMenuCopy
         {
             RunMenuPage.Main => _copy.Text(id: "menu.keys.main"),
             RunMenuPage.Sound => _copy.Text(id: "menu.keys.sound"),
+            RunMenuPage.Picture => _copy.Text(id: "menu.keys.picture"),
             RunMenuPage.Controls => _copy.Text(id: "menu.keys.controls"),
             RunMenuPage.Settings or RunMenuPage.Leave or RunMenuPage.Quit =>
                 _copy.Text(id: "menu.keys.back"),
@@ -156,16 +161,17 @@ internal sealed class RunMenuCopy
     }
 
     /// <summary>
-    /// Gets the text of a control. The mute button names its state, because it has no other mark. A field of the
-    /// controls page shows its own button instead, once it has one.
+    /// Gets the text of a control. A button that switches something names its state, because it has no other mark. A
+    /// field of the controls page shows its own button instead, once it has one.
     /// </summary>
-    internal string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool muted)
+    internal string Entry(RunMenuEntry entry, RunMenuPage page, RunMenuRole role, bool on)
     {
         return entry is RunMenuEntry.Binding ? ControlCopy.Empty : _copy.Text(id: entry switch
         {
             RunMenuEntry.Resume => "menu.run.resume",
             RunMenuEntry.Save => "save.action",
             RunMenuEntry.Sound => "menu.run.sound",
+            RunMenuEntry.Picture => "menu.run.picture",
             RunMenuEntry.Controls => "menu.run.controls",
             RunMenuEntry.Leave => "menu.run.leave",
             RunMenuEntry.Quit => "menu.run.quit",
@@ -173,7 +179,9 @@ internal sealed class RunMenuCopy
             RunMenuEntry.Effects => "menu.sound.effects",
             RunMenuEntry.Ambience => "menu.sound.ambience",
             RunMenuEntry.Music => "menu.sound.music",
-            RunMenuEntry.Mute => muted ? "menu.sound.mute-on" : "menu.sound.mute-off",
+            RunMenuEntry.Mute => on ? "menu.sound.mute-on" : "menu.sound.mute-off",
+            RunMenuEntry.Blood => on ? "menu.picture.blood-on" : "menu.picture.blood-off",
+            RunMenuEntry.Shock => on ? "menu.picture.shock-on" : "menu.picture.shock-off",
             RunMenuEntry.Reset => "menu.reset",
             RunMenuEntry.Back => "menu.back",
             RunMenuEntry.Stay => "menu.run.stay",

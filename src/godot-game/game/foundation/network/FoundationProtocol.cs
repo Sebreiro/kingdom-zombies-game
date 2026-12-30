@@ -17,7 +17,7 @@ namespace KingdomZombies.Foundation.Network;
 internal static class FoundationProtocol
 {
     internal const int MaximumBytes = 32768;
-    internal const int Version = 10;
+    internal const int Version = 11;
     internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
@@ -217,7 +217,8 @@ internal static class FoundationProtocol
         {
             "Actors" => ["Id", "X", "Y", "Facing", "Hostile", "BindingId", "Equipment", "Movement",
                 "StrikeAt", "StrikeUntil", "Strike", "StrikeHand", "StrikeTurn", "AimX", "AimY", "DrawAt",
-                "DrawUntil", "BagAt", "BagOpen", "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady"],
+                "DrawUntil", "BagAt", "BagOpen", "EatAt", "ReachAt", "Fatigue", "FlinchAt", "ArrowReady",
+                "StrikeHeavy", "WindUp", "ShoveAt", "Hit", "Fall", "Hurt"],
             "Corpses" => ["Id", "SurvivorId", "X", "Y", "Facing", "Hostile", "At", "Equipment"],
             "Defenses" => ["Id", "X", "Y", "Living", "Completed", "IsWall"],
             "Loot" => ["Id", "X", "Y", "Kind", "Items"],
@@ -229,6 +230,10 @@ internal static class FoundationProtocol
         if (collection is "Actors" or "Corpses")
         {
             ValidateRows(body: row, member: "Equipment", fields: ["Slot", "DefinitionId", "Broken"]);
+            if (collection is "Actors")
+            {
+                ProtocolFights.ValidateActor(row: row);
+            }
         }
         else if (collection is "Loot")
         {

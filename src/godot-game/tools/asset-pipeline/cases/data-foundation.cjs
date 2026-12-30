@@ -10,8 +10,11 @@ function fault(file,field,value,reason){
  const error=new Error('DATA_INVALID '+JSON.stringify(diagnostic));error.diagnostic=diagnostic;throw error;
 }
 function check(ok,file,field,value,reason){if(!ok)fault(file,field,value,reason);}
+// The most bytes of one document that this parser reads. ContentPack.DocumentLimit gives the game the same bound for
+// every document except content/packs/common.json, which this parser does not read.
+const DOCUMENT_LIMIT=1048576;
 function strictParse(raw,file){
- check(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=1048576,file,'',raw?.length,'SIZE');
+ check(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=DOCUMENT_LIMIT,file,'',raw?.length,'SIZE');
  let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);}catch{fault(file,'','invalid UTF-8','ENCODING');}
  check(!text.startsWith('\ufeff'),file,'','BOM','ENCODING');let at=0,count=0;
  const ws=()=>{while(/[ \t\r\n]/.test(text[at]??'')&&at<text.length)at++;};
@@ -29,15 +32,15 @@ function strictParse(raw,file){
  }
  const result=value('',0);ws();check(at===text.length,file,'',text.slice(at,at+64),'JSON_TRAILING');return result;
 }
-function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=1048576,file,'',stat.size,'SIZE');return strictParse(content.bytes(ROOT,file),file);}
+function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=DOCUMENT_LIMIT,file,'',stat.size,'SIZE');return strictParse(content.bytes(ROOT,file),file);}
 // The working-tree specification is the source; the checkout keeps LF line endings (.gitattributes eol=lf).
 function source(){let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(content.bytes(ROOT,SPEC));}catch(error){need(false,'SOURCE_READ',error.message);}
  need(text.length>0&&text.length<=1048576&&!text.includes('\r'),'SOURCE_READ',SPEC);return text;}
 function section(text,id){const start=text.indexOf('### '+id+' ');need(start>=0,'SOURCE_SECTION',id);return text.slice(start).split(/\n(?=###? )/)[0];}
-// Specification sections 17.7 and 17.15 replaced sentences of older sections. A field whose rule changed there takes its
+// Specification sections 17.7 and 17.16 replaced sentences of older sections. A field whose rule changed there takes its
 // source from the paragraph that holds now; every other field takes the first text of its own section that was not
 // replaced. A rule names its section as a fourth member; without it the section is 17.7.
-const CURRENT_SECTION='17.7',SAVE_SECTION='17.15',CAMERA_SECTION='17.1',CURRENT_SECTIONS=[CAMERA_SECTION,CURRENT_SECTION,SAVE_SECTION];
+const CURRENT_SECTION='17.7',SAVE_SECTION='17.16',CAMERA_SECTION='17.1',CURRENT_SECTIONS=[CAMERA_SECTION,CURRENT_SECTION,SAVE_SECTION];
 const CURRENT_RULES=[
  ['presentation',/^\/camera\/horizontalUnits$/,'Camera.',CAMERA_SECTION],
  ['zombie-progression',/^\/regular(\/source)?$/,'Wave sources (D-01).'],
@@ -241,7 +244,7 @@ function loadDomains(names,schemaName){const schema=read(BASE+'schema/'+schemaNa
  return {schema,docs};}
 function validateSet(docs,schema,refs){let fields=0;for(const file of schema.files){const name=path.basename(file.path,'.json');check(Object.hasOwn(docs,name),file.path,'',name,'MISSING_DOMAIN');fields+=validateDocument(file.path,docs[name],file,refs);}return fields;}
 function schemaEvidence(schema,docs,text){check(hash(text)===schema.sourceSha256,'schema','/sourceSha256',schema.sourceSha256,'SOURCE_HASH');
- const units={weightKilograms:'kg/item',footprint:'cells',storage:'cells',pageGrid:'cells',maxStack:'items/stack',quantity:'items',stackQuantity:'items/stack',stacks:'stacks',daylightSeconds:'seconds',nightSeconds:'seconds',jumpAirborneSeconds:'seconds',staminaRegenerationDelaySeconds:'seconds',safeRestDelaySeconds:'seconds',foodCooldownSeconds:'seconds',intervalSeconds:'seconds',lifetimeSeconds:'seconds',emptyDelaySeconds:'seconds',accessSeconds:'seconds',softKilograms:'kg',severeKilograms:'kg',walkSpeedUnitsPerSecond:'u/second',sprintSpeedUnitsPerSecond:'u/second',backwardSpeedUnitsPerSecond:'u/second',speedUnitsPerSecond:'u/second',gravityUnitsPerSecondSquared:'u/second2',fullDrawSeconds:'seconds',minimumSpeedFraction:'ratio',startAfterIntervalFraction:'ratio',jumpHeightUnits:'u',safeEnemyDistanceUnits:'u',refugeDistanceUnits:'u',reachUnits:'u',targetRangeUnits:'u',mainBuildingUnits:'u',npcUnits:'u',corpseUnits:'u',siteUnits:'u',rallyUnits:'u',airWalkControlMultiplier:'ratio',minimumSpeedMultiplier:'ratio',maximumActionCostMultiplier:'ratio',reductionFraction:'ratio',rawDamageWearFraction:'ratio',maximumReductionFraction:'ratio',returnSoftLoadFraction:'ratio',friendlyDamageMultiplier:'ratio',slowdownFraction:'ratio'};
+ const units={force:'force-points',survivorWeight:'force-points',pushMaximumUnits:'u',staggerMaximumSeconds:'seconds',downSeconds:'seconds',riseSeconds:'seconds',steadySeconds:'seconds',windUpSeconds:'seconds',weightKilograms:'kg/item',footprint:'cells',storage:'cells',pageGrid:'cells',maxStack:'items/stack',quantity:'items',stackQuantity:'items/stack',stacks:'stacks',daylightSeconds:'seconds',nightSeconds:'seconds',jumpAirborneSeconds:'seconds',staminaRegenerationDelaySeconds:'seconds',safeRestDelaySeconds:'seconds',foodCooldownSeconds:'seconds',intervalSeconds:'seconds',lifetimeSeconds:'seconds',emptyDelaySeconds:'seconds',accessSeconds:'seconds',softKilograms:'kg',severeKilograms:'kg',walkSpeedUnitsPerSecond:'u/second',sprintSpeedUnitsPerSecond:'u/second',backwardSpeedUnitsPerSecond:'u/second',speedUnitsPerSecond:'u/second',gravityUnitsPerSecondSquared:'u/second2',fullDrawSeconds:'seconds',minimumSpeedFraction:'ratio',startAfterIntervalFraction:'ratio',jumpHeightUnits:'u',safeEnemyDistanceUnits:'u',refugeDistanceUnits:'u',reachUnits:'u',targetRangeUnits:'u',mainBuildingUnits:'u',npcUnits:'u',corpseUnits:'u',siteUnits:'u',rallyUnits:'u',airWalkControlMultiplier:'ratio',minimumSpeedMultiplier:'ratio',maximumActionCostMultiplier:'ratio',reductionFraction:'ratio',rawDamageWearFraction:'ratio',maximumReductionFraction:'ratio',returnSoftLoadFraction:'ratio',friendlyDamageMultiplier:'ratio',slowdownFraction:'ratio'};
  for(const file of schema.files){const data=docs[path.basename(file.path,'.json')];for(const f of file.fields){let value=data;const parts=f.path.split('/').slice(1);for(const k of parts)value=value?.[k];check(equal(value,f.default),file.path,f.path,f.default,'DOCUMENTED_DEFAULT');check(section(text,f.source.section).includes(f.source.evidence),file.path,f.path,f.source,'SOURCE_CROSSWALK');const key=/^\d+$/.test(parts.at(-1))?parts.at(-2):parts.at(-1);if(units[key])check(f.unit===units[key],file.path,f.path,f.unit,'SOURCE_UNIT');}}
 }
 function negative(controls,name,file,field,reason,action){let caught;try{action();}catch(error){caught=error;}check(caught?.diagnostic?.file===file&&caught.diagnostic.field===field&&caught.diagnostic.reason===reason,'negative-controls',name,caught?.message??'<accepted>','CONTROL_ORACLE');controls.push({name,status:'rejected',...caught.diagnostic});}
@@ -264,6 +267,9 @@ async function foundation(context){const before=inputs(FOUNDATION,'fields-founda
  retiredControls(controls,docs,schema.files);
  negative(controls,'duplicate-json-key','fixture.json','/a','DUPLICATE_KEY',()=>strictParse(Buffer.from('{"a":1,"a":2}'),'fixture.json'));
  negative(controls,'overflow-json-number','fixture.json','/n','FINITE',()=>strictParse(Buffer.from('{"n":1e999}'),'fixture.json'));
+ const sized=(file,length)=>()=>strictParse(Buffer.from('{}'.padEnd(length)),file);
+ const pictures=BASE+'config/presentation.json';assert.deepEqual([sized(pictures,1048576)(),sized(file,1048576)()],[{},{}]);
+ for(const [name,subject,length]of [['presentation-over-1mib',pictures,1048577],['other-config-over-1mib',file,1048577]])negative(controls,name,subject,'','SIZE',sized(subject,length));
  negative(controls,'invalid-utf8','fixture.json','','ENCODING',()=>strictParse(Buffer.from([0xff]),'fixture.json'));
  const edited=structuredClone(docs);edited.time.daylightSeconds=720;edited.survivors.load.softKilograms=22;validateSet(edited,schema,refs);validateFoundation(edited,refs);
  write(context.directory,'source-crosswalk.json',crosswalk);write(context.directory,'fields.json',describeFields(schema));write(context.directory,'negative-controls.json',controls);write(context.directory,'valid-edit.json',{daylightSeconds:720,softKilograms:22,accepted:true});assert.deepEqual(inputs(FOUNDATION,'fields-foundation'),before);
@@ -337,13 +343,14 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  const attackRows=section(text,'4.3').split('\n').filter(x=>/^\| (Survivor fists|Knife|Wooden club|Machete|Metal bat|Bow|Spitter natural spit|Hammer|Axe) \|/.test(x)).map(x=>x.split('|').slice(1,-1).map(x=>x.trim()));
  check(c.attacks.length===attackRows.length,BASE+'config/combat.json','/attacks',c.attacks.length,'SOURCE_BASELINE');
  for(const [n,r]of attackRows.entries()){const a=c.attacks[n],item=expectedItems.find(x=>x.name===r[0]),isBow=r[0]==='Bow',isSpit=r[0]==='Spitter natural spit';
-  for(const [key,expected]of [['itemRef',item?.id??null],['damage',Number(r[1])],['intervalSeconds',numbers(r[2])[0]],['reachUnits',isBow?null:numbers(r[3])[0]],['staminaCost',Number(r[4])]])exact('combat','/attacks/'+n+'/'+key,a[key],expected,'4.3 '+r[0]);
+  for(const [key,expected]of [['itemRef',item?.id??null],['damage',Number(r[1])],['intervalSeconds',numbers(r[2])[0]],['reachUnits',isBow?null:numbers(r[3])[0]],['staminaCost',Number(r[4])],['force',r[6]==='—'?undefined:Number(r[6])]])exact('combat','/attacks/'+n+'/'+key,a[key],expected,'4.3 '+r[0]);
   if(item)exact('items','/definitions/'+expectedItems.indexOf(item)+'/conditionMaximum',items.definitions[expectedItems.indexOf(item)].conditionMaximum,Number(r[5]),'4.3 weapon durability');
   if(isBow||isSpit){const projectile=c.projectiles.find(x=>x.projectileId===(isBow?'arrow':'spit')),values=numbers(r[3]);exact('combat','/projectiles/'+(isBow?0:1)+'/speedUnitsPerSecond',projectile.speedUnitsPerSecond,values[isBow?0:1],'4.3 projectile speed');exact('combat','/projectiles/'+(isBow?0:1)+'/lifetimeSeconds',projectile.lifetimeSeconds,values[isBow?1:2],'4.3 projectile lifetime');exact('combat','/projectiles/'+(isBow?0:1)+'/gravityUnitsPerSecondSquared',projectile.gravityUnitsPerSecondSquared,isBow?values[2]:0,'4.3 projectile fall');
    if(isBow){exact('combat','/bowDraw/fullDrawSeconds',c.bowDraw.fullDrawSeconds,values[3],'4.3 full draw time');exact('combat','/bowDraw/minimumSpeedFraction',c.bowDraw.minimumSpeedFraction,values[4]/100,'4.3 undrawn speed');}}
  }
  const armorRows=section(text,'4.3').split('\n').filter(x=>/^\| (Improvised body armor|Plated body armor|Protective helmet) \|/.test(x)).map(x=>x.split('|').slice(1,-1).map(x=>x.trim()));
  for(const [n,r]of armorRows.entries()){const armor=c.armor[n],item=expectedItems.find(x=>x.name===r[0]);for(const [key,value]of [['itemRef',item.id],['reductionFraction',numbers(r[1])[0]/100],['maximumDurability',Number(r[2])],['rawDamageWearFraction',numbers(r[3])[0]/100]])exact('combat','/armor/'+n+'/'+key,armor[key],value,'4.3 '+r[0]);exact('items','/definitions/'+expectedItems.indexOf(item)+'/conditionMaximum',items.definitions[expectedItems.indexOf(item)].conditionMaximum,Number(r[2]),'4.3 armor maximum');}
+ for(const [key,label,divisor=1]of [['survivorWeight','Weight of a survivor'],['pushUnitsPerPoint','Push for each point of surplus'],['pushMaximumUnits','Longest push'],['staggerSecondsPerPoint','Stagger for each point of surplus'],['staggerMaximumSeconds','Longest stagger'],['knockdownMargin','Surplus that throws down'],['spentStamina','Stamina below which every blow throws down'],['downSeconds','Time on the ground'],['riseSeconds','Time to stand up'],['steadySeconds','Steady time after standing up'],['hurtHealthFraction','Share of health at which wounds show',100],['heavy/forceFactor','Heavy blow: force'],['heavy/damageFactor','Heavy blow: damage'],['heavy/staminaFactor','Heavy blow: stamina'],['heavy/intervalFactor','Heavy blow: interval'],['heavy/windUpSeconds','Heavy blow: wind-up'],['shove/force','Shove: force'],['shove/reachUnits','Shove: reach'],['shove/staminaCost','Shove: stamina'],['shove/intervalSeconds','Shove: interval'],['shove/targets','Shove: most targets']])exact('combat','/impact/'+key,key.split('/').reduce((v,k)=>v[k],c.impact),numbers(row(text,'17.15',label)[1])[0]/divisor,'17.15 '+label);
  const stashRow=row(text,'5.2','Stash page')[1],nestingRow=row(text,'5.2','Maximum nested containers')[1];
  exact('inventory','/stash/pageGrid',i.stash.pageGrid,numbers(stashRow).slice(0,2),'5.2 stash grid');
  const words=['zero','one','two','three','four','five','six'];exact('inventory','/nesting/maximumLevels',i.nesting.maximumLevels,words.indexOf(nestingRow.split(' ')[0].toLowerCase()),'5.2 nesting');exact('inventory','/nesting/rootContainerLevel',i.nesting.rootContainerLevel,numbers(nestingRow)[0],'5.2 root level');exact('inventory','/quickSlots/count',i.quickSlots.count,words.indexOf(row(text,'5.2','Quick slots')[1].split(' ')[0].toLowerCase()),'5.2 quick references');

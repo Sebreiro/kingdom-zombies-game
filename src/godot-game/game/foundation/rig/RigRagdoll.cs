@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
@@ -20,7 +19,7 @@ internal sealed class RigRagdoll
         gateway.RequireThread();
         _gateway = gateway;
         _shape = shape;
-        Bone2D[] all = [.. Bones(node: rig.GetNode<Skeleton2D>(path: "Skeleton"))];
+        Bone2D[] all = [.. RigPose.Bones(node: rig.GetNode<Skeleton2D>(path: "Skeleton"))];
         _bones = [.. RagdollBone.All.Select(selector: bone => all.First(predicate: node =>
                 StringComparer.Ordinal.Equals(x: node.Name.ToString(), y: bone.Name)))];
         _others = [.. all.Except(second: _bones)];
@@ -91,12 +90,6 @@ internal sealed class RigRagdoll
     private Vector2[] _from = [];
     private (Vector2 Position, float Rotation)[] _turned = [];
     private Ragdoll? _body;
-
-    private static IEnumerable<Bone2D> Bones(Node node)
-    {
-        return node.GetChildren().OfType<Bone2D>().SelectMany(selector: bone => Bones(node: bone).Prepend(
-                element: bone));
-    }
 
     /// <summary>Remembers where the joints are now, from where they go back to their places.</summary>
     private void Keep()

@@ -181,6 +181,9 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
     && y + height <= 1280;
   const field = (action, side, label, more) => shown('Controls', 'Binding', label, row =>
     row.runMenu.BindingAction === action && row.runMenu.BindingField === side && more(row.runMenu));
+  // The page Picture stands between Sound and Controls.
+  await tap('down');
+  await shown('Main', 'Picture', 'Down from Sound reaches Picture');
   await tap('down');
   await tap('enter');
   const opened = await field('MoveLeft', 'Primary', 'Enter on Controls shows the buttons', menu => !menu.Listening);
@@ -491,10 +494,11 @@ async function verifyMapButton(peer, subject, deadline, awaitRow) {
   const mapField = (side, listening, wanted, label) => awaitRow(row => row.runMenu.Page === 'Controls'
     && row.runMenu.BindingAction === 'Map' && row.runMenu.BindingField === side && row.runMenu.Listening === listening
     && JSON.stringify(row.runMenu.Bindings.Map) === JSON.stringify(wanted), label);
-  // From the first field the row of the map, the last one, is three steps up: Back, Reset, map.
+  // Controls is the fifth entry of the first page, after Resume, Save, Sound and Picture. From the first field the row of the
+  // map, the last one, is three steps up: Back, Reset, map.
   const toMap = async () => {
-    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter, GODOT_KEYS.up,
-      GODOT_KEYS.up, GODOT_KEYS.up]) await tap(code);
+    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter,
+      GODOT_KEYS.up, GODOT_KEYS.up, GODOT_KEYS.up]) await tap(code);
   };
   const leave = async () => {
     await tap(escapeKey);

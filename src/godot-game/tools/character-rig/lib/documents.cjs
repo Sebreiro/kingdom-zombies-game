@@ -7,11 +7,10 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const {
-  AIM_LIMIT, BAG, BOW, BOW_POINTS, CONTACT, DIGS, FIDGETS, FULL, PACK_SWITCH, SECOND_CONTACT, UPPER, WORK_CONTACT,
-} = require('./clips.cjs');
+const {AIM_LIMIT, BAG, BOW, BOW_POINTS, CONTACT, DIGS, DRAWN, FALLS, FIDGETS, FULL, HEAVIES, HEAVY, KICK,
+  PACK_SWITCH, RISES, SECOND_CONTACT, STAGGERS, UPPER, WORK_CONTACT} = require('./clips.cjs');
 const {CELL} = require('./icons.cjs');
-const {GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE} = require('./tree.cjs');
+const {ADDITIVE, GAIT_POINTS, IDLE_POINTS, LOCO, LOCO_FADE, PRESSES} = require('./tree.cjs');
 
 const GENERATOR = 'src/godot-game/tools/character-rig/generate.cjs';
 const PACKS = {
@@ -182,6 +181,9 @@ function locomotion(game, built, bodyFiles) {
       forageDigSeconds: DIGS,
       packFrontSeconds: {bag_open: PACK_SWITCH[0], bag_close: PACK_SWITCH[1]},
       flinchSeconds: FLINCH,
+      strikeDrawnFraction: DRAWN,
+      heavySeconds: {held: HEAVY.held, contact: HEAVY.contact},
+      kickSeconds: {chamber: KICK.chamber, contact: KICK.contact},
       gait: 'the cycle turns with the distance covered; walk, jog and run blend by speed; phase 0: near foot down',
     },
     clips: clipRows(built[0].body, (name) => !BOW.includes(name)),
@@ -190,18 +192,28 @@ function locomotion(game, built, bodyFiles) {
         transition: 'Loco', inputs: LOCO, fadeSeconds: LOCO_FADE,
         idleBlend: {node: 'Idle', points: Object.fromEntries(IDLE_POINTS)},
         gaitBlend: {node: 'Gait', points: Object.fromEntries(GAIT_POINTS)},
+        limp: {clip: 'limp', mix: 'Limp', over: 'Gait'},
         fidgets: {transition: 'Fidget', inputs: FIDGETS},
         seeks: ['IdleSeek', 'GaitSeek', 'JumpSeek', 'BackSeek', 'LandSeek', 'SkidSeek', 'TurnSeek', 'FidgetSeek'],
       },
       upperBody: {transition: 'Act', inputs: [...UPPER, 'bow_front', 'bow_back'], seek: 'ActSeek', mix: 'UpperMix'},
       fullBody: {transition: 'Full', inputs: [...FULL, 'bow_front', 'bow_back'], seek: 'FullSeek', mix: 'FullMix'},
-      additive: {lean: 'Lean', tired: 'Tired', flinch: 'Flinch'},
+      press: Object.fromEntries(PRESSES.map(([mix, clip]) => [clip.replace('press_', ''), {clip, mix}])),
+      additive: Object.fromEntries(ADDITIVE.map(([node, clip]) => [clip, node])),
     },
     strikeStyles: {
       'IT-03': 'thrust', 'IT-04': 'swing', 'IT-05': 'swing', 'IT-06': 'swing', 'IT-25': 'swing', 'IT-26': 'swing',
       empty: 'punch',
       clip: 'strike_<right|left>_<style>_<a|b>', both: 'strike_both_<right hand style>_<left hand style>',
       alternate: 'a and b take turns; the empty hand never joins an armed one',
+    },
+    fight: {
+      heavy: HEAVIES, kick: 'kick', stagger: STAGGERS,
+      fallBack: FALLS.filter((name) => name.startsWith('fall_back_')),
+      fallFront: FALLS.filter((name) => name.startsWith('fall_front_')),
+      riseBack: RISES.filter((name) => name.startsWith('rise_back_')),
+      riseFront: RISES.filter((name) => name.startsWith('rise_front_')),
+      rule: 'every fall ends in the pose from which every rise of the same side starts',
     },
     inventory: {clips: BAG, withBackpack: 'bag', withoutBackpack: 'pocket'},
     bindings: [

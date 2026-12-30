@@ -25,7 +25,7 @@ public sealed class PortalDefenseTests
     /// <summary>
     /// A player shoots the nearest portal on day 1 and gets six defenders after two seconds. Later one arrow destroys
     /// the portal, and in the same publication both nearest living portals send their first zombie. A restore at any
-    /// point changes nothing.
+    /// point changes nothing. The short states of a fight, which a restore ends, end in every run before the last one.
     /// </summary>
     [Fact]
     public void PortalDefense_Tracer_HitThenDestruction()

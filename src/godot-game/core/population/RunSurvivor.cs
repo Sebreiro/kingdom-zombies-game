@@ -60,6 +60,72 @@ internal sealed record RunSurvivor
     /// <summary>Gets the last attack that the right hand made on its own, or null.</summary>
     internal HandStrike? RightStrike { get; init; }
 
+    /// <summary>
+    /// Gets the last hit that the body took, or null. It is only for the pictures, so a save does not hold it: in a
+    /// loaded run nobody was hit.
+    /// </summary>
+    internal BodyHit? LastHit { get; init; }
+
+    /// <summary>
+    /// Gets how many hits the body took since the run was started or loaded. Everybody sees it with the last hit, so a
+    /// machine that shows the hits knows a new one, also when two of them came at the same moment or one of them was
+    /// replaced before anybody saw it. A run on disk does not hold it.
+    /// </summary>
+    internal int Hits { get; init; }
+
+    /// <summary>
+    /// Gets how far all hits together pushed the body since the run was started or loaded, in subunits: to the right
+    /// above zero and to the left below. It tells a push from a walk to a test driver. A run on disk does not hold it.
+    /// </summary>
+    internal decimal PushedSubunits { get; init; }
+
+    /// <summary>
+    /// Gets when the last stagger ends, or null. Until then the body starts no attack
+    /// (<see cref="RunImpact.Refusal"/>).
+    /// </summary>
+    internal decimal? StaggerUntil { get; init; }
+
+    /// <summary>Gets when the body was last thrown down, or null.</summary>
+    internal decimal? DownAt { get; init; }
+
+    /// <summary>
+    /// Gets the side from which the blow came that last threw the body down: -1 for the left and 1 for the right, and
+    /// 0 when none did. A later hit on the lying body does not change it, so the fall looks the same all the time.
+    /// </summary>
+    internal int DownSide { get; init; }
+
+    /// <summary>Gets when the body acts again after it was last thrown down, or null.</summary>
+    internal decimal? ActsAt { get; init; }
+
+    /// <summary>
+    /// Gets when the melee blow that the body winds up lands, or null when no blow is in the air. The blow of a zombie
+    /// began at <see cref="StrikeAt"/> and lands on <see cref="StruckId"/>, and until then the zombie stands still and
+    /// begins no attack. The blow of a player's survivor is a heavy one: it is that of <see cref="HeavyHand"/>, it
+    /// began with the last strike of this hand, and the survivor walks and strikes with the other hand meanwhile. A
+    /// stagger, a fall, death and the end of the control cancel a blow. A save holds the blow of a zombie. It does not
+    /// hold a heavy one, because a load ends the control.
+    /// </summary>
+    internal decimal? LandsAt { get; init; }
+
+    /// <summary>
+    /// Gets the landing time of the last blow with a wind-up after it landed, on somebody or as a miss. It is null
+    /// while a blow is in the air and after a cancel, so everybody can tell a landed blow from a cancelled one. A run
+    /// on disk does not hold it.
+    /// </summary>
+    internal decimal? LandedAt { get; init; }
+
+    /// <summary>
+    /// Gets the hand of the last heavy blow, or null. The blow is in the air only while <see cref="LandsAt"/> is set. A
+    /// run on disk does not hold it.
+    /// </summary>
+    internal CombatHand? HeavyHand { get; init; }
+
+    /// <summary>
+    /// Gets when the survivor last shoved, or null. The next shove waits from it (<see cref="RunShove.ReadyAt"/>), also
+    /// after a load.
+    /// </summary>
+    internal decimal? ShoveAt { get; init; }
+
     /// <summary>Gets when the bag was last opened or closed, or null when that never happened.</summary>
     internal decimal? BagAt { get; init; }
 
@@ -80,4 +146,13 @@ internal sealed record RunSurvivor
     internal string? InsideId { get; init; }
 
     internal bool EligibleForControl => !Hostile && Health > 0;
+
+    /// <summary>
+    /// Is true while the body lies on the ground or gets up. Such a body does nothing at all. A rule that covers a
+    /// whole step asks with the time at which the step began, so the state ends between two steps.
+    /// </summary>
+    internal bool IsDown(decimal now)
+    {
+        return now < ActsAt;
+    }
 }

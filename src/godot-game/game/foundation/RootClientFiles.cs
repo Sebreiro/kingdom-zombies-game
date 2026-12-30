@@ -1,12 +1,15 @@
 using System.IO;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
 
 /// <summary>
-/// Reads the packaged files of this computer: the shipped buttons and the settings of the view and the sounds. A
+/// Reads the packaged files of this computer: the shipped buttons and the settings of the view, the sounds and the
+/// effects of a fight. A
 /// missing or wrong file stops the start with its field, because section 12.3 forbids a silent replacement.
 /// </summary>
 internal static class RootClientFiles
@@ -20,6 +23,18 @@ internal static class RootClientFiles
     internal static PresentationSettings Presentation(MainThreadGateway gateway)
     {
         return PresentationSettings.Read(presentation: Bytes(path: PresentationSettings.Path,
+                code: PresentationSettings.Code, gateway: gateway));
+    }
+
+    internal static PictureSwitches Picture(MainThreadGateway gateway)
+    {
+        return PictureSwitches.ReadDefaults(preferences: Bytes(path: PictureSwitches.DefaultsPath,
+                code: PictureSwitches.Code, gateway: gateway));
+    }
+
+    internal static FightNumbers Fight(MainThreadGateway gateway)
+    {
+        return FightNumbersReader.Read(presentation: Bytes(path: FightNumbersReader.DocumentPath,
                 code: PresentationSettings.Code, gateway: gateway));
     }
 

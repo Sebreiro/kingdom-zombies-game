@@ -20,8 +20,13 @@ const stringName = (name) => raw('&"' + name + '"');
 const subResource = (id) => raw('SubResource("' + id + '")');
 const extResource = (id) => raw('ExtResource("' + id + '")');
 const floats = (values) => raw('PackedFloat32Array(' + values.map(number).join(', ') + ')');
-const ints = (values) => raw('PackedInt32Array(' + values.join(', ') + ')');
-const vectors = (points) => raw('PackedVector2Array(' + points.flat().map(number).join(', ') + ')');
+
+// The same arrays written short, for the long lists of a mesh: no spaces, a hundredth of a pixel for a place and a
+// thousandth for a weight. A rig scene has to stay below the size that the content checks read.
+const brief = (steps) => (value) => String(Math.round(value * steps) / steps + 0);
+const places = (points) => raw('PackedVector2Array(' + points.flat().map(brief(100)).join(',') + ')');
+const weights = (values) => raw('PackedFloat32Array(' + values.map(brief(1000)).join(',') + ')');
+const corners = (values) => raw('PackedInt32Array(' + values.join(',') + ')');
 
 function encode(value) {
   if (value !== null && typeof value === 'object' && 'raw' in value) return value.raw;
@@ -75,5 +80,6 @@ function lines(properties) {
 }
 
 module.exports = {
-  Scene, extResource, floats, ints, nodePath, number, raw, real, stringName, subResource, transform, vector, vectors,
+  Scene, corners, extResource, floats, nodePath, number, places, raw, real, stringName, subResource, transform, vector,
+  weights,
 };

@@ -43,14 +43,14 @@ public sealed class TargetKeysTests
     }
 
     /// <summary>
-    /// No action of a hand gets through, whatever button it has. On Enter and Space the list wins, and the left button
+    /// No action of a fight gets through, whatever button it has. On Enter and Space the list wins, and the left button
     /// of the mouse only points.
     /// </summary>
     [Fact]
     public void Hands_OnEveryButton_NeverReachTheWorld()
     {
         foreach (ControlAction hand in new[] { ControlAction.RightHand, ControlAction.LeftHand,
-            ControlAction.CancelShot })
+            ControlAction.HeavyBlow, ControlAction.Shove, ControlAction.CancelShot })
         {
             foreach (int button in new[] { (int)'F', ControlButton.Enter, ControlButton.Space, ControlButton.UpArrow })
             {

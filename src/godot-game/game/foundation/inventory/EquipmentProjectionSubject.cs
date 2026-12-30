@@ -46,6 +46,12 @@ internal sealed class EquipmentProjectionSubject
     internal string? Archetype { get; init; }
 
     /// <summary>
+    /// Gets whether this is the hostile stand-in of a test: a hostile among the actors of the run, where no zombie is.
+    /// It strikes as a person does, at once and without a wind-up, while every melee blow of a zombie winds up.
+    /// </summary>
+    internal bool StandIn { get; init; }
+
+    /// <summary>
     /// Gets the start of the running bow draw; it can lie ahead while the arm recovers from the last shot. The aim
     /// then is the aim of the draw.
     /// </summary>
@@ -84,6 +90,37 @@ internal sealed class EquipmentProjectionSubject
     /// </summary>
     internal int? StrikeTurn { get; init; }
 
+    /// <summary>
+    /// Gets whether the running strike is a heavy blow of its hand. Its picture then comes from <see cref="WindUp"/>
+    /// alone, and without one the blow was cancelled.
+    /// </summary>
+    internal bool StrikeHeavy { get; init; }
+
+    /// <summary>
+    /// Gets the blow that winds up or that landed a moment ago, of a zombie or the heavy blow of a player; none when
+    /// there is none or when it was cancelled. A heavy blow stays here while the other hand strikes.
+    /// </summary>
+    internal EquipmentProjectionWindUp? WindUp { get; init; }
+
+    /// <summary>Gets when the character kicked, until it can kick again; none for a zombie.</summary>
+    internal double? ShoveAt { get; init; }
+
+    /// <summary>Gets the last hit while it shows, 1 s; none for a body.</summary>
+    internal EquipmentProjectionHit? Hit { get; init; }
+
+    /// <summary>Gets the fall of a character that lies on the ground or gets up; none for a body.</summary>
+    internal EquipmentProjectionFall? Fall { get; init; }
+
+    /// <summary>
+    /// Gets whether a living character has so little health that everybody sees it. The health itself stays private.
+    /// </summary>
+    internal bool Hurt { get; init; }
+
+    /// <summary>
+    /// Gets how far a push moved the drawn body since the frame before, in subunits. The body does not walk this way.
+    /// </summary>
+    internal double Driven { get; init; }
+
     /// <summary>Gets which player controls the character; none for everybody else and for a body.</summary>
     internal string? Binding { get; init; }
 
@@ -99,8 +136,8 @@ internal sealed class EquipmentProjectionSubject
     internal EquipmentProjectionLayer Left => Hand(slot: "left");
     internal EquipmentProjectionLayer Right => Hand(slot: "right");
 
-    /// <summary>Gets the same subject at another place.</summary>
-    internal EquipmentProjectionSubject Moved((double x, double y) at)
+    /// <summary>Gets the same subject at another place, to which a push drove it by a part of the way.</summary>
+    internal EquipmentProjectionSubject Moved((double x, double y) at, double driven = 0)
     {
         return new EquipmentProjectionSubject(id: Id, body: Body, at: at, facing: Facing, layers: Layers,
                 crowned: Crowned, hostile: Hostile, movement: Movement, strikeAt: StrikeAt, strikeUntil: StrikeUntil,
@@ -114,9 +151,17 @@ internal sealed class EquipmentProjectionSubject
             EatAt = EatAt,
             ReachAt = ReachAt,
             Archetype = Archetype,
+            StandIn = StandIn,
             Strike = Strike,
             StrikeHand = StrikeHand,
             StrikeTurn = StrikeTurn,
+            StrikeHeavy = StrikeHeavy,
+            WindUp = WindUp,
+            ShoveAt = ShoveAt,
+            Hit = Hit,
+            Fall = Fall,
+            Hurt = Hurt,
+            Driven = driven,
             Survivor = Survivor,
             Stamina = Stamina,
         };

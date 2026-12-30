@@ -21,8 +21,8 @@
     },
     {
       "id": "13.2",
-      "sha256": "6e6afc12d0e8dd44c481fcdfd99a92c0890799de92d41da58ac8598fd0fc829e",
-      "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
+      "sha256": "138a444258a4bd2548246b6427f1af4a344dc87308701c6fa822bd9868102bbb",
+      "text": "### 13.2 Proposed default controls\n\nAll gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default.\n\n| Action | Default |\n| --- | --- |\n| Move | A / D or left / right arrows |\n| Sprint | Hold Shift |\n| Jump | Space |\n| Right hand: strike, or draw and fire the bow | Left mouse button |\n| Left hand: strike, or draw and fire the bow | Right mouse button |\n| Heavy blow of a hand | Hold Ctrl, then press the button of the hand |\n| Shove | F |\n| Cancel shot | Q |\n| Aim bow | Mouse position |\n| Interact with nearby target | E |\n| Own inventory | I |\n| Rotate a dragged item | R |\n| Quick transfer between open inventories | Ctrl + click |\n| Split a stack | Shift + drag, then choose quantity |\n| Use quick-slot food | 1–4 |\n| Expand/minimize map view | M |\n| Close panel / in-run menu | Escape |\n\nWhen several targets overlap, show a short target selector rather than silently interacting with an unrelated NPC or structure. Dropping an item requires an explicit drop action/confirmed world-drop target; releasing a drag outside a grid is not destructive.\n\n**Proposed presentation settings:** windowed/fullscreen mode, display resolution, UI scale from 80–150%, independent master/effects/ambience volume, and remappable bindings. Two switches, for blood and for the hit pause with the camera kick, are on by default and saved locally (section 17.15). Support a readable layout at 1280×720 and at the 1920×1080 target. The default camera shows 80 u horizontally at 16:9, follows with 0.15-second smoothing, and stays inside map bounds; these are presentation configuration values. No graphics option may remove gameplay-relevant equipment information.\n"
     },
     {
       "id": "13.4",
@@ -30,14 +30,19 @@
       "text": "### 13.4 Sound\n\nRequired coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience.\n\n**Proposed baseline:** master/effects/ambience default to 80/80/60%. Limit repeated crowd sounds to 24 concurrent gameplay sounds, prioritizing nearby damage, attacks, and warnings; limit each repeated effect to four overlapping instances. Ambient loops must transition cleanly between day/night.\n\nMusic, voice acting, and a narrated tutorial are not required. Critical warnings must also be visible; muted audio must not conceal the start of retaliation or a connection failure.\n"
     },
     {
+      "id": "17.15",
+      "sha256": "a05714bf181b2da38b8ac3801bcc2aee45b258e9368b25b0effd77ec198a686d",
+      "text": "### 17.15 Living fights: force, wind-ups, heavy blows and a shove (2026-12-30, quick 261230-0l7)\n\nRequested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds. The save format does not change. The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls.\n\n- **Force and weight.** Every melee attack has a force (table in section 4.3), and every body has a weight: 2 for a survivor, and the weight of its kind for a zombie (table in section 9.1). An unarmed zombie strikes with the unarmed force of its kind. A weapon in the hands of a zombie has the force of the weapon times the weapon multiplier of the kind. When a melee blow takes health, the force minus the weight of the target is the surplus of the blow. Without a surplus the blow only hurts. An arrow and a spit never push, stagger or throw down.\n- **Push.** A surplus moves the target away from the attacker at once, 0.4 u for each point and at most 2 u. When both stand at the same place, the target moves the way the attacker looks. The push stops where walking would stop: at the ends of the map, at a living portal for a survivor and at a finished wall for a zombie.\n- **Stagger.** A surplus also makes the target stagger, 0.15 seconds for each point and at most 0.75 seconds. A staggering body can walk, but it begins no strike, heavy blow, shove, shot or spit, and it loses a blow that it was winding up. When it is hit again, the later end counts.\n- **Knockdown.** A surplus of 3 or more throws the target down. A target with less than 10 stamina is thrown down by every melee blow that takes health. The body lies for 0.8 seconds and needs 0.6 seconds to stand up. In this time it does not move, jump, attack, eat or work; a drawn bow comes down and an open bag closes. The player can still move items inside the gear of the survivor, but it takes nothing from the stash, a body, a pile or another survivor, puts nothing there and drops nothing until it stands. It cannot open its bag in this time. Blows hurt a lying body as usual. While a body lies or stands up, and for 1.5 seconds after that, no blow and no shove pushes it, staggers it or throws it down again.\n- **Who is never pushed.** Structures, portals and the archers of the towers and of the main building take no push, no stagger and no knockdown. A blow that kills does not push either; the dead body falls as in section 17.12.\n- **Wind-up of a zombie.** Every melee blow of a zombie, against a survivor or a structure, begins with a wind-up. Its length is in the table of section 9.1. At its start the zombie turns to its target and pays the stamina. While it winds up it stands still and does not turn. The interval counts from the start of the wind-up, and the next blow begins only when the interval is over and the last blow has landed or was lost. Shots and spits have no wind-up.\n- **Landing and miss.** The blow lands at the end of the wind-up. It hits only the target that it was meant for, and only when that target still lives, is not inside a building, stands in front of the zombie, is within the reach of the blow and is not behind terrain. Otherwise the blow misses: it does no damage and wears nothing. A survivor can therefore step away from a blow, or stop it with a hit that staggers the zombie. A lost or missed blow keeps its stamina cost and its interval. This replaces the older rule that a melee attack of a zombie hurts in the moment in which it begins. Strikes of survivors still hurt at once, except the heavy blow.\n- **Heavy blow.** While the player holds \"Heavy blow\", a press of a hand button begins a heavy blow of that hand. It needs a usable melee weapon or an empty hand; a hand with a bow draws the bow as usual. The hand pays 2.5 times its stamina at once and waits 1.5 times its interval, counted from the press. The blow lands 0.4 seconds after the press on the nearest enemy in front of the survivor within the reach of that hand, or on a portal, or it misses. It lands only with what the hand held at the press. When the hand then holds something else, or its weapon broke, the blow is lost; its stamina and its wait stay. It does 1.5 times the damage and has 2 times the force. During the wind-up the survivor can walk, turn, jump, shove and strike with the other hand; the side in which it looks at the landing counts. A survivor has only one heavy blow in the air. The blow is lost when the survivor staggers, is thrown down, dies, goes inside a building or loses its player. A button that stays held does not repeat a heavy blow.\n- **Shove.** A press of \"Shove\" turns the survivor to the mouse pointer and kicks. It works with any items in the hands. It reaches the nearest living enemies in front within 1.2 u that terrain does not hide, at most 3. A shove has the force 5 and pushes and staggers by the same rule as a blow, but it takes no health, wears nothing and never throws down. It costs 8 stamina, more with a heavy load as for every action, also when it reaches nobody. The next shove is possible after 0.9 seconds; the hands do not wait for it. A shove lets a drawn bow down and closes an open bag. It does nothing to portals and structures. A staggering or lying survivor, or one inside a building, cannot shove.\n- **Characters without a player.** Camp survivors without a player and zombies use neither the heavy blow nor the shove. Force, weight, stagger and knockdown apply to them as to everybody.\n\n| Rule of a hit | Value |\n| --- | --- |\n| Weight of a survivor | 2 |\n| Push for each point of surplus | 0.4 u |\n| Longest push | 2 u |\n| Stagger for each point of surplus | 0.15 s |\n| Longest stagger | 0.75 s |\n| Surplus that throws down | 3 |\n| Stamina below which every blow throws down | 10 |\n| Time on the ground | 0.8 s |\n| Time to stand up | 0.6 s |\n| Steady time after standing up | 1.5 s |\n| Share of health at which wounds show | 35% |\n| Heavy blow: force | 2 times |\n| Heavy blow: damage | 1.5 times |\n| Heavy blow: stamina | 2.5 times |\n| Heavy blow: interval | 1.5 times |\n| Heavy blow: wind-up | 0.4 s |\n| Shove: force | 5 |\n| Shove: reach | 1.2 u |\n| Shove: stamina | 8 |\n| Shove: interval | 0.9 s |\n| Shove: most targets | 3 |\n\n- **Controls.** \"Heavy blow\" (Ctrl, held) and \"Shove\" (F) are actions of the controls page of section 17.10 and can be changed. Ctrl is also a part of the quick transfer; that one works in the inventory only, and the heavy blow in the world only. A stored file of controls without the two actions gets their defaults; when another action in that file already uses F, the shove stays without a key until the player sets one.\n- **HUD.** The action row has a tile for the shove beside the two hands. It shows the current button and the wait for the next shove. The tile of a hand shows \"Heavy\" with a bar that fills during the wind-up, and then the longer wait. All three tiles show \"Staggered\" or \"Down\" while the survivor is in that state. A refused press says why: \"Attack cooling down.\", \"Not enough stamina to attack.\", \"Shove cooling down.\", \"Not enough stamina to shove.\", \"Staggered. Wait a moment.\" or \"Knocked down. Wait until you stand.\"\n- **Two switches.** The start menu and the in-run menu have the page \"Picture\" with the switches \"Blood\" and \"Hit pause and camera kick\". Both are on at first. They act at once, belong to the player's computer and are saved there in their own file, apart from saves and from the host.\n- **Motion.** A zombie draws its arm back until just before the blow lands, so a player can see it coming. A heavy blow is held back and then released. A body that is hit moves with the blow: the head for a punch, the belly for a thrust, the whole trunk for a swing, and forward for a blow from behind. A staggering body stumbles. A blow from the front throws a body on its back and one from behind on its face, and it stands up from there; there are five falls and four ways to rise. Everybody sees the same fall.\n- **Wounds are only shown.** A character with at most 35% of its health left shows its wounds: a zombie drags a leg, and a survivor bends and presses an empty hand to its side. This changes neither speed nor any other value.\n- **Blood.** Every hit that takes health throws drops of blood away from the blow, dark ones from a zombie, red ones from a survivor and the acid color from a bloater. Worn armor lets less through. Drops that fall leave spots on the ground for 26 seconds, and the weapon and the body that was hit keep stains that fade within 80 seconds. At most 220 drops fly and 120 spots lie at the same time. A shove draws no blood. Blood is a picture: it takes no health, and no wound bleeds on. It never hides or deletes loot. Bodies are never cut apart.\n- **Sparks and dust.** A blow on plated armor or a helmet throws sparks, one on improvised armor dust, and one on clothes a few threads. Armor that has broken counts as clothes.\n- **Hit pause and camera kick.** When a hit staggers, throws down or kills, the pictures of both characters stand still for 0.07 seconds and then catch up. A hit within 9 u of the player's own survivor also moves the picture by at most 5 px for 0.15 seconds. Neither changes the time or a place in the game.\n- **Sounds.** Heavy blows, the kick and its hit, a body that falls to the ground, the effort of standing up and blood have their own sounds. The voice of a zombie sounds at the start of its wind-up, and the blow at its landing. A helmet sounds like metal. Without blood there is no sound of blood. The sound generator computes all of them; nothing comes from a recording.\n- **Only on this computer.** Each computer draws the effects of a fight for itself from the published hits. They are not sent and not saved, so single drops can differ between players.\n- **Nothing new is saved.** Stagger, knockdown, a blow in the air and the wait for a shove are kept only while the run is open, like a drawn bow. In a loaded run nobody is staggered, lies down or winds up.\n- **Network.** The LAN protocol has version 10, and the search for games in the LAN asks with `KZ10?`. This replaces version 9 and `KZ9?` in 17.14. An attack request can ask for a heavy blow of its hand, and there is a new request for the shove. The public state of a character has its last hit for one second (time, kind of blow, side, effect, push), a fall with its end, a blow that winds up with its landing, a heavy strike, the last shove, and whether the wounds show. The private state of a player has the ends of its stagger and its fall, the wait of the shove and the heavy blow in the air. Computers with different protocol versions cannot play together.\n- **Unchanged.** Damage, reach, intervals and stamina costs of the normal attacks, the draw and the flight of an arrow, armor and wear, the limits on how many zombies strike one target, the priorities of zombies, the rule that friends do each other no harm, the save format and the list of items.\n"
+    },
+    {
       "id": "17.1",
       "sha256": "c264871279015ce6258faa700c1faa75c2f1e07497e160e547a97fec39f0b306",
       "text": "### 17.1 Skeletal vector characters and a closer camera (2026-12-19, quick 261219-m5e)\n\nRequested by the creator. It changes how characters look and how close the camera is. It changes no gameplay rule.\n\n- **Characters.** The survivor and the seven zombie archetypes are drawn as detailed vector figures in a realistic style and animated by a skeleton with blended, interpolated motion. This replaces \"pixel-art\" for characters in the Presentation row of section 1 and in section 13.3. The current figures are generated placeholders; hand-drawn art replaces them later on the same skeleton contract.\n- **Other art.** Buildings, the map, wildlife, effects, item icons and the interface keep their pixel art.\n- **Camera.** The default camera shows 32 u horizontally at 16:9. This replaces \"80 u\" in section 13.2. Smoothing and map bounds are unchanged. The `camera.horizontalUnits` value of the presentation configuration holds this value since phase 9.\n- **Unchanged.** Visible equipped clothing, armor and weapons on every body, logical left and right hands on either facing, the bow's aim range, attack and release moments, corpses that keep their remaining equipment, and the crown rules.\n"
     },
     {
-      "id": "17.15",
-      "sha256": "b0f1e7b4c99dc2eaec955f3211b80287d6d0b40ee4f69dd65c1938fd5193884d",
-      "text": "### 17.15 Saves, run settings and frozen configuration (2026-12-29, phase 9)\n\nRequested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.\n\n- **A run keeps its configuration.** A run is played to its end with the configuration it was started with. Every save holds this configuration, and a loaded run uses it. Changed files and changed settings count for new runs only. This replaces \"Current host configuration applies on new-run start and on loading existing saves\" in section 11.2. The rules below that sentence apply only when a save of an older format is converted. Guests use the rules of the host's run.\n- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed.\n- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1.\n- **No save of a defeat.** A defeat writes no save, and leaving the defeat screen writes none (D-08). Earlier saves stay. A victory is saved as before. This replaces \"A defeated or victorious exit may save that terminal/continued state\" in section 11.1.\n- **Older saves and old layouts.** Every save of an older format of the same major release loads (D-06). The game converts a copy and leaves the file as it was. A layout that does not fit any more comes only from such a save; sections 5.6 and 11.1 apply to it.\n- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits.\n- **What a configuration file holds.** A configuration file holds only values that the game reads. A sentence about a rule, or a field that can hold only one value, is no setting. It stands here and in the field documentation (U-06). This adds to section 12.2.\n- **No display settings.** The game has no setting for window mode, resolution or interface scale. It stays readable at 1280×720 and 1920×1080. This replaces the first three of the \"Proposed presentation settings\" in section 13.2 and closes the open point of section 17.6.\n- **Settings of a profile.** Sound volumes and buttons belong to the profile of the player (U-14). A save or a host changes none of them. A profile without own settings first gets a copy of those the computer had.\n- **Hosting without a lobby.** The run settings screen takes the place of the lobby (Rec-5). A hosted session is visible on the LAN from Start on, and others join while the world runs.\n- **Network.** The LAN protocol has version 10. This replaces \"The LAN protocol has version 9, and the search for games in the LAN asks with `KZ9?`\" in section 17.14. The search asks with `KZ?`, without a number, so the list can show a game of another version and say why nobody can join it.\n- **Hands in a save.** A save holds the last strike of each hand, so each hand waits after a load as long as it would have waited without it. A drawn bow is let down in the save: no arrow leaves it and none is lost. This replaces \"The save format does not change\" in section 17.14, and \"the save format\" in its list of unchanged things.\n- **Three warnings.** Damage, approaching night and a lost connection are visible with a panel open and without sound. Retaliation has no warning, as section 17.7 says (U-03).\n- **Unchanged.** Unlimited manual saves, the failure rules of section 11.1, section 13.4, the stage table and all prices.\n"
+      "id": "17.16",
+      "sha256": "5c1f219a10d8310b9ff463ef89008738a1ee21bff68dc7fc76f36c356d4802ca",
+      "text": "### 17.16 Saves, run settings and frozen configuration (2026-12-29, phase 9)\n\nRequested by the creator, who made these decisions on 2026-12-28. The [phase specification](../../.planning/phases/09-persistence-and-complete-player-experience/09-SPEC.md) has them in full. This amendment brings the older text above to them. The tables of sections 12.2 and 13.1 and the scenarios A-42, A-43 and A-46 have the current text.\n\n- **A run keeps its configuration.** A run is played to its end with the configuration it was started with. Every save holds this configuration, and a loaded run uses it. Changed files and changed settings count for new runs only. This replaces \"Current host configuration applies on new-run start and on loading existing saves\" in section 11.2. The rules below that sentence apply only when a save of an older format is converted. Guests use the rules of the host's run, also the forces, the weights and the times of a fight of section 17.15.\n- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed.\n- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1.\n- **No save of a defeat.** A defeat writes no save, and leaving the defeat screen writes none (D-08). Earlier saves stay. A victory is saved as before. This replaces \"A defeated or victorious exit may save that terminal/continued state\" in section 11.1.\n- **Older saves and old layouts.** Every save of an older format of the same major release loads (D-06). The game converts a copy and leaves the file as it was. A layout that does not fit any more comes only from such a save; sections 5.6 and 11.1 apply to it.\n- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits.\n- **What a configuration file holds.** A configuration file holds only values that the game reads. A sentence about a rule, or a field that can hold only one value, is no setting. It stands here and in the field documentation (U-06). This adds to section 12.2.\n- **No display settings.** The game has no setting for window mode, resolution or interface scale. It stays readable at 1280×720 and 1920×1080. This replaces the first three of the \"Proposed presentation settings\" in section 13.2 and closes the open point of section 17.6.\n- **Settings of a profile.** Sound volumes, buttons and the two switches of the page \"Picture\" belong to the profile of the player (U-14). A save or a host changes none of them. A profile without own settings first gets a copy of those the computer had. This replaces \"belong to the player's computer\" in the text about the two switches in section 17.15. In the start menu the three pages stand under \"Settings\".\n- **Hosting without a lobby.** The run settings screen takes the place of the lobby (Rec-5). A hosted session is visible on the LAN from Start on, and others join while the world runs.\n- **Network.** The LAN protocol has version 11. This replaces \"The LAN protocol has version 10, and the search for games in the LAN asks with `KZ10?`\" in section 17.15. The search asks with `KZ?`, without a number, so the list can show a game of another version and say why nobody can join it.\n- **Hands in a save.** A save holds the last strike of each hand, so each hand waits after a load as long as it would have waited without it. A drawn bow is let down in the save: no arrow leaves it and none is lost. This replaces \"The save format does not change\" in section 17.14, and \"the save format\" in its list of unchanged things.\n- **A fight in a save.** A save holds what a fight still does to a body: the end of a stagger, a fall with its time and its side, the blow that a zombie winds up, and the last shove of a survivor. So nobody stands up at once, stops a blow or shoves again without a wait by saving and loading. A heavy blow in the air is lost by a load, because the load ends the control of the player; its stamina and its wait stay. The pictures of a fight are not saved. This replaces \"The save format does not change\" and the paragraph \"Nothing new is saved\" in section 17.15, and \"the save format\" in its list of unchanged things.\n- **Three warnings.** Damage, approaching night and a lost connection are visible with a panel open and without sound. Retaliation has no warning, as section 17.7 says (U-03).\n- **Unchanged.** Unlimited manual saves, the failure rules of section 11.1, section 13.4, the stage table and all prices.\n"
     }
   ],
   "files": [
@@ -168,12 +173,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -191,12 +196,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -214,12 +219,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -237,12 +242,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/session"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Session file.** The session file holds the participant limit (1 to 4), the time until a connection counts as lost (3 to 60 seconds), the time to join (5 to 120 seconds) and the number of kept autosaves (1 to 100). The limit and the autosaves belong to the run. The two times belong to the computer that waits."
           },
           "referenceKind": "none"
@@ -261,12 +266,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -284,12 +289,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -308,12 +313,12 @@
             "maxItems": 1
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -331,12 +336,12 @@
             ]
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/saves"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Autosaves and the exit save.** The game writes one autosave at each dawn, and each run keeps its latest three (D-05). A normal exit writes the exit save. The next exit of the same run replaces every exit save that is not further in the run, so a run normally has one, and it does not count among the three. The session file sets the number of kept autosaves and can turn the save at dawn off. The exit save has no switch. This replaces \"Autosave at dawn and on normal session exit\" in section 11.1."
           },
           "referenceKind": "none"
@@ -381,12 +386,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -404,12 +409,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -428,12 +433,12 @@
             "follows": "It is at most /hostSettings/startNight/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -452,12 +457,12 @@
             "follows": "It is at least /hostSettings/startNight/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -475,12 +480,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -498,12 +503,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -522,12 +527,12 @@
             "follows": "It is at most /hostSettings/dayMinutes/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -546,12 +551,12 @@
             "follows": "It is at least /hostSettings/dayMinutes/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -569,12 +574,12 @@
             "integer": false
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -592,12 +597,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -616,12 +621,12 @@
             "follows": "It is at most /hostSettings/nightMinutes/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -640,12 +645,12 @@
             "follows": "It is at least /hostSettings/nightMinutes/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -663,12 +668,12 @@
             "integer": false
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -686,12 +691,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -710,12 +715,12 @@
             "follows": "It is at most /hostSettings/stageDays/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -734,12 +739,12 @@
             "follows": "It is at least /hostSettings/stageDays/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -757,12 +762,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -780,12 +785,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -804,12 +809,12 @@
             "follows": "It is at most /hostSettings/nightWavePercent/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -828,12 +833,12 @@
             "follows": "It is at least /hostSettings/nightWavePercent/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -851,12 +856,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -874,12 +879,12 @@
           },
           "allowed": {},
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -898,12 +903,12 @@
             "follows": "It is at most /hostSettings/retaliationWavePercent/maximum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -922,12 +927,12 @@
             "follows": "It is at least /hostSettings/retaliationWavePercent/minimum."
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -945,12 +950,12 @@
             "integer": true
           },
           "dependencies": [
-            "specs/0.1/initial-spec.md#17.15",
+            "specs/0.1/initial-spec.md#17.16",
             "src/godot-game/content/config/session-save.json/hostSettings"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
-            "section": "17.15",
+            "section": "17.16",
             "evidence": "- **Run settings.** The host can change six values before a new run (D-01, U-04). The first night with a wave is 1 to 30. The day lasts 1 to 30 minutes and the night 2 to 30 minutes, both in steps of half a minute. There are 1 to 30 days between two stages. One percentage changes the size of the night waves and one the size of the retaliation waves, each 10 to 200 in steps of 10; a typed percentage may be any whole number in between. The ranges are fields of the session file. A scaled number of zombies is rounded to the nearest whole number and is never below 1. Day and night may last up to 1,800 seconds, every other duration up to 600. A loaded run shows its values, and they cannot be changed."
           },
           "referenceKind": "none"
@@ -976,6 +981,102 @@
             "audio": {
               "gameplayConcurrentLimit": 24,
               "repeatedEffectLimit": 4
+            },
+            "blood": {
+              "fullRangeUnits": 9,
+              "rangeUnits": 20,
+              "personColor": [
+                0.52,
+                0.035,
+                0.035
+              ],
+              "zombieColor": [
+                0.24,
+                0.07,
+                0.09
+              ],
+              "acidColor": [
+                0.55,
+                0.64,
+                0.26
+              ],
+              "drops": {
+                "limit": 220,
+                "base": 7,
+                "perDamage": 0.65,
+                "impactMaximum": 34,
+                "killFactor": 1.5,
+                "slowestUnitsPerSecond": 1.2,
+                "fastestUnitsPerSecond": 13,
+                "gravityUnitsPerSecondSquared": 20,
+                "smallPixels": 0.32,
+                "largePixels": 0.8,
+                "largeShare": 0.13,
+                "armorShares": {
+                  "cloth": 0.85,
+                  "improvised": 0.5,
+                  "plate": 0.2,
+                  "helmet": 0.25
+                }
+              },
+              "ground": {
+                "limit": 120,
+                "seconds": 26,
+                "fadeSeconds": 10,
+                "opacity": 0.85
+              },
+              "mist": {
+                "amount": 4,
+                "seconds": 0.16,
+                "pixels": 4,
+                "opacity": 0.6
+              },
+              "sparks": {
+                "limit": 60,
+                "amount": 9,
+                "seconds": 0.26,
+                "fastestUnitsPerSecond": 11,
+                "color": [
+                  1,
+                  0.72,
+                  0.25
+                ]
+              },
+              "dust": {
+                "limit": 60,
+                "amount": 5,
+                "seconds": 0.7,
+                "pixels": 6.5,
+                "opacity": 0.55,
+                "color": [
+                  0.72,
+                  0.66,
+                  0.55
+                ]
+              },
+              "fibers": {
+                "amount": 5,
+                "seconds": 0.7,
+                "fastestUnitsPerSecond": 4,
+                "color": [
+                  0.62,
+                  0.55,
+                  0.42
+                ]
+              },
+              "stains": {
+                "bodyPerDamage": 0.009,
+                "weaponPerDamage": 0.014,
+                "seconds": 80,
+                "opacity": 0.85
+              },
+              "hitPauseSeconds": 0.07,
+              "cameraKick": {
+                "pixels": 5,
+                "seconds": 0.15,
+                "fullRangeUnits": 3,
+                "rangeUnits": 9
+              }
             }
           },
           "allowed": {},
@@ -1173,6 +1274,2004 @@
             "evidence": "Required coverage includes footsteps, melee swings/impacts, bow shots/impacts, spit, zombie attack/death cues, player damage/death, construction/repair, tree clearing, recruitment/payment, inventory actions, food use/sale, nightfall, retaliation, portal destruction, victory/defeat, and environmental ambience."
           },
           "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood",
+          "path": "/blood",
+          "type": "object",
+          "meaning": "Pictures of a hit: blood, sparks, dust, threads, stains, hit pause and camera kick; none of them changes a rule.",
+          "unit": "record",
+          "default": {
+            "fullRangeUnits": 9,
+            "rangeUnits": 20,
+            "personColor": [
+              0.52,
+              0.035,
+              0.035
+            ],
+            "zombieColor": [
+              0.24,
+              0.07,
+              0.09
+            ],
+            "acidColor": [
+              0.55,
+              0.64,
+              0.26
+            ],
+            "drops": {
+              "limit": 220,
+              "base": 7,
+              "perDamage": 0.65,
+              "impactMaximum": 34,
+              "killFactor": 1.5,
+              "slowestUnitsPerSecond": 1.2,
+              "fastestUnitsPerSecond": 13,
+              "gravityUnitsPerSecondSquared": 20,
+              "smallPixels": 0.32,
+              "largePixels": 0.8,
+              "largeShare": 0.13,
+              "armorShares": {
+                "cloth": 0.85,
+                "improvised": 0.5,
+                "plate": 0.2,
+                "helmet": 0.25
+              }
+            },
+            "ground": {
+              "limit": 120,
+              "seconds": 26,
+              "fadeSeconds": 10,
+              "opacity": 0.85
+            },
+            "mist": {
+              "amount": 4,
+              "seconds": 0.16,
+              "pixels": 4,
+              "opacity": 0.6
+            },
+            "sparks": {
+              "limit": 60,
+              "amount": 9,
+              "seconds": 0.26,
+              "fastestUnitsPerSecond": 11,
+              "color": [
+                1,
+                0.72,
+                0.25
+              ]
+            },
+            "dust": {
+              "limit": 60,
+              "amount": 5,
+              "seconds": 0.7,
+              "pixels": 6.5,
+              "opacity": 0.55,
+              "color": [
+                0.72,
+                0.66,
+                0.55
+              ]
+            },
+            "fibers": {
+              "amount": 5,
+              "seconds": 0.7,
+              "fastestUnitsPerSecond": 4,
+              "color": [
+                0.62,
+                0.55,
+                0.42
+              ]
+            },
+            "stains": {
+              "bodyPerDamage": 0.009,
+              "weaponPerDamage": 0.014,
+              "seconds": 80,
+              "opacity": 0.85
+            },
+            "hitPauseSeconds": 0.07,
+            "cameraKick": {
+              "pixels": 5,
+              "seconds": 0.15,
+              "fullRangeUnits": 3,
+              "rangeUnits": 9
+            }
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fullRangeUnits",
+          "path": "/blood/fullRangeUnits",
+          "type": "number",
+          "meaning": "Distance from the own survivor within which a hit shows all of its pieces.",
+          "unit": "u",
+          "default": 9,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 19.999,
+            "integer": false,
+            "follows": "The highest value stays 0.001 below /blood/rangeUnits."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/rangeUnits",
+          "path": "/blood/rangeUnits",
+          "type": "number",
+          "meaning": "Distance from which on a hit shows no pieces.",
+          "unit": "u",
+          "default": 20,
+          "allowed": {
+            "minimum": 9.001,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "The lowest value stays 0.001 above /blood/fullRangeUnits."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/personColor",
+          "path": "/blood/personColor",
+          "type": "array",
+          "meaning": "Color of the blood of a survivor: red, green and blue.",
+          "unit": "ordered-list",
+          "default": [
+            0.52,
+            0.035,
+            0.035
+          ],
+          "allowed": {
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/personColor/0",
+          "path": "/blood/personColor/0",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a survivor. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.52,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/personColor/1",
+          "path": "/blood/personColor/1",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a survivor. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.035,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/personColor/2",
+          "path": "/blood/personColor/2",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a survivor. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.035,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/zombieColor",
+          "path": "/blood/zombieColor",
+          "type": "array",
+          "meaning": "Color of the blood of a zombie: red, green and blue.",
+          "unit": "ordered-list",
+          "default": [
+            0.24,
+            0.07,
+            0.09
+          ],
+          "allowed": {
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/zombieColor/0",
+          "path": "/blood/zombieColor/0",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a zombie. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.24,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/zombieColor/1",
+          "path": "/blood/zombieColor/1",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a zombie. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.07,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/zombieColor/2",
+          "path": "/blood/zombieColor/2",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a zombie. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.09,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/acidColor",
+          "path": "/blood/acidColor",
+          "type": "array",
+          "meaning": "Color of the blood of a bloater: red, green and blue.",
+          "unit": "ordered-list",
+          "default": [
+            0.55,
+            0.64,
+            0.26
+          ],
+          "allowed": {
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/acidColor/0",
+          "path": "/blood/acidColor/0",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a bloater. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.55,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/acidColor/1",
+          "path": "/blood/acidColor/1",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a bloater. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.64,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/acidColor/2",
+          "path": "/blood/acidColor/2",
+          "type": "number",
+          "meaning": "One part of the color of the blood of a bloater. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.26,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops",
+          "path": "/blood/drops",
+          "type": "object",
+          "meaning": "Drops of blood that fly from the wound.",
+          "unit": "record",
+          "default": {
+            "limit": 220,
+            "base": 7,
+            "perDamage": 0.65,
+            "impactMaximum": 34,
+            "killFactor": 1.5,
+            "slowestUnitsPerSecond": 1.2,
+            "fastestUnitsPerSecond": 13,
+            "gravityUnitsPerSecondSquared": 20,
+            "smallPixels": 0.32,
+            "largePixels": 0.8,
+            "largeShare": 0.13,
+            "armorShares": {
+              "cloth": 0.85,
+              "improvised": 0.5,
+              "plate": 0.2,
+              "helmet": 0.25
+            }
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/limit",
+          "path": "/blood/drops/limit",
+          "type": "number",
+          "meaning": "Most drops of blood that fly at once. New drops are left out while this many fly.",
+          "unit": "count",
+          "default": 220,
+          "allowed": {
+            "minimum": 34,
+            "maximum": 1000,
+            "integer": true,
+            "follows": "The lowest value is /blood/drops/impactMaximum."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/base",
+          "path": "/blood/drops/base",
+          "type": "number",
+          "meaning": "Drops of every hit that takes health.",
+          "unit": "count",
+          "default": 7,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/perDamage",
+          "path": "/blood/drops/perDamage",
+          "type": "number",
+          "meaning": "More drops for each point of lost health.",
+          "unit": "count/health",
+          "default": 0.65,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/impactMaximum",
+          "path": "/blood/drops/impactMaximum",
+          "type": "number",
+          "meaning": "Most drops of one hit.",
+          "unit": "count",
+          "default": 34,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 220,
+            "integer": true,
+            "follows": "The highest value is /blood/drops/limit."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/killFactor",
+          "path": "/blood/drops/killFactor",
+          "type": "number",
+          "meaning": "How many times more drops a deadly hit has.",
+          "unit": "ratio",
+          "default": 1.5,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/slowestUnitsPerSecond",
+          "path": "/blood/drops/slowestUnitsPerSecond",
+          "type": "number",
+          "meaning": "Speed of the slowest drop at its start.",
+          "unit": "u/second",
+          "default": 1.2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 13,
+            "integer": false,
+            "follows": "The highest value is /blood/drops/fastestUnitsPerSecond."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/fastestUnitsPerSecond",
+          "path": "/blood/drops/fastestUnitsPerSecond",
+          "type": "number",
+          "meaning": "Speed of the fastest drop at its start.",
+          "unit": "u/second",
+          "default": 13,
+          "allowed": {
+            "minimum": 1.2,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "The lowest value is /blood/drops/slowestUnitsPerSecond."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/gravityUnitsPerSecondSquared",
+          "path": "/blood/drops/gravityUnitsPerSecondSquared",
+          "type": "number",
+          "meaning": "How fast a drop is pulled to the ground.",
+          "unit": "u/second2",
+          "default": 20,
+          "allowed": {
+            "minimum": 0.1,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/smallPixels",
+          "path": "/blood/drops/smallPixels",
+          "type": "number",
+          "meaning": "Radius of the smallest drop.",
+          "unit": "pixels",
+          "default": 0.32,
+          "allowed": {
+            "minimum": 0.05,
+            "maximum": 0.8,
+            "integer": false,
+            "follows": "The highest value is /blood/drops/largePixels."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/largePixels",
+          "path": "/blood/drops/largePixels",
+          "type": "number",
+          "meaning": "Radius of the largest drop.",
+          "unit": "pixels",
+          "default": 0.8,
+          "allowed": {
+            "minimum": 0.32,
+            "maximum": 100,
+            "integer": false,
+            "follows": "The lowest value is /blood/drops/smallPixels."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/largeShare",
+          "path": "/blood/drops/largeShare",
+          "type": "number",
+          "meaning": "Share of the drops that are large.",
+          "unit": "ratio",
+          "default": 0.13,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/armorShares",
+          "path": "/blood/drops/armorShares",
+          "type": "object",
+          "meaning": "Share of the drops that passes what the body wears at the place of the hit.",
+          "unit": "record",
+          "default": {
+            "cloth": 0.85,
+            "improvised": 0.5,
+            "plate": 0.2,
+            "helmet": 0.25
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/armorShares/cloth",
+          "path": "/blood/drops/armorShares/cloth",
+          "type": "number",
+          "meaning": "Share of the drops that passes clothes and broken armor.",
+          "unit": "ratio",
+          "default": 0.85,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/armorShares/improvised",
+          "path": "/blood/drops/armorShares/improvised",
+          "type": "number",
+          "meaning": "Share of the drops that passes improvised body armor.",
+          "unit": "ratio",
+          "default": 0.5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/armorShares/plate",
+          "path": "/blood/drops/armorShares/plate",
+          "type": "number",
+          "meaning": "Share of the drops that passes plated body armor.",
+          "unit": "ratio",
+          "default": 0.2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/drops/armorShares/helmet",
+          "path": "/blood/drops/armorShares/helmet",
+          "type": "number",
+          "meaning": "Share of the drops that passes a helmet.",
+          "unit": "ratio",
+          "default": 0.25,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/ground",
+          "path": "/blood/ground",
+          "type": "object",
+          "meaning": "Spots that drops leave on the ground.",
+          "unit": "record",
+          "default": {
+            "limit": 120,
+            "seconds": 26,
+            "fadeSeconds": 10,
+            "opacity": 0.85
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/ground/limit",
+          "path": "/blood/ground/limit",
+          "type": "number",
+          "meaning": "Most spots that lie at once; the oldest goes first.",
+          "unit": "count",
+          "default": 120,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/ground/seconds",
+          "path": "/blood/ground/seconds",
+          "type": "number",
+          "meaning": "How long a spot lies, with its fading.",
+          "unit": "seconds",
+          "default": 26,
+          "allowed": {
+            "minimum": 10,
+            "maximum": 600,
+            "integer": false,
+            "follows": "The lowest value is /blood/ground/fadeSeconds."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/ground/fadeSeconds",
+          "path": "/blood/ground/fadeSeconds",
+          "type": "number",
+          "meaning": "How long a spot fades at the end of its time.",
+          "unit": "seconds",
+          "default": 10,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 26,
+            "integer": false,
+            "follows": "The highest value is /blood/ground/seconds."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/ground/opacity",
+          "path": "/blood/ground/opacity",
+          "type": "number",
+          "meaning": "Opacity of a fresh spot.",
+          "unit": "ratio",
+          "default": 0.85,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/mist",
+          "path": "/blood/mist",
+          "type": "object",
+          "meaning": "Short cloud of blood at the wound.",
+          "unit": "record",
+          "default": {
+            "amount": 4,
+            "seconds": 0.16,
+            "pixels": 4,
+            "opacity": 0.6
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/mist/amount",
+          "path": "/blood/mist/amount",
+          "type": "number",
+          "meaning": "Puffs of one hit.",
+          "unit": "count",
+          "default": 4,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/mist/seconds",
+          "path": "/blood/mist/seconds",
+          "type": "number",
+          "meaning": "How long a puff shows.",
+          "unit": "seconds",
+          "default": 0.16,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/mist/pixels",
+          "path": "/blood/mist/pixels",
+          "type": "number",
+          "meaning": "Largest radius of a puff.",
+          "unit": "pixels",
+          "default": 4,
+          "allowed": {
+            "minimum": 0.05,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/mist/opacity",
+          "path": "/blood/mist/opacity",
+          "type": "number",
+          "meaning": "Opacity of a fresh puff.",
+          "unit": "ratio",
+          "default": 0.6,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks",
+          "path": "/blood/sparks",
+          "type": "object",
+          "meaning": "Sparks of a blow on plated armor or a helmet.",
+          "unit": "record",
+          "default": {
+            "limit": 60,
+            "amount": 9,
+            "seconds": 0.26,
+            "fastestUnitsPerSecond": 11,
+            "color": [
+              1,
+              0.72,
+              0.25
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/limit",
+          "path": "/blood/sparks/limit",
+          "type": "number",
+          "meaning": "Most sparks that fly at once; the oldest goes first.",
+          "unit": "count",
+          "default": 60,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/amount",
+          "path": "/blood/sparks/amount",
+          "type": "number",
+          "meaning": "Sparks of one hit.",
+          "unit": "count",
+          "default": 9,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/seconds",
+          "path": "/blood/sparks/seconds",
+          "type": "number",
+          "meaning": "How long a spark flies.",
+          "unit": "seconds",
+          "default": 0.26,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/fastestUnitsPerSecond",
+          "path": "/blood/sparks/fastestUnitsPerSecond",
+          "type": "number",
+          "meaning": "Speed of the fastest spark at its start.",
+          "unit": "u/second",
+          "default": 11,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/color",
+          "path": "/blood/sparks/color",
+          "type": "array",
+          "meaning": "Color of a spark: red, green and blue.",
+          "unit": "ordered-list",
+          "default": [
+            1,
+            0.72,
+            0.25
+          ],
+          "allowed": {
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/color/0",
+          "path": "/blood/sparks/color/0",
+          "type": "number",
+          "meaning": "One part of the color of a spark. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/color/1",
+          "path": "/blood/sparks/color/1",
+          "type": "number",
+          "meaning": "One part of the color of a spark. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.72,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/sparks/color/2",
+          "path": "/blood/sparks/color/2",
+          "type": "number",
+          "meaning": "One part of the color of a spark. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.25,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust",
+          "path": "/blood/dust",
+          "type": "object",
+          "meaning": "Dust of a blow on improvised armor.",
+          "unit": "record",
+          "default": {
+            "limit": 60,
+            "amount": 5,
+            "seconds": 0.7,
+            "pixels": 6.5,
+            "opacity": 0.55,
+            "color": [
+              0.72,
+              0.66,
+              0.55
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/limit",
+          "path": "/blood/dust/limit",
+          "type": "number",
+          "meaning": "Most puffs of dust, threads and puffs of blood at once; the oldest goes first.",
+          "unit": "count",
+          "default": 60,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/amount",
+          "path": "/blood/dust/amount",
+          "type": "number",
+          "meaning": "Puffs of dust of one hit.",
+          "unit": "count",
+          "default": 5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/seconds",
+          "path": "/blood/dust/seconds",
+          "type": "number",
+          "meaning": "How long a puff of dust shows.",
+          "unit": "seconds",
+          "default": 0.7,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/pixels",
+          "path": "/blood/dust/pixels",
+          "type": "number",
+          "meaning": "Largest radius of a puff of dust.",
+          "unit": "pixels",
+          "default": 6.5,
+          "allowed": {
+            "minimum": 0.05,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/opacity",
+          "path": "/blood/dust/opacity",
+          "type": "number",
+          "meaning": "Opacity of fresh dust.",
+          "unit": "ratio",
+          "default": 0.55,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/color",
+          "path": "/blood/dust/color",
+          "type": "array",
+          "meaning": "Color of the dust: red, green and blue.",
+          "unit": "ordered-list",
+          "default": [
+            0.72,
+            0.66,
+            0.55
+          ],
+          "allowed": {
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/color/0",
+          "path": "/blood/dust/color/0",
+          "type": "number",
+          "meaning": "One part of the color of the dust. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.72,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/color/1",
+          "path": "/blood/dust/color/1",
+          "type": "number",
+          "meaning": "One part of the color of the dust. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.66,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/dust/color/2",
+          "path": "/blood/dust/color/2",
+          "type": "number",
+          "meaning": "One part of the color of the dust. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.55,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers",
+          "path": "/blood/fibers",
+          "type": "object",
+          "meaning": "Threads that a blow tears from clothes.",
+          "unit": "record",
+          "default": {
+            "amount": 5,
+            "seconds": 0.7,
+            "fastestUnitsPerSecond": 4,
+            "color": [
+              0.62,
+              0.55,
+              0.42
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/amount",
+          "path": "/blood/fibers/amount",
+          "type": "number",
+          "meaning": "Threads of one hit.",
+          "unit": "count",
+          "default": 5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/seconds",
+          "path": "/blood/fibers/seconds",
+          "type": "number",
+          "meaning": "How long a thread flies.",
+          "unit": "seconds",
+          "default": 0.7,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/fastestUnitsPerSecond",
+          "path": "/blood/fibers/fastestUnitsPerSecond",
+          "type": "number",
+          "meaning": "Speed of the fastest thread at its start.",
+          "unit": "u/second",
+          "default": 4,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/color",
+          "path": "/blood/fibers/color",
+          "type": "array",
+          "meaning": "Color of a thread: red, green and blue.",
+          "unit": "ordered-list",
+          "default": [
+            0.62,
+            0.55,
+            0.42
+          ],
+          "allowed": {
+            "minItems": 3,
+            "maxItems": 3
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/color/0",
+          "path": "/blood/fibers/color/0",
+          "type": "number",
+          "meaning": "One part of the color of a thread. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.62,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/color/1",
+          "path": "/blood/fibers/color/1",
+          "type": "number",
+          "meaning": "One part of the color of a thread. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.55,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/fibers/color/2",
+          "path": "/blood/fibers/color/2",
+          "type": "number",
+          "meaning": "One part of the color of a thread. The parts are red, green and blue.",
+          "unit": "ratio",
+          "default": 0.42,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/stains",
+          "path": "/blood/stains",
+          "type": "object",
+          "meaning": "Stains on the body that was hit and on the weapon that hit it.",
+          "unit": "record",
+          "default": {
+            "bodyPerDamage": 0.009,
+            "weaponPerDamage": 0.014,
+            "seconds": 80,
+            "opacity": 0.85
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/stains/bodyPerDamage",
+          "path": "/blood/stains/bodyPerDamage",
+          "type": "number",
+          "meaning": "How much of the full stain of a body one point of lost health adds.",
+          "unit": "ratio/health",
+          "default": 0.009,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/stains/weaponPerDamage",
+          "path": "/blood/stains/weaponPerDamage",
+          "type": "number",
+          "meaning": "How much of the full stain of a weapon one point of lost health adds.",
+          "unit": "ratio/health",
+          "default": 0.014,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/stains/seconds",
+          "path": "/blood/stains/seconds",
+          "type": "number",
+          "meaning": "How long a full stain needs to fade.",
+          "unit": "seconds",
+          "default": 80,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/stains/opacity",
+          "path": "/blood/stains/opacity",
+          "type": "number",
+          "meaning": "Opacity of a full stain.",
+          "unit": "ratio",
+          "default": 0.85,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/hitPauseSeconds",
+          "path": "/blood/hitPauseSeconds",
+          "type": "number",
+          "meaning": "How long the pictures of both characters stand still when a hit staggers, throws down or kills.",
+          "unit": "seconds",
+          "default": 0.07,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/cameraKick",
+          "path": "/blood/cameraKick",
+          "type": "object",
+          "meaning": "Short move of the picture when a hit lands near the own survivor.",
+          "unit": "record",
+          "default": {
+            "pixels": 5,
+            "seconds": 0.15,
+            "fullRangeUnits": 3,
+            "rangeUnits": 9
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/cameraKick/pixels",
+          "path": "/blood/cameraKick/pixels",
+          "type": "number",
+          "meaning": "Farthest move of the picture.",
+          "unit": "pixels",
+          "default": 5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/cameraKick/seconds",
+          "path": "/blood/cameraKick/seconds",
+          "type": "number",
+          "meaning": "How long the move takes to end.",
+          "unit": "seconds",
+          "default": 0.15,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/cameraKick/fullRangeUnits",
+          "path": "/blood/cameraKick/fullRangeUnits",
+          "type": "number",
+          "meaning": "Distance from the own survivor within which a hit moves the picture with full strength.",
+          "unit": "u",
+          "default": 3,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 8.999,
+            "integer": false,
+            "follows": "The highest value stays 0.001 below /blood/cameraKick/rangeUnits."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "presentation:/blood/cameraKick/rangeUnits",
+          "path": "/blood/cameraKick/rangeUnits",
+          "type": "number",
+          "meaning": "Distance from which on a hit does not move the picture.",
+          "unit": "u",
+          "default": 9,
+          "allowed": {
+            "minimum": 3.001,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "The lowest value stays 0.001 above /blood/cameraKick/fullRangeUnits."
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#17.15",
+            "src/godot-game/content/config/presentation.json/blood"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "Requested by the creator. It gives blows a force and bodies a weight, lets the blows of zombies wind up before they land, adds a heavy blow and a shove for players, and shows fights with new motion, blood, sparks and sounds.  The network data change. The tables in sections 4.3, 9.1 and 13.2 have the current values and controls."
+          },
+          "referenceKind": "none"
         }
       ]
     },
@@ -1193,6 +3292,10 @@
               "effectsPercent": 80,
               "ambiencePercent": 60,
               "musicPercent": 50
+            },
+            "picture": {
+              "blood": true,
+              "hitPauseAndCameraKick": true
             },
             "bindings": [
               {
@@ -1231,6 +3334,18 @@
                 "action": "left-hand",
                 "defaults": [
                   "MouseRight"
+                ]
+              },
+              {
+                "action": "heavy-blow",
+                "defaults": [
+                  "Ctrl"
+                ]
+              },
+              {
+                "action": "shove",
+                "defaults": [
+                  "F"
                 ]
               },
               {
@@ -1480,10 +3595,80 @@
           "referenceKind": "none"
         },
         {
+          "id": "local-preferences:/picture",
+          "path": "/picture",
+          "type": "object",
+          "meaning": "Shipped switches of the page \"Picture\", for a player who has not changed them. Each one is true for on or false for off.",
+          "unit": "record",
+          "default": {
+            "blood": true,
+            "hitPauseAndCameraKick": true
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/picture"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/picture/blood",
+          "path": "/picture/blood",
+          "type": "boolean",
+          "meaning": "Shipped switch for blood: the drops, the spots on the ground, the stains and the sound of blood.",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true,
+              false
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/picture"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/picture/hitPauseAndCameraKick",
+          "path": "/picture/hitPauseAndCameraKick",
+          "type": "boolean",
+          "meaning": "Shipped switch for the short stop of the pictures at a strong hit and for the kick of the view.",
+          "unit": "boolean",
+          "default": true,
+          "allowed": {
+            "choices": [
+              true,
+              false
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/picture"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "local-preferences:/bindings",
           "path": "/bindings",
           "type": "array",
-          "meaning": "Shipped buttons, one row for each of the 17 actions. A reset on the settings screen gives them back.",
+          "meaning": "Shipped buttons, one row for each of the 19 actions. A reset on the settings screen gives them back.",
           "unit": "ordered-list",
           "default": [
             {
@@ -1522,6 +3707,18 @@
               "action": "left-hand",
               "defaults": [
                 "MouseRight"
+              ]
+            },
+            {
+              "action": "heavy-blow",
+              "defaults": [
+                "Ctrl"
+              ]
+            },
+            {
+              "action": "shove",
+              "defaults": [
+                "F"
               ]
             },
             {
@@ -1592,8 +3789,8 @@
             }
           ],
           "allowed": {
-            "minItems": 17,
-            "maxItems": 17
+            "minItems": 19,
+            "maxItems": 19
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#13.2",
@@ -1635,7 +3832,7 @@
           "id": "local-preferences:/bindings/0/action",
           "path": "/bindings/0/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "move-left",
           "allowed": {
@@ -1846,7 +4043,7 @@
           "id": "local-preferences:/bindings/1/action",
           "path": "/bindings/1/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "move-right",
           "allowed": {
@@ -2056,7 +4253,7 @@
           "id": "local-preferences:/bindings/2/action",
           "path": "/bindings/2/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "sprint",
           "allowed": {
@@ -2196,7 +4393,7 @@
           "id": "local-preferences:/bindings/3/action",
           "path": "/bindings/3/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "jump",
           "allowed": {
@@ -2336,7 +4533,7 @@
           "id": "local-preferences:/bindings/4/action",
           "path": "/bindings/4/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "right-hand",
           "allowed": {
@@ -2476,7 +4673,7 @@
           "id": "local-preferences:/bindings/5/action",
           "path": "/bindings/5/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "left-hand",
           "allowed": {
@@ -2595,9 +4792,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "cancel-shot",
+            "action": "heavy-blow",
             "defaults": [
-              "Q"
+              "Ctrl"
             ]
           },
           "allowed": {},
@@ -2616,12 +4813,12 @@
           "id": "local-preferences:/bindings/6/action",
           "path": "/bindings/6/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "cancel-shot",
+          "default": "heavy-blow",
           "allowed": {
             "choices": [
-              "cancel-shot"
+              "heavy-blow"
             ]
           },
           "dependencies": [
@@ -2642,7 +4839,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "Q"
+            "Ctrl"
           ],
           "allowed": {
             "minItems": 1,
@@ -2665,7 +4862,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "Q",
+          "default": "Ctrl",
           "allowed": {
             "choices": [
               "A",
@@ -2735,9 +4932,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "interact",
+            "action": "shove",
             "defaults": [
-              "E"
+              "F"
             ]
           },
           "allowed": {},
@@ -2756,12 +4953,12 @@
           "id": "local-preferences:/bindings/7/action",
           "path": "/bindings/7/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "interact",
+          "default": "shove",
           "allowed": {
             "choices": [
-              "interact"
+              "shove"
             ]
           },
           "dependencies": [
@@ -2782,7 +4979,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "E"
+            "F"
           ],
           "allowed": {
             "minItems": 1,
@@ -2805,7 +5002,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "E",
+          "default": "F",
           "allowed": {
             "choices": [
               "A",
@@ -2875,9 +5072,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "inventory",
+            "action": "cancel-shot",
             "defaults": [
-              "I"
+              "Q"
             ]
           },
           "allowed": {},
@@ -2896,12 +5093,12 @@
           "id": "local-preferences:/bindings/8/action",
           "path": "/bindings/8/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "inventory",
+          "default": "cancel-shot",
           "allowed": {
             "choices": [
-              "inventory"
+              "cancel-shot"
             ]
           },
           "dependencies": [
@@ -2922,7 +5119,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "I"
+            "Q"
           ],
           "allowed": {
             "minItems": 1,
@@ -2945,7 +5142,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "I",
+          "default": "Q",
           "allowed": {
             "choices": [
               "A",
@@ -3015,9 +5212,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "rotate-item",
+            "action": "interact",
             "defaults": [
-              "R"
+              "E"
             ]
           },
           "allowed": {},
@@ -3036,12 +5233,12 @@
           "id": "local-preferences:/bindings/9/action",
           "path": "/bindings/9/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "rotate-item",
+          "default": "interact",
           "allowed": {
             "choices": [
-              "rotate-item"
+              "interact"
             ]
           },
           "dependencies": [
@@ -3062,7 +5259,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "R"
+            "E"
           ],
           "allowed": {
             "minItems": 1,
@@ -3085,7 +5282,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "R",
+          "default": "E",
           "allowed": {
             "choices": [
               "A",
@@ -3155,9 +5352,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-transfer",
+            "action": "inventory",
             "defaults": [
-              "Ctrl"
+              "I"
             ]
           },
           "allowed": {},
@@ -3176,12 +5373,12 @@
           "id": "local-preferences:/bindings/10/action",
           "path": "/bindings/10/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-transfer",
+          "default": "inventory",
           "allowed": {
             "choices": [
-              "quick-transfer"
+              "inventory"
             ]
           },
           "dependencies": [
@@ -3202,7 +5399,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "Ctrl"
+            "I"
           ],
           "allowed": {
             "minItems": 1,
@@ -3225,7 +5422,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "Ctrl",
+          "default": "I",
           "allowed": {
             "choices": [
               "A",
@@ -3295,9 +5492,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "split-stack",
+            "action": "rotate-item",
             "defaults": [
-              "Shift"
+              "R"
             ]
           },
           "allowed": {},
@@ -3316,12 +5513,12 @@
           "id": "local-preferences:/bindings/11/action",
           "path": "/bindings/11/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "split-stack",
+          "default": "rotate-item",
           "allowed": {
             "choices": [
-              "split-stack"
+              "rotate-item"
             ]
           },
           "dependencies": [
@@ -3342,7 +5539,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "Shift"
+            "R"
           ],
           "allowed": {
             "minItems": 1,
@@ -3365,7 +5562,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "Shift",
+          "default": "R",
           "allowed": {
             "choices": [
               "A",
@@ -3435,9 +5632,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-1",
+            "action": "quick-transfer",
             "defaults": [
-              "1"
+              "Ctrl"
             ]
           },
           "allowed": {},
@@ -3456,12 +5653,12 @@
           "id": "local-preferences:/bindings/12/action",
           "path": "/bindings/12/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-1",
+          "default": "quick-transfer",
           "allowed": {
             "choices": [
-              "quick-food-1"
+              "quick-transfer"
             ]
           },
           "dependencies": [
@@ -3482,7 +5679,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "1"
+            "Ctrl"
           ],
           "allowed": {
             "minItems": 1,
@@ -3505,7 +5702,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "1",
+          "default": "Ctrl",
           "allowed": {
             "choices": [
               "A",
@@ -3575,9 +5772,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-2",
+            "action": "split-stack",
             "defaults": [
-              "2"
+              "Shift"
             ]
           },
           "allowed": {},
@@ -3596,12 +5793,12 @@
           "id": "local-preferences:/bindings/13/action",
           "path": "/bindings/13/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-2",
+          "default": "split-stack",
           "allowed": {
             "choices": [
-              "quick-food-2"
+              "split-stack"
             ]
           },
           "dependencies": [
@@ -3622,7 +5819,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "2"
+            "Shift"
           ],
           "allowed": {
             "minItems": 1,
@@ -3645,7 +5842,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "2",
+          "default": "Shift",
           "allowed": {
             "choices": [
               "A",
@@ -3715,9 +5912,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-3",
+            "action": "quick-food-1",
             "defaults": [
-              "3"
+              "1"
             ]
           },
           "allowed": {},
@@ -3736,12 +5933,12 @@
           "id": "local-preferences:/bindings/14/action",
           "path": "/bindings/14/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-3",
+          "default": "quick-food-1",
           "allowed": {
             "choices": [
-              "quick-food-3"
+              "quick-food-1"
             ]
           },
           "dependencies": [
@@ -3762,7 +5959,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "3"
+            "1"
           ],
           "allowed": {
             "minItems": 1,
@@ -3785,7 +5982,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "3",
+          "default": "1",
           "allowed": {
             "choices": [
               "A",
@@ -3855,9 +6052,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "quick-food-4",
+            "action": "quick-food-2",
             "defaults": [
-              "4"
+              "2"
             ]
           },
           "allowed": {},
@@ -3876,12 +6073,12 @@
           "id": "local-preferences:/bindings/15/action",
           "path": "/bindings/15/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
-          "default": "quick-food-4",
+          "default": "quick-food-2",
           "allowed": {
             "choices": [
-              "quick-food-4"
+              "quick-food-2"
             ]
           },
           "dependencies": [
@@ -3902,7 +6099,7 @@
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
           "default": [
-            "4"
+            "2"
           ],
           "allowed": {
             "minItems": 1,
@@ -3925,7 +6122,7 @@
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",
-          "default": "4",
+          "default": "2",
           "allowed": {
             "choices": [
               "A",
@@ -3995,9 +6192,9 @@
           "meaning": "The buttons of one action.",
           "unit": "record",
           "default": {
-            "action": "map",
+            "action": "quick-food-3",
             "defaults": [
-              "M"
+              "3"
             ]
           },
           "allowed": {},
@@ -4016,7 +6213,287 @@
           "id": "local-preferences:/bindings/16/action",
           "path": "/bindings/16/action",
           "type": "string",
-          "meaning": "Name of the action. Each of the 17 names must stand here once.",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "quick-food-3",
+          "allowed": {
+            "choices": [
+              "quick-food-3"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/16/defaults",
+          "path": "/bindings/16/defaults",
+          "type": "array",
+          "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
+          "unit": "ordered-list",
+          "default": [
+            "3"
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/16/defaults/0",
+          "path": "/bindings/16/defaults/0",
+          "type": "string",
+          "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "3",
+          "allowed": {
+            "choices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "J",
+              "K",
+              "L",
+              "M",
+              "N",
+              "O",
+              "P",
+              "Q",
+              "R",
+              "S",
+              "T",
+              "U",
+              "V",
+              "W",
+              "X",
+              "Y",
+              "Z",
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "Left",
+              "Right",
+              "Up",
+              "Down",
+              "Space",
+              "Shift",
+              "Ctrl",
+              "Alt",
+              "MouseLeft",
+              "MouseMiddle",
+              "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/17",
+          "path": "/bindings/17",
+          "type": "object",
+          "meaning": "The buttons of one action.",
+          "unit": "record",
+          "default": {
+            "action": "quick-food-4",
+            "defaults": [
+              "4"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/17/action",
+          "path": "/bindings/17/action",
+          "type": "string",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "quick-food-4",
+          "allowed": {
+            "choices": [
+              "quick-food-4"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/17/defaults",
+          "path": "/bindings/17/defaults",
+          "type": "array",
+          "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
+          "unit": "ordered-list",
+          "default": [
+            "4"
+          ],
+          "allowed": {
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/17/defaults/0",
+          "path": "/bindings/17/defaults/0",
+          "type": "string",
+          "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
+          "unit": "ordinal-policy-or-identity",
+          "default": "4",
+          "allowed": {
+            "choices": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F",
+              "G",
+              "H",
+              "I",
+              "J",
+              "K",
+              "L",
+              "M",
+              "N",
+              "O",
+              "P",
+              "Q",
+              "R",
+              "S",
+              "T",
+              "U",
+              "V",
+              "W",
+              "X",
+              "Y",
+              "Z",
+              "0",
+              "1",
+              "2",
+              "3",
+              "4",
+              "5",
+              "6",
+              "7",
+              "8",
+              "9",
+              "Left",
+              "Right",
+              "Up",
+              "Down",
+              "Space",
+              "Shift",
+              "Ctrl",
+              "Alt",
+              "MouseLeft",
+              "MouseMiddle",
+              "MouseRight"
+            ]
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/18",
+          "path": "/bindings/18",
+          "type": "object",
+          "meaning": "The buttons of one action.",
+          "unit": "record",
+          "default": {
+            "action": "map",
+            "defaults": [
+              "M"
+            ]
+          },
+          "allowed": {},
+          "dependencies": [
+            "specs/0.1/initial-spec.md#13.2",
+            "src/godot-game/content/config/local-preferences.json/bindings"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "13.2",
+            "evidence": "All gameplay bindings must be remappable and saved locally. Rebinding cannot make an essential action permanently inaccessible; provide reset-to-default."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "local-preferences:/bindings/18/action",
+          "path": "/bindings/18/action",
+          "type": "string",
+          "meaning": "Name of the action. Each of the 19 names must stand here once.",
           "unit": "ordinal-policy-or-identity",
           "default": "map",
           "allowed": {
@@ -4036,8 +6513,8 @@
           "referenceKind": "none"
         },
         {
-          "id": "local-preferences:/bindings/16/defaults",
-          "path": "/bindings/16/defaults",
+          "id": "local-preferences:/bindings/18/defaults",
+          "path": "/bindings/18/defaults",
           "type": "array",
           "meaning": "One or two buttons for the action. Two actions of the same place cannot share a button.",
           "unit": "ordered-list",
@@ -4060,8 +6537,8 @@
           "referenceKind": "none"
         },
         {
-          "id": "local-preferences:/bindings/16/defaults/0",
-          "path": "/bindings/16/defaults/0",
+          "id": "local-preferences:/bindings/18/defaults/0",
+          "path": "/bindings/18/defaults/0",
           "type": "string",
           "meaning": "One button. Quick move and split cannot have the left or the right mouse button, and turning an item cannot have the left one.",
           "unit": "ordinal-policy-or-identity",

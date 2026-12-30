@@ -88,6 +88,34 @@ internal static class FoundationView
     }
 
     /// <summary>
+    /// Moves the world a little beside its place for one picture. The game calls it as the last thing of a frame, and
+    /// <see cref="Settle"/> as soon as the picture is drawn. The place of the world is where the camera is stored, so
+    /// the smoothing, the aim, the crowd and the sounds of the next frame never see the kick. The node itself has to
+    /// move: the skins of the rigs take their place from it, and moving only its canvas item tears them apart.
+    /// </summary>
+    internal static void Shake(Node2D world, (double x, double y) kick, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        Settle(world: world, gateway: gateway);
+        if (kick != (0, 0))
+        {
+            world.SetMeta(name: KickMeta, value: world.Position);
+            world.Position += new Vector2(x: (float)kick.x, y: (float)kick.y);
+        }
+    }
+
+    /// <summary>Puts the world back to exactly the place that it had before the kick.</summary>
+    internal static void Settle(Node2D world, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (world.HasMeta(name: KickMeta))
+        {
+            world.Position = world.GetMeta(name: KickMeta).AsVector2();
+            world.RemoveMeta(name: KickMeta);
+        }
+    }
+
+    /// <summary>
     /// Reads position and facing, then projects them at sixteen world pixels per unit; the world node enlarges them
     /// by the world zoom.
     /// </summary>
@@ -114,6 +142,7 @@ internal static class FoundationView
         world.SetMeta(name: "projection_tick", value: now);
     }
 
+    private const string KickMeta = "place_before_kick";
     private const float MarkerTop = CampCueStyle.ActorTopPixels;
     private const float LabelHeight = 32;
 

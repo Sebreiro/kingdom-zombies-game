@@ -61,6 +61,13 @@ internal sealed class ClientFields
                 reason: FormattableString.Invariant(formattable: $"must be a number from {minimum} to {maximum}"));
     }
 
+    internal bool Flag(JsonElement parent, string name, string field)
+    {
+        return parent.ValueKind is JsonValueKind.Object && parent.TryGetProperty(propertyName: name,
+                value: out JsonElement value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? value.GetBoolean() : throw Refuse(field: field, reason: "must be true or false");
+    }
+
     internal int Whole(JsonElement parent, string name, string field, int minimum, int maximum)
     {
         double value = Number(parent: parent, name: name, field: field, minimum: minimum, maximum: maximum);

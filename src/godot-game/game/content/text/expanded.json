@@ -117,6 +117,20 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
+          "path": "/bindings/8"
+        }
+      ]
+    },
+    {
+      "id": "binding.heavy-blow",
+      "text": "{binding} — heavy blow — Extended inspection label: {binding} — heavy blow",
+      "placeholders": {
+        "binding": "current-binding"
+      },
+      "bindingRef": "heavy-blow",
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/local-preferences.json",
           "path": "/bindings/6"
         }
       ]
@@ -131,7 +145,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/7"
+          "path": "/bindings/9"
         }
       ]
     },
@@ -145,7 +159,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/8"
+          "path": "/bindings/10"
         }
       ]
     },
@@ -187,7 +201,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/16"
+          "path": "/bindings/18"
         }
       ]
     },
@@ -229,7 +243,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/12"
+          "path": "/bindings/14"
         }
       ]
     },
@@ -243,7 +257,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/13"
+          "path": "/bindings/15"
         }
       ]
     },
@@ -257,7 +271,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/14"
+          "path": "/bindings/16"
         }
       ]
     },
@@ -271,7 +285,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/15"
+          "path": "/bindings/17"
         }
       ]
     },
@@ -285,7 +299,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/10"
+          "path": "/bindings/12"
         }
       ]
     },
@@ -313,7 +327,21 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/9"
+          "path": "/bindings/11"
+        }
+      ]
+    },
+    {
+      "id": "binding.shove",
+      "text": "{binding} — shove — Extended inspection label: {binding} — shove",
+      "placeholders": {
+        "binding": "current-binding"
+      },
+      "bindingRef": "shove",
+      "sources": [
+        {
+          "file": "src/godot-game/content/config/local-preferences.json",
+          "path": "/bindings/7"
         }
       ]
     },
@@ -327,7 +355,7 @@
       "sources": [
         {
           "file": "src/godot-game/content/config/local-preferences.json",
-          "path": "/bindings/11"
+          "path": "/bindings/13"
         }
       ]
     },
@@ -4841,6 +4869,17 @@
       ]
     },
     {
+      "id": "controls.action.heavy-blow",
+      "text": "Heavy blow (hold + hand) — Extended inspection label: Heavy blow (hold + hand)",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "controls.action.interact",
       "text": "Interact — Extended inspection label: Interact",
       "placeholders": {},
@@ -4942,6 +4981,17 @@
     {
       "id": "controls.action.rotate",
       "text": "Rotate dragged item — Extended inspection label: Rotate dragged item",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "controls.action.shove",
+      "text": "Shove — Extended inspection label: Shove",
       "placeholders": {},
       "sources": [
         {
@@ -6075,6 +6125,17 @@
       ]
     },
     {
+      "id": "hud.blocked.down",
+      "text": "Knocked down. Wait until you stand. — Extended inspection label: Knocked down. Wait until you stand.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "hud.blocked.food.cooldown",
       "text": "Food cooling down. — Extended inspection label: Food cooling down.",
       "placeholders": {},
@@ -6119,6 +6180,28 @@
       ]
     },
     {
+      "id": "hud.blocked.shove.cooldown",
+      "text": "Shove cooling down. — Extended inspection label: Shove cooling down.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.shove.stamina",
+      "text": "Not enough stamina to shove. — Extended inspection label: Not enough stamina to shove.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "hud.blocked.sprint.load",
       "text": "Too much weight to sprint. — Extended inspection label: Too much weight to sprint.",
       "placeholders": {},
@@ -6132,6 +6215,17 @@
     {
       "id": "hud.blocked.sprint.stamina",
       "text": "Not enough stamina to sprint. — Extended inspection label: Not enough stamina to sprint.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.blocked.staggered",
+      "text": "Staggered. Wait a moment. — Extended inspection label: Staggered. Wait a moment.",
       "placeholders": {},
       "sources": [
         {
@@ -6378,6 +6472,17 @@
       ]
     },
     {
+      "id": "hud.slot.down",
+      "text": "Down — Extended inspection label: Down",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "hud.slot.empty",
       "text": "{label} empty — Extended inspection label: {label} empty",
       "placeholders": {
@@ -6396,6 +6501,17 @@
       "placeholders": {
         "number": "integer"
       },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.heavy",
+      "text": "Heavy — Extended inspection label: Heavy",
+      "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
@@ -6439,6 +6555,41 @@
     {
       "id": "hud.slot.right-hand",
       "text": "Right hand — Extended inspection label: Right hand",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.shove",
+      "text": "Shove — Extended inspection label: Shove",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.shove.button",
+      "text": "Shove {shown} — Extended inspection label: Shove {shown}",
+      "placeholders": {
+        "shown": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "hud.slot.staggered",
+      "text": "Staggered — Extended inspection label: Staggered",
       "placeholders": {},
       "sources": [
         {
@@ -10609,6 +10760,17 @@
       ]
     },
     {
+      "id": "menu.keys.picture",
+      "text": "Up / Down: choose. Enter: change. Esc: back. — Extended inspection label: Up / Down: choose. Enter: change. Esc: back.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.keys.sound",
       "text": "Up / Down: choose. Left / Right: change. Esc: back. — Extended inspection label: Up / Down: choose. Left / Right: change. Esc: back.",
       "placeholders": {},
@@ -10840,6 +11002,85 @@
       ]
     },
     {
+      "id": "menu.picture.blood-off",
+      "text": "Blood: Off — Extended inspection label: Blood: Off",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.picture.blood-on",
+      "text": "Blood: On — Extended inspection label: Blood: On",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.picture.note",
+      "text": "These switches belong to the profile \"{name}\". — Extended inspection label: These switches belong to the profile \"{name}\".",
+      "placeholders": {
+        "name": "text"
+      },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.picture.save-failed",
+      "text": "These settings could not be saved. They stay in use until you close the game. — Extended inspection label: These settings could not be saved. They stay in use until you close the game.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.picture.shock-off",
+      "text": "Hit pause and camera kick: Off — Extended inspection label: Hit pause and camera kick: Off",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.picture.shock-on",
+      "text": "Hit pause and camera kick: On — Extended inspection label: Hit pause and camera kick: On",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.picture.title",
+      "text": "Picture — Extended inspection label: Picture",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
       "id": "menu.profile.choose",
       "text": "Choose a local profile — Extended inspection label: Choose a local profile",
       "placeholders": {},
@@ -11042,6 +11283,17 @@
     {
       "id": "menu.run.note",
       "text": "The world keeps running while this menu is open. — Extended inspection label: The world keeps running while this menu is open.",
+      "placeholders": {},
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "menu.run.picture",
+      "text": "Picture — Extended inspection label: Picture",
       "placeholders": {},
       "sources": [
         {

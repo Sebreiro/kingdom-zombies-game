@@ -30,6 +30,8 @@ public sealed class ControlBindingsTests
             [ControlAction.Jump] = new(primary: 32),
             [ControlAction.RightHand] = new(primary: -1),
             [ControlAction.LeftHand] = new(primary: -2),
+            [ControlAction.HeavyBlow] = new(primary: 4_194_326),
+            [ControlAction.Shove] = new(primary: 70),
             [ControlAction.CancelShot] = new(primary: 81),
             [ControlAction.Interact] = new(primary: 69),
             [ControlAction.Inventory] = new(primary: 73),
@@ -123,18 +125,21 @@ public sealed class ControlBindingsTests
     }
 
     /// <summary>
-    /// Each hand has its own action, the left mouse button for the right hand and the right one for the left hand, and
-    /// the shot is cancelled with Q. All three work in the world, can be changed, and have their names on the page.
+    /// Each hand has its own action, the left mouse button for the right hand and the right one for the left hand. The
+    /// heavy blow is on Ctrl, the shove on F and the cancelled shot on Q. All five work in the world,
+    /// can be changed, and have their names on the page.
     /// </summary>
     [Fact]
     public void ControlHands_EachHand_HasItsOwnButton()
     {
-        ControlAction[] hands = [ControlAction.RightHand, ControlAction.LeftHand, ControlAction.CancelShot];
-        hands.Select(selector: Words.Action).ShouldBe(expected: ["Right hand", "Left hand", "Cancel shot"]);
+        ControlAction[] hands = [ControlAction.RightHand, ControlAction.LeftHand, ControlAction.HeavyBlow,
+            ControlAction.Shove, ControlAction.CancelShot];
+        hands.Select(selector: Words.Action).ShouldBe(expected: ["Right hand", "Left hand",
+            "Heavy blow (hold + hand)", "Shove", "Cancel shot"]);
         hands.ShouldAllBe(elementPredicate: action => ControlBindings.ContextOf(action: action)
                 == ControlContext.World);
         ControlBindings.Actions.IndexOf(item: ControlAction.RightHand).ShouldBe(expected: 4);
-        ControlBindings.Actions.Skip(count: 4).Take(count: 3).ShouldBe(expected: hands);
+        ControlBindings.Actions.Skip(count: 4).Take(count: 5).ShouldBe(expected: hands);
         ControlBindings.Defaults.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(
                 primary: ControlButton.LeftMouse));
         ControlBindings.Defaults.Of(action: ControlAction.LeftHand).ShouldBe(expected: new ControlBinding(

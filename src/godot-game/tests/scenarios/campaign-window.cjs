@@ -1396,7 +1396,8 @@ function menuKeys(state, peer) {
 // The rows of the controls page in their order, with the words of ControlCopy. The page scrolls, so one draw shows only
 // some of them. A row counts when both of its fields are drawn from edge to edge.
 const controlWords = Object.freeze({MoveLeft: 'Move left', MoveRight: 'Move right', Sprint: 'Sprint', Jump: 'Jump',
-  RightHand: 'Right hand', LeftHand: 'Left hand', CancelShot: 'Cancel shot', Interact: 'Interact',
+  RightHand: 'Right hand', LeftHand: 'Left hand', HeavyBlow: 'Heavy blow (hold + hand)', Shove: 'Shove',
+  CancelShot: 'Cancel shot', Interact: 'Interact',
   Inventory: 'Inventory', Rotate: 'Rotate dragged item',
   QuickMove: 'Quick move (hold + click)', Split: 'Split stack (hold + drag)', Food1: 'Quick food 1',
   Food2: 'Quick food 2', Food3: 'Quick food 3', Food4: 'Quick food 4', Map: 'Expand / close map'});

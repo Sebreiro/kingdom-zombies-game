@@ -954,8 +954,10 @@ test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
   const {judge} = judges.waveWalks;
   const trail = edit => sample => edit(sample.zombies[0].trail);
   refuses(judge, trail(points => points.splice(1)), /^wave\.a never arrived$/);
-  refuses(judge, trail(points => { points[1].X = 60_000; }), /^zombie-1 moved from 101000 to 60000 in 25000 ms$/);
+  refuses(judge, trail(points => { points[1].X = 60_000; }),
+    /^zombie-1 moved from 101000 to 60000 in 25000 ms, pushed 0$/);
   refuses(judge, trail(points => { points[0].X = 90_000; }), /^zombie-1 began at 90000$/);
+  refuses(judge, trail(points => { points[0].Pushed = null; }), /^zombie-1 has no push at its beginning$/);
   refuses(judge, sample => { sample.harm[0].At = 71_000; }, /^wave\.a arrived at 50000 and harmed nobody until 70000$/);
   refuses(judge, sample => { sample.harm[0].At = 49_000; }, /harmed nobody/, 'harm before the arrival proves nothing');
   refuses(judge, sample => { sample.harm[0].By = ['zombie-9']; }, /harmed nobody/, 'the harm of another wave');
@@ -965,6 +967,54 @@ test('WaveWalks_StandingJumpingOrHarmless_Violates', () => {
     sample.zombies[0].trail[1].Guard = 62_000;
     sample.harm[0].At = 30_000;
   }), null, 'a defender before the wall counts too');
+});
+
+// A blow pushes a zombie farther than it walks in that time. The numbers of the first push are those of a real run: a
+// club took a runner 0.8 u back in 241 ms.
+test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
+  const {judge} = judges.waveWalks;
+  const pushed = (X, Pushed, more = [], Hits = 1) => sample => {
+    sample.speeds = {runner: 2.7};
+    sample.spawnX = -38_300;
+    sample.faceX = -28_000;
+    sample.harm[0].At = 2000;
+    const from = {Elapsed: 1000, X: -38_350.2, Pushed: 0, Hits: 0, Health: 45, Guard: -37_000};
+    Object.assign(sample.zombies[0], {Archetype: 'runner', trail: [from, ...more,
+      {...from, Elapsed: 1241, X, Pushed, Hits}]});
+  };
+  assert.equal(judged(judge, pushed(-39_299.5, -800)), null, 'a push and a walk');
+  refuses(judge, pushed(-39_299.5, 0), /^zombie-1 moved from -38350.2 to -39299.5 in 241 ms, pushed 0$/, 'no push');
+  refuses(judge, pushed(-39_299.5, 800), /in 241 ms, pushed 800$/, 'a push to the other side');
+  refuses(judge, pushed(-40_000, -800), /to -40000 in 241 ms, pushed -800$/, 'far beyond the walk and the push');
+  refuses(judge, pushed(-38_350.2, -1200), /pushed -1200$/, 'a push that did not move it');
+  assert.equal(judged(judge, pushed(-38_350.2, 0)), null);
+  // A point of the public records tells no push. It lies before or after the push of its time, and nowhere else.
+  const met = X => [{Elapsed: 1100, X, Pushed: null, Hits: null, Health: 45, Guard: -37_000}];
+  for (const X of [-38_300, -39_200]) assert.equal(judged(judge, pushed(-39_299.5, -800, met(X))), null, String(X));
+  for (const X of [-37_500, -40_000]) refuses(judge, pushed(-39_299.5, -800, met(X)), /pushed -800 to 0$/, String(X));
+  refuses(judge, pushed(-39_999, -800, met(-39_200)), /to -39999 in 241 ms, pushed -800$/, 'one push counts once');
+  // Two hits can push it out and back again between the two rows. The walk until the point is 370 at most.
+  for (const X of [-38_350.2 + 800, -38_350.2 - 800, -38_350.2 - 2369]) {
+    assert.equal(judged(judge, pushed(-38_350.2, 0, met(X), 2)), null, String(X));
+    refuses(judge, pushed(-38_350.2, 0, met(X), 1), /pushed 0$/, 'one hit does not push it out and back, ' + X);
+  }
+  refuses(judge, pushed(-38_350.2, 0, met(-38_350.2 - 2371), 2), /pushed -2000 to 2000$/, 'farther than one hit pushes');
+  assert.equal(judged(judge, pushed(-39_150.2, -800, met(-38_350.2 + 1569), 2)), null, 'out by 1200 and back by 2000');
+  refuses(judge, pushed(-39_150.2, -800, met(-38_350.2 + 1571), 2), /pushed -2000 to 1200$/);
+  const early = (Pushed, Hits = 5) => sample => {
+    for (const point of sample.zombies[0].trail) Object.assign(point, {X: point.X - 9000, Pushed, Hits});
+  };
+  assert.equal(judged(judge, early(-9000)), null, 'a push before the first row');
+  refuses(judge, early(0), /^zombie-1 began at 92000$/);
+  refuses(judge, early(-9000, 4), /^zombie-1 was pushed 9000 by 4 hits until 1000$/, 'too far before the first row');
+  // The push is measured, so it always explains the place. Only the hits tell whether it can be true.
+  assert.equal(judged(judge, pushed(-40_350.2, -2000)), null, 'the farthest push of one hit');
+  refuses(judge, pushed(-68_350.2, -30_000), /^zombie-1 was pushed 30000 by 1 hits until 1241$/);
+  refuses(judge, pushed(-40_351.2, -2001), /^zombie-1 was pushed 2001 by 1 hits until 1241$/);
+  assert.equal(judged(judge, pushed(-42_350.2, -4000, [], 2)), null, 'two hits');
+  refuses(judge, pushed(-39_299.5, -800, [], 0), /^zombie-1 was pushed 800 by 0 hits until 1241$/, 'no hit at all');
+  refuses(judge, pushed(-38_350.2, 0, [], -1), /^zombie-1 was pushed 0 by -1 hits until 1241$/, 'hits do not go back');
+  refuses(judge, pushed(-38_350.2, 0, [], null), /^zombie-1 has a push without its hits at 1241$/);
 });
 
 test('Difficulty_PlayersOrLivingZombies_Violates', () => {
@@ -1133,7 +1183,8 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   const zombie = {Id: 'zombie-1', Archetype: 'shambler', Items: [itemOf(2, 'IT-01', null)]};
   const rows = [[0, 100, 50], [1000, 92, 49], [15_000, 92, 49]].map(([Elapsed, health, worn]) => ({Elapsed,
     People: [person('survivor-01', health, worn), person('survivor-02', 80, 60)], Zombies: [zombie]}));
-  const told = {impacts: new Map(), strikes: new Map([['s', {Id: 'zombie-1', Since: 900, Targets: ['survivor-01']}]]),
+  const told = {impacts: new Map(), strikes: new Map([['s', {Id: 'zombie-1', Since: -300, Lands: 900,
+    Targets: ['survivor-01']}]]),
     places: rows.map(row => ({at: row.Elapsed, sites: [{Id: 'right.wall.1', Health: 250}], people: [
       {Id: 'survivor-01', X: 30_000, Movement: 'idle', StrikeAt: row.Elapsed ? 800 : null},
       {Id: 'survivor-02', X: 40_000, Movement: 'idle', StrikeAt: null}]}))};
@@ -1153,6 +1204,11 @@ test('AcidSample_LossInTheStain_IsExplainedByHitsOnly', () => {
   for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 1020;
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 1 durability, explained 0/);
   for (const row of told.places) if (row.people[0].StrikeAt) row.people[0].StrikeAt = 800;
+  // A blow hurts when it lands, not when it begins, and a cancelled one never does.
+  for (const Lands of [null, 0, 1001]) {
+    told.strikes.get('s').Lands = Lands;
+    assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
+  }
   told.strikes.clear();
   assert.match(rules.acidEffect(acidSample(content, rows, told, burst)), /survivor-01 lost 8 health, explained 0/);
   // A zombie that died between two records can have struck once more, but only in its own gap and at its own victims.
@@ -1425,25 +1481,27 @@ test('FlownSpits_SpitterThatWalksOn_SpatWhereItWasFirstSeen', t => {
 });
 
 // The numbers are those of a real run: a zombie struck a survivor dead and was killed itself between two records.
+// Its next blow hurt only after a wind-up of 250 ms.
 test('CombatSpan_StrikerThatDiedInTheGap_CanHaveStruckOnceMore', t => {
   const content = headless.helpers.campaignContent(repository);
+  const runner = content.zombies.archetypes.findIndex(entry => entry.archetypeId === 'runner');
   const unseen = (Died, {alive = false, strikes = [[0, 491_142, 491_892, null]], fell = -4207, later = []} = {}) => {
     const peer = gamePeer(t);
     peer.record(auditRow({Zombies: [{Id: 'zombie-23', TargetId: 'survivor-24', Items: []}]}));
     peer.write(spanRecord(491_800));
     const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
-    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [2 << 3], Strikes: strikes}];
+    const Hostiles = [{Ids: ['zombie-23'], X: [-4207], Bits: [runner << 3], Strikes: strikes}];
     const person = ([Id, X]) => ({Id, X, Hostile: false});
     peer.write(spanRecord(491_849, {Hostiles, Actors: [['survivor-24', -41_031], ['survivor-20', -39_000],
       ['survivor-16', -30_000]].map(person)}), spanRecord(492_253, {Actors: later.map(person), ...alive ? {Hostiles}
-      : {Bodies: Died === null ? [] : [{Ids: ['zombie-23'], X: [fell], Bits: [2 << 3], Died: [Died]}]}}));
+      : {Bodies: Died === null ? [] : [{Ids: ['zombie-23'], X: [fell], Bits: [runner << 3], Died: [Died]}]}}));
     return span.read().unseen;
   };
-  assert.deepEqual(unseen(492_209), [{Id: 'zombie-23', From: 491_892, Until: 492_209, Targets: ['survivor-24']}]);
-  assert.deepEqual(unseen(491_880), [], 'it could not strike again so early');
+  assert.deepEqual(unseen(492_209), [{Id: 'zombie-23', From: 492_142, Until: 492_209, Targets: ['survivor-24']}]);
+  assert.deepEqual(unseen(492_142), [], 'it could not strike again so early');
   assert.deepEqual(unseen(0, {alive: true}), [], 'the next record of a living zombie shows its strike');
   const [idle] = unseen(492_209, {strikes: []});
-  assert.equal(idle.From, 491_849, 'without a strike it could begin one at once');
+  assert.equal(idle.From, 492_099, 'without a strike it could begin one at once');
   const [gone] = unseen(null);
   assert.deepEqual([gone.Until, gone.Targets], [492_253, ['survivor-24']], 'a zombie without a body');
   const [walker] = unseen(492_209, {fell: -4000});
@@ -1987,6 +2045,131 @@ test('CombatSpan_TwoVictimsAndACrowd_AreBothTold', t => {
   assert.match(headless.contactLimits({needs: 'survivor', rows: told.contacts}), /^no zombie had to wait .* only 0$/);
 });
 
+// The public row shows a knife's blow until 400 ms after its landing, longer than its interval lasts. The numbers are
+// those of a real run: the place of the second zombie was free at 68,245, and the fourth one took it.
+test('CombatSpan_BlowThatOnlyStillShows_KeepsNoPlace', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const blows = [[67_241, 68_441, 68_441], [67_745, 68_595, 68_245], [67_483, 68_683, 68_683], [68_305, 69_205, 69_205]];
+  const judged = (now, change = {}) => {
+    const {ready = index => blows[index][2], target = () => 'survivor-06', told = 4, more = {}} = change;
+    const peer = gamePeer(t);
+    const Strike = index => index < told ? {At: blows[index][0], TargetId: target(index), ReadyAt: ready(index)} : null;
+    peer.record(auditRow({Zombies: blows.map((_, index) => ({Id: 'zombie-' + (index + 1), TargetId: 'survivor-06',
+      Items: [], Strike: Strike(index)}))}));
+    peer.write(spanRecord(67_000));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    const [chunk] = crowd([500, -600, 700, -800, 900],
+      blows.map(([since, until], index) => [index, since, until, null]));
+    peer.write(spanRecord(now, {Actors: ['survivor-06', 'survivor-07'].map(Id => ({Id, X: 0, Hostile: false})),
+      Hostiles: [{...chunk, WindUps: blows.map(([since], index) => [index, since, since + 450]), ...more}]}));
+    const {contacts, strikes} = span.read();
+    return {contacts, strikes, found: headless.contactLimits({needs: 'survivor', rows: contacts})};
+  };
+  const free = judged(68_312);
+  assert.match(free.found, /^no zombie had to wait/);
+  assert.deepEqual(free.contacts[0].strikes.map(({Id}) => Id), ['zombie-1', 'zombie-3', 'zombie-4']);
+  assert.deepEqual([...free.strikes.values()].map(({Targets, Lands}) => [Targets, Lands]), blows.map(([since]) =>
+    [['survivor-06'], since + 450]), 'the audit names the target');
+  const many = /^4 strikes at 68312, and zombie-4 is one too many at survivor-06$/;
+  assert.match(judged(68_312, {ready: index => index === 1 ? 68_313 : blows[index][2]}).found, many,
+    'an interval that still runs');
+  assert.match(judged(68_312, {more: {WindUps: blows.map(([since], index) => [index, since,
+    index === 1 ? 68_400 : since + 450])}}).found, many, 'a blow in the air after its interval');
+  const unknown = judged(68_312, {told: 0}).contacts[0].strikes;
+  assert.deepEqual(unknown.map(({Targets}) => Targets.length), [2, 2, 2, 2], 'without the audit each strike counts');
+  assert.match(judged(68_312, {target: index => index === 0 ? 'survivor-07' : 'survivor-06',
+    ready: () => 69_000}).found, /^no zombie had to wait/, 'one of them strikes the other person');
+  // The fifth one waits at the full target, but not while it staggers or lies.
+  const waits = more => judged(68_312, {more}).contacts[0].around['survivor-06'].includes('zombie-5');
+  assert.equal(waits({}), true);
+  assert.equal(waits({Hits: [[4, 68_300, 2, 0, 1]]}), true, 'a hit that does not shake it');
+  assert.equal(waits({Hits: [[4, 68_300, 2 | 32, 4, 1]]}), false, 'it staggers');
+  assert.equal(waits({Hits: [[4, 67_500, 2 | 32, 4, 1]]}), true, 'the stagger is over');
+  assert.equal(waits({Falls: [[4, 68_000, 69_400, 1]]}), false, 'it lies');
+});
+
+// A brute with a knife begins at 1000 and lands at 1700, but the interval of the knife ends at 1500. So its row is gone
+// at the next record, whether the blow landed or was cancelled. Only the audit and the hits of the zombie tell it.
+const knifeBlow = {At: 1000, TargetId: 'right.wall.1', ReadyAt: 1500, LandsAt: 1700, LandedAt: null};
+const cancelledBlow = {...knifeBlow, LandsAt: null};
+const landedBlow = {...cancelledBlow, LandedAt: 1700};
+const bruteOf = (Elapsed, Strike, more = {}) => auditRow({Elapsed, Zombies: [{Id: 'zombie-1', Archetype: 'brute',
+  TargetId: 'right.wall.1', Items: [itemOf(1, 'IT-03', 50)], Hits: 0, Strike, ...more}]});
+
+// What the readers of a fight tell about this blow. `audits` are the audit rows that come after the first record of it,
+// `air` is what this record has beside the blow, and `later` is what the next record shows, at 1750.
+function blowFate(t, {audits, air = {}, later = {}, first = knifeBlow}) {
+  const content = headless.helpers.campaignContent(repository);
+  const wall = 'right.wall.1';
+  const near = headless.helpers.boxOf(content, wall).right + 500;
+  const peer = gamePeer(t);
+  peer.record(bruteOf(1010, first));
+  peer.write(spanRecord(900));
+  const spans = ['combatSpan', 'chronicle'].map(name => headless.helpers[name]({nonce: 'n'}, peer, {frame: 1}, content));
+  const world = (Health, hostile) => ({Sites: [{Id: wall, Health}], Defenses: [{Id: wall, Living: true}],
+    Hostiles: hostile ? [{...crowd([near])[0], Bits: [2 << 3], ...hostile}] : []});
+  peer.write(spanRecord(1400, world(250, {Strikes: [[0, 1000, 2100, null]], WindUps: [[0, 1000, 1700]], ...air})));
+  spans[0].read();
+  spans[1].harm();
+  peer.write(spanRecord(1750, {...world(240, later.dead ? null : later), ...later.dead && {Bodies: [{Ids: ['zombie-1'],
+    X: [near / 10], Bits: [2 << 3], Died: [later.dead]}]}}));
+  spans[0].read();
+  spans[1].harm();
+  peer.record(...audits);
+  const told = spans[0].read();
+  const zombies = new Map(bruteOf(0, null).Zombies.map(zombie => [zombie.Id, zombie]));
+  return {hurt: headless.helpers.hitsOn(content, told, zombies, wall, 1400, 1750) > 0,
+    lands: told.strikes.get('zombie-1 1000').Lands, named: spans[1].harm()[0].By};
+}
+const landed = {hurt: true, lands: 1700, named: ['zombie-1']};
+const cancelled = {hurt: false, lands: null, named: []};
+
+test('Blow_LivingZombieWasStaggered_ExplainsNothing', t => {
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, cancelledBlow, {Hits: 1})]}), cancelled);
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, landedBlow)]}), landed);
+  // The next blow began after the cancel. It began before the landing of the first one, so that one cannot have landed.
+  const next = {...knifeBlow, At: 1690, ReadyAt: 2190, LandsAt: 2390};
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, next, {Hits: 1})]}), cancelled);
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, {...next, At: 1700})]}), landed);
+  const shot = {Strikes: [[0, 1650, 2850, 30_000]]};
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1750, null)], later: shot}), cancelled, 'a shot before the landing');
+});
+
+test('Blow_AuditIsBehind_IsToldByTheRecordsUntilThen', t => {
+  assert.deepEqual(blowFate(t, {audits: []}), landed, 'the planned landing, until the audit tells more');
+  assert.deepEqual(blowFate(t, {audits: [], first: null}), landed, 'a blow that no audit row knows');
+  const shaken = (at, look) => ({Hits: [[0, at, look, 4, 1]]});
+  assert.deepEqual(blowFate(t, {audits: [], later: shaken(1600, 2 | 32)}), cancelled, 'it staggered in the air');
+  assert.deepEqual(blowFate(t, {audits: [], air: shaken(1000, 2 | 64)}), cancelled, 'it fell as the blow began');
+  assert.deepEqual(blowFate(t, {audits: [], later: shaken(1600, 2)}), landed, 'a hit that did not shake it');
+  for (const at of [990, 1710]) assert.deepEqual(blowFate(t, {audits: [], later: shaken(at, 2 | 32)}), landed, String(at));
+  // An older audit row that comes late cannot bring a cancelled blow back.
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1500, knifeBlow)], later: shaken(1600, 2 | 32)}), cancelled);
+});
+
+test('Blow_ZombieKilledInItsWindUp_ExplainsNothing', t => {
+  assert.deepEqual(blowFate(t, {audits: [auditRow({Elapsed: 1750})], later: {dead: 1690}}), cancelled);
+  assert.deepEqual(blowFate(t, {audits: [auditRow({Elapsed: 1750})], later: {dead: 1710}}), landed);
+  assert.deepEqual(blowFate(t, {audits: [bruteOf(1600, cancelledBlow, {Hits: 1})], later: {dead: 1710}}), cancelled,
+    'it staggered and died after the planned landing');
+});
+
+test('CombatSpan_StrikerThatDied_LandsOnlyBefore', t => {
+  const content = headless.helpers.campaignContent(repository);
+  const lands = Died => {
+    const peer = gamePeer(t);
+    peer.record(auditRow({Zombies: [{Id: 'zombie-1', TargetId: 'survivor-01', Items: []}]}));
+    peer.write(spanRecord(100));
+    const span = headless.helpers.combatSpan({nonce: 'n'}, peer, {frame: 1}, content);
+    const Actors = [{Id: 'survivor-01', X: 0, Hostile: false}];
+    peer.write(spanRecord(200, {Actors, Hostiles: [{...crowd([500], [[0, 150, 1350, null]])[0], WindUps: [[0, 150, 600]]}]}),
+      spanRecord(700, {Actors, Bodies: [{Ids: ['zombie-1'], X: [50], Bits: [0], Died: [Died]}]}));
+    return [...span.read().strikes.values()].map(({Lands}) => Lands);
+  };
+  assert.deepEqual(lands(550), [null], 'killed in the wind-up');
+  assert.deepEqual(lands(650), [600]);
+});
+
 // Six zombies come to a player in a game that lets `limit` of them strike at once. The reader of the fight and its judge
 // look at each record, as `crowdAround` does, until a zombie has waited long enough or a rule is broken.
 test('CrowdAround_GameWithoutTheLimit_IsAlwaysCaught', t => {
@@ -2149,13 +2332,22 @@ test('Chronicle_WallLosesHealth_NamesWhoCouldReachIt', t => {
   const content = headless.helpers.campaignContent(repository);
   const wall = content.map.walls.find(site => site.id === 'right.wall.1');
   const face = headless.helpers.boxOf(content, wall.id).right;
+  peer.record(auditRow());
   peer.write(spanRecord(100));
   const span = headless.helpers.chronicle({nonce: 'n'}, peer, {frame: 1}, content);
   const at = (time, Health, hostiles) => spanRecord(time, {Sites: [{Id: wall.id, Health}], Hostiles: hostiles});
-  peer.write(at(120, 900, []), at(500, 890, crowd([face + 1000, face + 30_000, face + 1000], [[0, 300, 900, null],
-    [1, 300, 900, null], [2, 100, 900, null]])), at(900, 880, []));
-  assert.deepEqual(span.harm(), [{Subject: wall.id, At: 500, By: ['zombie-1']}, {Subject: wall.id, At: 900, By: []}],
-    'neither the one far away nor the one that struck before');
+  // The second one is far away, the third one landed before, the fourth one winds up, and the last one was cancelled.
+  const near = face + 1000;
+  const blows = [[0, 100, 300], [1, 100, 300], [2, 50, 110], [3, 400, 850], [4, 100, null]];
+  const Strikes = blows.map(([index, since]) => [index, since, 1300, null]);
+  const WindUps = blows.filter(([, , lands]) => lands !== null);
+  const [chunk] = crowd([near, face + 30_000, near, near, near], Strikes);
+  peer.write(at(120, 900, []), at(500, 890, [{...chunk, WindUps}]), at(900, 880, []), at(1000, 870, []));
+  assert.deepEqual(span.harm(), [{Subject: wall.id, At: 500, By: ['zombie-1']}, {Subject: wall.id, At: 900,
+    By: ['zombie-4']}, {Subject: wall.id, At: 1000, By: []}], 'only a blow that landed since the last record');
+  peer.write(at(1100, 870, [{...chunk, Strikes: [[0, 1050, 2000, null]], WindUps: [[0, 1050, 1200]]}]),
+    at(1300, 860, [{...chunk, Strikes: [[0, 1050, 2000, null]]}]));
+  assert.deepEqual(span.harm().at(-1), {Subject: wall.id, At: 1300, By: []}, 'a blow that was cancelled in the air');
 });
 
 test('Silence_ZombieNearOrNewValue_IsMarked', t => {

@@ -266,7 +266,7 @@ internal sealed class RunFlow
                 playerId: _services.Identity.Selected?.PlayerId ?? "");
         if (Screens.Recovery.Select(folder: folder))
         {
-            _tools.Scene.Restore(directory: folder ?? profiles);
+            _tools.Scene.Settings.Restore(directory: folder ?? profiles);
         }
 
         Screens.Enter();

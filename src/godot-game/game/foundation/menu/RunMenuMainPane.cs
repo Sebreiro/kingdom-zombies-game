@@ -70,7 +70,7 @@ internal sealed class RunMenuMainPane
         foreach ((RunMenuEntry entry, Button button) in _controls)
         {
             button.Visible = model.Entries.Contains(item: entry);
-            button.Text = _words.Entry(entry: entry, page: page, role: role, muted: false);
+            button.Text = _words.Entry(entry: entry, page: page, role: role, on: false);
         }
 
         _state.Visible = model.Entries.Contains(item: RunMenuEntry.Save);

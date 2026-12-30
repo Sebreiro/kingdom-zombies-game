@@ -31,21 +31,21 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _panel?.Dispose();
     }
 
-    internal FoundationRunMenu(Control root, MainThreadGateway gateway, FoundationInput input, SoundSettings sound,
-            ControlNames names, IInputWorkspace panels, Func<FoundationCoordinator?> coordinator,
+    internal FoundationRunMenu(Control root, MainThreadGateway gateway, FoundationInput input,
+            RootSettings settings, ControlNames names, IInputWorkspace panels, Func<FoundationCoordinator?> coordinator,
             Func<RunMenuAction, bool> act, Func<RunMenuFacts> facts)
     {
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
         _input = input;
-        _sound = sound;
+        _sound = settings.Sound;
         _names = names;
         _panels = panels;
         _coordinator = coordinator;
         _act = act;
         _facts = facts;
-        _model = new RunMenuModel(sound: sound, controls: input.Controls);
+        _model = new RunMenuModel(sound: settings.Sound, controls: input.Controls, picture: settings.Picture);
     }
 
     internal bool Open => _model.Open;

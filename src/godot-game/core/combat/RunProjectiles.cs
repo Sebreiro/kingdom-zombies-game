@@ -392,7 +392,24 @@ internal static class RunProjectiles
         }
 
         frame.Inventory = inventory;
-        frame.Population = frame.Population.Replace(previous: target, current: survivor);
+        frame.Population = frame.Population.Replace(previous: target, current: Noted(before: target, after: survivor,
+                contact: contact));
         return new ProjectileImpact(contact: contact, damage: receipt.Damage, hit: receipt);
+    }
+
+    /// <summary>
+    /// Writes an arrow or a spit that took health into the hit record of the body. Neither of them moves anybody.
+    /// </summary>
+    private static RunSurvivor Noted(RunSurvivor before, RunSurvivor after, ProjectileContact contact)
+    {
+        if (after.Health >= before.Health)
+        {
+            return after;
+        }
+
+        int flight = Math.Sign(value: contact.Arrow.Path.VelocityAt(now: contact.At).x);
+        return RunImpact.Noted(survivor: after, hit: new BodyHit(at: contact.At,
+                by: contact.Arrow.Type == ProjectileType.Spit ? RunImpact.Spit : RunImpact.Arrow,
+                side: flight == 0 ? before.Facing : -flight, effect: HitEffect.None, push: 0));
     }
 }

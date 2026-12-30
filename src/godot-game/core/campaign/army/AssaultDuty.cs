@@ -104,7 +104,7 @@ internal static class AssaultDuty
                 goods: goods);
         return status != CombatStatus.Accepted || candidate is null ? frame : RunCampPolicy.Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
-                        inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
+                        inventory: candidate.Inventory, world: candidate.World, combat: candidate.Combat));
     }
 
     /// <summary>Gets the world x of the side of the portal that looks to the camp.</summary>

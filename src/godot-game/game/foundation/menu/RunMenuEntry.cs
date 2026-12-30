@@ -9,6 +9,7 @@ internal enum RunMenuEntry
     Resume,
     Save,
     Sound,
+    Picture,
     Controls,
     Leave,
     Quit,
@@ -17,6 +18,12 @@ internal enum RunMenuEntry
     Ambience,
     Music,
     Mute,
+
+    /// <summary>The switch of the blood.</summary>
+    Blood,
+
+    /// <summary>The switch of the hit pause and the camera kick.</summary>
+    Shock,
     Binding,
     Reset,
     Back,

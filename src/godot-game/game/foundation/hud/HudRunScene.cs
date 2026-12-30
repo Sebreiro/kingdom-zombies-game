@@ -99,9 +99,10 @@ internal sealed class HudRunScene : IDisposable
         (long epoch, long at, string kind, string status, string? hand)? action = coordinator.ActionHudFeedback
                 is { } refused && Active(epoch: refused.epoch, at: refused.at, state: next, now: now) ? refused : null;
         (string key, HudNoticePart part)? told = action is { } blocked
-                ? HudNotices.For(kind: blocked.kind, status: blocked.status) : null;
+                ? _notice.Read(fight: next.Fight, refused: (blocked.at, blocked.kind, blocked.status,
+                        blocked.hand)) : null;
         PaneActions.UpdateActions(state: next, note: told is { } notice ? _copy.Text(id: notice.key) : null,
-                refused: next.RefusedHands(part: told?.part ?? HudNoticePart.None, hand: action?.hand),
+                refused: next.RefusedTiles(part: told?.part ?? HudNoticePart.None, hand: action?.hand),
                 browsing: browsing);
     }
 
@@ -252,6 +253,7 @@ internal sealed class HudRunScene : IDisposable
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
+    private readonly HudNotice _notice = new();
     private FoundationInventoryArt? _art;
     private Control? _panel;
     private Control? _damage;

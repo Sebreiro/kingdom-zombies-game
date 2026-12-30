@@ -272,7 +272,8 @@ test('SoloDriver_AllCases_ReferenceDefinedHelpers', async t => {
         return pure.has(name) ? run[name](...args) : Promise.reject(stop);
       }]));
     const solo = loadWith(soloFile, {'./survivors-rendered.cjs': stub});
-    assert.deepEqual(Object.keys(solo.cases).sort(), ['survivors.solo.combat', 'survivors.solo.inventory',
+    assert.deepEqual(Object.keys(solo.cases).sort(), ['survivors.solo.combat', 'survivors.solo.fight',
+      'survivors.solo.inventory',
       'survivors.solo.life', 'survivors.solo.movement', 'survivors.solo.stash', 'survivors.solo.world']);
     for (const [id, invoke] of Object.entries(solo.cases)) {
       calls.length = 0;
@@ -1363,6 +1364,89 @@ test('Interleaved_Receipts_BelongToTheirCase', async t => {
   });
 });
 
+// A game whose frame stands still while it starts a run: it acks the press, and nothing more until the run is there.
+function startingGame(t, stallMs) {
+  const directory = scratch(t);
+  const peer = {role: 'host', pid: 7, directory, sequence: 0, quitRequested: false,
+    budget: (left, message) => message.startsWith('RUN_START_SLOW') ? Math.min(left, 400) : left};
+  const requests = [];
+  const file = path.join(directory, 'input.request');
+  let busyUntil = 0, frame = 0, started = false;
+  const timer = setInterval(() => {
+    if (Date.now() < busyUntil) return;
+    fs.appendFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify({frame: ++frame, ready: started}) + '\n');
+    if (!fs.existsSync(file)) return;
+    const request = JSON.parse(fs.readFileSync(file, 'utf8'));
+    fs.rmSync(file);
+    requests.push([request.action, request.control ?? request.pressed, started]);
+    fs.writeFileSync(path.join(directory, 'input.ack'), request.sequence + '\n');
+    if (request.pressed) [busyUntil, started] = [Date.now() + stallMs, true];
+  }, 2);
+  t.after(() => clearInterval(timer));
+  return {state: {nonce, peers: [peer]}, peer, requests};
+}
+
+test('RunStart_FrameStandsStill_IsJudgedByItsOwnLimit', async t => {
+  await t.test('the key is released when the run is there, and the time of the start is recorded', async t => {
+    const {state, peer, requests} = startingGame(t, 150);
+    await native.startRun(state, peer, 'Menu/Host');
+    assert.deepEqual(requests, [['focus', 'Menu/Host', false], ['key', true, false], ['key', false, true]]);
+    const [{role, control: button, milliseconds, limit}] = state.starts;
+    assert.deepEqual([role, button, limit], ['host', 'Menu/Host', 12_000]);
+    assert(milliseconds >= 100, 'the start took its time: ' + milliseconds);
+  });
+  await t.test('a slow start fails with its name and not as a key without an answer', async t => {
+    const {state, peer} = startingGame(t, 60_000);
+    await assert.rejects(native.startRun(state, peer, 'Menu/Host'), {message:
+      'SUBJECT_TIMEOUT RUN_START_SLOW host has no run 12000 ms after Menu/Host'});
+    assert.equal(state.starts, undefined);
+  });
+});
+
+test('FightPicture_WithoutBlood_IsRejected', () => {
+  const {bloody} = require(soloFile).helpers;
+  const draw = extra => ({appearance: [{id: 'zombie-000001', kind: 'Hostiles', visible: true},
+    {id: 'fight', kind: 'FightEffects', visible: true, drops: 0, spots: 0, ...extra}]});
+  assert.equal(bloody(draw({drops: 3})), true, 'drops in the air');
+  assert.equal(bloody(draw({spots: 2})), true, 'spots on the ground');
+  assert.equal(bloody(draw()), false, 'only dust and sparks');
+  assert.equal(bloody(draw({drops: 3, visible: false})), false, 'a hidden layer');
+  assert.equal(bloody(draw({drops: undefined})), false, 'a record without counts');
+  assert.equal(bloody({appearance: []}), false, 'no layer');
+  const members = ['id', 'kind', 'visible', 'drops', 'spots'];
+  const source = fs.readFileSync(path.join(__dirname, '../../game/foundation/automation/FoundationDrawFigures.cs'), 'utf8');
+  const [, record] = source.match(/new\s*\{([^}]*"FightEffects"[^}]*)\}/);
+  assert.deepEqual(record.split(',').map(part => part.trim().split(' ')[0]), members, 'the game writes these members');
+});
+
+test('FightRounds_Late_AreRepeatedAndNamed', async t => {
+  const {Late, rounds} = require('./survivors-fights.cjs');
+  const printed = t.mock.method(console, 'log', () => {});
+  const play = (...ends) => async () => {
+    const end = ends.shift();
+    if (end instanceof Error) throw end;
+    return end;
+  };
+  const left = [];
+  const run = (state, ...ends) => rounds(state, async () => { left.push(state.case); }, play(...ends));
+  await t.test('a late round is left, named in the output and in the evidence, and played again', async () => {
+    const state = {case: 'a'};
+    assert.equal(await run(state, new Late('STEP_OUT_LATE 710 for 700'), 'in time'), 'in time');
+    assert.deepEqual([left.splice(0), state.late], [['a'], [{round: 1, reason: 'STEP_OUT_LATE 710 for 700'}]]);
+    assert.equal(printed.mock.calls.at(-1).arguments[0], 'LATE ROUND 1 of 3 in a: STEP_OUT_LATE 710 for 700');
+  });
+  await t.test('the third late round fails the case', async () => {
+    const state = {case: 'b'};
+    await assert.rejects(run(state, new Late('one'), new Late('two'), new Late('three'), 'never'), {message: 'three'});
+    assert.deepEqual([left.splice(0).length, state.late.length], [2, 3]);
+  });
+  await t.test('a wrong game is never played again', async () => {
+    const state = {case: 'c'};
+    await assert.rejects(run(state, new assert.AssertionError({message: 'the blow missed'}), 'never'), /the blow missed/);
+    assert.deepEqual([left, state.late], [[], undefined]);
+  });
+});
+
 const lan = require('./survivors-lan.cjs').helpers;
 const people = [['local', 'Host'], ['b1', 'Guest 1'], ['b2', 'Guest 2'], ['b3', 'Guest 3']];
 
@@ -1436,6 +1520,16 @@ test('StartingSurvivors_OfRunJson_AreTheCountTheDriversWaitFor', async t => {
     assert.deepEqual([art.actors, art.rigs.length, art.crowned.length], [startingSurvivors, startingSurvivors, 1]);
     assert(packaged.gameplayProbe.includes('get_child_count() != ' + startingSurvivors + ':'));
     packaged.verifyArt(state, structuredClone(art));
+    // The engine keeps the places on the sheet as 32-bit numbers. Another place is refused all the same.
+    const moved = by => {
+      const live = structuredClone(art);
+      const [rig] = live.crowned;
+      for (const [name, region] of Object.entries(rig.regions)) rig.regions[name] = region.map(value => Math.fround(value));
+      rig.regions.IT19_ArmBack[1] += by;
+      return live;
+    };
+    packaged.verifyArt(state, moved(0));
+    assert.throws(() => packaged.verifyArt(state, moved(0.01)), {code: 'ERR_ASSERTION'});
   });
   // Godot writes the import and remap files, so a fresh clone does not hold all of them.
   await t.test('every source file the package must hold is a file of the project', () => {
@@ -1512,6 +1606,167 @@ function heldDraw(drawFrame, cameraX, teammateX, extra = {}) {
   return {drawFrame, cameraX, input: {spectator: {Visible: true, Followed: null, Camera: -128, ...extra},
     survivors: {World: {Actors: [{Id: 'survivor-02', X: teammateX}]}}}};
 }
+
+// The same draw with the clock of the machine in milliseconds, which also numbers it. The game time is 14,848 ms
+// behind that clock unless it is given, as in the stored run of the death at 753.
+function clockDraw(now, cameraX, teammateX = -8000, elapsed = now - 14848) {
+  const draw = heldDraw(now, cameraX, teammateX);
+  draw.input.nowMilliseconds = now;
+  draw.input.survivors.World.Elapsed = elapsed;
+  return draw;
+}
+
+// Where the camera stands at `now` when a kick of `from` px starts at `start`: the law of CameraKick.
+function kickedTo(start, from, now, length = 150) {
+  const left = 1 - (now - start) / length;
+  return -128 + (left > 0 && left <= 1 ? from * left * left : 0);
+}
+
+test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
+  // The death is at 753 and the drawn blow touches at 803, so the frame at 15,650 is the last one before the touch
+  // and the kick starts at 15,700 at the latest. The stand-in stands to the right, so the picture goes to the left.
+  const blow = {way: -1, contact: 803};
+  const still = [clockDraw(16300, -128, -7400), clockDraw(16700, -128, -6850)];
+  const hold = (draws, by = blow) => lan.cameraHold([...draws, ...still], 'survivor-02', 1150, by);
+  // Frames of 16 ms with the camera where `place` puts it.
+  const frames = (place, to = 15890) => Array.from({length: Math.floor((to - 15650) / 16) + 1},
+    (_, index) => clockDraw(15650 + (16 * index), place(15650 + (16 * index))));
+  const measured = [clockDraw(15697, -129.24178, -8000, 845), clockDraw(15776, -128.14497, -8000, 923),
+    clockDraw(15822, -128, -8000, 969)];
+  const shown = clockDraw(15617, -128, -8000, 769);
+
+  await t.test('the kick of the stored run is a hold, from its first moved draw and from the draw before', () => {
+    assert.equal(hold(measured), true);
+    assert.equal(hold([shown, ...measured]), true);
+  });
+  await t.test('a whole kick in frames of 16 ms is a hold, and so is no kick at all', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now))), true);
+    assert.equal(hold(frames(() => -128)), true);
+  });
+  await t.test('the same pictures in a hold that no blow begins are no hold', () => {
+    assert.equal(hold(measured, null), false);
+    assert.equal(lan.cameraHold([...measured, ...still], 'survivor-02', 1150), false);
+  });
+  await t.test('a kick is 2 px of the world at most', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -2, now))), true);
+    assert.equal(hold(frames(now => kickedTo(15667, -2.05, now))), false);
+    assert.equal(hold(frames(now => kickedTo(15667, -5, now))), false);
+  });
+  await t.test('a kick goes away from the one who struck', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, 1.94, now))), false);
+    assert.equal(hold(frames(now => kickedTo(15667, 1.94, now)), {...blow, way: 1}), true);
+  });
+  await t.test('a kick starts within a long frame after the last frame before the touch', () => {
+    assert.equal(hold(frames(now => kickedTo(15700, -1.94, now))), true);
+    assert.equal(hold(frames(now => kickedTo(15730, -1.94, now))), false);
+    assert.equal(hold(frames(now => kickedTo(15900, -1.94, now), 16100)), false);
+  });
+  await t.test('the frame at the touch is not a frame before it', () => {
+    const draws = frames(now => kickedTo(15714, -1.94, now));
+    draws[1].input.survivors.World.Elapsed = blow.contact;
+    assert.equal(hold(draws), false);
+  });
+  await t.test('a kick starts 50 ms after the frame before the touch at the latest, and not 51 ms', () => {
+    const times = [15650, 15700, 15716, 15732, 15748, 15764, 15780, 15796, 15812, 15828, 15844, 15860];
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15700, -1.94, now)))), true);
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15701, -1.94, now)))), false);
+  });
+  await t.test('a kick does not start before the frame before the touch', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now)), {...blow, contact: 900}), false);
+  });
+  await t.test('a kick starts 1 ms after the frame before the touch at the earliest, and not in that frame', () => {
+    const times = [15650, 15651, 15667, 15683, 15699, 15715, 15731, 15747, 15763, 15779, 15795, 15811];
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15651, -1.94, now)))), true);
+    assert.equal(hold(times.map(now => clockDraw(now, kickedTo(15650, -1.94, now)))), false);
+  });
+  await t.test('a hold that begins late in the kick is a hold', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now)).filter(draw => draw.drawFrame >= 15767)), true);
+  });
+  await t.test('a hold that begins after the touch gets its kick within a long frame', () => {
+    const late = place => frames(place).filter(draw => draw.drawFrame >= 15698);
+    assert.equal(hold(late(now => kickedTo(15746, -1.94, now))), true);
+    assert.equal(hold(late(now => kickedTo(15762, -1.94, now))), false);
+  });
+  await t.test('a picture that fades faster or slower than a kick is no hold', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1, now, 135))), false);
+    assert.equal(hold(frames(now => kickedTo(15680, -1.9, now, 165))), false);
+  });
+  await t.test('a picture that waits beside its place and jumps back is no hold', () => {
+    assert.equal(hold(frames(now => now >= 15667 && now < 15800 ? -129.5 : -128)), false);
+  });
+  await t.test('a picture that slides back evenly is no hold', () => {
+    assert.equal(hold(frames(now => now >= 15667 && now < 15817 ? -128 - (1.94 * (15817 - now) / 150) : -128)),
+      false);
+  });
+  await t.test('a kick that ends early is no hold', () => {
+    assert.equal(hold(frames(now => now < 15720 ? kickedTo(15667, -1.94, now) : -128)), false);
+  });
+  await t.test('a second kick is no hold', () => {
+    assert.equal(hold(frames(now => kickedTo(15667, -1.94, now) + kickedTo(15850, -1, now) + 128, 16100)), false);
+  });
+  await t.test('a camera that moves during the kick is no hold', () => {
+    const draws = frames(now => kickedTo(15667, -1.94, now));
+    draws[3].input.spectator.Camera = -118.4;
+    assert.equal(hold(draws), false);
+  });
+  await t.test('a moved picture without the clock of every draw is no hold', () => {
+    const draws = frames(now => kickedTo(15667, -1.94, now));
+    delete draws[12].input.nowMilliseconds;
+    assert.equal(hold(draws), false);
+    assert.equal(hold([heldDraw(10, -129, -8000)]), false);
+  });
+  await t.test('a picture that rests beside the camera is no hold', () => {
+    const beside = draws => draws.map(draw => ({...draw, cameraX: draw.cameraX + 500}));
+    assert.equal(lan.cameraHold(beside([...measured, ...still]), 'survivor-02', 1150, blow), false);
+    assert.equal(lan.cameraHold(beside([heldDraw(10, -128, -8000), heldDraw(20, -128, -6850)]), 'survivor-02', 1150),
+      false);
+  });
+  await t.test('one still draw after the kick is no hold', () => {
+    assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow),
+      false);
+    assert.equal(lan.cameraHold([...measured.slice(0, 2), clockDraw(16300, -128, -7400),
+      clockDraw(16700, -128, -6850)], 'survivor-02', 1150, blow), true);
+  });
+});
+
+// The check of the death hold copies three numbers of the game's code, and only that hold gets the blow.
+test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
+  const source = fs.readFileSync(lanFile, 'utf8');
+  // A number that is not found would be equal to another one that is not found.
+  const number = (text, pattern) => {
+    const found = text.match(pattern);
+    assert(found, 'a number is written as ' + pattern);
+    return Number(found[1]);
+  };
+  assert.equal(number(source, /const strikeLeadMilliseconds = (\d+);/),
+    number(sourceFile('SoundHands.cs'), /const double LeadMilliseconds = (\d+);/));
+  assert.equal(number(source, /const kickFrameMilliseconds = (\d+);/),
+    number(sourceFile('CameraKick.cs'), /const double FrameMilliseconds = (\d+);/));
+  assert.equal(number(source, /const kickPixels = cameraKick\.pixels \/ ([\d.]+);/),
+    number(sourceFile('WorldCamera.cs'), /const double Zoom = ([\d.]+);/));
+  const calls = [...source.replace(/\s+/g, ' ').matchAll(/cameraHold\(([^{};]*?)\), '/g)].map(match => match[1]);
+  assert.deepEqual(calls, ['afterDeath(draw), identities[1].actor, 1150, killing',
+    'afterLoss(draw), identities[3].actor, 300', 'afterLoss(draw), null, 0']);
+  assert.match(source, /const killing = killingBlow\(death\.draw\.input, previous\.actor, 'fixture\.melee-a'\);/);
+});
+
+test('Succession_KillingBlow_TellsTheSideAndTheTouch', async t => {
+  const row = (struckX, facing) => ({survivors: {World: {
+    Corpses: [{Id: 'run.corpse.1', SurvivorId: 'survivor-01', X: -8000, At: 753}],
+    Actors: [{Id: 'survivor-02', X: -8000}, {Id: 'fixture.melee-a', X: struckX, Facing: facing}]}}});
+  await t.test('the picture goes away from the one who struck, and the blow touches 50 ms after the death', () => {
+    assert.deepEqual(lan.killingBlow(row(-7110, -1), 'survivor-01', 'fixture.melee-a'), {way: -1, contact: 803});
+    assert.deepEqual(lan.killingBlow(row(-8890, 1), 'survivor-01', 'fixture.melee-a'), {way: 1, contact: 803});
+  });
+  await t.test('at one place the picture goes the way the one who struck faces', () => {
+    assert.equal(lan.killingBlow(row(-8000, -1), 'survivor-01', 'fixture.melee-a').way, -1);
+    assert.equal(lan.killingBlow(row(-8000, 1), 'survivor-01', 'fixture.melee-a').way, 1);
+  });
+  await t.test('a body or a striker that is not there is refused', () => {
+    assert.throws(() => lan.killingBlow(row(-7110, -1), 'survivor-03', 'fixture.melee-a'));
+    assert.throws(() => lan.killingBlow(row(-7110, -1), 'survivor-01', 'fixture.melee-b'));
+  });
+});
 
 test('Succession_CameraHold_RequiresDistinctDraws', async t => {
   await t.test('one pose over two distinct draws while the teammate travels is a hold', () => {

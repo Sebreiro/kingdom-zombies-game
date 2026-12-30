@@ -115,6 +115,20 @@ function attributes(map) {
     .map(([key, value]) => ' ' + key + '="' + (typeof value === 'number' ? fmt(value) : value) + '"').join('');
 }
 
+// The box that drawn fragments keep to. The points that pull a curve count as well, so the box is never too small. The
+// lines of a fragment may stand out of it by half their width.
+function drawn(svg) {
+  const points = [];
+  for (const [, path] of svg.matchAll(/ d="([^"]*)"/g)) {
+    const values = path.match(/-?[\d.]+/g).map(Number);
+    for (let index = 0; index + 1 < values.length; index += 2) points.push([values[index], values[index + 1]]);
+  }
+  for (const [, x, y, r] of svg.matchAll(/<circle cx="([^"]*)" cy="([^"]*)" r="([^"]*)"/g)) {
+    points.push([x - r, y - r], [Number(x) + Number(r), Number(y) + Number(r)]);
+  }
+  return bounds(points);
+}
+
 // Collects gradient definitions and hands out SVG fragments. One painter serves one sheet, so gradient ids are
 // unique inside the file.
 class Painter {
@@ -195,6 +209,6 @@ function polyline(points) {
 }
 
 module.exports = {
-  Painter, attributes, bounds, clamp, dim, fmt, lerp, mix, outline, palette, polygon, polyline, shade, smoothClosed,
-  smoothOpen, smoothstep,
+  Painter, attributes, bounds, clamp, dim, drawn, fmt, lerp, mix, outline, palette, polygon, polyline, shade,
+  smoothClosed, smoothOpen, smoothstep,
 };

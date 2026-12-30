@@ -498,7 +498,8 @@ public sealed class ZombieTargetTests
 
     /// <summary>
     /// A shambler breaks the wall in its way, walks on and kills the survivor behind it. Each strike does its damage
-    /// at once, costs 3 stamina and shows as a blow without an aim. The revision in which the wall died restores.
+    /// when its wind-up is over, costs 3 stamina and shows as a blow without an aim. The revision in which the wall
+    /// died restores.
     /// </summary>
     [Fact]
     public void Strike_Tracer_WallThenSurvivor()
@@ -513,15 +514,20 @@ public sealed class ZombieTargetTests
         });
         SurvivorsMeleeTests.Survivor(session: session, id: First).Strikes.ShouldBe(expected: 0);
         (long step, decimal health, int strikes)[] times =
-                [(16, 12, 1), (1199, 12, 1), (1, 4, 2), (1199, 4, 2), (1, 0, 3)];
+        [
+            (16, 20, 1), (449, 20, 1), (1, 12, 1), (749, 12, 1), (1, 12, 2), (450, 4, 2), (749, 4, 2), (1, 4, 3),
+            (450, 0, 3),
+        ];
+        int struck = 0;
         foreach ((long step, decimal health, int strikes) in times)
         {
             session.Step(elapsedMilliseconds: step);
             Health(session: session, id: Wall(side: 1)).ShouldBe(expected: health);
             RunSurvivor zombie = SurvivorsMeleeTests.Survivor(session: session, id: First);
             (zombie.Strikes, zombie.StrikeAim).ShouldBe(expected: (strikes, null));
-            if (step != 1199)
+            if (strikes > struck)
             {
+                struck = strikes;
                 zombie.Stamina.ShouldBe(expected: 97);
                 zombie.StrikeAt.ShouldBe(expected: CampSafetyTests.Root(session: session).ElapsedMilliseconds);
             }
@@ -536,9 +542,12 @@ public sealed class ZombieTargetTests
         owned.ShouldNotBeEmpty();
         session.Step(elapsedMilliseconds: 5000);
         Standing(session: session).ShouldBe(expected: 21_100);
+        SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 10);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 2);
         CampSafetyTests.Root(session: session).Combat.FatalHits.ShouldBeEmpty();
-        session.Step(elapsedMilliseconds: 1200);
+        session.Step(elapsedMilliseconds: 1200 - FightDriver.WindUp);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         RunPublication root = CampSafetyTests.Root(session: session);
         SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 0);
         DamageHit hit = root.Combat.FatalHits.ShouldHaveSingleItem();
@@ -553,7 +562,7 @@ public sealed class ZombieTargetTests
 
     /// <summary>
     /// A weapon of a brute acts with its factor on people and structures alike and wears once per strike. Two weapons
-    /// strike in the same step.
+    /// land in the same step.
     /// </summary>
     [Theory]
     [InlineData("IT-05", null, "35.1")]
@@ -575,6 +584,7 @@ public sealed class ZombieTargetTests
             }
 
             session.Step(elapsedMilliseconds: 16);
+            session.Step(elapsedMilliseconds: 700);
             (wall ? Health(session: session, id: Wall(side: 1)) + 750
                     : SurvivorsMeleeTests.Survivor(session: session, id: Person).Health + 900)
                     .ShouldBe(expected: 1000 - lost);
@@ -598,13 +608,15 @@ public sealed class ZombieTargetTests
                 owner: First);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-19", slot: "body-armor", owner: Person);
         session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         decimal left = SurvivorsMeleeTests.Survivor(session: session, id: Person).Health;
         left.ShouldBe(expected: 100 - 8 * (1 - session.Definitions.Combat.ArmorByItem["IT-19"].Reduction));
         left.ShouldBeGreaterThan(expected: 92);
         session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: bow.Condition);
         Place(session: session, id: Person, at: -30_000);
         Build(session: session, defenses: [Built(side: 1)]);
-        session.Step(elapsedMilliseconds: 1200);
+        session.Step(elapsedMilliseconds: 1200 - FightDriver.WindUp);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         Health(session: session, id: Wall(side: 1)).ShouldBe(expected: 242);
     }
 
@@ -620,10 +632,12 @@ public sealed class ZombieTargetTests
         Zombie(session: session, at: at);
         session.Step(elapsedMilliseconds: 0);
         decimal before = Health(session: session, id: RunCampSites.MainId);
-        CampBundle struck = Acted(session: session);
+        CampBundle struck = FightDriver.Strike(session: session);
         RunCampSites.DefenseOf(world: struck.World, id: RunCampSites.MainId).ShouldNotBeNull().Health
                 .ShouldBe(expected: before - damage);
         session.Step(elapsedMilliseconds: 16);
+        Health(session: session, id: RunCampSites.MainId).ShouldBe(expected: before);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         Health(session: session, id: RunCampSites.MainId).ShouldBe(expected: before - 8);
     }
 
@@ -663,8 +677,8 @@ public sealed class ZombieTargetTests
 
     /// <summary>
     /// E023: a target at exactly the reach is struck and one that is a little farther is not. Six of seven zombies at
-    /// a wall strike and three of four at a person, the nearest ones, also while they cool down. The one without a
-    /// place stands, pays nothing and starts no cooldown.
+    /// a wall strike and three of four at a person, the nearest ones, also while they wind up and cool down. The one
+    /// without a place stands, pays nothing and starts no cooldown.
     /// </summary>
     [Fact]
     public void Phase08_E023_LimitsAndReachAreInclusive()
@@ -673,12 +687,13 @@ public sealed class ZombieTargetTests
         {
             FoundationSession person = Field(person: 27_000);
             Zombie(session: person, at: at);
-            HealthOf(population: Acted(session: person).Population, id: Person).ShouldBe(expected: struck ? 92 : 100);
+            HealthOf(population: FightDriver.Strike(session: person).Population, id: Person).ShouldBe(
+                    expected: struck ? 92 : 100);
             FoundationSession wall = Field();
             Zombie(session: wall, at: at);
             Build(session: wall, defenses: [Built(side: 1)]);
-            RunCampSites.DefenseOf(world: Acted(session: wall).World, id: Wall(side: 1)).ShouldNotBeNull().Health
-                    .ShouldBe(expected: struck ? 242 : 250);
+            RunCampSites.DefenseOf(world: FightDriver.Strike(session: wall).World, id: Wall(side: 1))
+                    .ShouldNotBeNull().Health.ShouldBe(expected: struck ? 242 : 250);
         }
 
         foreach ((bool wall, int limit) in new[] { (true, 6), (false, 3) })
@@ -697,9 +712,10 @@ public sealed class ZombieTargetTests
             {
                 session.Step(elapsedMilliseconds: 100);
                 int rounds = 1 + (step - 1) / 12;
+                int landed = (step + 6) / 12;
                 (wall ? Health(session: session, id: Wall(side: 1)) - 150
                         : SurvivorsMeleeTests.Survivor(session: session, id: Person).Health)
-                        .ShouldBe(expected: 100 - 8 * limit * rounds);
+                        .ShouldBe(expected: 100 - 8 * limit * landed);
                 near.ShouldAllBe(elementPredicate: id =>
                         SurvivorsMeleeTests.Survivor(session: session, id: id).Strikes == rounds);
                 RunSurvivor waiting = SurvivorsMeleeTests.Survivor(session: session, id: First);
@@ -736,7 +752,7 @@ public sealed class ZombieTargetTests
         Zombie(session: session, at: 28_100);
         Build(session: session, defenses: [Built(side: 1)]);
         Aim(session: session, target: target);
-        CampBundle acted = Acted(session: session);
+        CampBundle acted = FightDriver.Strike(session: session);
         foreach (string id in new[] { Person, "survivor-02", "survivor-03" })
         {
             HealthOf(population: acted.Population, id: id).ShouldBe(expected: CampSafetyTests.Same(left: id,
@@ -762,22 +778,26 @@ public sealed class ZombieTargetTests
         Repeat(session: session, sequence: 1);
         Struck(session: session).ShouldBe(expected: (0, null, 250));
         session.Step(elapsedMilliseconds: 16);
+        Struck(session: session).ShouldBe(expected: (1, 16, 250));
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         Struck(session: session).ShouldBe(expected: (1, 16, 242));
         Repeat(session: session, sequence: 2);
         Struck(session: session).ShouldBe(expected: (1, 16, 242));
-        session.Step(elapsedMilliseconds: 1199);
+        session.Step(elapsedMilliseconds: 1199 - FightDriver.WindUp);
         Struck(session: session).ShouldBe(expected: (1, 16, 242));
         Repeat(session: session, sequence: 3);
         session.Step(elapsedMilliseconds: 1);
+        Struck(session: session).ShouldBe(expected: (2, 1216, 242));
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         Struck(session: session).ShouldBe(expected: (2, 1216, 234));
         Repeat(session: session, sequence: 4);
-        session.Step(elapsedMilliseconds: 1200);
-        Struck(session: session).ShouldBe(expected: (3, 2416, 226));
+        session.Step(elapsedMilliseconds: 1200 - FightDriver.WindUp);
+        Struck(session: session).ShouldBe(expected: (3, 2416, 234));
     }
 
     /// <summary>
-    /// E029: two zombies strike a person with 5 health in the same step. The lower ID kills it. The other one strikes
-    /// nobody, pays nothing and starts no cooldown. There is one death and one corpse.
+    /// E029: the blows of two zombies land on a person with 5 health in the same step. The lower ID kills it. The other
+    /// one paid for its blow when it began, but it hits nobody. There is one death and one corpse.
     /// </summary>
     [Fact]
     public void Phase08_E029_DeadTargetTakesNothingMore()
@@ -787,6 +807,7 @@ public sealed class ZombieTargetTests
         string second = ZombieArchetypeTests.Zombie(session: session, archetype: "shambler", x: Local(at: 27_500));
         Wound(session: session, id: Person, health: 5);
         session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         RunPublication root = CampSafetyTests.Root(session: session);
         root.Combat.FatalHits.ShouldHaveSingleItem().SourceId.ShouldBe(expected: First);
         root.Loot.Deaths.Count.ShouldBe(expected: 1);
@@ -794,11 +815,14 @@ public sealed class ZombieTargetTests
         SurvivorsMeleeTests.Survivor(session: session, id: First).Strikes.ShouldBe(expected: 1);
         RunSurvivor late = SurvivorsMeleeTests.Survivor(session: session, id: second);
         (late.Strikes, late.Stamina, late.AttackAvailableAt, late.StrikeAt, late.LastStaminaSpend).ShouldBe(
-                expected: (0, 100, null, null, null));
+                expected: (1, 97, 1216, 16, 16));
         CampOrderTests.RoundTrip(session: session);
     }
 
-    /// <summary>The place of a dead striker belongs to the next zombie in the next step.</summary>
+    /// <summary>
+    /// The place of a dead striker belongs to the next zombie in the next step. The blow that the dead one had in the
+    /// air never lands.
+    /// </summary>
     [Fact]
     public void Slot_OfADeadStriker_GoesToTheNextOne()
     {
@@ -814,7 +838,8 @@ public sealed class ZombieTargetTests
         SurvivorsMeleeTests.Survivor(session: session, id: First).Health.ShouldBe(expected: 0);
         session.Step(elapsedMilliseconds: 16);
         Strikes(session: session, ids: zombies).ShouldBe(expected: [1, 1, 1, 1, 1, 1, 1]);
-        Health(session: session, id: Wall(side: 1)).ShouldBe(expected: 250 - 7 * 8);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
+        Health(session: session, id: Wall(side: 1)).ShouldBe(expected: 250 - 6 * 8);
     }
 
     /// <summary>
@@ -864,6 +889,7 @@ public sealed class ZombieTargetTests
         string[] zombies = Group(session: session, count: 3, at: 28_100);
         session.Step(elapsedMilliseconds: 100);
         Strikes(session: session, ids: zombies).ShouldBe(expected: [1, 1, 1]);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         HealthOf(population: session.Population, id: Person).ShouldBe(expected: 100 - 3 * 8);
         Place(session: session, id: "survivor-02", at: 29_000);
         string first = Group(session: session, count: 1, at: 26_500)[0];
@@ -873,13 +899,13 @@ public sealed class ZombieTargetTests
                 comparer: StringComparer.Ordinal)).ShouldAllBe(elementPredicate: row => row.TargetId == "survivor-02");
         session.Step(elapsedMilliseconds: 1);
         CampOrderTests.RoundTrip(session: session);
-        for (int step = 1; step <= 11; step++)
+        for (int step = 1; step <= 7; step++)
         {
             session.Step(elapsedMilliseconds: 100);
             Strikes(session: session, ids: [first, second]).ShouldBe(expected: [0, 1]);
         }
 
-        session.Step(elapsedMilliseconds: 99);
+        session.Step(elapsedMilliseconds: 49);
         Strikes(session: session, ids: [first]).ShouldBe(expected: [1]);
     }
 
@@ -943,12 +969,14 @@ public sealed class ZombieTargetTests
         }
 
         session.Step(elapsedMilliseconds: 16);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         zombies.ShouldAllBe(elementPredicate: id => SurvivorsMeleeTests.Survivor(session: session, id: id)
                 .AttackAvailableAt > 1000);
         Place(session: session, id: Person, at: 29_000);
         string ready = Group(session: session, count: 1, at: 30_000)[0];
         session.Step(elapsedMilliseconds: 16);
         Strikes(session: session, ids: [ready]).ShouldBe(expected: [1]);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 92);
     }
 
@@ -1097,6 +1125,7 @@ public sealed class ZombieTargetTests
 
         session.Step(elapsedMilliseconds: 16);
         Strikes(session: session, ids: zombies).ShouldBe(expected: [1, 1, 1, 1]);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         SurvivorsMeleeTests.Survivor(session: session, id: Person).Health.ShouldBe(expected: 100 - 3 * 8);
         Health(session: session, id: Wall(side: 1)).ShouldBe(expected: 242);
     }
@@ -1240,13 +1269,16 @@ public sealed class ZombieTargetTests
         }
 
         session.Step(elapsedMilliseconds: 10);
-        Struck(session: session).ShouldBe(expected: (1, 90, 242));
+        Struck(session: session).ShouldBe(expected: (1, 90, 250));
         SurvivorsMeleeTests.Survivor(session: session, id: First).Stamina.ShouldBe(expected: 0.08m);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
+        Struck(session: session).ShouldBe(expected: (1, 90, 242));
     }
 
     /// <summary>
     /// Twelve seconds at a wall give the same health, stamina, wear and strike times in short steps, in longer ones
-    /// and with a restore after five seconds. The steps divide the interval of the hand.
+    /// and with a restore after 4.2 seconds, when no blow is in the air. The steps divide the interval of the hand. The
+    /// last blow does not land any more.
     /// </summary>
     [Theory]
     [InlineData(null, 400, 11)]
@@ -1266,7 +1298,7 @@ public sealed class ZombieTargetTests
             var times = new List<decimal?>();
             for (int elapsed = 0; elapsed < 12_000; elapsed += step)
             {
-                if (restore && elapsed == 5000)
+                if (restore && elapsed == 4200)
                 {
                     session = Loaded(data: session.CaptureRunSnapshot());
                 }
@@ -1282,7 +1314,7 @@ public sealed class ZombieTargetTests
             RunSurvivor zombie = SurvivorsMeleeTests.Survivor(session: session, id: First);
             zombie.Strikes.ShouldBe(expected: strikes);
             decimal? condition = hand is null ? null : session.Inventory.Find(itemId: hand.Id)?.Condition;
-            condition.ShouldBe(expected: hand?.Condition - strikes);
+            condition.ShouldBe(expected: hand?.Condition - (strikes - 1));
             ends.Add(item: FormattableString.Invariant(formattable:
                     $"{Health(session: session, id: Wall(side: 1))}/{zombie.Stamina}/{condition}/")
                     + string.Join(separator: ',', values: times));
@@ -1413,23 +1445,28 @@ public sealed class ZombieTargetTests
     {
         FoundationSession session = Guarded(other: 18_900);
         session.Step(elapsedMilliseconds: 16);
+        Attackers(session: session).ShouldBeEmpty();
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
         Health(session: session, id: Tower).ShouldBe(expected: 242);
         CampGuardTests.Slots(session: session).ShouldHaveSingleItem().TargetId.ShouldBe(expected: "stand-in");
-        Attackers(session: session).ShouldBe(expected: [(Tower, First, 16)]);
+        Attackers(session: session).ShouldBe(expected: [(Tower, First, 466)]);
         CampOrderTests.RoundTrip(session: session);
         session.Step(elapsedMilliseconds: 16);
         CampGuardTests.Slots(session: session).ShouldHaveSingleItem().TargetId.ShouldBe(expected: First);
-        session.Step(elapsedMilliseconds: 1184);
-        Attackers(session: session).ShouldBe(expected: [(Tower, First, 1216)]);
+        session.Step(elapsedMilliseconds: 734);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
+        Attackers(session: session).ShouldBe(expected: [(Tower, First, 1666)]);
 
         FoundationSession nearer = Guarded(other: 19_000);
         nearer.Step(elapsedMilliseconds: 16);
+        nearer.Step(elapsedMilliseconds: FightDriver.WindUp);
         nearer.Step(elapsedMilliseconds: 16);
-        Attackers(session: nearer).ShouldBe(expected: [(Tower, First, 16)]);
+        Attackers(session: nearer).ShouldBe(expected: [(Tower, First, 466)]);
         CampGuardTests.Slots(session: nearer).ShouldHaveSingleItem().TargetId.ShouldBe(expected: "stand-in");
 
         FoundationSession fallen = Guarded(other: 18_900, health: 8);
         fallen.Step(elapsedMilliseconds: 16);
+        fallen.Step(elapsedMilliseconds: FightDriver.WindUp);
         Health(session: fallen, id: Tower).ShouldBe(expected: 0);
         Attackers(session: fallen).ShouldBeEmpty();
         CampOrderTests.RoundTrip(session: fallen);
@@ -1442,12 +1479,14 @@ public sealed class ZombieTargetTests
         FoundationSession main = Field();
         Zombie(session: main, at: 1350);
         main.Step(elapsedMilliseconds: 16);
-        Attackers(session: main).ShouldBe(expected: [(RunCampSites.MainId, First, 16)]);
+        main.Step(elapsedMilliseconds: FightDriver.WindUp);
+        Attackers(session: main).ShouldBe(expected: [(RunCampSites.MainId, First, 466)]);
         CampOrderTests.RoundTrip(session: main);
         FoundationSession wall = Field();
         Zombie(session: wall, at: 28_100);
         Build(session: wall, defenses: [Built(side: 1)]);
         wall.Step(elapsedMilliseconds: 16);
+        wall.Step(elapsedMilliseconds: FightDriver.WindUp);
         Health(session: wall, id: Wall(side: 1)).ShouldBe(expected: 242);
         Attackers(session: wall).ShouldBeEmpty();
         CampOrderTests.RoundTrip(session: wall);
@@ -1717,11 +1756,15 @@ public sealed class ZombieTargetTests
                 .Select(selector: group => (group.Key, group.Count()))];
     }
 
-    /// <summary>Counts for each target the living zombies whose strike at it still keeps them from the next.</summary>
+    /// <summary>
+    /// Counts for each target the living zombies whose strike at it still keeps them from the next: it is in the air,
+    /// or its interval is not over.
+    /// </summary>
     private static Dictionary<string, int> Held(RunPublication root)
     {
         return root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0
-                && row.StruckId is not null && row.AttackAvailableAt > root.ElapsedMilliseconds)
+                && row.StruckId is not null && (row.LandsAt.HasValue
+                        || row.AttackAvailableAt > root.ElapsedMilliseconds))
                 .GroupBy(keySelector: row => row.StruckId.ShouldNotBeNull(), comparer: StringComparer.Ordinal)
                 .ToDictionary(keySelector: group => group.Key, elementSelector: group => group.Count(),
                         comparer: StringComparer.Ordinal);
@@ -1747,7 +1790,7 @@ public sealed class ZombieTargetTests
         }
 
         return [.. root.Population.Survivors.Where(predicate: row => row.Hostile && row.Health > 0
-                && !(row.AttackAvailableAt > root.ElapsedMilliseconds)
+                && row.LandsAt is null && !(row.AttackAvailableAt > root.ElapsedMilliseconds)
                 && RunCombat.MeleeReach(definitions: root.Definitions, inventory: root.Inventory, survivor: row)
                         is { } reach && free.Exists(match: at => Math.Abs(value: row.PositionSubunitsExact - at)
                                 <= reach)).Select(selector: row => row.Id)];
@@ -1837,14 +1880,6 @@ public sealed class ZombieTargetTests
     {
         return Changed(file: "combat.json", ("\"structure\": 6", "\"structure\": " + structure),
                 ("\"survivor\": 3", "\"survivor\": " + survivor));
-    }
-
-    /// <summary>Lets the zombies of the committed root strike where they stand, without a published step.</summary>
-    private static CampBundle Acted(FoundationSession session)
-    {
-        RunPublication root = CampSafetyTests.Root(session: session);
-        return ZombieStrikes.Act(root: root, interval: new CampInterval(previous: root.ElapsedMilliseconds - 1,
-                now: root.ElapsedMilliseconds, definitions: root.Definitions, campaign: root.Campaign));
     }
 
     /// <summary>Gives a run with one zombie and one person that has its first choice.</summary>

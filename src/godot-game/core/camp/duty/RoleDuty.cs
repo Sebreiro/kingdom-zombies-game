@@ -144,7 +144,7 @@ internal static class RoleDuty
         CampBundle bundle = RunCampPolicy.Of(root: root);
         foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
-            if (!root.Population.Leased(survivorId: survivor.Id)
+            if (!root.Population.Leased(survivorId: survivor.Id) && !survivor.IsDown(now: interval.Now)
                     && RunCampPeople.Changing(state: bundle.Camp.People, survivorId: survivor.Id))
             {
                 bundle = Settle(bundle: bundle, definitions: root.Definitions, survivor: survivor);
@@ -153,7 +153,7 @@ internal static class RoleDuty
 
         foreach (RunSurvivor survivor in bundle.Population.Ordinary())
         {
-            if (!bundle.Population.Leased(survivorId: survivor.Id)
+            if (!bundle.Population.Leased(survivorId: survivor.Id) && !survivor.IsDown(now: interval.Now)
                     && (bundle.Camp.Works.Alarm is not null
                             || !RunCampSafety.IsCivilian(definitions: root.Definitions, role: survivor.Role))
                     && bundle.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind

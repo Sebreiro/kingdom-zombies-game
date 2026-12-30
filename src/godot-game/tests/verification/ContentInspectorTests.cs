@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
+using KingdomZombies.Core.Content;
 using Shouldly;
 using Xunit;
 
@@ -167,6 +168,43 @@ public sealed class ContentInspectorTests
         Should.Throw<NotSupportedException>(actual: () => ((IDictionary)restored.Expected).Clear());
         ContentPack.Load(index: new byte[ContentPack.MaxDocumentBytes + 1], expectations: null, read: Read)
                 .Entries.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Only the text pack may be larger than 1 MiB, and a path that only looks like it may not. The description of the
+    /// fields of the presentation file stands in its own page, so that file needs no more than the others.
+    /// </summary>
+    [Theory]
+    [InlineData("content/config/presentation.json", 1_048_576)]
+    [InlineData("content/packs/common.json", 2_097_152)]
+    [InlineData("content/packs/Common.json", ContentPack.MaxDocumentBytes)]
+    [InlineData("content/packs/common.json.bak", ContentPack.MaxDocumentBytes)]
+    [InlineData("content/config/combat.json", ContentPack.MaxDocumentBytes)]
+    [InlineData("content/packs/text-data.json", ContentPack.MaxDocumentBytes)]
+    [InlineData("", ContentPack.MaxDocumentBytes)]
+    public void Parse_LargestDocument_IsAcceptedAndOneByteMoreIsNot(string path, int limit)
+    {
+        ContentPack.DocumentLimit(path: path).ShouldBe(expected: limit);
+        PackFields.Parse(bytes: Padded(length: limit), path: path).Dispose();
+        Should.Throw<FormatException>(actual: () => PackFields.Parse(bytes: Padded(length: limit + 1), path: path))
+                .Message.ShouldBe(expected: "document missing/empty/oversized");
+    }
+
+    /// <summary>The page Data and text of the inspection hub has the same bounds as the packs.</summary>
+    [Theory]
+    [InlineData("content/config/presentation.json", 1_048_576)]
+    [InlineData("content/config/zombies.json", ContentPack.MaxDocumentBytes)]
+    public void Parse_LargestDocumentOfTheHub_IsAcceptedAndOneByteMoreIsNot(string path, int limit)
+    {
+        var game = Assembly.Load(rawAssembly: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/.godot/mono/temp/bin/Debug/KingdomZombies.dll")));
+        MethodInfo parse = game.GetType(name: "KingdomZombies.Inspection.Data.DataTextJson", throwOnError: true)
+                ?.GetMethod(name: "Parse", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
+                ?? throw new InvalidOperationException();
+        parse.Invoke(obj: null, parameters: [Padded(length: limit), path]).ShouldNotBeNull();
+        Should.Throw<TargetInvocationException>(actual: () => parse.Invoke(obj: null,
+                parameters: [Padded(length: limit + 1), path])).InnerException.ShouldBeOfType<InvalidDataException>()
+                .Message.ShouldContain(expected: path + " bytes bound/BOM");
     }
 
     /// <summary>Equal display names and explicit shared bytes never collapse distinct output IDs.</summary>
@@ -427,6 +465,12 @@ public sealed class ContentInspectorTests
                     "bW1hcnkiXQpsYXlvdXRfbW9kZSA9IDIKdGV4dCA9ICJTb3VyY2UvaGVhZGxlc3MgdmVyaWZpZWQ7IHZpc3VhbCByZXZpZXcg" +
                     "cGVuZGluZyIKCltub2RlIG5hbWU9IlBhY2tTdGF0dXMiIHR5cGU9IkxhYmVsIiBwYXJlbnQ9IlN1bW1hcnkiXQpsYXlvdXRf" +
                     "bW9kZSA9IDIKdGV4dCA9ICJQYWNrIGluY29tcGxldGUg4oCUIHRyYWNlciBtYXN0ZXIgb25seSIK";
+
+    /// <summary>An empty object with spaces behind it, as long as asked for.</summary>
+    private static byte[] Padded(int length)
+    {
+        return Encoding.UTF8.GetBytes(s: "{}".PadRight(totalWidth: length));
+    }
 
     private static byte[]? Read(string path)
     {

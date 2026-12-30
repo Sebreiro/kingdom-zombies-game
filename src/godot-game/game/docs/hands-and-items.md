@@ -17,6 +17,20 @@ A held button strikes again when the own interval of its hand is over. It reads 
 - **Interval.** The host keeps the last strike of each hand, and a save holds it, so a loaded run waits as the saved one. The private HUD header sends the start and the end of each interval, and [FoundationHudState](../foundation/hud/FoundationHudState.cs) turns them into the shade of each hand tile. It also holds the notices of a refused attack, and `RefusedHands` tells which hand tile a notice marks.
 - **Rest.** When a player leaves, `Release` in [RunPopulation](../../core/population/RunPopulation.cs) calls `Rest` in [RunPosture](../../core/population/RunPosture.cs), so the next player gets the survivor with the string down and the bag closed.
 
+### Heavy blow and shove
+
+While `HeavyBlow` (Ctrl) is held, a fresh press of a hand that strikes asks for a heavy blow of that hand. [FoundationHandInput](../foundation/world/FoundationHandInput.cs) asks once in each press, and the held button repeats nothing until a new press. A bow draws as ever. `Shove` (F) asks once in each press. [HandRequest](../foundation/world/HandRequest.cs) writes both as requests: a heavy blow is `attack` with `Hand` and `Heavy`, and a shove is `shove` with only the aim.
+
+- **Hand at the landing.** A heavy blow lands only with what the hand held at the press ([RunHeavyBlow](../../core/combat/RunHeavyBlow.cs)). When the hand holds something else by then, or the weapon broke, the blow is lost, and its stamina and its wait stay.
+- **On the ground.** A survivor that lies opens no bag: [FoundationBagWorkspace](../foundation/inventory/FoundationBagWorkspace.cs) starts no opening and ends a running one. It moves items only inside its own gear; every other move is answered `Rejected`, and the inventory says "Knocked down. Wait until you stand."
+- **Drawn bow.** The host lets the string down for a shove that it accepts and keeps it drawn for one that it refuses. [FoundationHandsInput](../foundation/world/FoundationHandsInput.cs) therefore keeps the bow still until the answer. A fall lets the string down without a request.
+- **Stagger and fall.** A held hand waits for `HeldUntil` of [HudStateFight](../foundation/hud/HudStateFight.cs) and strikes on. The shot of a released bow waits for the end of a stagger too.
+- **Tiles.** [HudStateTile](../foundation/hud/HudStateTile.cs) decides what the tiles of the hands and of the shove show, in this order: "Down", "Staggered", "Heavy" with a bar that fills while the blow winds up, and the shade of the wait.
+- **Notices.** The host answers "Rejected" to a survivor that is down and "Cooldown" to one that staggers. `Notice` of [FoundationHudState](../foundation/hud/FoundationHudState.cs) names the true reason, and [HudNotice](../foundation/hud/HudNotice.cs) keeps it while the notice shows.
+- **Sound of a blow.** A light strike of a survivor and a kick land 50 ms after their start. A heavy blow and a zombie's blow land at the published landing time. [SoundFalls](../foundation/sound/characters/SoundFalls.cs) plays the thud and the rise of a body that was thrown down.
+- **Picture of a hit.** [FightEffects](../foundation/fight/drawing/FightEffects.cs) draws the blood, the sparks and the dust. Their numbers stand in the block `blood` of `presentation.json`.
+- **Picture page.** [PictureSettings](../foundation/menu/PictureSettings.cs) holds the switches of the blood and of the hit pause with the camera kick. `picture.json` in the profile folder keeps them, and the shipped values stand in `content/config/local-preferences.json` under `picture`.
+
 ## Inventory facts
 
 - [InventoryItemFacts](../foundation/inventory/InventoryItemFacts.cs) writes the details of an item for the detail card and for the HUD tooltip of a held item. It takes the damage, the stamina cost and the armor from `content/config/combat.json` and the health and stamina of food from the food document, so a changed number needs no changed text.

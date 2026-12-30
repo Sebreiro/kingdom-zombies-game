@@ -8,13 +8,13 @@ using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Camp.Tabs;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Fight.Drawing;
 using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
-using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
@@ -32,13 +32,14 @@ internal sealed class RootScene : IDisposable
         _inventory.Dispose();
         _hud.Dispose();
         _campAudio.Dispose();
-        Sound.EffectsChanged = null;
+        Settings.Sound.EffectsChanged = null;
         _sound.Dispose();
         _campCues.Dispose();
         _spectator.Dispose();
         _worldInput.Dispose();
         _appearance?.Dispose();
         _appearance = null;
+        Fight.Dispose();
     }
 
     internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input, FoundationCampCopy copy,
@@ -46,21 +47,23 @@ internal sealed class RootScene : IDisposable
             Func<RunMenuAction, bool> act, Func<RunMenuFacts> facts)
     {
         _gateway = gateway;
+        Fight = new FightEffects(gateway: gateway);
+        Settings = new RootSettings(gateway: gateway, controls: input.Controls, fight: Fight);
         _workspace = workspace;
         _names = new ControlNames(gateway: gateway, settings: input.Controls, copy: copy);
         _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, copy: copy, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
                 _campaign?.Workspace.MapOpen == true, _spectator.Focused),
-                strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike);
+                strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike,
+                free: () => _hud?.Current?.Fight.HeldUntil);
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
                 controls: input.Controls, names: _names);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy, names: _names);
-        Sound = SoundBuses.Open(gateway: gateway);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
         _sound = GameSound.Load(gateway: gateway);
-        Sound.EffectsChanged = _sound.PlaySample;
+        Settings.Sound.EffectsChanged = _sound.PlaySample;
         _campCues = new FoundationCampCues(root: root, gateway: gateway, copy: copy);
         _bag = new FoundationBagWorkspace(panels: _camp, halt: _worldInput.Halt,
                 submit: open => _ = coordinator()?.SubmitBag(open: open));
@@ -74,7 +77,7 @@ internal sealed class RootScene : IDisposable
                 TakeInput();
             }
         });
-        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Sound, names: _names,
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, settings: Settings, names: _names,
                 panels: _campaign.Workspace, coordinator: coordinator, act: act, facts: facts);
     }
 
@@ -82,8 +85,11 @@ internal sealed class RootScene : IDisposable
 
     internal string? ReachHint => _names.InText(text: _camp.ReachHint);
 
-    /// <summary>Gets the volumes of the chosen profile; every player of sounds or music uses its buses.</summary>
-    internal SoundSettings Sound { get; }
+    /// <summary>Gets what the player of the chosen profile set.</summary>
+    internal RootSettings Settings { get; }
+
+    /// <summary>Gets what hits do to the picture. The settings switch parts of it off.</summary>
+    internal FightEffects Fight { get; }
 
     internal IInputWorkspace Workspace => _runMenu;
 
@@ -173,6 +179,7 @@ internal sealed class RootScene : IDisposable
         _campAudio.Observe(readback: readback, parent: root);
         if (_appearance?.Drawn is { } frame)
         {
+            _sound.Blood = Fight.Blood;
             _sound.Hear(frame: frame, beats: _appearance.Beats.Take(), world: readback?.World, local: local,
                     camera: frame.Origin + WorldCamera.At(worldOffsetX: world.Position.X,
                             viewportWidth: viewportWidth) * 1_000 / FoundationSpectator.PixelsPerUnit);
@@ -205,8 +212,18 @@ internal sealed class RootScene : IDisposable
                 gateway: _gateway, camera: _spectator.State.Camera);
         if (readback is not null && (readback.World.HasValue || _appearance is not null))
         {
-            _appearance ??= new FoundationAppearance(world: world, gateway: _gateway);
+            if (_appearance is null)
+            {
+                _appearance = new FoundationAppearance(world: world, gateway: _gateway, fight: Fight);
+                _sound.FallClip = _appearance.FallClip;
+            }
+
             _appearance.Project(readback: readback, local: control?.survivorId, aim: aim);
+        }
+
+        if (_appearance?.Drawn is { } drawn)
+        {
+            Fight.Advance(world: world, elapsed: drawn.Elapsed, now: now);
         }
 
         _campaign.Observe(frame: view with
@@ -265,20 +282,10 @@ internal sealed class RootScene : IDisposable
         _campCues.Reset();
         _spectator.Reset();
         _worldInput.DetachWorld();
+        Fight.Reset();
+        _sound.FallClip = _ => null;
         _appearance?.Dispose();
         _appearance = null;
-    }
-
-    /// <summary>
-    /// Restores the volumes and the buttons in the folder of a profile. In the folder above the profiles stand the
-    /// files that all of them shared. They are only read.
-    /// </summary>
-    internal void Restore(string directory)
-    {
-        string shared = RootPlaces.ProfileDirectory();
-        Sound.Restore(file: new SoundPreferenceFile(directory: directory, shared: shared));
-        _names.Settings.Restore(file: new ControlBindingFile(directory: directory, shared: shared),
-                defaults: RootClientFiles.Buttons(gateway: _gateway));
     }
 
     /// <summary>

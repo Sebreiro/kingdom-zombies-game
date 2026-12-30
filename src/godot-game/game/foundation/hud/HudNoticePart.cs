@@ -7,4 +7,5 @@ internal enum HudNoticePart
     Load,
     Stamina,
     Hands,
+    Shove,
 }

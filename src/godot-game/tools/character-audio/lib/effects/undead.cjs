@@ -74,6 +74,15 @@ function grunt(rng) {
   });
 }
 
+// Getting up: lower than the lunge, strained, and full of fluid that lay in the throat.
+function rouse(rng) {
+  const high = rng.range(88, 112);
+  return groan(rng, rng.range(0.48, 0.62), {
+    pitch: [[0, high * 0.78], [0.55, high * 1.2], [1, high * 0.8]], loud: [[0, 0], [0.12, 0.6], [0.5, 1], [0.75, 0.7], [1, 0]],
+    from: SHAPES.ooh, to: SHAPES.heh, size: 1.12, breathy: 0.6, wet: 0.55, sub: 0.55, jitter: 0.08, drive: 2.2, hiss: 0.55, dark: 3000,
+  });
+}
+
 function dying(rng) {
   const high = rng.range(108, 128);
   const seconds = rng.range(1.5, 1.95);
@@ -116,6 +125,16 @@ function splat(rng) {
     [meat(rng, 950, 0.026), 0, 0.75], [slap(rng, 1500, 0.012), 0, 0.55], [level(wet, 1), 0.003, 0.42], [level(drops, 1), 0.05, 0.14],
     [level(thump(160, 90, 0.02, 0.002), 1), 0, 0.26],
   ]), 0.05);
+}
+
+// A little blood lands: a soft wet pat and two or three drops. It plays with most blows, so it has no crack and no hiss.
+function spatter(rng) {
+  const wet = bubbles(rng, 0.12, (time) => 900 * strike(0.005, 0.022)(time), {low: 480, high: 1700, cycles: 2.4});
+  const target = blend(0.2, [[meat(rng, rng.range(700, 950), 0.013), 0, 0.6], [level(wet, 1), 0.002, 0.6]]);
+  for (let drop = rng.pick([2, 3]); drop > 0; drop--) {
+    place(target, meat(rng, rng.range(800, 1200), 0.006), rng.range(0.035, 0.12), rng.range(0.08, 0.2));
+  }
+  return outdoors(rng, target, 0.04);
 }
 
 // The swollen body of a bloater gives way: a dull blow from inside, a tear, a gush, and drops that rain down around it.
@@ -165,6 +184,10 @@ const cues = [
   {id: 'zombie.attack', count: 6, loudness: -16, gain: 0.75, pitch: 0.1, spread: 0.15, use: 'A zombie lunges', make: snarl},
   {id: 'zombie.claw', count: 5, loudness: -15, gain: 0.75, pitch: 0.08, spread: 0.12, use: 'The lunge lands on a survivor', make: maul},
   {id: 'zombie.hurt', count: 6, loudness: -17, gain: 0.7, pitch: 0.12, spread: 0.15, use: 'A zombie is hit', make: grunt},
+  {
+    id: 'zombie.rise', count: 5, loudness: -18.5, gain: 0.65, pitch: 0.1, spread: 0.15,
+    use: 'A zombie gets up from the ground', make: rouse,
+  },
   {id: 'zombie.death', count: 5, loudness: -16.5, gain: 0.75, pitch: 0.1, spread: 0.12, use: 'A zombie dies', make: dying},
   {id: 'spit.gather', count: 3, loudness: -21, gain: 0.7, pitch: 0.06, spread: 0.12, use: 'The spitter draws up its spit', make: gather},
   {id: 'spit.release', count: 4, loudness: -18, gain: 0.75, pitch: 0.06, spread: 0.12, use: 'The spit leaves the mouth', make: spit},
@@ -173,6 +196,7 @@ const cues = [
     id: 'zombie.burst', count: 3, loudness: -15.5, gain: 0.8, pitch: 0.06, spread: 0.1,
     use: 'The body of an acid bloater bursts at its death', make: burst,
   },
+  {id: 'blood.splat', count: 6, loudness: -25, gain: 0.42, pitch: 0.12, spread: 0.3, use: 'A little blood lands', make: spatter},
 ];
 
 module.exports = {cues};

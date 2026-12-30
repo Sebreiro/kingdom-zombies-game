@@ -13,8 +13,8 @@ using HudState = KingdomZombies.Foundation.Hud.FoundationHudState;
 namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>
-/// The action group of the run HUD: the two hand tiles, the ready arrows, the four food slots, the Open inventory
-/// button and the action notice, built once under the HUD panel and projected from each committed HUD state.
+/// The action group of the run HUD: the two hand tiles, the shove, the ready arrows, the four food slots, the Open
+/// inventory button and the action notice, built once under the HUD panel and projected from each committed HUD state.
 /// </summary>
 internal sealed class HudPaneActions
 {
@@ -28,6 +28,10 @@ internal sealed class HudPaneActions
         _open = open;
     }
 
+    /// <summary>
+    /// Builds the row. The shade of a fight is lighter than the one of the food, because the tile of a hand or of the
+    /// shove can be dark and empty while it waits.
+    /// </summary>
     internal void BuildActions(Control parent)
     {
         _gateway.RequireThread();
@@ -40,21 +44,28 @@ internal sealed class HudPaneActions
         _left = AddTile(parent: row, name: "Lefthand", label: _copy.Text(id: "hud.slot.left-hand"), x: 24, width: 106);
         _right = AddTile(parent: row, name: "Righthand", label: _copy.Text(id: "hud.slot.right-hand"), x: 138,
                 width: 106);
-        _ammo = AddTile(parent: row, name: "Readyarrows", label: _copy.Text(id: "hud.slot.ready-arrows"), x: 252,
+        _shove = AddTile(parent: row, name: "Shove", label: _copy.Text(id: "hud.slot.shove"), x: 252, width: 108);
+        foreach (Tile tile in new[] { _left, _right, _shove })
+        {
+            tile.Shade.Color = StylePalette.PanelFrame with { A = 0.75f };
+        }
+
+        _ammo = AddTile(parent: row, name: "Readyarrows", label: _copy.Text(id: "hud.slot.ready-arrows"), x: 368,
                 width: 108);
         for (int index = 0; index < _food.Length; index++)
         {
             _food[index] = AddTile(parent: row, name: "Slot" + HudState.Number(value: index + 1),
-                    label: Counted(id: "hud.slot.food", number: index + 1), x: 368 + index * 72, width: 68);
+                    label: Counted(id: "hud.slot.food", number: index + 1), x: 484 + index * 72, width: 68);
         }
 
         _openButton = OpenButton();
-        _owner.Place(control: _openButton, at: new Rect2(x: 660, y: 0, width: 170, height: 48));
+        _owner.Place(control: _openButton, at: new Rect2(x: 776, y: 0, width: 170, height: 48));
         _openFocus = _openButton.FocusMode;
         row.AddChild(node: _openButton);
         _openButton.Pressed += _open;
         _actionNotice = _owner.OpenText(parent: row, name: "ActionNotice",
-                at: new Rect2(x: 842, y: 0, width: 414, height: 48));
+                at: new Rect2(x: 958, y: 0, width: 298, height: 48));
+        _actionNotice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
     }
 
     /// <summary>Shows or hides the whole row. Open inventory gives up the focus before it disappears.</summary>
@@ -73,16 +84,20 @@ internal sealed class HudPaneActions
     }
 
     /// <summary>
-    /// Shows the hands, the arrows, the food and the notice. The tiles of the refused hands get the warning colour,
-    /// see <see cref="HudState.RefusedHands"/>.
+    /// Shows the hands, the shove, the arrows, the food and the notice. The refused tiles get the warning colour, see
+    /// <see cref="HudState.RefusedTiles"/>.
     /// </summary>
-    internal void UpdateActions(HudState state, string? note, (bool left, bool right) refused, bool browsing)
+    internal void UpdateActions(HudState state, string? note, (bool left, bool right, bool shove) refused,
+            bool browsing)
     {
         _gateway.RequireThread();
-        DrawTile(tile: _left, item: state.Left, shade: state.LeftShade,
+        DrawTile(tile: _left, item: state.Left, shade: state.LeftTile.Shade,
                 quietEmpty: state.QuietEmptyHand(left: true));
-        DrawTile(tile: _right, item: state.Right, shade: state.RightShade,
+        DrawFight(tile: _left, shown: state.LeftTile);
+        DrawTile(tile: _right, item: state.Right, shade: state.RightTile.Shade,
                 quietEmpty: state.QuietEmptyHand(left: false));
+        DrawFight(tile: _right, shown: state.RightTile);
+        UpdateShove(shown: state.ShoveTile);
         UpdateAmmo(count: state.Ammo);
         for (int index = 0; index < _food.Length; index++)
         {
@@ -93,6 +108,7 @@ internal sealed class HudPaneActions
         _owner.SetText(label: _actionNotice, value: note ?? "");
         _owner.Emphasize(label: _left?.Value, active: refused.left);
         _owner.Emphasize(label: _right?.Value, active: refused.right);
+        _owner.Emphasize(label: _shove?.Value, active: refused.shove);
         if (_openButton is not null)
         {
             if (browsing && _openButton.HasFocus())
@@ -118,6 +134,7 @@ internal sealed class HudPaneActions
     private Label? _actionNotice;
     private Tile? _left;
     private Tile? _right;
+    private Tile? _shove;
     private Tile? _ammo;
     private readonly Tile?[] _food = new Tile?[4];
     private Button? _openButton;
@@ -148,14 +165,17 @@ internal sealed class HudPaneActions
         ColorRect shade = _owner.Fill(parent: box, name: "Cooldown",
                 at: new Rect2(x: 3, y: 19, width: width - 6, height: 26),
                 color: StylePalette.EmptySlot with { A = 0.7f });
+        ColorRect charge = _owner.Fill(parent: box, name: "Charge", at: new Rect2(x: 3, y: 22, width: 0, height: 23),
+                color: StylePalette.Accent with { A = 0.6f });
+        charge.Visible = false;
         Label title = _owner.Text(parent: box, name: "Title", at: new Rect2(x: 4, y: 2, width: width - 8, height: 19));
         title.ThemeTypeVariation = "QuietLabel";
         title.Text = label;
         Label value = _owner.Text(parent: box, name: "Value",
                 at: new Rect2(x: 34, y: 21, width: width - 39, height: 22));
         value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
-        return new Tile(box: box, icon: icon, condition: condition, shade: shade, value: value, name: title,
-                title: label, width: width);
+        return new Tile(box: box, icon: icon, condition: condition, shade: shade, charge: charge, value: value,
+                name: title, title: label, width: width);
     }
 
     private void DrawTile(Tile? tile, HudStateItem? item, decimal shade, bool quietEmpty = false)
@@ -190,6 +210,55 @@ internal sealed class HudPaneActions
 
         tile.Shade.Visible = shade > 0;
         tile.Shade.Size = new Vector2(x: (tile.Width - 6) * (float)shade, y: 26);
+    }
+
+    /// <summary>
+    /// Shows a heavy blow that winds up as a bar that fills the tile, and the word of a survivor that cannot fight in
+    /// place of the held item. Call it after the tile has its item.
+    /// </summary>
+    private void DrawFight(Tile? tile, HudStateTile shown)
+    {
+        _gateway.RequireThread();
+        if (tile is null)
+        {
+            return;
+        }
+
+        tile.Charge.Visible = shown.Charge.HasValue;
+        tile.Charge.Size = new Vector2(x: (tile.Width - 6) * (float)(shown.Charge ?? 0), y: 23);
+        tile.Icon.Visible = shown.Word is null;
+        if (shown.Word is { } word)
+        {
+            WriteAcross(tile: tile, text: _copy.Text(id: word));
+            tile.Condition.Visible = false;
+        }
+    }
+
+    /// <summary>Shows the button of the shove, its wait, and why the survivor cannot kick.</summary>
+    private void UpdateShove(HudStateTile shown)
+    {
+        _gateway.RequireThread();
+        if (_shove is not { } tile)
+        {
+            return;
+        }
+
+        WriteAcross(tile: tile, text: _names.Shove);
+        tile.Box.TooltipText = HudCopy.Shown(id: "hud.slot.shove.button", shown: _names.Shove, copy: _copy);
+        tile.Condition.Visible = false;
+        tile.Shade.Visible = shown.Shade > 0;
+        tile.Shade.Size = new Vector2(x: (tile.Width - 6) * (float)shown.Shade, y: 26);
+        DrawFight(tile: tile, shown: shown);
+    }
+
+    /// <summary>Writes a text over the whole width of a tile, where no icon is.</summary>
+    private void WriteAcross(Tile tile, string text)
+    {
+        _gateway.RequireThread();
+        tile.Value.Position = new Vector2(x: 4, y: 23);
+        tile.Value.Size = new Vector2(x: tile.Width - 8, y: 22);
+        tile.Value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        tile.Value.Text = text;
     }
 
     /// <summary>
@@ -239,13 +308,14 @@ internal sealed class HudPaneActions
 
     private sealed record Tile
     {
-        internal Tile(ColorRect box, TextureRect icon, ColorRect condition, ColorRect shade, Label value,
-                Label name, string title, int width)
+        internal Tile(ColorRect box, TextureRect icon, ColorRect condition, ColorRect shade, ColorRect charge,
+                Label value, Label name, string title, int width)
         {
             Box = box;
             Icon = icon;
             Condition = condition;
             Shade = shade;
+            Charge = charge;
             Value = value;
             Name = name;
             Title = title;
@@ -256,6 +326,7 @@ internal sealed class HudPaneActions
         internal TextureRect Icon { get; }
         internal ColorRect Condition { get; }
         internal ColorRect Shade { get; }
+        internal ColorRect Charge { get; }
         internal Label Value { get; }
         internal Label Name { get; }
         internal string Title { get; }

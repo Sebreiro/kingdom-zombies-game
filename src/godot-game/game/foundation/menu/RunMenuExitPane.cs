@@ -49,7 +49,7 @@ internal sealed class RunMenuExitPane
         foreach ((RunMenuEntry entry, Button button) in _buttons)
         {
             button.Visible = failed;
-            button.Text = _words.Entry(entry: entry, page: RunMenuPage.ExitFailed, role: role, muted: false);
+            button.Text = _words.Entry(entry: entry, page: RunMenuPage.ExitFailed, role: role, on: false);
         }
     }
 

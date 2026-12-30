@@ -29,8 +29,8 @@ public sealed class RunMenuModelTests
         menu.Entries.ShouldBeEmpty();
         Press(menu: menu, keys: [RunMenuKey.Escape]).ShouldBe(expected: RunMenuAction.None);
         foreach ((RunMenuEntry entry, RunMenuPage page) in new[] { (RunMenuEntry.Sound, RunMenuPage.Sound),
-            (RunMenuEntry.Controls, RunMenuPage.Controls), (RunMenuEntry.Leave, RunMenuPage.Leave),
-            (RunMenuEntry.Quit, RunMenuPage.Quit) })
+            (RunMenuEntry.Picture, RunMenuPage.Picture), (RunMenuEntry.Controls, RunMenuPage.Controls),
+            (RunMenuEntry.Leave, RunMenuPage.Leave), (RunMenuEntry.Quit, RunMenuPage.Quit) })
         {
             menu.Show(saves: true, seen: 0);
             menu.Page.ShouldBe(expected: RunMenuPage.Main);
@@ -481,16 +481,16 @@ public sealed class RunMenuModelTests
                 _words.Title(page: page, role: role).ShouldBe(
                         expected: quits ? "Quit the game?" : title);
                 _words.Note(page: page, role: role, facts: facts).ShouldBe(expected: note);
-                _words.Entry(entry: RunMenuEntry.Confirm, page: page, role: role, muted: false)
+                _words.Entry(entry: RunMenuEntry.Confirm, page: page, role: role, on: false)
                         .ShouldBe(expected: quits ? quit : leave);
-                _words.Entry(entry: RunMenuEntry.Stay, page: page, role: role, muted: false)
+                _words.Entry(entry: RunMenuEntry.Stay, page: page, role: role, on: false)
                         .ShouldBe(expected: "Keep playing");
             }
         }
 
-        _words.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, muted: true)
+        _words.Entry(entry: RunMenuEntry.Mute, page: RunMenuPage.Sound, role: RunMenuRole.Solo, on: true)
                 .ShouldBe(expected: "Mute all: On");
-        _words.Entry(entry: RunMenuEntry.Save, page: RunMenuPage.Main, role: RunMenuRole.Host, muted: false)
+        _words.Entry(entry: RunMenuEntry.Save, page: RunMenuPage.Main, role: RunMenuRole.Host, on: false)
                 .ShouldBe(expected: "Save game");
         foreach (RunMenuRole role in Enum.GetValues<RunMenuRole>())
         {
@@ -500,7 +500,7 @@ public sealed class RunMenuModelTests
                 _words.Note(page: page, role: role, facts: facts).ShouldNotBeNullOrWhiteSpace();
                 (_words.Keys(page: page).Length > 0).ShouldBe(expected: page is not RunMenuPage.Saving);
                 string[] entries = [.. RunMenuModel.EntriesOf(page: page).Select(selector: entry =>
-                        _words.Entry(entry: entry, page: page, role: role, muted: false))];
+                        _words.Entry(entry: entry, page: page, role: role, on: false))];
                 entries.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: entries.Length);
             }
         }
@@ -637,7 +637,7 @@ public sealed class RunMenuModelTests
             LastSave = "Day 3",
         }).ShouldBe(expected: "The save folder cannot be written.\nLast good save: Day 3");
         RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed).Select(selector: entry => _words.Entry(entry: entry,
-                page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, muted: false)).ShouldBe(
+                page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, on: false)).ShouldBe(
                         expected: ["Retry save", "Return to play", "Leave without saving"]);
         _words.Keys(page: RunMenuPage.ExitFailed).ShouldBe(
                 expected: "Up / Down: choose. Enter: select. Esc: return to play.");

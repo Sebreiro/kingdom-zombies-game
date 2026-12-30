@@ -42,7 +42,7 @@ public sealed partial class FoundationRoot : Control
         };
         title.AddThemeFontOverride(name: "font", font: headingFont);
         string profileDirectory = RootPlaces.ProfileDirectory();
-        _scene.Restore(directory: profileDirectory);
+        _scene.Settings.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory,
                 copy: _scene.Copy),
                 discovery: new LanDiscoveryService(), connection: () => new EnetConnectionService(gateway: _gateway))
@@ -145,6 +145,7 @@ public sealed partial class FoundationRoot : Control
     {
         _gateway.RequireThread();
         _runtime.NowMilliseconds = checked((long)Time.GetTicksMsec());
+        _scene.Fight.Settle();
 #if DEBUG
         FoundationAutomation.Tick(root: this, gateway: _gateway, coordinator: _flow?.Coordinator);
 #endif
@@ -167,6 +168,7 @@ public sealed partial class FoundationRoot : Control
                 polledRight: Input.IsPhysicalKeyPressed(keycode: Key.D), feedback: _runtime.End.Name,
                 nowMilliseconds: _runtime.NowMilliseconds, services: _services);
         Observe();
+        _scene.Fight.Shake(world: GetNodeOrNull<Node2D>(path: "World"), now: _runtime.NowMilliseconds);
     }
 
     /// <summary>
@@ -200,6 +202,11 @@ public sealed partial class FoundationRoot : Control
     }
 
     internal IInputWorkspace? WorkspaceInput { get; set; }
+
+    /// <summary>
+    /// Gets the scene of the running game. Only the observer of the tests reads it, and it changes nothing.
+    /// </summary>
+    internal RootScene Scene => _scene;
 
     private readonly MainThreadGateway _gateway = new();
     private readonly FoundationInput _input = new();

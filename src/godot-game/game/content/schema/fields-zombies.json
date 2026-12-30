@@ -6,8 +6,8 @@
   "sourceSections": [
     {
       "id": "9.1",
-      "sha256": "a988e3918f981df83e225389872842aa2394311dff263fd9f519f230d5197f91",
-      "text": "### 9.1 Required zombie roster — proposed baseline stats\n\nEach archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse.\n\n| Archetype | Health | Walk speed | Unarmed damage / interval | Equipped-weapon damage multiplier | Defining behavior |\n| --- | ---: | ---: | --- | ---: | --- |\n| Shambler | 65 | 1.5 u/s | 8 / 1.2 s | 1.0 | Basic slow attacker |\n| Runner | 45 | 2.7 u/s | 6 / 0.65 s | 0.9 | Fast, fragile attacker |\n| Brute | 240 | 1.0 u/s | 22 / 1.6 s | 1.35 | Tough, strong attacker |\n| Armored | 120 | 1.3 u/s | 10 / 1.2 s | 1.0 | Guaranteed usable body armor |\n| Spitter | 80 | 1.2 u/s | 6 / 1.4 s | 0.85 | Natural direct-hit spit attack |\n| Zombie archer | 65 | 1.4 u/s | 6 / 1.1 s | 1.0 | Guaranteed usable bow and physical arrows |\n| Acid bloater | 180 | 1.0 u/s | 12 / 1.5 s | 1.0 | Fat silhouette; cosmetic acid splash on death |\n\n**Additional proposed defaults:** zombie stamina 100, regeneration 12 per second after the common 0.5-second action delay, unarmed stamina cost 3, unarmed reach 1.1 u, and no natural health recovery or food consumption. Weight penalties and actual item durability still apply. Bloater splash radius is 3 u and cosmetic stain lifetime 20 seconds.\n\nAny archetype can use compatible equipped weapons, including bows. Its type name does not exempt it from physical ammunition or armor rules. The default archer loadout guarantees 24–48 arrows; an armored zombie guarantees body armor. Other random loadouts must remain legal.\n\n**Proposed attack priorities:** use a usable melee attack at contact range; otherwise use an equipped bow with arrows; otherwise use the spitter's natural ranged attack if available; otherwise close for melee. A zombie seeks the main building, attacks obstructing defenses, and engages nearby threatening survivors or exposed standalone towers within 12 u. Towers are valid attack targets even though they do not establish a camp border. Portal defenders prioritize nearby attackers while their portal is threatened.\n"
+      "sha256": "77c4c6038d53374b55a3a07f588141164b47524b93ad4e142ab8b0a6e54d72e2",
+      "text": "### 9.1 Required zombie roster — proposed baseline stats\n\nEach archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse.\n\n| Archetype | Health | Walk speed | Unarmed damage / interval | Equipped-weapon damage multiplier | Defining behavior | Weight | Wind-up | Unarmed force |\n| --- | ---: | ---: | --- | ---: | --- | ---: | ---: | ---: |\n| Shambler | 65 | 1.5 u/s | 8 / 1.2 s | 1.0 | Basic slow attacker | 2 | 0.45 s | 1 |\n| Runner | 45 | 2.7 u/s | 6 / 0.65 s | 0.9 | Fast, fragile attacker | 1 | 0.25 s | 1 |\n| Brute | 240 | 1.0 u/s | 22 / 1.6 s | 1.35 | Tough, strong attacker | 6 | 0.7 s | 5 |\n| Armored | 120 | 1.3 u/s | 10 / 1.2 s | 1.0 | Guaranteed usable body armor | 3 | 0.5 s | 2 |\n| Spitter | 80 | 1.2 u/s | 6 / 1.4 s | 0.85 | Natural direct-hit spit attack | 2 | 0.45 s | 1 |\n| Zombie archer | 65 | 1.4 u/s | 6 / 1.1 s | 1.0 | Guaranteed usable bow and physical arrows | 2 | 0.45 s | 1 |\n| Acid bloater | 180 | 1.0 u/s | 12 / 1.5 s | 1.0 | Fat silhouette; cosmetic acid splash on death | 4 | 0.6 s | 2 |\n\nWeight, wind-up and force belong to the rules of section 17.15. The multiplier for equipped weapons also applies to the force of the weapon.\n\n**Additional proposed defaults:** zombie stamina 100, regeneration 12 per second after the common 0.5-second action delay, unarmed stamina cost 3, unarmed reach 1.1 u, and no natural health recovery or food consumption. Weight penalties and actual item durability still apply. Bloater splash radius is 3 u and cosmetic stain lifetime 20 seconds.\n\nAny archetype can use compatible equipped weapons, including bows. Its type name does not exempt it from physical ammunition or armor rules. The default archer loadout guarantees 24–48 arrows; an armored zombie guarantees body armor. Other random loadouts must remain legal.\n\n**Proposed attack priorities:** use a usable melee attack at contact range; otherwise use an equipped bow with arrows; otherwise use the spitter's natural ranged attack if available; otherwise close for melee. A zombie seeks the main building, attacks obstructing defenses, and engages nearby threatening survivors or exposed standalone towers within 12 u. Towers are valid attack targets even though they do not establish a camp border. Portal defenders prioritize nearby attackers while their portal is threatened.\n"
     },
     {
       "id": "9.2",
@@ -111,6 +111,9 @@
                 "unarmedDamage": 8,
                 "unarmedIntervalSeconds": 1.2,
                 "weaponDamageMultiplier": 1,
+                "weight": 2,
+                "windUpSeconds": 0.45,
+                "unarmedForce": 1,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "common-money-and-trousers",
                 "naturalRangedAttack": "none",
@@ -125,6 +128,9 @@
                 "unarmedDamage": 6,
                 "unarmedIntervalSeconds": 0.65,
                 "weaponDamageMultiplier": 0.9,
+                "weight": 1,
+                "windUpSeconds": 0.25,
+                "unarmedForce": 1,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "common-money-and-trousers",
                 "naturalRangedAttack": "none",
@@ -139,6 +145,9 @@
                 "unarmedDamage": 22,
                 "unarmedIntervalSeconds": 1.6,
                 "weaponDamageMultiplier": 1.35,
+                "weight": 6,
+                "windUpSeconds": 0.7,
+                "unarmedForce": 5,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "common-money-and-trousers",
                 "naturalRangedAttack": "none",
@@ -153,6 +162,9 @@
                 "unarmedDamage": 10,
                 "unarmedIntervalSeconds": 1.2,
                 "weaponDamageMultiplier": 1,
+                "weight": 3,
+                "windUpSeconds": 0.5,
+                "unarmedForce": 2,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "usable-body-armor",
                 "naturalRangedAttack": "none",
@@ -167,6 +179,9 @@
                 "unarmedDamage": 6,
                 "unarmedIntervalSeconds": 1.4,
                 "weaponDamageMultiplier": 0.85,
+                "weight": 2,
+                "windUpSeconds": 0.45,
+                "unarmedForce": 1,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "common-money-and-trousers",
                 "naturalRangedAttack": "spitter.spit",
@@ -181,6 +196,9 @@
                 "unarmedDamage": 6,
                 "unarmedIntervalSeconds": 1.1,
                 "weaponDamageMultiplier": 1,
+                "weight": 2,
+                "windUpSeconds": 0.45,
+                "unarmedForce": 1,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "usable-bow-and-24-48-arrows",
                 "naturalRangedAttack": "none",
@@ -195,6 +213,9 @@
                 "unarmedDamage": 12,
                 "unarmedIntervalSeconds": 1.5,
                 "weaponDamageMultiplier": 1,
+                "weight": 4,
+                "windUpSeconds": 0.6,
+                "unarmedForce": 2,
                 "spawnAvailability": "stage-weight",
                 "guarantee": "common-money-and-trousers",
                 "naturalRangedAttack": "none",
@@ -1189,6 +1210,9 @@
               "unarmedDamage": 8,
               "unarmedIntervalSeconds": 1.2,
               "weaponDamageMultiplier": 1,
+              "weight": 2,
+              "windUpSeconds": 0.45,
+              "unarmedForce": 1,
               "spawnAvailability": "stage-weight",
               "guarantee": "common-money-and-trousers",
               "naturalRangedAttack": "none",
@@ -1203,6 +1227,9 @@
               "unarmedDamage": 6,
               "unarmedIntervalSeconds": 0.65,
               "weaponDamageMultiplier": 0.9,
+              "weight": 1,
+              "windUpSeconds": 0.25,
+              "unarmedForce": 1,
               "spawnAvailability": "stage-weight",
               "guarantee": "common-money-and-trousers",
               "naturalRangedAttack": "none",
@@ -1217,6 +1244,9 @@
               "unarmedDamage": 22,
               "unarmedIntervalSeconds": 1.6,
               "weaponDamageMultiplier": 1.35,
+              "weight": 6,
+              "windUpSeconds": 0.7,
+              "unarmedForce": 5,
               "spawnAvailability": "stage-weight",
               "guarantee": "common-money-and-trousers",
               "naturalRangedAttack": "none",
@@ -1231,6 +1261,9 @@
               "unarmedDamage": 10,
               "unarmedIntervalSeconds": 1.2,
               "weaponDamageMultiplier": 1,
+              "weight": 3,
+              "windUpSeconds": 0.5,
+              "unarmedForce": 2,
               "spawnAvailability": "stage-weight",
               "guarantee": "usable-body-armor",
               "naturalRangedAttack": "none",
@@ -1245,6 +1278,9 @@
               "unarmedDamage": 6,
               "unarmedIntervalSeconds": 1.4,
               "weaponDamageMultiplier": 0.85,
+              "weight": 2,
+              "windUpSeconds": 0.45,
+              "unarmedForce": 1,
               "spawnAvailability": "stage-weight",
               "guarantee": "common-money-and-trousers",
               "naturalRangedAttack": "spitter.spit",
@@ -1259,6 +1295,9 @@
               "unarmedDamage": 6,
               "unarmedIntervalSeconds": 1.1,
               "weaponDamageMultiplier": 1,
+              "weight": 2,
+              "windUpSeconds": 0.45,
+              "unarmedForce": 1,
               "spawnAvailability": "stage-weight",
               "guarantee": "usable-bow-and-24-48-arrows",
               "naturalRangedAttack": "none",
@@ -1273,6 +1312,9 @@
               "unarmedDamage": 12,
               "unarmedIntervalSeconds": 1.5,
               "weaponDamageMultiplier": 1,
+              "weight": 4,
+              "windUpSeconds": 0.6,
+              "unarmedForce": 2,
               "spawnAvailability": "stage-weight",
               "guarantee": "common-money-and-trousers",
               "naturalRangedAttack": "none",
@@ -1309,6 +1351,9 @@
             "unarmedDamage": 8,
             "unarmedIntervalSeconds": 1.2,
             "weaponDamageMultiplier": 1,
+            "weight": 2,
+            "windUpSeconds": 0.45,
+            "unarmedForce": 1,
             "spawnAvailability": "stage-weight",
             "guarantee": "common-money-and-trousers",
             "naturalRangedAttack": "none",
@@ -1511,6 +1556,78 @@
           "referenceKind": "none"
         },
         {
+          "id": "zombies:/archetypes/0/weight",
+          "path": "/archetypes/0/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/0/windUpSeconds",
+          "path": "/archetypes/0/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.45,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/0/unarmedForce",
+          "path": "/archetypes/0/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "zombies:/archetypes/0/spawnAvailability",
           "path": "/archetypes/0/spawnAvailability",
           "type": "string",
@@ -1617,6 +1734,9 @@
             "unarmedDamage": 6,
             "unarmedIntervalSeconds": 0.65,
             "weaponDamageMultiplier": 0.9,
+            "weight": 1,
+            "windUpSeconds": 0.25,
+            "unarmedForce": 1,
             "spawnAvailability": "stage-weight",
             "guarantee": "common-money-and-trousers",
             "naturalRangedAttack": "none",
@@ -1819,6 +1939,78 @@
           "referenceKind": "none"
         },
         {
+          "id": "zombies:/archetypes/1/weight",
+          "path": "/archetypes/1/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/1/windUpSeconds",
+          "path": "/archetypes/1/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.25,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/1/unarmedForce",
+          "path": "/archetypes/1/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "zombies:/archetypes/1/spawnAvailability",
           "path": "/archetypes/1/spawnAvailability",
           "type": "string",
@@ -1925,6 +2117,9 @@
             "unarmedDamage": 22,
             "unarmedIntervalSeconds": 1.6,
             "weaponDamageMultiplier": 1.35,
+            "weight": 6,
+            "windUpSeconds": 0.7,
+            "unarmedForce": 5,
             "spawnAvailability": "stage-weight",
             "guarantee": "common-money-and-trousers",
             "naturalRangedAttack": "none",
@@ -2127,6 +2322,78 @@
           "referenceKind": "none"
         },
         {
+          "id": "zombies:/archetypes/2/weight",
+          "path": "/archetypes/2/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 6,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/2/windUpSeconds",
+          "path": "/archetypes/2/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.7,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/2/unarmedForce",
+          "path": "/archetypes/2/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "zombies:/archetypes/2/spawnAvailability",
           "path": "/archetypes/2/spawnAvailability",
           "type": "string",
@@ -2233,6 +2500,9 @@
             "unarmedDamage": 10,
             "unarmedIntervalSeconds": 1.2,
             "weaponDamageMultiplier": 1,
+            "weight": 3,
+            "windUpSeconds": 0.5,
+            "unarmedForce": 2,
             "spawnAvailability": "stage-weight",
             "guarantee": "usable-body-armor",
             "naturalRangedAttack": "none",
@@ -2435,6 +2705,78 @@
           "referenceKind": "none"
         },
         {
+          "id": "zombies:/archetypes/3/weight",
+          "path": "/archetypes/3/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 3,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/3/windUpSeconds",
+          "path": "/archetypes/3/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.5,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/3/unarmedForce",
+          "path": "/archetypes/3/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "zombies:/archetypes/3/spawnAvailability",
           "path": "/archetypes/3/spawnAvailability",
           "type": "string",
@@ -2541,6 +2883,9 @@
             "unarmedDamage": 6,
             "unarmedIntervalSeconds": 1.4,
             "weaponDamageMultiplier": 0.85,
+            "weight": 2,
+            "windUpSeconds": 0.45,
+            "unarmedForce": 1,
             "spawnAvailability": "stage-weight",
             "guarantee": "common-money-and-trousers",
             "naturalRangedAttack": "spitter.spit",
@@ -2743,6 +3088,78 @@
           "referenceKind": "none"
         },
         {
+          "id": "zombies:/archetypes/4/weight",
+          "path": "/archetypes/4/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/4/windUpSeconds",
+          "path": "/archetypes/4/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.45,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/4/unarmedForce",
+          "path": "/archetypes/4/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "zombies:/archetypes/4/spawnAvailability",
           "path": "/archetypes/4/spawnAvailability",
           "type": "string",
@@ -2849,6 +3266,9 @@
             "unarmedDamage": 6,
             "unarmedIntervalSeconds": 1.1,
             "weaponDamageMultiplier": 1,
+            "weight": 2,
+            "windUpSeconds": 0.45,
+            "unarmedForce": 1,
             "spawnAvailability": "stage-weight",
             "guarantee": "usable-bow-and-24-48-arrows",
             "naturalRangedAttack": "none",
@@ -3051,6 +3471,78 @@
           "referenceKind": "none"
         },
         {
+          "id": "zombies:/archetypes/5/weight",
+          "path": "/archetypes/5/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/5/windUpSeconds",
+          "path": "/archetypes/5/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.45,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/5/unarmedForce",
+          "path": "/archetypes/5/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
           "id": "zombies:/archetypes/5/spawnAvailability",
           "path": "/archetypes/5/spawnAvailability",
           "type": "string",
@@ -3157,6 +3649,9 @@
             "unarmedDamage": 12,
             "unarmedIntervalSeconds": 1.5,
             "weaponDamageMultiplier": 1,
+            "weight": 4,
+            "windUpSeconds": 0.6,
+            "unarmedForce": 2,
             "spawnAvailability": "stage-weight",
             "guarantee": "common-money-and-trousers",
             "naturalRangedAttack": "none",
@@ -3350,6 +3845,78 @@
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
             "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/6/weight",
+          "path": "/archetypes/6/weight",
+          "type": "number",
+          "meaning": "Weight of this kind. Only what the force of a blow has more than this pushes the zombie, staggers it or throws it down.",
+          "unit": "force-points",
+          "default": 4,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/6/windUpSeconds",
+          "path": "/archetypes/6/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the start of a melee blow of this kind to its landing. In this time a survivor can step away or stop the blow. A larger value makes the kind easier.",
+          "unit": "seconds",
+          "default": 0.6,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "9.1",
+            "evidence": "Each archetype has configurable appearance, health, movement, attacks, compatible equipment, and spawn availability. All carry real inventories. Their equipment affects combat and remains on their corpse."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "zombies:/archetypes/6/unarmedForce",
+          "path": "/archetypes/6/unarmedForce",
+          "type": "number",
+          "meaning": "Force of a blow of this kind with the hands. A weapon has its own force in the combat file.",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "specs/0.1/initial-spec.md#9.1",
+            "src/godot-game/content/config/zombies.json/archetypes",
+            "src/godot-game/content/config/combat.json/impact"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",

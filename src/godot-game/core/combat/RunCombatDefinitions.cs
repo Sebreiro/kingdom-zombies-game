@@ -2,7 +2,9 @@ using System.Collections.Immutable;
 
 namespace KingdomZombies.Core.Combat;
 
-/// <summary>Contains the validated rules for attacks, arrows and wearable protection.</summary>
+/// <summary>
+/// Contains the validated rules for attacks, arrows, the impact of blows and wearable protection.
+/// </summary>
 internal sealed class RunCombatDefinitions
 {
     /// <summary>The highest damage of one hit that a table can give and a restored run can hold.</summary>
@@ -10,7 +12,7 @@ internal sealed class RunCombatDefinitions
 
     internal RunCombatDefinitions(AttackDefinition fists, ImmutableDictionary<string, AttackDefinition> weapons,
             ImmutableDictionary<string, ArmorDefinition> armorByItem, ProjectileDefinition arrow,
-            BowDrawDefinition draw, decimal armorCap, decimal meleeWear, decimal bowWear,
+            BowDrawDefinition draw, ImpactDefinition impact, decimal armorCap, decimal meleeWear, decimal bowWear,
             int structureContacts, int survivorContacts)
     {
         Fists = fists;
@@ -18,6 +20,7 @@ internal sealed class RunCombatDefinitions
         ArmorByItem = armorByItem;
         Arrow = arrow;
         Draw = draw;
+        Impact = impact;
         ArmorCap = armorCap;
         MeleeWear = meleeWear;
         BowWear = bowWear;
@@ -32,6 +35,9 @@ internal sealed class RunCombatDefinitions
 
     /// <summary>Gets the rules for drawing a bow.</summary>
     internal BowDrawDefinition Draw { get; }
+
+    /// <summary>Gets the rules for what a blow does to the stance of a body.</summary>
+    internal ImpactDefinition Impact { get; }
 
     internal decimal ArmorCap { get; }
     internal decimal MeleeWear { get; }

@@ -8,6 +8,7 @@ internal enum RunMenuPage
     /// <summary>The way to the sound and to the controls from the start menu.</summary>
     Settings,
     Sound,
+    Picture,
     Controls,
     Leave,
     Quit,

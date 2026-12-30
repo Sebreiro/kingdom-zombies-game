@@ -5,7 +5,7 @@
 const {RATE, blend, bubbles, bump, grit, jerks, level, lowPass, outdoors, pink, place, ring, rush, shape, silence, strike, sweep, swing,
   thump, varied, white} = require('../synth.cjs');
 const {curve, smooth} = require('../math.cjs');
-const {arc, cloth, jingle} = require('./body.cjs');
+const {arc, cloth, jingle, puffed} = require('./body.cjs');
 
 // How each weapon moves the air: seconds of the swing, the pitch at full speed, how sharp that pitch is, and the share
 // of hiss. A thin blade whistles high and short, a club rolls low and long.
@@ -19,8 +19,7 @@ const WEAPONS = {
 
 // The right hand strikes across the body: fast, with the peak late. The left hand is slower, starts earlier from the
 // far side, sounds a little lower and carries more sleeve.
-function whoosh(rng, weapon, hand) {
-  const {center, quality, hiss, sleeve, low, seconds: usual} = WEAPONS[weapon];
+function whoosh(rng, {center, quality, hiss, sleeve, low, seconds: usual}, hand) {
   const left = hand === 'left';
   const seconds = usual * (left ? 1.16 : 1) * rng.vary(0.07);
   const at = left ? rng.range(0.4, 0.48) : rng.range(0.56, 0.66);
@@ -33,6 +32,24 @@ function whoosh(rng, weapon, hand) {
   if (low > 0) layers.push([rush(rng, seconds, speed, {center: pitch * 0.33, quality: 2.4, hiss: 0, flutter: 0.2}), 0.006, low]);
   return outdoors(rng, blend(seconds + 0.02, layers), 0.03);
 }
+
+// The same weapon swung with the whole body: it needs longer to come round, moves more air further down, and the
+// breath is pushed out just before it is fastest. The breath is dark and stays under the air of the weapon.
+const heavy = ({seconds, center, quality, hiss, sleeve, low}) => ({
+  seconds: seconds * 1.65, center: center * 0.66, quality, hiss: hiss * 0.8, sleeve: sleeve * 1.15, low: low + 0.3,
+});
+function heave(rng, weapon, hand) {
+  const wide = heavy(WEAPONS[weapon]);
+  const air = level(whoosh(rng, wide, hand), 1);
+  const push = level(puffed(rng, {
+    seconds: rng.range(0.2, 0.26), pitch: rng.range(98, 120), voice: rng.range(0.35, 0.55), hard: 0.12, dark: 900,
+  }), 1);
+  const fastest = wide.seconds * (hand === 'left' ? 0.5 : 0.6);
+  return blend(Math.max(air.length / RATE, fastest + 0.24), [[air], [push, fastest - 0.06, 0.24]]);
+}
+
+// A leg thrown forward: wide trousers and little air, and no whistle.
+const LEG = {seconds: 0.21, center: 430, quality: 0.8, hiss: 0.07, sleeve: 0.62, low: 0.3};
 
 const slap = (rng, center, decay) => level(
   shape(sweep(white(rng, 0.12), () => center * rng.vary(0.02), () => 0.75, RATE), strike(0.0006, decay)), 1,
@@ -76,6 +93,12 @@ const flesh = {
 const padded = (rng) => blend(0.32, [
   [level(thump(142, 90, 0.02, 0.004), 1), 0, 0.34], [meat(rng, 560, 0.026), 0, 0.8],
   [cloth(rng, 0.18, arc(0.18, 0.14)), 0, 0.42], [slap(rng, 820, 0.008), 0, 0.24],
+]);
+
+// The sole of a boot against a clothed body: it pushes more than it strikes, so the thump is deep and nothing cracks.
+const boot = (rng) => blend(0.3, [
+  [level(thump(rng.range(118, 138), 66, 0.026, 0.003), 1), 0, 0.5], [meat(rng, 430, 0.026), 0, 0.85],
+  [slap(rng, rng.range(560, 720), 0.009), 0, 0.3], [cloth(rng, 0.17, arc(0.17, 0.16), {bright: 0.7, heavy: 0.2}), 0.002, 0.34],
 ]);
 
 // Leather, tape and boards worn as armor.
@@ -189,12 +212,26 @@ function tear(rng) {
 }
 
 const GAINS = {fist: 0.6, knife: 0.62, machete: 0.7, club: 0.75, bat: 0.78};
+const HEAVY_GAINS = {fist: 0.7, knife: 0.72, machete: 0.8, club: 0.84, bat: 0.86};
 const LOUDNESS = {fist: -24, knife: -24, machete: -22, club: -20, bat: -20};
 
-const cues = Object.keys(WEAPONS).flatMap((weapon) => ['right', 'left'].map((hand) => ({
+const swings = (make) => Object.keys(WEAPONS).flatMap((weapon) => ['right', 'left'].map((hand) => make(weapon, hand)));
+
+const cues = swings((weapon, hand) => ({
   id: 'swing.' + weapon + '.' + hand, count: 3, loudness: LOUDNESS[weapon], gain: GAINS[weapon], pitch: 0.07, spread: 0.15,
-  use: 'Air of a ' + weapon + ' strike with the ' + hand + ' hand', make: (rng) => whoosh(rng, weapon, hand),
+  use: 'Air of a ' + weapon + ' strike with the ' + hand + ' hand', make: (rng) => whoosh(rng, WEAPONS[weapon], hand),
+})).concat(swings((weapon, hand) => ({
+  id: 'heavy.' + weapon + '.' + hand, count: 3, loudness: LOUDNESS[weapon] + 2, gain: HEAVY_GAINS[weapon], pitch: 0.06, spread: 0.12,
+  use: 'Air and breath of a heavy ' + weapon + ' blow with the ' + hand + ' hand', make: (rng) => heave(rng, weapon, hand),
 }))).concat([
+  {
+    id: 'kick.swing', count: 4, loudness: -23, gain: 0.6, pitch: 0.07, spread: 0.15, use: 'A leg swings for a shove',
+    make: (rng) => whoosh(rng, LEG, 'right'),
+  },
+  {
+    id: 'kick.hit', count: 5, loudness: -15.5, gain: 0.7, pitch: 0.07, spread: 0.12,
+    use: 'The kick of a shove lands on a body', make: near(boot),
+  },
   {
     id: 'hit.flesh.fist', count: 5, loudness: -15, gain: 0.75, pitch: 0.08, spread: 0.12, use: 'A fist lands on a body',
     make: near(flesh.fist),

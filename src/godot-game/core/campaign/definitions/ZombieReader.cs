@@ -123,7 +123,10 @@ internal static class ZombieReader
                 unarmedDamage: Exact(parent: row, field: "unarmedDamage", minimum: 0, maximum: MaximumCount),
                 unarmedInterval: Time(parent: row, field: "unarmedIntervalSeconds",
                         minimum: RunDefinitions.MinimumAttackIntervalSeconds),
-                weaponFactor: ReadFactor(row: row, strongest: strongest));
+                unarmedForce: Exact(parent: row, field: "unarmedForce", minimum: 0, maximum: ImpactReader.MaximumForce),
+                weaponFactor: ReadFactor(row: row, strongest: strongest),
+                weight: Exact(parent: row, field: "weight", minimum: 0, maximum: ImpactReader.MaximumForce),
+                windUp: Time(parent: row, field: "windUpSeconds"));
     }
 
     /// <summary>

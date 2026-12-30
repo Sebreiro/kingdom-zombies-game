@@ -79,6 +79,8 @@ internal static class FoundationAutomation
     /// then, for a survivors-action request only (including the camp kinds), a space and the sequence that request
     /// allocated. Every other request, including survivors-workspace, fixture-attack, fixture-structure-attack and
     /// spectator-proof-lethal requests, acks its own sequence alone.
+    /// When the file system refuses the deletion or the write, for example because a scanner holds the file, the next
+    /// frames try again: a delivered request is never delivered twice, and its ack is never lost.
     /// An error thrown before Deliver returns (for example DRIVER_ACTION) leaves the request in place, with no ack. So
     /// does a focus request for a control that is not there: a window draws its new controls later in the frame, and an
     /// error here would end every frame before it can.
@@ -94,7 +96,7 @@ internal static class FoundationAutomation
         }
 
         string file = Path.Combine(path1: directory, path2: "input.request");
-        if (!File.Exists(path: file))
+        if (!Acknowledge(directory: directory, request: file) || !File.Exists(path: file))
         {
             return;
         }
@@ -119,17 +121,43 @@ internal static class FoundationAutomation
         }
 
         long submitted = Deliver(root: root, request: request, gateway: gateway, coordinator: coordinator);
-        File.Delete(path: file);
         string acknowledged = request.GetProperty(propertyName: "sequence").GetInt64().ToString(
                 provider: CultureInfo.InvariantCulture);
-        File.WriteAllText(path: Path.Combine(path1: directory, path2: "input.ack"), contents: (submitted > 0
-                ? acknowledged + " " + submitted.ToString(provider: CultureInfo.InvariantCulture) : acknowledged)
-                + "\n");
+        _ack = (submitted > 0 ? acknowledged + " " + submitted.ToString(provider: CultureInfo.InvariantCulture)
+                : acknowledged) + "\n";
+        _ = Acknowledge(directory: directory, request: file);
     }
+
+    /// <summary>The ack of a delivered request that is not written yet, or null.</summary>
+    private static string? _ack;
 
 #if DEBUG
     private static bool _held;
 #endif
+
+    /// <summary>
+    /// Deletes the delivered request and then writes its ack; true when no ack is open any more. The driver gives its
+    /// next request only after the ack, so the order is safe, and both steps can be repeated.
+    /// </summary>
+    private static bool Acknowledge(string directory, string request)
+    {
+        if (_ack is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            File.Delete(path: request);
+            File.WriteAllText(path: Path.Combine(path1: directory, path2: "input.ack"), contents: _ack);
+            _ack = null;
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     private static string? ReadRequest(string file)
     {

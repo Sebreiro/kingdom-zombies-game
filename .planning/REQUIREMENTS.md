@@ -117,7 +117,7 @@ Source: Spec §5; A-22–A-29.
 
 Source: Spec §§4.2–4.3, 7.2, 9.1; A-14, A-23, A-26, A-31, A-32.
 
-- [x] **COMBAT-01**: Players can attack in their facing direction with fists or a usable one-handed melee weapon.
+- [x] **COMBAT-01**: Players can attack in their facing direction with fists or a usable one-handed melee weapon. *(Amended 2026-12-30, quick task 261230-0l7, [specification 17.15](../specs/0.1/initial-spec.md#1715-living-fights-force-wind-ups-heavy-blows-and-a-shove-2026-12-30-quick-261230-0l7): a player can also strike a heavy blow and shove. Blows have a force that can push, stagger or throw down their target, and the melee blow of a zombie winds up before it lands.)*
 - [x] **COMBAT-02**: Players can swing two one-handed melee weapons together with the specified combined stamina and attack timing. *(Amended 2026-12-29, quick task 261229-h2s, [specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-and-clearer-item-facts-2026-12-29-quick-261229-h2s): each hand of a player has its own button, its own interval and its own stamina cost; both buttons together swing both weapons. Characters without a player keep the combined attack.)*
 - [x] **COMBAT-03**: Players can aim a bow with the mouse and fire only with real arrows in the opposite hand, manually refilling that hand.
 - [x] **COMBAT-04**: NPCs and zombies consume actual arrows, refill from real carried reserves, and fall back to usable carried gear or fists when necessary.
@@ -238,7 +238,7 @@ Source: Spec §12; asset domains DT-01–DT-18; A-42–A-44.
 - [ ] **DATA-01**: Designers can edit all specified balance/content domains in separate files with a complete shipped baseline and stable identifiers.
 - [ ] **DATA-02**: Designers can find each field's purpose, unit, default, allowed values, and relationships in maintained documentation.
 - [ ] **DATA-03**: Invalid configuration is rejected before start/load with file, field, value, and reason, including missing content and presentation references.
-- [ ] **DATA-04**: Each player's audio and binding preferences belong to the player's profile and remain independent of shared host gameplay settings and of saves.
+- [ ] **DATA-04**: Each player's audio and binding preferences belong to the player's profile and remain independent of shared host gameplay settings and of saves. *(Amended 2026-12-30, quick task 261230-0l7, [specification 17.15](../specs/0.1/initial-spec.md#1715-living-fights-force-wind-ups-heavy-blows-and-a-shove-2026-12-30-quick-261230-0l7): the same holds for the switches for blood and for the hit pause with the camera kick.)*
 
 ### Interface, audio, and translation readiness
 
@@ -280,7 +280,7 @@ Future platform work acknowledged by the specification; no delivery date or next
 | Split-screen, controllers, PvP, friendly damage | Keyboard/mouse cooperative play on separate computers is specified. |
 | Firearms, crossbows, shields, parries, rolls, mounts | The specified melee/bow combat scope excludes these. |
 | Classes, experience levels, skill trees | Progression is camp, equipment, and wave progression. |
-| Hunger, thirst, infection, detailed injuries, aging, reproduction | The specified survival model excludes these systems. |
+| Hunger, thirst, infection, detailed injuries, aging, reproduction | The specified survival model excludes these systems. *(Amended 2026-12-30, quick task 261230-0l7, [specification 17.15](../specs/0.1/initial-spec.md#1715-living-fights-force-wind-ups-heavy-blows-and-a-shove-2026-12-30-quick-261230-0l7): blood and the signs of wounds are pictures only. Bleeding as damage over time stays excluded.)* |
 | Crafting, raw materials, rags, cooking, equipment shops/repair | The economy uses physical money, food sales, paid work, and real loot. *(Amended 2026-12-23, quick task 261223-m4l, [specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l): wood and the products of the workshop are part of the game. The rest of this row stays excluded.)* |
 | Recoverable fired arrows and gameplay acid | Arrows are spent; acid effects are cosmetic. |
 | Tutorial, voice acting, additional shipped locales | Required labels, feedback, controls reference, effects/ambience, ambient music (specification 17.5), and English translation-ready text remain in scope. |
@@ -542,3 +542,4 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 *Updated 2026-12-25: quick task 261223-m4l adds notes to CHAR-01, NPC-02, NPC-07 and BUILD-01 ([specification 17.9](../specs/0.1/initial-spec.md#179-camp-buildings-jobs-and-places-2026-12-23-quick-261223-m4l)). No requirement ID, owner or status changed.*
 *Updated 2026-12-26: the Phase 8 verification found evidence for each of its 19 requirements (WORLD-01–WORLD-03, ZOMB-01–ZOMB-08, COMBAT-04, COMBAT-07, ARMY-01–ARMY-03, RUN-05–RUN-07), so they are complete. The creator closed the phase on 2026-12-27.*
 *Updated 2026-12-29: quick task 261229-h2s adds a note to COMBAT-02 ([specification 17.14](../specs/0.1/initial-spec.md#1714-a-button-for-each-hand-and-clearer-item-facts-2026-12-29-quick-261229-h2s)). No requirement ID, owner or status changed.*
+*Updated 2026-12-30: quick task 261230-0l7 adds notes to COMBAT-01, DATA-04 and the row on injuries in Out of Scope ([specification 17.15](../specs/0.1/initial-spec.md#1715-living-fights-force-wind-ups-heavy-blows-and-a-shove-2026-12-30-quick-261230-0l7)). No requirement ID, owner or status changed.*

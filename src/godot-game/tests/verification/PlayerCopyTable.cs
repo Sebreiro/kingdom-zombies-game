@@ -11,7 +11,7 @@ internal static class PlayerCopyTable
 {
     internal static (string Id, string Expected, CampCopyArgument[] Arguments)[] Contract()
     {
-        return [.. Controls(), .. ControlHints(), .. Menus(), .. Hud(), .. Spectator(),
+        return [.. Controls(), .. ControlHints(), .. Menus(), .. RunMenus(), .. Hud(), .. Spectator(),
             .. InventoryPanes(), .. InventoryActions(), .. InventoryItems()];
     }
 
@@ -34,6 +34,8 @@ internal static class PlayerCopyTable
             ("controls.action.food2", "Quick food 2", []),
             ("controls.action.food3", "Quick food 3", []),
             ("controls.action.food4", "Quick food 4", []),
+            ("controls.action.heavy-blow", "Heavy blow (hold + hand)", []),
+            ("controls.action.shove", "Shove", []),
             ("controls.action.interact", "Interact", []),
             ("controls.action.inventory", "Inventory", []),
             ("controls.action.jump", "Jump", []),
@@ -101,29 +103,6 @@ internal static class PlayerCopyTable
     {
         return
         [
-            ("menu.run.title", "Menu", []),
-            ("menu.run.note", "The world keeps running while this menu is open.", []),
-            ("menu.run.resume", "Resume", []),
-            ("menu.run.sound", "Sound", []),
-            ("menu.run.controls", "Controls", []),
-            ("menu.run.leave", "Leave to main menu", []),
-            ("menu.run.quit", "Quit game", []),
-            ("menu.run.stay", "Keep playing", []),
-            ("menu.keys.main", "Up / Down: choose. Enter: select. Esc: resume.", []),
-            ("menu.keys.sound", "Up / Down: choose. Left / Right: change. Esc: back.", []),
-            ("menu.keys.controls", "Arrows: choose. Enter: change. Delete: clear. Esc: back.", []),
-            ("menu.keys.back", "Up / Down: choose. Enter: select. Esc: back.", []),
-            ("menu.keys.exit-failed", "Up / Down: choose. Enter: select. Esc: return to play.", []),
-            ("menu.sound.title", "Sound", []),
-            ("menu.sound.master", "Master", []),
-            ("menu.sound.effects", "Effects", []),
-            ("menu.sound.ambience", "Ambience", []),
-            ("menu.sound.music", "Music", []),
-            ("menu.sound.mute-on", "Mute all: On", []),
-            ("menu.sound.mute-off", "Mute all: Off", []),
-            ("menu.controls.title", "Controls", []),
-            ("menu.reset", "Reset to defaults", []),
-            ("menu.back", "Back", []),
             ("menu.profile.row",
                 "Profile 3 · Nina", [Whole(name: "number", value: 3), Label(name: "name", value: "Nina")]),
             ("menu.profile.choose", "Choose a local profile", []),
@@ -151,6 +130,46 @@ internal static class PlayerCopyTable
             ("lan.host",
                 "Host: Nina · 192.168.1.20",
                 [Label(name: "name", value: "Nina"), Label(name: "address", value: "192.168.1.20")]),
+        ];
+    }
+
+    private static (string Id, string Expected, CampCopyArgument[] Arguments)[] RunMenus()
+    {
+        return
+        [
+            ("menu.run.title", "Menu", []),
+            ("menu.run.note", "The world keeps running while this menu is open.", []),
+            ("menu.run.resume", "Resume", []),
+            ("menu.run.sound", "Sound", []),
+            ("menu.run.controls", "Controls", []),
+            ("menu.run.leave", "Leave to main menu", []),
+            ("menu.run.quit", "Quit game", []),
+            ("menu.run.stay", "Keep playing", []),
+            ("menu.keys.main", "Up / Down: choose. Enter: select. Esc: resume.", []),
+            ("menu.keys.sound", "Up / Down: choose. Left / Right: change. Esc: back.", []),
+            ("menu.keys.controls", "Arrows: choose. Enter: change. Delete: clear. Esc: back.", []),
+            ("menu.keys.back", "Up / Down: choose. Enter: select. Esc: back.", []),
+            ("menu.keys.exit-failed", "Up / Down: choose. Enter: select. Esc: return to play.", []),
+            ("menu.run.picture", "Picture", []),
+            ("menu.keys.picture", "Up / Down: choose. Enter: change. Esc: back.", []),
+            ("menu.picture.title", "Picture", []),
+            ("menu.picture.note", "These switches belong to the profile \"Ana\".", [Label(name: "name", value: "Ana")]),
+            ("menu.picture.blood-on", "Blood: On", []),
+            ("menu.picture.blood-off", "Blood: Off", []),
+            ("menu.picture.shock-on", "Hit pause and camera kick: On", []),
+            ("menu.picture.shock-off", "Hit pause and camera kick: Off", []),
+            ("menu.picture.save-failed",
+                "These settings could not be saved. They stay in use until you close the game.", []),
+            ("menu.sound.title", "Sound", []),
+            ("menu.sound.master", "Master", []),
+            ("menu.sound.effects", "Effects", []),
+            ("menu.sound.ambience", "Ambience", []),
+            ("menu.sound.music", "Music", []),
+            ("menu.sound.mute-on", "Mute all: On", []),
+            ("menu.sound.mute-off", "Mute all: Off", []),
+            ("menu.controls.title", "Controls", []),
+            ("menu.reset", "Reset to defaults", []),
+            ("menu.back", "Back", []),
         ];
     }
 
@@ -183,6 +202,15 @@ internal static class PlayerCopyTable
             ("hud.slot.food", "Slot 3", [Whole(name: "number", value: 3)]),
             ("hud.slot.empty", "Ammo empty", [Label(name: "label", value: "Ammo")]),
             ("hud.slot.none", "empty", []),
+            ("hud.slot.shove", "Shove", []),
+            ("hud.slot.shove.button", "Shove F", [Label(name: "shown", value: "F")]),
+            ("hud.slot.heavy", "Heavy", []),
+            ("hud.slot.staggered", "Staggered", []),
+            ("hud.slot.down", "Down", []),
+            ("hud.blocked.shove.cooldown", "Shove cooling down.", []),
+            ("hud.blocked.shove.stamina", "Not enough stamina to shove.", []),
+            ("hud.blocked.staggered", "Staggered. Wait a moment.", []),
+            ("hud.blocked.down", "Knocked down. Wait until you stand.", []),
             ("hud.slot.broken", "× Broken", []),
             ("hud.slot.condition", "Durability 12.5", [Label(name: "shown", value: "12.5")]),
             ("hud.arrows.count", "Ready arrows 3", [Whole(name: "number", value: 3)]),

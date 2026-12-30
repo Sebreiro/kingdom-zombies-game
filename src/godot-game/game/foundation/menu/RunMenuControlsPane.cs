@@ -39,7 +39,7 @@ internal sealed class RunMenuControlsPane
         {
             AddButton(parent: Group, spot: new ControlsPageSpot(entry: entry), size: new Vector2(x: 0, y: ButtonHeight))
                     .Text = words.Entry(entry: entry, page: RunMenuPage.Controls, role: RunMenuRole.Solo,
-                            muted: false);
+                            on: false);
         }
 
         Group.VisibilityChanged += () => _shown = null;

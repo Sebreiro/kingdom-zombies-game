@@ -9,6 +9,7 @@ using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Cloth.Drawing;
+using KingdomZombies.Foundation.Fight.Drawing;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
 using KingdomZombies.Foundation.Session;
@@ -33,17 +34,19 @@ internal sealed class FoundationAppearance : IDisposable
         _assets.Dispose();
     }
 
-    internal FoundationAppearance(Node2D world, MainThreadGateway gateway)
+    internal FoundationAppearance(Node2D world, MainThreadGateway gateway, FightEffects fight)
     {
         gateway.RequireThread();
         _gateway = gateway;
+        _timeline = new AppearanceTimeline(drawn: fight.Pause.Drawn);
         _assets = new FoundationAppearanceAssets(gateway: gateway);
         _assets.Rigs.LoadAll();
         _stuck = new FoundationStuckArrows(world: world, gateway: gateway);
         _ground = new FoundationGroundItems(world: world, gateway: gateway, rigs: _assets.Rigs);
         _root = new Node2D { Name = "RunAppearance", ZIndex = ActorsZ };
         world.AddChild(node: _root);
-        _crowd = new FoundationAppearanceCrowd(root: _root, gateway: gateway, assets: _assets, beats: Beats);
+        _crowd = new FoundationAppearanceCrowd(root: _root, gateway: gateway, assets: _assets, beats: Beats,
+                fight: fight);
         _camp = new FoundationCampWorld(world: world, gateway: gateway, assets: _assets);
         _cloth = new FoundationCampCloth(world: world, gateway: gateway);
     }
@@ -107,6 +110,13 @@ internal sealed class FoundationAppearance : IDisposable
                 camera: _crowd.Camera(frame: frame));
     }
 
+    /// <summary>Gets the clip in which the figure of a character falls, for the thud of its fall.</summary>
+    internal string? FallClip(EquipmentProjectionSubject subject)
+    {
+        _gateway.RequireThread();
+        return _crowd.FallClip(subject: subject);
+    }
+
     /// <summary>The layer of the characters in <c>content/world/map.json</c>.</summary>
     private const int ActorsZ = 5;
 
@@ -122,7 +132,7 @@ internal sealed class FoundationAppearance : IDisposable
     private readonly Dictionary<string, string> _works = new(comparer: StringComparer.Ordinal);
     private readonly FoundationCampWorld _camp;
     private readonly FoundationCampCloth _cloth;
-    private readonly AppearanceTimeline _timeline = new();
+    private readonly AppearanceTimeline _timeline;
     private readonly FoundationStuckArrows _stuck;
     private readonly FoundationGroundItems _ground;
     private ImmutableDictionary<string, (double x, double y)> _prey = [];

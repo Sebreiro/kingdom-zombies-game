@@ -163,6 +163,7 @@ public sealed class PortalBarrierTests
         Portal(session: session, id: Nearest).Health.ShouldBe(expected: 2500);
         session.Step(elapsedMilliseconds: 900);
         Put(session: session, id: Warrior, x: 98_000, facing: 1);
+        Put(session: session, id: "hostile-a", x: 99_300);
         InventoryItem knife = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand",
                 owner: Warrior);
         session.AttackUncontrolled(survivorId: Warrior, sequence: 2).Hits.ShouldHaveSingleItem().Damage.ShouldBe(
@@ -466,7 +467,8 @@ public sealed class PortalBarrierTests
 
     /// <summary>
     /// E012: one real destruction opens one way. The five other portals still stop a survivor from both sides, also
-    /// after a restore, after a dawn and after more hits on the destroyed one.
+    /// after a restore, after a dawn and after more hits on the destroyed one. A blow at the end of the walk may push
+    /// the player back from the face.
     /// </summary>
     [Fact]
     public void Phase08_E012_OnlyTheDestroyedPortalOpens()
@@ -487,7 +489,8 @@ public sealed class PortalBarrierTests
         Put(session: session, id: CampSafetyTests.Owner, x: 95_000);
         Hold(session: session, direction: 1);
         session.Step(elapsedMilliseconds: 40_000);
-        At(session: session, id: CampSafetyTests.Owner).ShouldBe(expected: 189_000);
+        decimal pushed = SurvivorsMeleeTests.Survivor(session: session, id: CampSafetyTests.Owner).LastHit?.Push ?? 0;
+        (At(session: session, id: CampSafetyTests.Owner) + pushed).ShouldBe(expected: 189_000);
     }
 
     /// <summary>

@@ -43,11 +43,16 @@ internal static class RunBowDraw
     /// <summary>
     /// Starts a draw toward the aim, or moves the aim of a running draw without changing its start. A new draw waits
     /// until the bow arm has recovered for its share of the running attack interval. The survivor turns to the aim
-    /// and closes an open bag.
+    /// and closes an open bag. A survivor that is down draws nothing.
     /// </summary>
     internal static (CombatStatus status, RunSurvivor? survivor) Pull(RunPublication current, RunSurvivor survivor,
             CombatAim aim)
     {
+        if (survivor.IsDown(now: current.ElapsedMilliseconds))
+        {
+            return (CombatStatus.Rejected, null);
+        }
+
         if (Held(inventory: current.Inventory, survivorId: survivor.Id) is not { } hands)
         {
             return (CombatStatus.IncompatibleHands, null);

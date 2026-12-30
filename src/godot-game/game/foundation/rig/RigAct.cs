@@ -21,6 +21,15 @@ internal sealed record RigAct
     /// <summary>Gets the seconds the body takes to come out of the action.</summary>
     internal double Out { get; init; } = 0.16;
 
+    /// <summary>
+    /// Gets whether the action takes the whole body also while the actor moves. Such a clip exists only for the whole
+    /// body.
+    /// </summary>
+    internal bool Whole { get; init; }
+
+    /// <summary>Gets how far a dead body rears up for its blow, 0 to 1.</summary>
+    internal double WindUp { get; init; }
+
     internal string? Tool { get; init; }
     internal string? Food { get; init; }
     internal bool HideLeft { get; init; }

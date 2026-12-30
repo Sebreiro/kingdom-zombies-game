@@ -43,7 +43,8 @@ internal static class CampShelter
 {
     /// <summary>
     /// Writes the inside rule into the population: every survivor gets the id of the building it is inside, or null.
-    /// Both publications call it after the camp is reconciled. The same instance comes back when nothing differs.
+    /// One that goes inside loses the blow that it has in the air. Both publications call it after the camp is
+    /// reconciled. The same instance comes back when nothing differs.
     /// It never throws for a missing record, structure or Defense row.
     /// </summary>
     internal static RunPopulation Settle(RunPopulation population, RunCamp camp, RunInventory inventory,
@@ -55,7 +56,11 @@ internal static class CampShelter
         {
             if (!StringComparer.Ordinal.Equals(x: survivor.InsideId, y: inside))
             {
-                settled = settled.Replace(previous: survivor, current: survivor with { InsideId = inside });
+                settled = settled.Replace(previous: survivor, current: survivor with
+                {
+                    InsideId = inside,
+                    LandsAt = inside is null ? survivor.LandsAt : null,
+                });
             }
         }
 

@@ -19,7 +19,8 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class ClientFileTests
 {
-    /// <summary>The shipped file gives every action the buttons that stood in the code before.</summary>
+    /// <summary>The shipped file gives every action the buttons that stood in the code before. The two fight actions of
+    /// section 17.15 came with the file.</summary>
     [Fact]
     public void Buttons_ShippedFile_AreTheOldOnes()
     {
@@ -30,7 +31,9 @@ public sealed class ClientFileTests
             (ControlAction.MoveRight, 'D', ControlButton.RightArrow),
             (ControlAction.Sprint, ControlButton.Shift, null), (ControlAction.Jump, ' ', null),
             (ControlAction.RightHand, ControlButton.LeftMouse, null),
-            (ControlAction.LeftHand, ControlButton.RightMouse, null), (ControlAction.CancelShot, 'Q', null),
+            (ControlAction.LeftHand, ControlButton.RightMouse, null),
+            (ControlAction.HeavyBlow, ControlButton.Ctrl, null), (ControlAction.Shove, 'F', null),
+            (ControlAction.CancelShot, 'Q', null),
             (ControlAction.Interact, 'E', null), (ControlAction.Inventory, 'I', null),
             (ControlAction.Rotate, 'R', null),
             (ControlAction.QuickMove, ControlButton.Ctrl, null), (ControlAction.Split, ControlButton.Shift, null),
@@ -69,7 +72,8 @@ public sealed class ClientFileTests
     public void Buttons_EachName_GivesItsButton(string name, int code)
     {
         string json = Encoding.UTF8.GetString(bytes: Packaged(path: ControlDefaults.Path));
-        foreach ((int row, string free) in new[] { (0, "F"), (1, "G"), (2, "H"), (4, "J"), (5, "K") })
+        foreach ((int row, string free) in new[] { (0, "T"), (1, "G"), (2, "H"), (4, "J"), (5, "K"),
+            (6, "L") })
         {
             json = ConfigurationMutation.With(json: json, path: Defaults(row: row), raw: "[\"" + free + "\"]");
         }
@@ -81,21 +85,21 @@ public sealed class ClientFileTests
 
     /// <summary>A wrong list of buttons is refused with the file and the field, and nothing takes its place.</summary>
     [Theory]
-    [InlineData("bindings.16", null, "bindings")]
-    [InlineData("bindings.16.action", "\"fly\"", "bindings.16.action")]
-    [InlineData("bindings.16.action", "\"jump\"", "bindings.16.action")]
-    [InlineData("bindings.16.action", null, "bindings.16.action")]
-    [InlineData("bindings.16.defaults", null, "bindings.16.defaults")]
-    [InlineData("bindings.16.defaults", "[]", "bindings.16.defaults")]
-    [InlineData("bindings.16.defaults", "[\"M\",\"N\",\"B\"]", "bindings.16.defaults")]
-    [InlineData("bindings.16.defaults", "[\"M\",\"M\"]", "bindings.16.defaults.1")]
-    [InlineData("bindings.16.defaults.0", "\"Escape\"", "bindings.16.defaults.0")]
-    [InlineData("bindings.16.defaults.0", "\"m\"", "bindings.16.defaults.0")]
-    [InlineData("bindings.16.defaults.0", "7", "bindings.16.defaults.0")]
-    [InlineData("bindings.16.defaults.0", "\"E\"", "bindings.16.defaults.0")]
-    [InlineData("bindings.7.defaults.0", "\"MouseLeft\"", "bindings.7.defaults.0")]
-    [InlineData("bindings.8.defaults.0", "\"MouseRight\"", "bindings.8.defaults.0")]
+    [InlineData("bindings.18", null, "bindings")]
+    [InlineData("bindings.18.action", "\"fly\"", "bindings.18.action")]
+    [InlineData("bindings.18.action", "\"jump\"", "bindings.18.action")]
+    [InlineData("bindings.18.action", null, "bindings.18.action")]
+    [InlineData("bindings.18.defaults", null, "bindings.18.defaults")]
+    [InlineData("bindings.18.defaults", "[]", "bindings.18.defaults")]
+    [InlineData("bindings.18.defaults", "[\"M\",\"N\",\"B\"]", "bindings.18.defaults")]
+    [InlineData("bindings.18.defaults", "[\"M\",\"M\"]", "bindings.18.defaults.1")]
+    [InlineData("bindings.18.defaults.0", "\"Escape\"", "bindings.18.defaults.0")]
+    [InlineData("bindings.18.defaults.0", "\"m\"", "bindings.18.defaults.0")]
+    [InlineData("bindings.18.defaults.0", "7", "bindings.18.defaults.0")]
+    [InlineData("bindings.18.defaults.0", "\"E\"", "bindings.18.defaults.0")]
     [InlineData("bindings.9.defaults.0", "\"MouseLeft\"", "bindings.9.defaults.0")]
+    [InlineData("bindings.10.defaults.0", "\"MouseRight\"", "bindings.10.defaults.0")]
+    [InlineData("bindings.11.defaults.0", "\"MouseLeft\"", "bindings.11.defaults.0")]
     [InlineData("bindings", "{}", "bindings")]
     [InlineData("id", "\"DT-24\"", "id")]
     [InlineData("version", "2", "version")]

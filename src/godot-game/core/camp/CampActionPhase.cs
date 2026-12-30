@@ -34,7 +34,7 @@ internal static class CampActionPhase
         RunPublication frame = root;
         foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
-            if (!root.Population.Leased(survivorId: survivor.Id)
+            if (!root.Population.Leased(survivorId: survivor.Id) && !survivor.IsDown(now: interval.Now)
                     && frame.Camp.People.ActivityOf(survivorId: survivor.Id)?.Kind
                             == CampActivityKind.Defending)
             {
@@ -93,7 +93,7 @@ internal static class CampActionPhase
                 goods: goods);
         return status != CombatStatus.Accepted || candidate is null ? frame : Frame(root: frame,
                 bundle: new CampBundle(camp: frame.Camp, population: candidate.Population,
-                        inventory: candidate.Inventory, world: frame.World, combat: candidate.Combat));
+                        inventory: candidate.Inventory, world: candidate.World, combat: candidate.Combat));
     }
 
     /// <summary>

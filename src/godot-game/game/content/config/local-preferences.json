@@ -7,6 +7,10 @@
     "ambiencePercent": 60,
     "musicPercent": 50
   },
+  "picture": {
+    "blood": true,
+    "hitPauseAndCameraKick": true
+  },
   "bindings": [
     { "action": "move-left", "defaults": ["A", "Left"] },
     { "action": "move-right", "defaults": ["D", "Right"] },
@@ -14,6 +18,8 @@
     { "action": "jump", "defaults": ["Space"] },
     { "action": "right-hand", "defaults": ["MouseLeft"] },
     { "action": "left-hand", "defaults": ["MouseRight"] },
+    { "action": "heavy-blow", "defaults": ["Ctrl"] },
+    { "action": "shove", "defaults": ["F"] },
     { "action": "cancel-shot", "defaults": ["Q"] },
     { "action": "interact", "defaults": ["E"] },
     { "action": "inventory", "defaults": ["I"] },

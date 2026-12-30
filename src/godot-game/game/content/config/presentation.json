@@ -8,5 +8,77 @@
   "audio": {
     "gameplayConcurrentLimit": 24,
     "repeatedEffectLimit": 4
+  },
+  "blood": {
+    "fullRangeUnits": 9,
+    "rangeUnits": 20,
+    "personColor": [0.52, 0.035, 0.035],
+    "zombieColor": [0.24, 0.07, 0.09],
+    "acidColor": [0.55, 0.64, 0.26],
+    "drops": {
+      "limit": 220,
+      "base": 7,
+      "perDamage": 0.65,
+      "impactMaximum": 34,
+      "killFactor": 1.5,
+      "slowestUnitsPerSecond": 1.2,
+      "fastestUnitsPerSecond": 13,
+      "gravityUnitsPerSecondSquared": 20,
+      "smallPixels": 0.32,
+      "largePixels": 0.8,
+      "largeShare": 0.13,
+      "armorShares": {
+        "cloth": 0.85,
+        "improvised": 0.5,
+        "plate": 0.2,
+        "helmet": 0.25
+      }
+    },
+    "ground": {
+      "limit": 120,
+      "seconds": 26,
+      "fadeSeconds": 10,
+      "opacity": 0.85
+    },
+    "mist": {
+      "amount": 4,
+      "seconds": 0.16,
+      "pixels": 4,
+      "opacity": 0.6
+    },
+    "sparks": {
+      "limit": 60,
+      "amount": 9,
+      "seconds": 0.26,
+      "fastestUnitsPerSecond": 11,
+      "color": [1, 0.72, 0.25]
+    },
+    "dust": {
+      "limit": 60,
+      "amount": 5,
+      "seconds": 0.7,
+      "pixels": 6.5,
+      "opacity": 0.55,
+      "color": [0.72, 0.66, 0.55]
+    },
+    "fibers": {
+      "amount": 5,
+      "seconds": 0.7,
+      "fastestUnitsPerSecond": 4,
+      "color": [0.62, 0.55, 0.42]
+    },
+    "stains": {
+      "bodyPerDamage": 0.009,
+      "weaponPerDamage": 0.014,
+      "seconds": 80,
+      "opacity": 0.85
+    },
+    "hitPauseSeconds": 0.07,
+    "cameraKick": {
+      "pixels": 5,
+      "seconds": 0.15,
+      "fullRangeUnits": 3,
+      "rangeUnits": 9
+    }
   }
 }

@@ -13,7 +13,7 @@ const {pack} = require('./sheet.cjs');
 const {GRIP, facts, library} = require('./clips.cjs');
 const {RAD, SIGNS, offsets} = require('./pose.cjs');
 const {animation, reduce, tree} = require('./tree.cjs');
-const {Scene, floats, ints, nodePath, raw, transform, vector, vectors} = require('./tscn.cjs');
+const {Scene, corners, floats, nodePath, places, raw, transform, vector, weights} = require('./tscn.cjs');
 
 // The sheet is rasterized at this fraction of rig pixels.
 const TEXTURE_SCALE = 1;
@@ -42,6 +42,7 @@ function trackPath(bone, property) {
 function tracksOf(clip, bones, spec) {
   const byName = new Map(bones.map((bone) => [bone.name, bone]));
   const moved = clip.samples.map(({t, pose}) => [t, offsets(pose, byName, spec.scale)]);
+  const [turned, shifted] = clip.tolerance ?? [ROTATION_TOLERANCE, POSITION_TOLERANCE];
   const tracks = [];
   for (const bone of bones) {
     const shifts = moved.map(([t, shift]) => [t, shift[bone.name] ?? [0, 0]]);
@@ -49,14 +50,14 @@ function tracksOf(clip, bones, spec) {
       tracks.push({
         path: trackPath(bone, 'position'),
         keys: reduce(shifts.map(([t, [x, y]]) => [t, [bone.position[0] + x, bone.position[1] + y]]),
-          POSITION_TOLERANCE, clip.marks),
+          shifted, clip.marks),
       });
     }
     const sign = SIGNS[bone.name];
     if (!sign) continue;
     const turns = clip.samples.map(({t, pose}) => [t, sign[1] * (pose[sign[0]] ?? 0) * RAD]);
     if (turns.some(([, turn]) => Math.abs(turn) > ROTATION_TOLERANCE)) {
-      tracks.push({path: trackPath(bone, 'rotation'), keys: reduce(turns, ROTATION_TOLERANCE, clip.marks)});
+      tracks.push({path: trackPath(bone, 'rotation'), keys: reduce(turns, turned, clip.marks)});
     }
   }
   return tracks;
@@ -77,6 +78,12 @@ function upperFilter(bones) {
   return resetClip(bones).tracks.map((track) => track.path).filter((path) => path.startsWith('Skeleton/Hips/Spine'));
 }
 
+// The joints of one arm that a hand on a wound takes. The place of the shoulder stays with the body.
+function armFilter(bones, side) {
+  const shoulder = trackPath(bones.find((bone) => bone.name === 'Arm' + side + 'Upper'), 'position');
+  return upperFilter(bones).filter((path) => path.includes('/Arm' + side + 'Upper') && path !== shoulder);
+}
+
 function build(spec, options) {
   const J = joints(spec);
   const painter = new Painter('g');
@@ -91,7 +98,7 @@ function build(spec, options) {
   const entries = {};
   for (const clip of built) entries['&"' + clip.name + '"'] = animation(scene, clip);
   const libraryResource = scene.sub('AnimationLibrary', 'clips', {_data: entries});
-  const root = tree(scene, upperFilter(bones));
+  const root = tree(scene, upperFilter(bones), {Front: armFilter(bones, 'Front'), Back: armFilter(bones, 'Back')});
 
   scene.node('Rig', 'Node2D', null, {
     texture_filter: 4,
@@ -118,7 +125,7 @@ function build(spec, options) {
     const cell = sheet.cells.get(layer.cell);
     const skin = [];
     for (const bone of bones) {
-      if (layer.bones.has(bone.name)) skin.push(bone.path, floats(layer.bones.get(bone.name)));
+      if (layer.bones.has(bone.name)) skin.push(bone.path, weights(layer.bones.get(bone.name)));
     }
     const properties = {};
     if (layer.hidden) properties.visible = false;
@@ -128,9 +135,9 @@ function build(spec, options) {
     Object.assign(properties, {
       texture,
       skeleton: nodePath('../../Skeleton'),
-      polygon: vectors(layer.vertices),
-      uv: vectors(layer.uvs.map(([x, y]) => [(cell.x + x) * TEXTURE_SCALE, (cell.y + y) * TEXTURE_SCALE])),
-      polygons: layer.quads.map((quad) => ints(quad)),
+      polygon: places(layer.vertices),
+      uv: places(layer.uvs.map(([x, y]) => [(cell.x + x) * TEXTURE_SCALE, (cell.y + y) * TEXTURE_SCALE])),
+      polygons: raw('[' + layer.quads.map((quad) => corners(quad).raw).join(',') + ']'),
       bones: skin,
     });
     if (layer.slot) properties['metadata/slot'] = layer.slot;

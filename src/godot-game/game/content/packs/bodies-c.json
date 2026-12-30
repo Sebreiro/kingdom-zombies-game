@@ -12,7 +12,7 @@
       "name": "Spitter",
       "scene": {
         "path": "res://assets/characters/rig/ch06.tscn",
-        "sha256": "2643f1876e2b6f2e45f0fa434748981c2b08b413ac8032c36d2cad8032c8a52e"
+        "sha256": "f74ce2d75010e35af83b31af0b22016da3c1d60f894e693d0dc1d8a12b335336"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch06.svg",
@@ -464,7 +464,7 @@
       "name": "Zombie archer",
       "scene": {
         "path": "res://assets/characters/rig/ch07.tscn",
-        "sha256": "7c91a04d51e7efda3e1c7938bdca7f65fec8bf1f538aae495b97b73cd2f0804f"
+        "sha256": "26c3911f90243957f570cc1ce07bb5a71273695d577682571d370d915cd5c81c"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch07.svg",

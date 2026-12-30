@@ -98,21 +98,31 @@ function weights(spec, J) {
 }
 
 // A grid mesh over a box in rig space. Returns vertices, quads and per-bone weight arrays, with the weight function
-// evaluated at every vertex. Cells are at most `step` pixels.
-function mesh(box, weightAt, step = [14, 9]) {
+// evaluated at every vertex. Cells are at most `step` pixels. With `only` the mesh has just the cells that touch this
+// smaller box: they are the same cells, so a piece of clothing bends exactly as the body under it.
+function mesh(box, weightAt, step = [14, 9], only = box) {
   const columns = Math.max(1, Math.ceil((box.x2 - box.x1) / step[0]));
   const rows = Math.max(1, Math.ceil((box.y2 - box.y1) / step[1]));
+  const x = (column) => box.x1 + (box.x2 - box.x1) * column / columns;
+  const y = (row) => box.y1 + (box.y2 - box.y1) * row / rows;
+  // The first and the last line of the grid that a range needs.
+  const span = (at, count, from, until) => {
+    const lines = Array.from({length: count + 1}, (_, index) => index);
+    return [Math.max(0, lines.findLast((index) => at(index) <= from) ?? 0),
+      lines.find((index) => at(index) >= until) ?? count];
+  };
+  const [left, right] = span(x, columns, only.x1, only.x2);
+  const [top, bottom] = span(y, rows, only.y1, only.y2);
+  const wide = right - left + 1;
   const vertices = [];
-  for (let row = 0; row <= rows; row++) {
-    for (let column = 0; column <= columns; column++) {
-      vertices.push([box.x1 + (box.x2 - box.x1) * column / columns, box.y1 + (box.y2 - box.y1) * row / rows]);
-    }
+  for (let row = top; row <= bottom; row++) {
+    for (let column = left; column <= right; column++) vertices.push([x(column), y(row)]);
   }
   const quads = [];
-  for (let row = 0; row < rows; row++) {
-    for (let column = 0; column < columns; column++) {
-      const a = row * (columns + 1) + column;
-      quads.push([a, a + 1, a + columns + 2, a + columns + 1]);
+  for (let row = 0; row < bottom - top; row++) {
+    for (let column = 0; column < right - left; column++) {
+      const a = row * wide + column;
+      quads.push([a, a + 1, a + wide + 1, a + wide]);
     }
   }
   const bones = new Map();

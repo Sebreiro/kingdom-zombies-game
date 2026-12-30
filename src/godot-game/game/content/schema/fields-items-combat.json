@@ -1,7 +1,7 @@
 {
   "id": "fields-items-combat",
   "schemaVersion": 1,
-  "sourceSha256": "c4524a630a83fb3866da2b292b98155e33e227ef412f2da6f3e74fd82db5f784",
+  "sourceSha256": "81a1359b551946103c7be07e7a113d30e03a7877bedba43577adfa438c066f46",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -2580,7 +2580,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -2998,7 +2998,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -3416,7 +3416,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -3834,7 +3834,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -4252,7 +4252,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -12103,7 +12103,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -12524,7 +12524,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -14320,6 +14320,7 @@
                 "attackId": "survivor.fists",
                 "itemRef": null,
                 "damage": 8,
+                "force": 1,
                 "intervalSeconds": 0.7,
                 "reachUnits": 1,
                 "staminaCost": 3,
@@ -14329,6 +14330,7 @@
                 "attackId": "weapon.knife",
                 "itemRef": "IT-03",
                 "damage": 10,
+                "force": 1,
                 "intervalSeconds": 0.5,
                 "reachUnits": 1.1,
                 "staminaCost": 4,
@@ -14338,6 +14340,7 @@
                 "attackId": "weapon.club",
                 "itemRef": "IT-04",
                 "damage": 18,
+                "force": 3,
                 "intervalSeconds": 0.9,
                 "reachUnits": 1.4,
                 "staminaCost": 7,
@@ -14347,6 +14350,7 @@
                 "attackId": "weapon.machete",
                 "itemRef": "IT-05",
                 "damage": 26,
+                "force": 2,
                 "intervalSeconds": 0.75,
                 "reachUnits": 1.5,
                 "staminaCost": 8,
@@ -14356,6 +14360,7 @@
                 "attackId": "weapon.bat",
                 "itemRef": "IT-06",
                 "damage": 32,
+                "force": 4,
                 "intervalSeconds": 1.1,
                 "reachUnits": 1.6,
                 "staminaCost": 10,
@@ -14383,6 +14388,7 @@
                 "attackId": "weapon.hammer",
                 "itemRef": "IT-25",
                 "damage": 14,
+                "force": 2,
                 "intervalSeconds": 0.8,
                 "reachUnits": 1.1,
                 "staminaCost": 5,
@@ -14392,6 +14398,7 @@
                 "attackId": "weapon.axe",
                 "itemRef": "IT-26",
                 "damage": 22,
+                "force": 3,
                 "intervalSeconds": 1,
                 "reachUnits": 1.4,
                 "staminaCost": 8,
@@ -14451,6 +14458,33 @@
                 "rawDamageWearFraction": 0.1
               }
             ],
+            "impact": {
+              "survivorWeight": 2,
+              "pushUnitsPerPoint": 0.4,
+              "pushMaximumUnits": 2,
+              "staggerSecondsPerPoint": 0.15,
+              "staggerMaximumSeconds": 0.75,
+              "knockdownMargin": 3,
+              "spentStamina": 10,
+              "downSeconds": 0.8,
+              "riseSeconds": 0.6,
+              "steadySeconds": 1.5,
+              "hurtHealthFraction": 0.35,
+              "heavy": {
+                "forceFactor": 2,
+                "damageFactor": 1.5,
+                "staminaFactor": 2.5,
+                "intervalFactor": 1.5,
+                "windUpSeconds": 0.4
+              },
+              "shove": {
+                "force": 5,
+                "reachUnits": 1.2,
+                "staminaCost": 8,
+                "intervalSeconds": 0.9,
+                "targets": 3
+              }
+            },
             "maximumReductionFraction": 0.6,
             "armorCombination": "multiplicative",
             "armorWearSource": "same-raw-hit-no-extra-damage",
@@ -14549,6 +14583,7 @@
               "attackId": "survivor.fists",
               "itemRef": null,
               "damage": 8,
+              "force": 1,
               "intervalSeconds": 0.7,
               "reachUnits": 1,
               "staminaCost": 3,
@@ -14558,6 +14593,7 @@
               "attackId": "weapon.knife",
               "itemRef": "IT-03",
               "damage": 10,
+              "force": 1,
               "intervalSeconds": 0.5,
               "reachUnits": 1.1,
               "staminaCost": 4,
@@ -14567,6 +14603,7 @@
               "attackId": "weapon.club",
               "itemRef": "IT-04",
               "damage": 18,
+              "force": 3,
               "intervalSeconds": 0.9,
               "reachUnits": 1.4,
               "staminaCost": 7,
@@ -14576,6 +14613,7 @@
               "attackId": "weapon.machete",
               "itemRef": "IT-05",
               "damage": 26,
+              "force": 2,
               "intervalSeconds": 0.75,
               "reachUnits": 1.5,
               "staminaCost": 8,
@@ -14585,6 +14623,7 @@
               "attackId": "weapon.bat",
               "itemRef": "IT-06",
               "damage": 32,
+              "force": 4,
               "intervalSeconds": 1.1,
               "reachUnits": 1.6,
               "staminaCost": 10,
@@ -14612,6 +14651,7 @@
               "attackId": "weapon.hammer",
               "itemRef": "IT-25",
               "damage": 14,
+              "force": 2,
               "intervalSeconds": 0.8,
               "reachUnits": 1.1,
               "staminaCost": 5,
@@ -14621,6 +14661,7 @@
               "attackId": "weapon.axe",
               "itemRef": "IT-26",
               "damage": 22,
+              "force": 3,
               "intervalSeconds": 1,
               "reachUnits": 1.4,
               "staminaCost": 8,
@@ -14651,6 +14692,7 @@
             "attackId": "survivor.fists",
             "itemRef": null,
             "damage": 8,
+            "force": 1,
             "intervalSeconds": 0.7,
             "reachUnits": 1,
             "staminaCost": 3,
@@ -14665,7 +14707,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14683,7 +14725,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14701,7 +14743,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14725,7 +14767,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.0.force",
+          "path": "/attacks/0/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14747,7 +14813,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14770,7 +14836,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14794,7 +14860,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14812,7 +14878,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item |"
+            "evidence": "| Survivor fists | 8 | 0.7 s | 1.0 u melee | 3 | Not an item | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14826,6 +14892,7 @@
             "attackId": "weapon.knife",
             "itemRef": "IT-03",
             "damage": 10,
+            "force": 1,
             "intervalSeconds": 0.5,
             "reachUnits": 1.1,
             "staminaCost": 4,
@@ -14840,7 +14907,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14858,7 +14925,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14877,7 +14944,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "item"
         },
@@ -14901,7 +14968,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.1.force",
+          "path": "/attacks/1/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 1,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14923,7 +15014,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14946,7 +15037,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14970,7 +15061,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -14988,7 +15079,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 |"
+            "evidence": "| Knife | 10 | 0.5 s | 1.1 u melee | 4 | 120 | 1 |"
           },
           "referenceKind": "none"
         },
@@ -15002,6 +15093,7 @@
             "attackId": "weapon.club",
             "itemRef": "IT-04",
             "damage": 18,
+            "force": 3,
             "intervalSeconds": 0.9,
             "reachUnits": 1.4,
             "staminaCost": 7,
@@ -15016,7 +15108,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15034,7 +15126,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15053,7 +15145,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "item"
         },
@@ -15077,7 +15169,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.2.force",
+          "path": "/attacks/2/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 3,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15099,7 +15215,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15122,7 +15238,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15146,7 +15262,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15164,7 +15280,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 |"
+            "evidence": "| Wooden club | 18 | 0.9 s | 1.4 u melee | 7 | 150 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -15178,6 +15294,7 @@
             "attackId": "weapon.machete",
             "itemRef": "IT-05",
             "damage": 26,
+            "force": 2,
             "intervalSeconds": 0.75,
             "reachUnits": 1.5,
             "staminaCost": 8,
@@ -15192,7 +15309,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15210,7 +15327,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15229,7 +15346,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "item"
         },
@@ -15253,7 +15370,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.3.force",
+          "path": "/attacks/3/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15275,7 +15416,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15298,7 +15439,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15322,7 +15463,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15340,7 +15481,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 |"
+            "evidence": "| Machete | 26 | 0.75 s | 1.5 u melee | 8 | 180 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15354,6 +15495,7 @@
             "attackId": "weapon.bat",
             "itemRef": "IT-06",
             "damage": 32,
+            "force": 4,
             "intervalSeconds": 1.1,
             "reachUnits": 1.6,
             "staminaCost": 10,
@@ -15368,7 +15510,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15386,7 +15528,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15405,7 +15547,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "item"
         },
@@ -15429,7 +15571,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.4.force",
+          "path": "/attacks/4/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 4,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15451,7 +15617,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15474,7 +15640,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15498,7 +15664,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15516,7 +15682,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 |"
+            "evidence": "| Metal bat | 32 | 1.1 s | 1.6 u melee | 10 | 220 | 4 |"
           },
           "referenceKind": "none"
         },
@@ -15544,7 +15710,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15562,7 +15728,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15581,7 +15747,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "item"
         },
@@ -15605,7 +15771,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15627,7 +15793,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15646,7 +15812,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15670,7 +15836,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15692,7 +15858,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -15720,7 +15886,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15738,7 +15904,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15756,7 +15922,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15780,7 +15946,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15802,7 +15968,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15826,7 +15992,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15851,7 +16017,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15873,7 +16039,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -15887,6 +16053,7 @@
             "attackId": "weapon.hammer",
             "itemRef": "IT-25",
             "damage": 14,
+            "force": 2,
             "intervalSeconds": 0.8,
             "reachUnits": 1.1,
             "staminaCost": 5,
@@ -15901,7 +16068,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15919,7 +16086,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15939,7 +16106,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "item"
         },
@@ -15963,7 +16130,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.7.force",
+          "path": "/attacks/7/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -15985,7 +16176,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -16008,7 +16199,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -16032,7 +16223,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -16050,7 +16241,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 |"
+            "evidence": "| Hammer | 14 | 0.8 s | 1.1 u melee | 5 | 150 | 2 |"
           },
           "referenceKind": "none"
         },
@@ -16064,6 +16255,7 @@
             "attackId": "weapon.axe",
             "itemRef": "IT-26",
             "damage": 22,
+            "force": 3,
             "intervalSeconds": 1,
             "reachUnits": 1.4,
             "staminaCost": 8,
@@ -16078,7 +16270,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16096,7 +16288,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16116,7 +16308,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "item"
         },
@@ -16140,7 +16332,31 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.attacks.8.force",
+          "path": "/attacks/8/force",
+          "type": "number",
+          "meaning": "Force of one hit; what it has more than the weight of the target pushes, staggers or throws down",
+          "unit": "force-points",
+          "default": 3,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 4.3",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight",
+            "src/godot-game/content/config/combat.json/impact"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "4.3",
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16162,7 +16378,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16185,7 +16401,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16209,7 +16425,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16227,7 +16443,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 |"
+            "evidence": "| Axe | 22 | 1.0 s | 1.4 u melee | 8 | 180 | 3 |"
           },
           "referenceKind": "none"
         },
@@ -16251,7 +16467,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16273,7 +16489,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16295,7 +16511,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16317,7 +16533,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16397,7 +16613,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16415,7 +16631,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16440,7 +16656,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16464,7 +16680,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16488,7 +16704,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16507,7 +16723,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16529,7 +16745,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16551,7 +16767,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16573,7 +16789,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16595,7 +16811,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16617,7 +16833,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16639,7 +16855,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 |"
+            "evidence": "| Bow | 22 | 1.2 s | Arrow speed 25 u/s; lifetime 4 s; falls 11.2 u/s²; full draw 0.8 s, from 30% speed | 6 | 160 | — |"
           },
           "referenceKind": "none"
         },
@@ -16671,7 +16887,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16689,7 +16905,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16715,7 +16931,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16739,7 +16955,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16764,7 +16980,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16788,7 +17004,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16810,7 +17026,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16832,7 +17048,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16854,7 +17070,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16876,7 +17092,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16898,7 +17114,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -16920,7 +17136,7 @@
           "source": {
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
-            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item |"
+            "evidence": "| Spitter natural spit | 12 | 3 s | Range 16 u; speed 8 u/s; lifetime 3 s | 6 | Not an item | — |"
           },
           "referenceKind": "none"
         },
@@ -17294,6 +17510,573 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "4.3",
             "evidence": "| Protective helmet | 10% | 100 | 10% of incoming raw damage |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact",
+          "path": "/impact",
+          "type": "object",
+          "meaning": "Rules of force and weight: push, stagger, knockdown, heavy blow and shove",
+          "unit": "policy",
+          "default": {
+            "survivorWeight": 2,
+            "pushUnitsPerPoint": 0.4,
+            "pushMaximumUnits": 2,
+            "staggerSecondsPerPoint": 0.15,
+            "staggerMaximumSeconds": 0.75,
+            "knockdownMargin": 3,
+            "spentStamina": 10,
+            "downSeconds": 0.8,
+            "riseSeconds": 0.6,
+            "steadySeconds": 1.5,
+            "hurtHealthFraction": 0.35,
+            "heavy": {
+              "forceFactor": 2,
+              "damageFactor": 1.5,
+              "staminaFactor": 2.5,
+              "intervalFactor": 1.5,
+              "windUpSeconds": 0.4
+            },
+            "shove": {
+              "force": 5,
+              "reachUnits": 1.2,
+              "staminaCost": 8,
+              "intervalSeconds": 0.9,
+              "targets": 3
+            }
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "- **Force and weight.** Every melee attack has a force (table in section 4.3), and every body has a weight: 2 for a survivor, and the weight of its kind for a zombie (table in section 9.1). An unarmed zombie strikes with the unarmed force of its kind. A weapon in the hands of a zombie has the force of the weapon times the weapon multiplier of the kind. When a melee blow takes health, the force minus the weight of the target is the surplus of the blow. Without a surplus the blow only hurts. An arrow and a spit never push, stagger or throw down."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.survivorWeight",
+          "path": "/impact/survivorWeight",
+          "type": "number",
+          "meaning": "Weight of a survivor; the zombies have theirs in zombies.json",
+          "unit": "force-points",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15",
+            "src/godot-game/content/config/combat.json/attacks/*/force",
+            "src/godot-game/content/config/zombies.json/archetypes/*/unarmedForce"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Weight of a survivor | 2 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.pushUnitsPerPoint",
+          "path": "/impact/pushUnitsPerPoint",
+          "type": "number",
+          "meaning": "Push for each point of force above the weight",
+          "unit": "u/point",
+          "default": 0.4,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Push for each point of surplus | 0.4 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.pushMaximumUnits",
+          "path": "/impact/pushMaximumUnits",
+          "type": "number",
+          "meaning": "Longest push of one hit",
+          "unit": "u",
+          "default": 2,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Longest push | 2 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.staggerSecondsPerPoint",
+          "path": "/impact/staggerSecondsPerPoint",
+          "type": "number",
+          "meaning": "Stagger for each point of force above the weight",
+          "unit": "seconds/point",
+          "default": 0.15,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Stagger for each point of surplus | 0.15 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.staggerMaximumSeconds",
+          "path": "/impact/staggerMaximumSeconds",
+          "type": "number",
+          "meaning": "Longest stagger of one hit",
+          "unit": "seconds",
+          "default": 0.75,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Longest stagger | 0.75 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.knockdownMargin",
+          "path": "/impact/knockdownMargin",
+          "type": "number",
+          "meaning": "Force above the weight that throws the target down",
+          "unit": "force-points",
+          "default": 3,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 10000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Surplus that throws down | 3 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.spentStamina",
+          "path": "/impact/spentStamina",
+          "type": "number",
+          "meaning": "A target with less stamina is thrown down by every melee blow that takes health",
+          "unit": "stamina",
+          "default": 10,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 10000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Stamina below which every blow throws down | 10 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.downSeconds",
+          "path": "/impact/downSeconds",
+          "type": "number",
+          "meaning": "Time on the ground after a knockdown",
+          "unit": "seconds",
+          "default": 0.8,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Time on the ground | 0.8 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.riseSeconds",
+          "path": "/impact/riseSeconds",
+          "type": "number",
+          "meaning": "Time to stand up after lying",
+          "unit": "seconds",
+          "default": 0.6,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Time to stand up | 0.6 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.steadySeconds",
+          "path": "/impact/steadySeconds",
+          "type": "number",
+          "meaning": "Time after standing up in which nothing pushes, staggers or throws down",
+          "unit": "seconds",
+          "default": 1.5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Steady time after standing up | 1.5 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.hurtHealthFraction",
+          "path": "/impact/hurtHealthFraction",
+          "type": "number",
+          "meaning": "Share of the highest health up to which wounds show; a picture only",
+          "unit": "ratio",
+          "default": 0.35,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 1,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Share of health at which wounds show | 35% |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.heavy",
+          "path": "/impact/heavy",
+          "type": "object",
+          "meaning": "Heavy blow of a player, compared with the normal blow of the same hand",
+          "unit": "policy",
+          "default": {
+            "forceFactor": 2,
+            "damageFactor": 1.5,
+            "staminaFactor": 2.5,
+            "intervalFactor": 1.5,
+            "windUpSeconds": 0.4
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "- **Heavy blow.** While the player holds \"Heavy blow\", a press of a hand button begins a heavy blow of that hand. It needs a usable melee weapon or an empty hand; a hand with a bow draws the bow as usual. The hand pays 2.5 times its stamina at once and waits 1.5 times its interval, counted from the press. The blow lands 0.4 seconds after the press on the nearest enemy in front of the survivor within the reach of that hand, or on a portal, or it misses. It lands only with what the hand held at the press. When the hand then holds something else, or its weapon broke, the blow is lost; its stamina and its wait stay. It does 1.5 times the damage and has 2 times the force. During the wind-up the survivor can walk, turn, jump, shove and strike with the other hand; the side in which it looks at the landing counts. A survivor has only one heavy blow in the air. The blow is lost when the survivor staggers, is thrown down, dies, goes inside a building or loses its player. A button that stays held does not repeat a heavy blow."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.heavy.forceFactor",
+          "path": "/impact/heavy/forceFactor",
+          "type": "number",
+          "meaning": "Force of a heavy blow, times the normal one",
+          "unit": "ratio",
+          "default": 2,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Heavy blow: force | 2 times |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.heavy.damageFactor",
+          "path": "/impact/heavy/damageFactor",
+          "type": "number",
+          "meaning": "Damage of a heavy blow, times the normal one",
+          "unit": "ratio",
+          "default": 1.5,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": false,
+            "follows": "The factor times the highest /attacks/*/damage of the melee attacks (the attacks with reachUnits) stays at 10000 or below: a saved run holds no stronger hit."
+          },
+          "dependencies": [
+            "Source section 17.15",
+            "src/godot-game/content/config/combat.json/attacks/*/damage"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Heavy blow: damage | 1.5 times |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.heavy.staminaFactor",
+          "path": "/impact/heavy/staminaFactor",
+          "type": "number",
+          "meaning": "Stamina of a heavy blow, times the normal one",
+          "unit": "ratio",
+          "default": 2.5,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Heavy blow: stamina | 2.5 times |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.heavy.intervalFactor",
+          "path": "/impact/heavy/intervalFactor",
+          "type": "number",
+          "meaning": "Interval after a heavy blow, times the normal one",
+          "unit": "ratio",
+          "default": 1.5,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 100,
+            "integer": false,
+            "follows": "The factor times the highest /attacks/*/intervalSeconds of the melee attacks (the attacks with reachUnits) stays at 600 seconds or below: a saved run holds no longer wait."
+          },
+          "dependencies": [
+            "Source section 17.15",
+            "src/godot-game/content/config/combat.json/attacks/*/intervalSeconds"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Heavy blow: interval | 1.5 times |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.heavy.windUpSeconds",
+          "path": "/impact/heavy/windUpSeconds",
+          "type": "number",
+          "meaning": "Time from the press to the landing of a heavy blow",
+          "unit": "seconds",
+          "default": 0.4,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Heavy blow: wind-up | 0.4 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.shove",
+          "path": "/impact/shove",
+          "type": "object",
+          "meaning": "Shove of a player: it moves enemies and takes no health",
+          "unit": "policy",
+          "default": {
+            "force": 5,
+            "reachUnits": 1.2,
+            "staminaCost": 8,
+            "intervalSeconds": 0.9,
+            "targets": 3
+          },
+          "allowed": {
+            "additionalFields": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "- **Shove.** A press of \"Shove\" turns the survivor to the mouse pointer and kicks. It works with any items in the hands. It reaches the nearest living enemies in front within 1.2 u that terrain does not hide, at most 3. A shove has the force 5 and pushes and staggers by the same rule as a blow, but it takes no health, wears nothing and never throws down. It costs 8 stamina, more with a heavy load as for every action, also when it reaches nobody. The next shove is possible after 0.9 seconds; the hands do not wait for it. A shove lets a drawn bow down and closes an open bag. It does nothing to portals and structures. A staggering or lying survivor, or one inside a building, cannot shove."
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.shove.force",
+          "path": "/impact/shove/force",
+          "type": "number",
+          "meaning": "Force of a shove against the weight of each target",
+          "unit": "force-points",
+          "default": 5,
+          "allowed": {
+            "minimum": 0,
+            "maximum": 100,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15",
+            "src/godot-game/content/config/zombies.json/archetypes/*/weight"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Shove: force | 5 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.shove.reachUnits",
+          "path": "/impact/shove/reachUnits",
+          "type": "number",
+          "meaning": "Reach of a shove",
+          "unit": "u",
+          "default": 1.2,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 1000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Shove: reach | 1.2 u |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.shove.staminaCost",
+          "path": "/impact/shove/staminaCost",
+          "type": "number",
+          "meaning": "Stamina of one shove before the load multiplies it",
+          "unit": "stamina/attack",
+          "default": 8,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 10000,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Shove: stamina | 8 |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.shove.intervalSeconds",
+          "path": "/impact/shove/intervalSeconds",
+          "type": "number",
+          "meaning": "Time from one shove to the next",
+          "unit": "seconds",
+          "default": 0.9,
+          "allowed": {
+            "minimum": 0.001,
+            "maximum": 600,
+            "integer": false
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Shove: interval | 0.9 s |"
+          },
+          "referenceKind": "none"
+        },
+        {
+          "id": "combat.impact.shove.targets",
+          "path": "/impact/shove/targets",
+          "type": "number",
+          "meaning": "Most enemies that one shove moves",
+          "unit": "targets/attack",
+          "default": 3,
+          "allowed": {
+            "minimum": 1,
+            "maximum": 1000,
+            "integer": true
+          },
+          "dependencies": [
+            "Source section 17.15"
+          ],
+          "source": {
+            "document": "specs/0.1/initial-spec.md",
+            "section": "17.15",
+            "evidence": "| Shove: most targets | 3 |"
           },
           "referenceKind": "none"
         },

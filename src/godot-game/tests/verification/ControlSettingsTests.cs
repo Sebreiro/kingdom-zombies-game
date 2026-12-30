@@ -32,7 +32,7 @@ public sealed class ControlSettingsTests
                 """
                 {"schema":1,"bindings":{"MoveLeft":[65,4194319],"MoveRight":[null,4194321],
                 "Sprint":[4194325,null],"Jump":[68,null],"RightHand":[-1,null],"LeftHand":[-2,null],
-                "CancelShot":[81,null],"Interact":[69,null],
+                "HeavyBlow":[4194326,null],"Shove":[70,null],"CancelShot":[81,null],"Interact":[69,null],
                 "Inventory":[73,null],"Rotate":[82,null],"QuickMove":[4194326,null],"Split":[4194325,null],
                 "Food1":[49,null],"Food2":[50,null],"Food3":[51,null],"Food4":[null,null],"Map":[77,null]}}
                 """.ReplaceLineEndings(replacementText: ""));
@@ -80,9 +80,9 @@ public sealed class ControlSettingsTests
     }
 
     /// <summary>
-    /// A file from the time of one attack button keeps that button for the right hand, and the two new actions get
-    /// their shipped buttons that are still free. The name of today wins over the old one, and the next save writes
-    /// only the names of today.
+    /// A file from the time of one attack button keeps that button for the right hand, and the newer actions get
+    /// their shipped buttons that are still free: the shove stays without one, because its F is taken. The
+    /// name of today wins over the old one, and the next save writes only the names of today.
     /// </summary>
     [Fact]
     public void ControlFile_FormerAttackName_IsTheRightHand()
@@ -100,7 +100,9 @@ public sealed class ControlSettingsTests
         settings.Current.Of(action: ControlAction.LeftHand).ShouldBe(expected: new ControlBinding(
                 primary: ControlButton.RightMouse));
         settings.Current.Of(action: ControlAction.CancelShot).ShouldBe(expected: new ControlBinding(primary: 81));
-        settings.Current.Unset.ShouldBeEmpty();
+        settings.Current.Of(action: ControlAction.HeavyBlow).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.Ctrl));
+        settings.Current.Unset.ShouldBe(expected: [ControlAction.Shove]);
         settings.Clear(action: ControlAction.Food4, field: ControlField.Primary);
         string saved = File.ReadAllText(path: Stored(directory: directory));
         saved.ShouldContain(expected: "\"RightHand\":[70,-3]");
@@ -111,8 +113,35 @@ public sealed class ControlSettingsTests
                 """);
         ControlBindings both = Restored(directory: directory).Current;
         both.Of(action: ControlAction.RightHand).ShouldBe(expected: new ControlBinding(primary: 71));
-        both.InWorld(code: 70).ShouldBeNull();
+        both.InWorld(code: 70).ShouldBe(expected: ControlAction.Shove);
         both.Unset.ShouldBe(expected: [ControlAction.LeftHand, ControlAction.CancelShot]);
+    }
+
+    /// <summary>
+    /// A file from before the heavy blow and the shove, whose player already used Ctrl and F in the world. The old
+    /// actions keep both buttons, the two new ones wait without one, and the page names them. The player can give them
+    /// other buttons, and that is saved.
+    /// </summary>
+    [Fact]
+    public void ControlFile_OldFileUsesCtrlAndF_NewActionsWaitWithoutAButton()
+    {
+        string directory = Folder();
+        File.WriteAllText(path: Stored(directory: directory), contents: """
+                {"schema":1,"bindings":{"Jump":[4194326,null],"Interact":[70,null],"QuickMove":[4194326,null]}}
+                """);
+        ControlSettings settings = Restored(directory: directory);
+        settings.Current.InWorld(code: ControlButton.Ctrl).ShouldBe(expected: ControlAction.Jump);
+        settings.Current.InWorld(code: 70).ShouldBe(expected: ControlAction.Interact);
+        settings.Current.Of(action: ControlAction.QuickMove).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.Ctrl));
+        settings.Current.Unset.ShouldBe(expected: [ControlAction.HeavyBlow, ControlAction.Shove]);
+        _ = settings.Assign(action: ControlAction.HeavyBlow, field: ControlField.Primary, code: 71);
+        _ = settings.Assign(action: ControlAction.Shove, field: ControlField.Primary, code: 72);
+        ControlBindings again = Restored(directory: directory).Current;
+        again.ShouldBe(expected: settings.Current);
+        again.Unset.ShouldBeEmpty();
+        (again.InWorld(code: 71), again.InWorld(code: 72)).ShouldBe(expected: (ControlAction.HeavyBlow,
+                ControlAction.Shove));
     }
 
     /// <summary>

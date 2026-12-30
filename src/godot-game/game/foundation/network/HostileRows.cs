@@ -11,7 +11,9 @@ namespace KingdomZombies.Foundation.Network;
 /// <summary>
 /// Knows the format of a chunk of zombies in the public world: it checks an arriving chunk and reads its entries. A
 /// chunk holds one list for each value, and short rows that start with the index of a zombie for the rare values.
-/// Places are in steps of 10 subunits.
+/// Places are in steps of 10 subunits. The number in <c>Bits</c> holds the facing (1), the movement (2 and 4), the
+/// archetype (8 to 32), a ready arrow (64) and, for a living zombie only, whether it is hurt (128).
+/// <see cref="HostileFights"/> knows the lists of a fight.
 /// </summary>
 internal static class HostileRows
 {
@@ -42,7 +44,7 @@ internal static class HostileRows
 
     /// <summary>
     /// Checks one arriving chunk or throws WIRE_HOSTILES or WIRE_BODIES: the exact columns with 1 to 128 entries of
-    /// equal length, and each value within its limits.
+    /// equal length, and each value within its limits. Only the lists of a fight can be missing.
     /// </summary>
     internal static void Validate(string collection, JsonElement row)
     {
@@ -52,8 +54,10 @@ internal static class HostileRows
         bool valid = count is >= 1 and <= MaximumEntries && Identity(value: columns[0]);
         for (int index = 1; valid && index < columns.Length; index++)
         {
-            valid = columns[index].ValueKind == JsonValueKind.Array
-                    && Column(name: names[index], column: columns[index], count: count);
+            valid = columns[index].ValueKind == JsonValueKind.Undefined
+                    || columns[index].ValueKind == JsonValueKind.Array
+                            && Column(name: names[index], column: columns[index], count: count,
+                                    bits: collection is "Bodies" ? 127 : 255);
         }
 
         Require(valid: valid, collection: collection);
@@ -76,6 +80,9 @@ internal static class HostileRows
         JsonElement[] heights = Sparse(row: row, name: "Heights", count: count);
         JsonElement[] strikes = dead ? new JsonElement[count] : Sparse(row: row, name: "Strikes", count: count);
         JsonElement[] flinches = dead ? new JsonElement[count] : Sparse(row: row, name: "Flinches", count: count);
+        JsonElement[] windUps = Sparse(row: row, name: "WindUps", count: count);
+        JsonElement[] hits = Sparse(row: row, name: "Hits", count: count);
+        JsonElement[] falls = Sparse(row: row, name: "Falls", count: count);
         ImmutableArray<HostileEntry>.Builder entries = ImmutableArray.CreateBuilder<HostileEntry>(
                 initialCapacity: count);
         for (int at = 0; at < count; at++)
@@ -98,6 +105,10 @@ internal static class HostileRows
                         ? (strike[index: 3].GetDouble(), strike[index: 4].GetDouble()) : null,
                 Blow = striking ? strike[index: 5].GetInt32() : 0,
                 FlinchAt = flinches[at].ValueKind == JsonValueKind.Array ? flinches[at][index: 1].GetDouble() : null,
+                WindUp = HostileFights.WindUp(row: windUps[at]),
+                Hit = HostileFights.Hit(row: hits[at]),
+                Fall = HostileFights.Fall(row: falls[at]),
+                Hurt = (value & 128) != 0,
                 DiedAt = dead ? died[index: at].GetDouble() : null,
             });
         }
@@ -133,12 +144,28 @@ internal static class HostileRows
         return null;
     }
 
+    /// <summary>Is true for a number within the limits.</summary>
+    internal static bool Number(JsonElement value, double minimum, double maximum = double.MaxValue)
+    {
+        return value.ValueKind == JsonValueKind.Number && value.TryGetDouble(value: out double number)
+                && number >= minimum && number <= maximum;
+    }
+
+    /// <summary>Is true for a whole number within the limits.</summary>
+    internal static bool Whole(JsonElement value, long minimum, long maximum)
+    {
+        return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(value: out long number)
+                && number >= minimum && number <= maximum;
+    }
+
     private const double Step = 10;
     private const long MaximumPlace = 1_000_000;
     private const double MaximumAim = 1_000_000_000;
 
     private static readonly string[] _living =
-            ["Id", "Ids", "X", "Bits", "Looks", "Strikes", "Flinches", "Heights"];
+    [
+        "Id", "Ids", "X", "Bits", "Looks", "Strikes", "Flinches", "Heights", "Hits", "Falls", "WindUps",
+    ];
 
     private static readonly string[] _dead = ["Id", "Ids", "Targets", "X", "Bits", "Looks", "Heights", "Died"];
     private static readonly string[] _movements = ["idle", "walk", "faster", "jump"];
@@ -162,29 +189,32 @@ internal static class HostileRows
         }
     }
 
-    /// <summary>Gets the members in the order of their names. Each name must be there exactly once.</summary>
+    /// <summary>
+    /// Gets the members in the order of their names. Each name must be there exactly once. Only a list of a fight can
+    /// be missing; its place is undefined then.
+    /// </summary>
     private static JsonElement[] Columns(string collection, string[] names, JsonElement row)
     {
         var columns = new JsonElement[names.Length];
         Require(valid: row.ValueKind == JsonValueKind.Object, collection: collection);
-        int found = 0;
         foreach (JsonProperty property in row.EnumerateObject())
         {
             int index = Array.IndexOf(array: names, value: property.Name);
             Require(valid: index >= 0 && columns[index].ValueKind == JsonValueKind.Undefined, collection: collection);
             columns[index] = property.Value;
-            found++;
         }
 
-        Require(valid: found == names.Length, collection: collection);
+        Require(valid: !names.Where(predicate: (name, index) => columns[index].ValueKind == JsonValueKind.Undefined
+                && !HostileFights.IsColumn(name: name)).Any(), collection: collection);
         return columns;
     }
 
-    private static bool Column(string name, JsonElement column, int count)
+    private static bool Column(string name, JsonElement column, int count, int bits)
     {
-        if (name is "Strikes" or "Flinches" or "Heights")
+        if (name is "Strikes" or "Flinches" or "Heights" || HostileFights.IsColumn(name: name))
         {
-            return column.GetArrayLength() <= count && Rare(name: name, column: column, count: count);
+            return (column.GetArrayLength() > 0 || !HostileFights.IsColumn(name: name))
+                    && column.GetArrayLength() <= count && Rare(name: name, column: column, count: count);
         }
 
         if (column.GetArrayLength() != count)
@@ -198,7 +228,7 @@ internal static class HostileRows
             if (!(name switch
             {
                 "X" => Whole(value: value, minimum: -MaximumPlace, maximum: MaximumPlace),
-                "Bits" => Whole(value: value, minimum: 0, maximum: 127) && ((value.GetInt32() >> 3) & 7) < 7,
+                "Bits" => Whole(value: value, minimum: 0, maximum: bits) && ((value.GetInt32() >> 3) & 7) < 7,
                 "Looks" => Look(value: value),
                 "Died" => Number(value: value, minimum: 0),
                 _ => Identity(value: value) && identities.Add(item: Text(value: value)),
@@ -215,14 +245,16 @@ internal static class HostileRows
     private static bool Rare(string name, JsonElement column, int count)
     {
         int next = 0;
+        int width = HostileFights.IsColumn(name: name) ? HostileFights.Width(name: name) : name is "Strikes" ? 6 : 2;
         foreach (JsonElement row in column.EnumerateArray())
         {
-            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != (name is "Strikes" ? 6 : 2)
+            if (row.ValueKind != JsonValueKind.Array || row.GetArrayLength() != width
                     || !Whole(value: row[index: 0], minimum: next, maximum: count - 1)
                     || !(name switch
                     {
                         "Strikes" => Strike(row: row),
                         "Flinches" => Number(value: row[index: 1], minimum: 0),
+                        "Hits" or "Falls" or "WindUps" => HostileFights.Valid(name: name, row: row),
                         _ => Whole(value: row[index: 1], minimum: -MaximumPlace, maximum: MaximumPlace),
                     }))
             {
@@ -243,18 +275,6 @@ internal static class HostileRows
                 && (row[index: 3].ValueKind == JsonValueKind.Null && row[index: 4].ValueKind == JsonValueKind.Null
                         || Number(value: row[index: 3], minimum: -MaximumAim, maximum: MaximumAim)
                                 && Number(value: row[index: 4], minimum: -MaximumAim, maximum: MaximumAim));
-    }
-
-    private static bool Number(JsonElement value, double minimum, double maximum = double.MaxValue)
-    {
-        return value.ValueKind == JsonValueKind.Number && value.TryGetDouble(value: out double number)
-                && number >= minimum && number <= maximum;
-    }
-
-    private static bool Whole(JsonElement value, long minimum, long maximum)
-    {
-        return value.ValueKind == JsonValueKind.Number && value.TryGetInt64(value: out long number)
-                && number >= minimum && number <= maximum;
     }
 
     private static bool Identity(JsonElement value)
@@ -297,11 +317,16 @@ internal static class HostileRows
         return row.ValueKind == JsonValueKind.Array ? row[index: 1].GetInt64() * Step : ground;
     }
 
-    /// <summary>Gets the short rows of a column by the index of their zombie.</summary>
+    /// <summary>Gets the short rows of a column by the index of their zombie; none for a missing column.</summary>
     private static JsonElement[] Sparse(JsonElement row, string name, int count)
     {
         var found = new JsonElement[count];
-        foreach (JsonElement entry in row.GetProperty(propertyName: name).EnumerateArray())
+        if (!row.TryGetProperty(propertyName: name, value: out JsonElement column))
+        {
+            return found;
+        }
+
+        foreach (JsonElement entry in column.EnumerateArray())
         {
             found[entry[index: 0].GetInt32()] = entry;
         }

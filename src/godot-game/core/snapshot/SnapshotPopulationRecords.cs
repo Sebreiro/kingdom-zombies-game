@@ -130,6 +130,7 @@ internal static class SnapshotPopulationRecords
             FlinchAt = row.FlinchAt,
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
+            Fight = SnapshotFightRecords.Capture(row: row),
             Hostile = row.Hostile,
             InsideId = row.InsideId,
         };
@@ -137,7 +138,7 @@ internal static class SnapshotPopulationRecords
 
     private static RunSurvivor Restore(SnapshotSurvivorData row)
     {
-        return new RunSurvivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
+        var survivor = new RunSurvivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
                 health: row.Health, stamina: row.Stamina, role: row.Role)
         {
             PositionSubunitsExact = row.Position,
@@ -164,6 +165,7 @@ internal static class SnapshotPopulationRecords
             Hostile = row.Hostile,
             InsideId = row.InsideId,
         };
+        return SnapshotFightRecords.Restore(survivor: survivor, row: row.Fight);
     }
 
     private static SnapshotHandStrikeData? Capture(HandStrike? row)

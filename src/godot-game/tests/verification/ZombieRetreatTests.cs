@@ -619,8 +619,9 @@ public sealed class ZombieRetreatTests
     }
 
     /// <summary>
-    /// A retreating zombie strikes a person in the reach of its hands and walks on in the same steps. It passes a
-    /// person at 5 u and an exposed tower without an attack and without a stop.
+    /// A retreating zombie strikes a person in the reach of its hands. It stands still while it winds up a blow and
+    /// walks on when the blow has landed. It passes a person at 5 u and an exposed tower without an attack and without
+    /// a stop.
     /// </summary>
     [Fact]
     public void Retreat_SurvivorInContact_IsStruckOnTheWay()
@@ -638,11 +639,15 @@ public sealed class ZombieRetreatTests
         }
 
         SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: 100);
+        long stood = 0;
         for (long passed = 3216; passed <= 6400; passed += 16)
         {
+            stood += SpitAndAcidTests.Body(session: session).LandsAt.HasValue ? 16 : 0;
             session.Step(elapsedMilliseconds: 16);
-            Standing(session: session).ShouldBe(expected: 60_000 + (1.5m * passed));
+            Standing(session: session).ShouldBe(expected: 60_000 + (1.5m * (passed - stood)));
         }
+
+        stood.ShouldBeGreaterThan(expected: FightDriver.WindUp);
 
         SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBeInRange(from: 1, to: 99);
         Health(session: session, id: Tower).ShouldBe(expected: tower);
@@ -650,6 +655,44 @@ public sealed class ZombieRetreatTests
         session.Step(elapsedMilliseconds: 2000);
         SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: wounded);
         Record(session: session).TargetId.ShouldBeNull();
+    }
+
+    /// <summary>
+    /// A zombie that winds up a blow at its portal lands it before it leaves. It leaves in the same step.
+    /// </summary>
+    [Fact]
+    public void Exit_WithABlowInTheAir_LandsItFirst()
+    {
+        FoundationSession session = Shambler(at: 99_900);
+        Beside(session: session, at: 98_950);
+        Homeward(session: session, at: Dawn + 5000);
+        session.Step(elapsedMilliseconds: 100);
+        session.Step(elapsedMilliseconds: FightDriver.WindUp - 1);
+        Standing(session: session).ShouldBe(expected: 100_000);
+        SpitAndAcidTests.Body(session: session).LandsAt.ShouldNotBeNull();
+        SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: 100);
+        session.Step(elapsedMilliseconds: 1);
+        SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: 92);
+        Gone(root: Root(session: session), id: First);
+    }
+
+    /// <summary>
+    /// The knife of a brute is ready before its blow lands, so the next blow begins in the step of the landing. That
+    /// one does not hold the brute at its portal.
+    /// </summary>
+    [Fact]
+    public void Exit_BlowAfterBlow_DoesNotHoldTheZombie()
+    {
+        FoundationSession session = Zombie(archetype: "brute", at: 99_900);
+        _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "right-hand", owner: First);
+        Beside(session: session, at: 98_950);
+        Homeward(session: session, at: Dawn + 5000);
+        session.Step(elapsedMilliseconds: 200);
+        session.Step(elapsedMilliseconds: 699);
+        SpitAndAcidTests.Body(session: session).LandsAt.ShouldNotBeNull();
+        session.Step(elapsedMilliseconds: 1);
+        SpitAndAcidTests.Body(session: session, id: Person).Health.ShouldBe(expected: 86.5m);
+        Gone(root: Root(session: session), id: First);
     }
 
     /// <summary>
@@ -668,13 +711,13 @@ public sealed class ZombieRetreatTests
         Raise(session: session, at: 64_000);
         Beside(session: session, at: 60_000 + way);
         Homeward(session: session, at: Dawn + 5000);
-        CampBundle acted = SpitAndAcidTests.Acted(session: session);
+        CampBundle acted = FightDriver.Strike(session: session);
         bool shot = !acted.Combat.Arrows.IsEmpty;
         bool struck = acted.Population.Survivors.Single(predicate: row => !row.Hostile).Health < 100;
         (shot, struck).ShouldBe(expected: (attacks && archetype is "archer", attacks && archetype is "spitter"));
         SetClock(session: session, at: Dusk - 1);
         session.Step(elapsedMilliseconds: 1);
-        CampBundle night = SpitAndAcidTests.Acted(session: session);
+        CampBundle night = FightDriver.Strike(session: session);
         (!night.Combat.Arrows.IsEmpty || night.Population.Survivors.Single(predicate: row => !row.Hostile).Health
                 < 100).ShouldBeTrue();
     }
@@ -716,7 +759,8 @@ public sealed class ZombieRetreatTests
     /// <summary>
     /// U-08: a dead zombie keeps its row, record, death and fatal hit while its corpse has an item. After the corpse
     /// was empty for its time and is gone, the next step removes all four. The person that this zombie killed keeps
-    /// its death with the same source. Every publication can be saved.
+    /// its death with the same source. Every publication can be saved. The person lies on the ground, so it cannot
+    /// step away from the blow.
     /// </summary>
     [Fact]
     public void FallenRow_CorpseGone_LeavesTheState()
@@ -727,6 +771,7 @@ public sealed class ZombieRetreatTests
         _ = Add(session: session, archetype: "shambler", at: 60_000, health: 65);
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-12", slot: "legs", owner: First);
         SetClock(session: session, at: Dawn + 5000);
+        FightDriver.Throw(session: session, id: "survivor-02");
         for (int step = 0; step < 20 && Root(session: session).Loot.Deaths.IsEmpty; step++)
         {
             session.Step(elapsedMilliseconds: 100);

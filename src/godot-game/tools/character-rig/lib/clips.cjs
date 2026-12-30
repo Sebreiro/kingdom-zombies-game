@@ -8,9 +8,12 @@ const {AIM_LIMIT, BRACE, DRAW, STAGES, STEPS, bowPoses} = require('./bow.cjs');
 const {DIGS, FORAGE, GATHER, PACK_SWITCH, SEARCH, WORK_CONTACT, actions} = require('./actions.cjs');
 const {ADDITIVE, death} = require('./falls.cjs');
 const {GAITS, gaits} = require('./gaits.cjs');
+const {HEAVY, KICK, STAGGER, heavies, kick, overGround, staggers} = require('./heavies.cjs');
 const {GRIP, solver} = require('./solve.cjs');
 const {IDLE, stances} = require('./stances.cjs');
-const {CONTACT, FOLLOW, strikes} = require('./strikes.cjs');
+const {CONTACT, DRAWN, FOLLOW, strikes} = require('./strikes.cjs');
+const {FALL, RISE, tumbles} = require('./tumbles.cjs');
+const {presses, wounds} = require('./wounds.cjs');
 
 const HANDS = [['F', 'front'], ['B', 'back']];
 const HANDED = ['punch', 'thrust', 'swing'];
@@ -27,9 +30,17 @@ const BAG = ['bag_open', 'bag_search', 'bag_close', 'pocket_open', 'pocket_searc
 const FIDGETS = ['fidget_a', 'fidget_b', 'fidget_c'];
 const BOW = HANDS.flatMap(([, hand]) => STAGES.map(([stage]) => 'bow_' + stage + '_' + hand));
 
+const HEAVIES = ['right', 'left'].flatMap((hand) => HANDED.map((style) => 'heavy_' + hand + '_' + style));
+const STAGGERS = ['stagger_a', 'stagger_b'];
+const FALLS = ['fall_back_a', 'fall_back_b', 'fall_back_c', 'fall_front_a', 'fall_front_b'];
+const RISES = ['rise_back_a', 'rise_back_b', 'rise_front_a', 'rise_front_b'];
+// The fast clips of a fight have fewer keys: nobody sees half a degree in them.
+const COARSE = {tolerance: [0.008, 0.5]};
+
 // Clips an upper-body action can use over moving legs, and clips that take the whole body.
-const UPPER = [...STRIKES, 'spit', 'hammer', 'chop', 'carry', 'reach', 'eat', ...BAG];
-const FULL = ['sit', 'gather', 'forage', 'death', ...STRIKES, 'spit', 'hammer', 'chop', 'reach', 'eat', ...BAG];
+const UPPER = [...STRIKES, 'spit', 'hammer', 'chop', 'carry', 'reach', 'eat', ...BAG, ...HEAVIES, ...STAGGERS];
+const FULL = ['sit', 'gather', 'forage', 'death', ...STRIKES, 'spit', 'hammer', 'chop', 'reach', 'eat', ...BAG,
+  ...HEAVIES, 'kick', ...STAGGERS, ...FALLS, ...RISES];
 
 function library(spec, J, bones) {
   const solve = solver(spec, J, bones);
@@ -55,6 +66,7 @@ function library(spec, J, bones) {
   add('idle_ready', IDLE, true, stand.idleReady, {fps: 15});
   for (const key of ['a', 'b', 'c']) add('fidget_' + key, 3.2, false, stand.fidgets[key], {fps: 24});
   for (const name of Object.keys(GAITS)) add(name, 1, true, legs.gait(name), {fps: 40, solved: true});
+  add('limp', 1, true, legs.gait('walk', true), {fps: 40, solved: true});
   add('turn', 1, false, stand.turn, {fps: 30});
   add('skid', 0.3, false, stand.skid, {fps: 60});
   add('jump', 0.8, false, (t) => ({...stand.jump(t), air: true}), {fps: 48});
@@ -80,9 +92,24 @@ function library(spec, J, bones) {
   add('gather', GATHER, true, act.gather, {fps: 20});
   add('forage', FORAGE, true, act.forage, {fps: 40, marks: DIGS});
   add('death', 1, false, death(spec, J, solve), {fps: 48, solved: true});
-  for (const [name, pose] of Object.entries(ADDITIVE)) {
+  const over = overGround(spec, J, solve);
+  for (const [name, pose] of Object.entries(heavies(stand.ready))) {
+    const swung = name.endsWith('_swing');
+    add(name, HEAVY.length, false, swung ? (t) => over(pose(t)) : pose, {fps: 50, solved: swung,
+      marks: [...HEAVY.held, HEAVY.contact], ...COARSE});
+  }
+  add('kick', KICK.length, false, kick(stand.ready), {fps: 50, marks: [KICK.contact], ...COARSE});
+  for (const [name, pose] of Object.entries(staggers(stand.ready))) {
+    add(name, STAGGER, false, (t) => over(pose(t)), {fps: 40, solved: true, ...COARSE});
+  }
+  for (const [name, pose] of Object.entries(tumbles(spec, J, solve, stand.ready))) {
+    add(name, name.startsWith('fall_') ? FALL : RISE, false, pose, {fps: 50, solved: true, ...COARSE});
+  }
+  for (const [name, pose] of Object.entries({...ADDITIVE, ...wounds(solve, stand.ready)})) {
     add(name, 0.1, false, () => pose, {fps: 10, solved: true, additive: true});
   }
+
+  for (const [name, pose] of Object.entries(presses)) add(name, 0.1, false, () => pose, {fps: 10});
 
   const phases = Object.fromEntries(Object.keys(GAITS).map((name) => [name, legs.facts(name)]));
   return {clips, gaits: phases, solver: solve};
@@ -97,6 +124,11 @@ function facts({gaits: gaitFacts, clips}) {
   for (const [name, {front, back}] of Object.entries(gaitFacts)) rows['steps_' + name] = [...front, ...back];
   for (const [style, at] of Object.entries(CONTACT)) rows['contact_' + style] = at;
   rows.contact_second = SECOND_CONTACT;
+  for (const [style, at] of Object.entries(DRAWN)) rows['windup_' + style] = at;
+  rows.windup_heavy = HEAVY.held;
+  rows.contact_heavy = HEAVY.contact;
+  rows.windup_kick = KICK.chamber;
+  rows.contact_kick = KICK.contact;
   for (const [work, at] of Object.entries(WORK_CONTACT)) rows['contact_' + work] = at;
   rows.contact_forage = DIGS;
   rows.bag_front = PACK_SWITCH;
@@ -105,7 +137,7 @@ function facts({gaits: gaitFacts, clips}) {
 }
 
 module.exports = {
-  AIM_LIMIT, BAG, BOW, BOW_POINTS: STAGES, BRACE, CONTACT, DIGS, DRAW, FIDGETS, FULL, GAITS, GRIP, PACK_SWITCH,
-    SECOND_CONTACT, STRIKES,
-  UPPER, WORK_CONTACT, facts, library,
+  AIM_LIMIT, BAG, BOW, BOW_POINTS: STAGES, BRACE, CONTACT, DIGS, DRAW, DRAWN, FALLS, FIDGETS, FULL,
+  GAITS, GRIP, HEAVIES, HEAVY, KICK, PACK_SWITCH, RISES, SECOND_CONTACT, STAGGERS, STRIKES, UPPER,
+  WORK_CONTACT, facts, library,
 };

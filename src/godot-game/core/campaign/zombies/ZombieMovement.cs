@@ -13,14 +13,14 @@ internal static class ZombieMovement
 {
     /// <summary>
     /// Returns the intent, its generation and the place where the walk ends, in the coordinates of the exact survivor
-    /// position. A zombie follows the choice in its record. A row without a zombie record keeps the intent of the camp
-    /// and has no such place.
+    /// position. A zombie follows the choice in its record. While it winds up a blow it stands still and keeps its
+    /// side. A row without a zombie record keeps the intent of the camp and has no such place.
     /// </summary>
     internal static (FoundationHeldIntent? intent, long generation, decimal? stopX) Control(RunPublication current,
             RunSurvivor survivor)
     {
         return survivor.Hostile && Find(records: current.Campaign.Zombies, id: survivor.Id) is { } record
-                ? (_walks[record.Direction + 1], 0, record.StopX)
+                ? survivor.LandsAt.HasValue ? (_walks[1], 0, null) : (_walks[record.Direction + 1], 0, record.StopX)
                 : (current.Camp.IntentFor(survivorId: survivor.Id), 0, null);
     }
 

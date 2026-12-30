@@ -1035,7 +1035,7 @@ public sealed class CampRolesTests
 
     /// <summary>
     /// Steps 100 ms at a time until the stand-in is hit, checking each Step's displacement against the intent and
-    /// the live walk speed; returns the contact distance and the damage dealt at the first hit.
+    /// the live walk speed; returns the contact distance before the push and the damage dealt at the first hit.
     /// </summary>
     internal static (decimal distance, decimal damage) Approach(FoundationSession session, string id, string hostile)
     {
@@ -1047,7 +1047,8 @@ public sealed class CampRolesTests
             if (target.Health < health)
             {
                 return (Math.Abs(value: target.PositionSubunitsExact
-                        - CampSafetyTests.Position(session: session, id: id)), health - target.Health);
+                        - CampSafetyTests.Position(session: session, id: id)) - (target.LastHit?.Push ?? 0),
+                        health - target.Health);
             }
 
             Activity(session: session, id: id).Kind.ShouldBe(expected: CampActivityKind.Defending);

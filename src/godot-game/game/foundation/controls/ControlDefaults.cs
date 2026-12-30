@@ -33,6 +33,8 @@ internal static class ControlDefaults
                 KeyValuePair.Create(key: "jump", value: ControlAction.Jump),
                 KeyValuePair.Create(key: "right-hand", value: ControlAction.RightHand),
                 KeyValuePair.Create(key: "left-hand", value: ControlAction.LeftHand),
+                KeyValuePair.Create(key: "heavy-blow", value: ControlAction.HeavyBlow),
+                KeyValuePair.Create(key: "shove", value: ControlAction.Shove),
                 KeyValuePair.Create(key: "cancel-shot", value: ControlAction.CancelShot),
                 KeyValuePair.Create(key: "interact", value: ControlAction.Interact),
                 KeyValuePair.Create(key: "inventory", value: ControlAction.Inventory),

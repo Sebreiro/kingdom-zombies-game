@@ -30,10 +30,41 @@ internal static class RigStrike
     /// </summary>
     internal const double FollowMilliseconds = SecondMilliseconds - LeadMilliseconds;
 
+    /// <summary>
+    /// Gets the action of the blow of a zombie, which needs time before it lands. The arm goes up slowly and creeps
+    /// back while the body rears, and then the blow comes down in a few frames, so that it lands at the moment that the
+    /// host tells. The rest is that of every blow.
+    /// </summary>
+    internal static RigAct WindUp(string clip, string style, double age, double span, double lands, RigFacts facts)
+    {
+        double swing = Math.Min(val1: SwingMilliseconds, val2: lands * SwingShare);
+        double raise = lands - swing;
+        double drawn = facts.Drawn(style: style);
+        if (age < raise)
+        {
+            double up = 1 - Math.Pow(x: 1 - (Math.Max(val1: 0, val2: age) / raise), y: RaisePower);
+            return new RigAct(clip: clip, seek: drawn * up) { WindUp = up, Out = SinkSeconds };
+        }
+
+        if (age < lands)
+        {
+            double share = (age - raise) / swing;
+            return new RigAct(clip: clip, seek: drawn + ((facts.Contact(style: style) - drawn)
+                    * Math.Pow(x: share, y: 1.5)))
+            {
+                Out = SinkSeconds,
+                WindUp = 1 - share,
+            };
+        }
+
+        return Act(clip: clip, style: style, age: age - lands + LeadMilliseconds, span: span - lands
+                + LeadMilliseconds, facts: facts);
+    }
+
     /// <summary>Gets the action of a blow at its age; the span is the attack interval.</summary>
     internal static RigAct Act(string clip, string style, double age, double span, RigFacts facts)
     {
-        double contact = style is Thrust ? facts.Thrust : style is Swing ? facts.Swing : facts.Punch;
+        double contact = facts.Contact(style: style);
         double? second = clip.StartsWith(value: Both, comparisonType: StringComparison.Ordinal) ? facts.Second : null;
         return new RigAct(clip: clip, seek: Seek(age: age, span: Math.Max(val1: 1, val2: span), contact: contact,
                 second: second))
@@ -125,11 +156,32 @@ internal static class RigStrike
         return at + ((1 - at) * Share(age: age, from: from, to: Math.Max(val1: from + 1, val2: span)));
     }
 
+    /// <summary>Gets how a hand strikes with what it holds, or null when it can only punch.</summary>
+    internal static string? Style(EquipmentProjectionLayer hand)
+    {
+        return hand.Broken ? null : hand.Item switch
+        {
+            "IT-03" => RigNames.Thrust,
+            "IT-04" or "IT-05" or "IT-06" or "IT-25" or "IT-26" => RigNames.Swing,
+            _ => null,
+        };
+    }
+
     private const string Both = "strike_both_";
     private const string Together = "both";
-    private const string Punch = "punch";
-    private const string Thrust = "thrust";
-    private const string Swing = "swing";
+    private const string Punch = RigNames.Punch;
+
+    /// <summary>How long the arm of a zombie takes from the highest point to the contact, at most.</summary>
+    private const double SwingMilliseconds = 80;
+
+    /// <summary>The largest part of a short wind-up that this may take.</summary>
+    private const double SwingShare = 0.35;
+
+    /// <summary>How much faster the arm goes up at first than at the end.</summary>
+    private const double RaisePower = 1.4;
+
+    /// <summary>The seconds in which the arm of a cancelled blow sinks.</summary>
+    private const double SinkSeconds = 0.22;
 
     /// <summary>The part of the way to the contact at which the arm is drawn back farthest.</summary>
     private const double DrawnBack = 0.42;
@@ -145,15 +197,5 @@ internal static class RigStrike
     private static string Clip(bool rightHand, string style, bool second)
     {
         return (rightHand ? "strike_right_" : "strike_left_") + style + (second ? "_b" : "_a");
-    }
-
-    private static string? Style(EquipmentProjectionLayer hand)
-    {
-        return hand.Broken ? null : hand.Item switch
-        {
-            "IT-03" => Thrust,
-            "IT-04" or "IT-05" or "IT-06" or "IT-25" or "IT-26" => Swing,
-            _ => null,
-        };
     }
 }

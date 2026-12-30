@@ -4,8 +4,8 @@ using KingdomZombies.Core.World;
 namespace KingdomZombies.Core.Snapshot;
 
 /// <summary>
-/// The saved state of one survivor. A drawn bow and an open bag are not saved: they last only while a player holds
-/// them, and nobody holds them after a load.
+/// The saved state of one survivor. A drawn bow, a heavy blow and an open bag are not saved: they last only while a
+/// player holds them or leads the survivor, and nobody does after a load.
 /// </summary>
 internal sealed class SnapshotSurvivorData
 {
@@ -35,6 +35,7 @@ internal sealed class SnapshotSurvivorData
     public decimal? FlinchAt { get; init; }
     public decimal? EatAt { get; init; }
     public decimal? ReachAt { get; init; }
+    public required SnapshotFightData? Fight { get; init; }
     public required bool Hostile { get; init; }
     public string? InsideId { get; init; }
 }

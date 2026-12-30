@@ -32,6 +32,15 @@ public sealed class ContentPack
     /// <summary>Completion requires separate current native, listening and judgment acceptance.</summary>
     public string Status { get; } = "Pack incomplete — acceptance pending 04-32/04-33";
 
+    /// <summary>
+    /// Gets the most bytes that one document may have. The common pack carries more than its own table and has a higher
+    /// bound.
+    /// </summary>
+    public static int DocumentLimit(string path)
+    {
+        return path is "content/packs/common.json" ? 2_097_152 : MaxDocumentBytes;
+    }
+
     /// <summary>Translates only the exact authored project prefix into a canonical portable resource key.</summary>
     public static string ResourcePath(string path)
     {

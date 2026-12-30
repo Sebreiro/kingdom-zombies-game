@@ -124,6 +124,7 @@ internal static class CampPlantResources
         {
             _candidate = candidate;
             _definitions = interval.Definitions;
+            _since = interval.Previous;
             _perItem = interval.Definitions.Camp.Food.GatherMillisecondsPerItem;
             _segments = RunCampClock.Segments(state: candidate.Camp.Clock, interval: interval);
             _plants = candidate.Camp.Resources.Plants.ToBuilder();
@@ -137,7 +138,8 @@ internal static class CampPlantResources
             CampActivity? activity = _people.ActivityOf(survivorId: survivor.Id);
             int index = activity is { Kind: CampActivityKind.Gathering, Stage: 1, TargetId: { } target }
                     ? IndexOf(plantId: target) : -1;
-            if (activity is null || index < 0 || _candidate.Population.Leased(survivorId: survivor.Id)
+            if (activity is null || index < 0 || survivor.IsDown(now: _since)
+                    || _candidate.Population.Leased(survivorId: survivor.Id)
                     || Site(definitions: _definitions, plantId: _plants[index].Id) is not { } site)
             {
                 return;
@@ -182,6 +184,7 @@ internal static class CampPlantResources
 
         private readonly CampBundle _candidate;
         private readonly RunDefinitions _definitions;
+        private readonly decimal _since;
         private readonly decimal _perItem;
         private readonly ImmutableArray<ClockSegment> _segments;
         private readonly ImmutableArray<CampPlant>.Builder _plants;

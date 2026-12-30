@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Inventory;
@@ -61,30 +63,47 @@ internal sealed class SessionPostures
         }
     }
 
-    /// <summary>Opens or closes the bag of the controlled survivor; false when the control is gone.</summary>
+    /// <summary>Opens or closes the bag of the controlled survivor; false when that is refused.</summary>
     internal bool Bag(ItemActionController controller, bool open)
+    {
+        return AnswerBag(controller: controller, open: open) is CombatStatus.Accepted;
+    }
+
+    /// <summary>
+    /// Opens or closes the bag of the controlled survivor and tells why not: the control is gone, or the survivor is
+    /// down and cannot open it. A bag can always be closed.
+    /// </summary>
+    internal CombatStatus AnswerBag(ItemActionController controller, bool open)
     {
         lock (Gate)
         {
             RunPublication current = _owner.Publication;
             if (_owner.Commands.CurrentControl(current: current, controller: controller) is not { } lease)
             {
-                return false;
+                return CombatStatus.AccessLost;
             }
 
             RunSurvivor survivor = current.Population.ForLease(lease: lease);
+            if (open && survivor.IsDown(now: current.ElapsedMilliseconds))
+            {
+                return CombatStatus.Rejected;
+            }
+
             return Publish(current: current, before: survivor, after: RunPosture.WithBag(survivor: survivor,
-                    open: open, now: current.ElapsedMilliseconds));
+                    open: open, now: current.ElapsedMilliseconds)) ? CombatStatus.Accepted : CombatStatus.AccessLost;
         }
     }
 
-    /// <summary>Lets a survivor reach out for the target of an accepted interaction.</summary>
+    /// <summary>
+    /// Lets a survivor reach out for the target of an accepted interaction. One that is down does not reach.
+    /// </summary>
     internal void Reach(string survivorId)
     {
         lock (Gate)
         {
             RunPublication current = _owner.Publication;
-            if (!Open)
+            if (!Open || current.Population.Survivors.Any(predicate: row => StringComparer.Ordinal.Equals(x: row.Id,
+                    y: survivorId) && row.IsDown(now: current.ElapsedMilliseconds)))
             {
                 return;
             }

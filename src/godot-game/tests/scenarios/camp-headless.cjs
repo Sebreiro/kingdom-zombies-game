@@ -13,7 +13,7 @@ const native = require('./survivors-headless.cjs');
 const {copy} = require('./survivors-rendered.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  recordsAfter, framesAfter, endRun} = native.helpers;
+  recordsAfter, framesAfter, endRun, activate, startGame} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -250,7 +250,6 @@ function content(root) {
 // ---------------------------------------------------------------------------------------------------------------
 // Production input (the Phase 6 bodies).
 
-const activate = (state, peer, control) => network.activate(peer, state, Date.now() + 5000, control);
 const hold = (state, peer, code, pressed) => network.key(peer, state, Date.now() + 5000, code, pressed);
 
 async function tap(state, peer, code) {
@@ -274,8 +273,7 @@ async function move(state, peer, code, predicate, label) {
 async function enter(state, role, mode = null, before = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
-  const peers = state.peers.filter(entry => !entry.quitRequested);
-  await network.startGame(peer, state, Date.now() + 15_000, {hosted: role === 'host', before, peers});
+  await startGame(state, peer, {hosted: role === 'host', before});
   const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');

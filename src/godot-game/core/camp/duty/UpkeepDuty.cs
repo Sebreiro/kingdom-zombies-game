@@ -238,7 +238,7 @@ internal static class UpkeepDuty
         RunPublication frame = root;
         foreach (RunSurvivor survivor in root.Population.Ordinary())
         {
-            if (!root.Population.Leased(survivorId: survivor.Id))
+            if (!root.Population.Leased(survivorId: survivor.Id) && !survivor.IsDown(now: interval.Now))
             {
                 frame = Arm(frame: frame, survivorId: survivor.Id);
                 frame = Eat(frame: frame, survivorId: survivor.Id);

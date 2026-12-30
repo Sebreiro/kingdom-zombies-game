@@ -85,7 +85,7 @@ public sealed class CampaignCoherenceTests
 
     /// <summary>
     /// From every capture point the restored run and the run that went on without a break have the same bytes after
-    /// each step: the same queue, release progress, zombies, items, orders and retreat.
+    /// each step: the same queue, release progress, zombies, items, orders, retreat and states of a fight.
     /// </summary>
     [Theory]
     [MemberData(memberName: nameof(Points))]
@@ -732,9 +732,12 @@ public sealed class CampaignCoherenceTests
         ("night 2", 1_499_999, "day 2"),
         ("night 2", 1_500_000, "day 2, regular.2.left.portal.1 1/6, regular.2.right.portal.1 1/6, attack 2"),
         ("night 2", 1_500_001, "day 2, regular.2.left.portal.1 1/6, regular.2.right.portal.1 1/6, attack 2"),
-        ("dawn 3", 1_799_999, "day 2, attack 12, dead 12, ended 1"),
-        ("dawn 3", 1_800_000, "day 3, retreat 12, dead 12, ended 1"),
-        ("dawn 3", 1_800_001, "day 3, retreat 12, dead 12, ended 1"),
+        // Blows push bodies away, so the last two shots leave later: they fly here, and without the push one has ended.
+        ("dawn 3", 1_799_999, "day 2, attack 12, dead 12, shots 2"),
+        // The same two late shots: the push of the blows moved them.
+        ("dawn 3", 1_800_000, "day 3, retreat 12, dead 12, shots 2"),
+        // The same two late shots: the push of the blows moved them.
+        ("dawn 3", 1_800_001, "day 3, retreat 12, dead 12, shots 2"),
         ("portal hit", 0, "day 1, defense.left.portal.1.1 0/6"),
         ("portal hit", 1999, "day 1, defense.left.portal.1.1 0/6"),
         ("portal hit", 2000, "day 1, defense.left.portal.1.1 1/6, attack 1"),
@@ -751,9 +754,15 @@ public sealed class CampaignCoherenceTests
                 "day 2, retaliation.right.portal.1.left.portal.1 1/6, "
                         + "retaliation.right.portal.1.right.portal.2 1/6, attack 1, retreat 7"),
         ("release", 7000, "day 1, defense.left.portal.1.1 4/6, attack 4"),
-        ("stage change", 2_699_000, "day 3, defense.left.portal.1.3 0/6, attack 7, dead 28, ended 2"),
-        ("stage change", 2_700_000, "day 4, defense.left.portal.1.3 0/6, retreat 7, dead 28, shots 3"),
-        ("stage change", 2_701_000, "day 4, defense.left.portal.1.3 1/6, attack 1, retreat 6, dead 29, ended 3"),
+        // The push of the blows keeps more zombies alive: 9 and 26 dead, where 7 and 28 dead were without it. The
+        // wind-up lands their blows one step of 1000 ms later, which makes it 25 dead with one shot more on its way.
+        ("stage change", 2_699_000, "day 3, defense.left.portal.1.3 0/6, attack 9, dead 25, shots 1, ended 1"),
+        // The same 9 zombies turn back. The push made them 9 and 26 dead, and the wind-up 25 dead and one ended shot.
+        ("stage change", 2_700_000, "day 4, defense.left.portal.1.3 0/6, retreat 9, dead 25, shots 4, ended 1"),
+        // The push saves the zombie that died here before (6 and 29 dead), so 9 still go. The wind-up again makes it 25
+        // dead, with one shot in the air and one more that ended.
+        ("stage change", 2_701_000,
+                "day 4, defense.left.portal.1.3 1/6, attack 1, retreat 9, dead 25, shots 1, ended 4"),
         ("squad paid", 0, "day 1, Outbound"),
         ("squad out", 10_000, "day 1, Outbound"),
         ("squad back", 11_000, "day 1, Returning"),

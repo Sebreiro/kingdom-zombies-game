@@ -5,6 +5,7 @@ using Godot;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Inspection;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.World;
@@ -115,7 +116,7 @@ internal sealed class FoundationAppearanceAssets : IDisposable
         string path = art.Atlas(pack: pack) ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + pack);
         InventoryModelRect rect = art.Region(pack: pack, key: key)
                 ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS_REGION " + key);
-        Texture2D texture = ResourceLoader.Load<Texture2D>(path: path)
+        Texture2D texture = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: path))
                 ?? throw new InvalidDataException(message: "RUN_APPEARANCE_ATLAS " + path);
         if (rect.X > texture.GetWidth() - rect.Width || rect.Y > texture.GetHeight() - rect.Height)
         {

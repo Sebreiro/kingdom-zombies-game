@@ -10,14 +10,17 @@ namespace KingdomZombies.Foundation.Menu;
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
 /// and when the volumes are saved. Saving the run changes neither the page nor the focus. Leaving and quitting always
 /// need a second, separate confirmation whose first focus is the harmless entry. Then a run of this player is saved
-/// first, and the page for that follows the way out. In the start menu the first page has only the ways to the sound
-/// and to the controls.
+/// first, and the page for that follows the way out. In the start menu the first page has only the ways to the sound,
+/// the picture and the controls.
 /// </summary>
 internal sealed class RunMenuModel
 {
-    internal RunMenuModel(SoundSettings sound, ControlSettings? controls = null)
+    /// <summary>Makes the menu. Without the settings of the picture their switches change nothing.</summary>
+    internal RunMenuModel(SoundSettings sound, ControlSettings? controls = null, PictureSettings? picture = null)
     {
         _sound = sound;
+        Picture = picture ?? new PictureSettings(defaults: new PictureSwitches(blood: true, shock: true),
+                apply: _ => { });
         Controls = new ControlsPageModel(settings: controls ?? new ControlSettings());
     }
 
@@ -25,6 +28,9 @@ internal sealed class RunMenuModel
 
     /// <summary>Gets the fields of the controls page and the focus among them.</summary>
     internal ControlsPageModel Controls { get; }
+
+    /// <summary>Gets the switches of the picture page.</summary>
+    internal PictureSettings Picture { get; }
 
     /// <summary>Gets the shown page, or null while the menu is closed.</summary>
     internal RunMenuPage? Page { get; private set; }
@@ -47,11 +53,13 @@ internal sealed class RunMenuModel
     {
         return page switch
         {
-            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound, RunMenuEntry.Controls,
-                RunMenuEntry.Leave, RunMenuEntry.Quit],
-            RunMenuPage.Settings => [RunMenuEntry.Sound, RunMenuEntry.Controls, RunMenuEntry.Back],
+            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound, RunMenuEntry.Picture,
+                RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit],
+            RunMenuPage.Settings => [RunMenuEntry.Sound, RunMenuEntry.Picture, RunMenuEntry.Controls,
+                RunMenuEntry.Back],
             RunMenuPage.Sound => [RunMenuEntry.Master, RunMenuEntry.Effects, RunMenuEntry.Ambience,
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
+            RunMenuPage.Picture => [RunMenuEntry.Blood, RunMenuEntry.Shock, RunMenuEntry.Back],
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Leave or RunMenuPage.Quit => [RunMenuEntry.Stay, RunMenuEntry.Confirm],
             RunMenuPage.Saving => [],
@@ -220,20 +228,15 @@ internal sealed class RunMenuModel
                 break;
             case RunMenuEntry.Save:
                 return RunMenuAction.SaveRun;
-            case RunMenuEntry.Sound:
-                Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
+            case RunMenuEntry.Sound or RunMenuEntry.Picture or RunMenuEntry.Controls or RunMenuEntry.Leave
+                    or RunMenuEntry.Quit:
+                Visit(entry: entry);
                 break;
-            case RunMenuEntry.Controls:
-                Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
+            case RunMenuEntry.Blood or RunMenuEntry.Shock:
+                Picture.Change(switches: Picture.Current.Turned(entry: entry));
                 break;
             case RunMenuEntry.Binding:
                 Controls.Listen();
-                break;
-            case RunMenuEntry.Leave:
-                Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
-                break;
-            case RunMenuEntry.Quit:
-                Go(page: RunMenuPage.Quit, focus: RunMenuEntry.Stay);
                 break;
             case RunMenuEntry.Mute:
                 _sound.Change(volumes: _sound.Current with { Muted = !_sound.Current.Muted }, now: now);
@@ -303,6 +306,20 @@ internal sealed class RunMenuModel
     /// <summary>When the last press on Save was refused in this visit, or null.</summary>
     private long? _refusedAt;
 
+    /// <summary>Opens the page of an entry with the focus on the entry where it starts.</summary>
+    private void Visit(RunMenuEntry entry)
+    {
+        (RunMenuPage page, RunMenuEntry focus) = entry switch
+        {
+            RunMenuEntry.Sound => (RunMenuPage.Sound, RunMenuEntry.Master),
+            RunMenuEntry.Picture => (RunMenuPage.Picture, RunMenuEntry.Blood),
+            RunMenuEntry.Controls => (RunMenuPage.Controls, RunMenuEntry.Binding),
+            RunMenuEntry.Leave => (RunMenuPage.Leave, RunMenuEntry.Stay),
+            _ => (RunMenuPage.Quit, RunMenuEntry.Stay),
+        };
+        Go(page: page, focus: focus);
+    }
+
     private void Go(RunMenuPage page, RunMenuEntry focus)
     {
         Page = page;
@@ -351,6 +368,7 @@ internal sealed class RunMenuModel
         RunMenuEntry? opener = Page switch
         {
             RunMenuPage.Sound => RunMenuEntry.Sound,
+            RunMenuPage.Picture => RunMenuEntry.Picture,
             RunMenuPage.Controls => RunMenuEntry.Controls,
             RunMenuPage.Leave => RunMenuEntry.Leave,
             RunMenuPage.Quit => RunMenuEntry.Quit,

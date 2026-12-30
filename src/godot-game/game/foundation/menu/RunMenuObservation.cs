@@ -10,7 +10,8 @@ namespace KingdomZombies.Foundation.Menu;
 /// volumes of the profile and the decibels each volume bus really has (null while it is muted). Area is the focused
 /// control's place in the window as x, y, width and height, so a driver can click it. On the controls page Focused is
 /// Binding for every field; BindingAction and BindingField say which one, and Listening whether it waits for a button.
-/// Bindings has the two button codes of every action in use now. SaveLine is the text under Save game on the main page.
+/// Bindings has the two button codes of every action in use now. Blood and Shock are the switches of the picture page.
+/// SaveLine is the text under Save game on the main page.
 /// </summary>
 internal sealed record RunMenuObservation
 {
@@ -35,6 +36,9 @@ internal sealed record RunMenuObservation
         Listening = model.Controls.Listening;
         Bindings = ControlBindingFile.Codes(bindings: model.Controls.Settings.Current);
         BindingsSaveFailed = model.Controls.Settings.SaveFailed;
+        Blood = model.Picture.Current.Blood;
+        Shock = model.Picture.Current.Shock;
+        PictureSaveFailed = model.Picture.SaveFailed;
     }
 
     [JsonInclude]
@@ -73,4 +77,10 @@ internal sealed record RunMenuObservation
     internal IReadOnlyDictionary<string, int?[]> Bindings { get; init; }
     [JsonInclude]
     internal bool BindingsSaveFailed { get; init; }
+    [JsonInclude]
+    internal bool Blood { get; init; }
+    [JsonInclude]
+    internal bool Shock { get; init; }
+    [JsonInclude]
+    internal bool PictureSaveFailed { get; init; }
 }

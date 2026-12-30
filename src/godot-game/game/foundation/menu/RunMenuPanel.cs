@@ -55,7 +55,7 @@ internal sealed class RunMenuPanel : IDisposable
         Gap(parent: column);
         _mainPane = new RunMenuMainPane(parent: column, gateway: gateway, focus: focus, use: use, words: Words);
         _groups[RunMenuPage.Main] = _mainPane.Group;
-        foreach (RunMenuPage page in new[] { RunMenuPage.Sound, RunMenuPage.Leave })
+        foreach (RunMenuPage page in new[] { RunMenuPage.Sound, RunMenuPage.Picture, RunMenuPage.Leave })
         {
             _groups[page] = Group(parent: column, page: page);
         }
@@ -143,7 +143,7 @@ internal sealed class RunMenuPanel : IDisposable
             foreach (RunMenuEntry entry in model.Entries)
             {
                 Write(entry: entry, text: Words.Entry(entry: entry, page: page, role: role,
-                        muted: sound.Current.Muted), sound: sound.Current,
+                        on: model.Picture.Current.Of(entry: entry) ?? sound.Current.Muted), sound: sound.Current,
                         focused: entry == model.Focused);
             }
         }
@@ -227,6 +227,7 @@ internal sealed class RunMenuPanel : IDisposable
             RunMenuPage.Controls => Words.Controls.Note(listening: controls.Listening ? controls.Spot.Action : null,
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
             RunMenuPage.Sound when sound.SaveFailed => facts.Copy.Text(id: "menu.sound.save-failed"),
+            RunMenuPage.Picture when model.Picture.SaveFailed => facts.Copy.Text(id: "menu.picture.save-failed"),
             RunMenuPage.Main when role is RunMenuRole.Host => RunMenuCopy.HostNote(facts: facts),
             _ => Words.Note(page: page, role: role, facts: facts),
         };

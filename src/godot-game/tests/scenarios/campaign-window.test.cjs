@@ -2037,10 +2037,10 @@ test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
   }
   assert.match(sourceFile('ControlsPageSpot.cs'), /action\.ToString\(\) \+ Field : Entry\.ToString\(\)/);
   const whole = scroll => window.wholeControlRows(controlsDraw(scroll)).map(({action}) => action);
-  assert.deepEqual([whole(0).at(-1), whole(0).length, whole(20)[0]], ['Interact', 8, 'MoveRight'],
+  assert.deepEqual([whole(0).at(-1), whole(0).length, whole(20)[0]], ['Shove', 8, 'MoveRight'],
     'a cut row does not count');
-  // Seventeen rows of 50 px in a view of 400 px: three pictures show every row whole.
-  const judge = (change = () => {}, draws = [controlsDraw(0), controlsDraw(400), controlsDraw(450)]) => {
+  // Nineteen rows of 50 px in a view of 400 px: three pictures show every row whole.
+  const judge = (change = () => {}, draws = [controlsDraw(0), controlsDraw(400), controlsDraw(550)]) => {
     for (const draw of draws) {
       change((action, part) => draw.controls.find(entry => entry.path === paths.controlRows + '/' + action + 'Row/Row/'
         + part), draw);
@@ -2048,8 +2048,8 @@ test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
     return window.controlsShown(draws);
   };
   assert.equal(judge(), null);
-  assert.match(judge(() => {}, [controlsDraw(0)]), /no picture has the whole row of Inventory/);
-  assert.match(judge(() => {}, [controlsDraw(0), controlsDraw(400), controlsDraw(430)]), /whole row of Map/,
+  assert.match(judge(() => {}, [controlsDraw(0)]), /no picture has the whole row of CancelShot/);
+  assert.match(judge(() => {}, [controlsDraw(0), controlsDraw(400), controlsDraw(530)]), /whole row of Map/,
     'the last row is cut');
   assert.match(judge(() => {}, []), /no draw/);
   const bad = {

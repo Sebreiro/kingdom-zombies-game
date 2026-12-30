@@ -8,6 +8,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
@@ -32,6 +33,32 @@ public sealed class RuleSourceTests
         Damage(facts: facts).ShouldBe(expected: "Damage 40");
         rules.Drop();
         Damage(facts: facts).ShouldBe(expected: "Damage 18");
+    }
+
+    /// <summary>
+    /// The amount of blood follows from the damage in the files of the host: the blow of a club takes 40 there and 18
+    /// on the own computer, and a heavy one half as much again.
+    /// </summary>
+    [Fact]
+    public void Guest_OtherCombatFile_GivesTheBloodOfTheHost()
+    {
+        var rules = new RuleSource(packaged: Packaged);
+        var harm = new RuleCache<FightHarm>(source: rules, build: () => FightHarm.Read(rules: rules));
+        (double plain, double heavy) Blow()
+        {
+            FightHit hit = FightPlacesTests.Swing(item: "IT-04");
+            EquipmentProjectionSubject bare = SoundStage.Person(id: "me");
+            return (harm.Value.Of(hit: hit, victim: bare),
+                    harm.Value.Of(hit: hit with { Heavy = true }, victim: bare));
+        }
+
+        Blow().ShouldBe(expected: (18, 27));
+        using var room = new RulesRoom(rules: RunDocuments.Embedded.With(path: Combat, bytes: Club(damage: 40)));
+        room.Give(messages: [room.Baseline, .. room.Parts()]);
+        rules.Use(documents: room.Guest.Rules.ShouldNotBeNull());
+        Blow().ShouldBe(expected: (40, 60));
+        rules.Drop();
+        Blow().ShouldBe(expected: (18, 27));
     }
 
     /// <summary>The own file counts only without a run, so a broken one does not stop a player who joins.</summary>

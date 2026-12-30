@@ -31,6 +31,9 @@ const NEEDED = {
   'swing.club.right': 3, 'swing.club.left': 3, 'swing.bat.right': 3, 'swing.bat.left': 3, 'hit.flesh.fist': 3,
   'hit.flesh.blade': 3, 'hit.flesh.blunt': 3, 'hit.cloth': 3, 'hit.armor.light': 3, 'hit.armor.plate': 3,
   'hit.wall.wood': 3, 'hit.wall.metal': 3,
+  'heavy.fist.right': 3, 'heavy.fist.left': 3, 'heavy.knife.right': 3, 'heavy.knife.left': 3, 'heavy.machete.right': 3,
+  'heavy.machete.left': 3, 'heavy.club.right': 3, 'heavy.club.left': 3, 'heavy.bat.right': 3, 'heavy.bat.left': 3,
+  'kick.swing': 3, 'kick.hit': 3, 'effort.rise': 3, 'fall.body': 3, 'zombie.rise': 3, 'blood.splat': 5,
   'break.wood': 3, 'break.metal': 3, 'break.cloth': 3, 'bow.draw': 3, 'bow.letdown': 3, 'bow.release.weak': 3,
   'bow.release.full': 3, 'arrow.pass': 3, 'arrow.hit.ground': 3, 'arrow.hit.wood': 3, 'arrow.hit.metal': 3,
   'arrow.hit.flesh': 3, 'bag.open': 3, 'bag.search': 3, 'bag.close': 3, 'pocket.open': 3, 'pocket.search': 3,
@@ -140,6 +143,65 @@ test('the variants of a cue differ', () => {
       assert.ok(alike < 0.93, list[index].id + ' is like the one before: ' + alike.toFixed(3));
     }
   }
+});
+
+// The sounds of a fight that this tool made without a listener: each is compared with the sound beside it.
+const fight = (id) => {
+  const cue = document.cues.find((entry) => entry.id === id);
+  const each = cue.samples.map((sample) => {
+    const signal = sounds.get(sample.id);
+    let from = 0;
+    for (let at = 0; at + 882 <= signal.length; at += 44) {
+      if (stretch(signal, at / 44100, 0.02) > stretch(signal, from / 44100, 0.02)) from = at;
+    }
+    return {id: sample.id, seconds: signal.length / 44100, loudest: from / 44100 + 0.01, ...balance(signal, 44100)};
+  });
+  const mean = (field) => each.reduce((sum, one) => sum + one[field], 0) / each.length;
+  // How loud the cue is in the game: its own loudness and its suggested volume.
+  const loud = cues.find((entry) => entry.id === id).loudness + decibels(cue.gain);
+  return {each, loud, seconds: mean('seconds'), centroid: mean('centroid')};
+};
+
+// The seconds to the loudest moment, which the fight subtracts from the drawn contact.
+const LOUDEST = {
+  'heavy.fist': 0.16, 'heavy.knife': 0.14, 'heavy.machete': 0.185, 'heavy.club': 0.27, 'heavy.bat': 0.235, 'kick.swing': 0.13,
+  'fall.body': 0.07,
+};
+
+test('a heavy swing is longer, lower and louder than the swing of the same weapon and hand', () => {
+  for (const weapon of ['fist', 'knife', 'machete', 'club', 'bat']) {
+    for (const hand of ['right', 'left']) {
+      const id = weapon + '.' + hand;
+      const [usual, heavy] = [fight('swing.' + id), fight('heavy.' + id)];
+      assert.ok(heavy.seconds > usual.seconds * 1.4, id + ' lasts ' + heavy.seconds.toFixed(3));
+      assert.ok(heavy.centroid < usual.centroid * 0.9, id + ' centroid ' + heavy.centroid.toFixed(0));
+      assert.ok(heavy.loud > usual.loud + 2 && heavy.loud < usual.loud + 5, id + ' level ' + heavy.loud.toFixed(1));
+    }
+  }
+});
+
+test('the loudest moment of the heavy swings, the kick and the thrown body lies where the fight expects it', () => {
+  for (const {id} of document.cues) {
+    const at = LOUDEST[id.replace(/\.(right|left)$/, '')];
+    if (at === undefined) continue;
+    for (const one of fight(id).each) assert.ok(Math.abs(one.loudest - at) < 0.045, one.id + ' at ' + one.loudest.toFixed(3));
+  }
+});
+
+test('a kick lands dull, a thrown body falls shorter than a dead one, and blood stays far below the blow', () => {
+  const [kick, cloth, thrown, dead, blood, flesh] = ['kick.hit', 'hit.cloth', 'fall.body', 'death.fall', 'blood.splat', 'hit.flesh.fist'].map(fight);
+  assert.ok(Math.abs(kick.loud - cloth.loud) < 1.5 && kick.centroid < cloth.centroid * 0.7, 'kick ' + kick.centroid.toFixed(0));
+  for (const one of kick.each) assert.ok(one.loudest < 0.035, one.id + ' at ' + one.loudest.toFixed(3));
+  assert.ok(thrown.loud < dead.loud - 1 && thrown.seconds < dead.seconds * 0.7, 'thrown ' + thrown.seconds.toFixed(3));
+  assert.ok(blood.loud < flesh.loud - 12 && blood.loud < cloth.loud - 10, 'blood ' + blood.loud.toFixed(1));
+  for (const one of blood.each) assert.ok(one.seconds < 0.25 && one.centroid < 1300 && one.high < 0.01, one.id);
+});
+
+test('getting up is a breath for a person and a lower, longer snarl for a zombie, and fits the 0.6 s of getting up', () => {
+  const [person, strike, zombie, lunge] = ['effort.rise', 'effort.strike', 'zombie.rise', 'zombie.attack'].map(fight);
+  assert.ok(person.loud < strike.loud && person.seconds > strike.seconds * 1.5 && person.seconds < 0.6, 'person ' + person.seconds.toFixed(3));
+  assert.ok(zombie.loud < lunge.loud - 2 && zombie.centroid < lunge.centroid * 0.8, 'zombie ' + zombie.centroid.toFixed(0));
+  for (const one of zombie.each) assert.ok(one.seconds < 0.7, one.id + ' lasts ' + one.seconds.toFixed(3));
 });
 
 // The sounds of the camp at work. Nobody hears them before the creator does, so each one is measured here for what

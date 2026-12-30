@@ -130,7 +130,8 @@ internal static class SnapshotPopulationValidation
         long now = root.ElapsedMilliseconds;
         return ValidSurvivorStats(root: root, survivor: survivor)
                 && ValidSurvivorTimers(root: root, survivor: survivor, now: now)
-                && ValidHands(survivor: survivor, now: now, nextItem: root.Inventory.NextItemId);
+                && ValidHands(survivor: survivor, now: now, nextItem: root.Inventory.NextItemId)
+                && SnapshotFightRecords.Valid(root: root, survivor: survivor);
     }
 
     /// <summary>

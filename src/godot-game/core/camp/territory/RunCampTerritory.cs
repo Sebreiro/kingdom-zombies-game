@@ -279,7 +279,7 @@ internal static class RunCampTerritory
 
         ImmutableArray<string> workers = RunCampSites.Contributors(candidate: candidate,
                 definitions: interval.Definitions, targetId: id, kind: CampActivityKind.Clearing,
-                x: clearing.X, reachSubunits: ReachSubunits(site: site));
+                x: clearing.X, reachSubunits: ReachSubunits(site: site), since: interval.Previous);
         decimal done = Math.Min(val1: total, val2: order.WorkDone + (workers.Length
                 * RunCampClock.Daylight(state: candidate.Camp.Clock, interval: interval) / 1000));
         if (done != total && done == order.WorkDone && workers.SequenceEqual(second: order.Contributors,
