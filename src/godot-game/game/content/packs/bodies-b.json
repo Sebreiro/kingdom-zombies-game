@@ -12,7 +12,7 @@
       "name": "Brute",
       "scene": {
         "path": "res://assets/characters/rig/ch04.tscn",
-        "sha256": "569095390bff479bcc1b59c9725178ff7a6b2c9d1fbd5d708906ad9330fde55d"
+        "sha256": "55b26e8846f6c8be18e72956dc30c7b871f7ba2878bc7818eddbeb9401409819"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch04.svg",
@@ -474,7 +474,7 @@
       "name": "Armored zombie",
       "scene": {
         "path": "res://assets/characters/rig/ch05.tscn",
-        "sha256": "926d247920e4cbc8481e13c77bc42eb7f8ab7bf460d02be83d2ab8a7ddff39f1"
+        "sha256": "65b58ff4f25829bacad2d16f9a6d63f078a40093dd6576a53329ca3a8d945dd3"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch05.svg",
@@ -936,7 +936,7 @@
       "name": "Acid bloater",
       "scene": {
         "path": "res://assets/characters/rig/ch08.tscn",
-        "sha256": "9e432ccaa0f59cb39e33b84c4f09fceea0adb6624031d6761815a28ad19ef059"
+        "sha256": "62762f81e3b2078dc5a8a7256b698760b96954806ae4891e42c6d5f297437c11"
       },
       "sheet": {
         "path": "res://assets/characters/rig/ch08.svg",
