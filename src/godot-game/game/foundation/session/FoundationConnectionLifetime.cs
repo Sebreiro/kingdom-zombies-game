@@ -75,10 +75,9 @@ internal sealed class FoundationConnectionLifetime
                 }
             }
         }
-        else if (Active && (Ready ? now - _lastResponse >= LossMilliseconds
-                : now - _startedAt >= JoinMilliseconds))
+        else if (Active)
         {
-            Fail(refusal: new SessionRefusal(reason: Ready ? SessionReason.HostLost : SessionReason.Timeout));
+            ExpireGuest(now: now);
         }
 
         bool silent = !IsHost && Ready && (Link.Connection?.Connected != true
@@ -205,6 +204,9 @@ internal sealed class FoundationConnectionLifetime
     private const long EndMilliseconds = 1500;
     private readonly FoundationCoordinator _owner;
     private bool _used;
+
+    /// <summary>Whether the connection of this attempt to join stood once.</summary>
+    private bool _reached;
     private bool _closed;
     private bool _draining;
     private bool _drainingGuest;
@@ -224,6 +226,32 @@ internal sealed class FoundationConnectionLifetime
     private FoundationRunPublisher Publisher => _owner.Publisher;
     private FoundationHostAdmission Admission => _owner.Admission;
     private FoundationGuestReplica Replica => _owner.Replica;
+
+    /// <summary>
+    /// Ends the visit of a guest that waited too long. Before the connection stands only the time of the join counts.
+    /// The silence of the host counts from the connection on, so a host that starts late can still be joined. A guest
+    /// that joins has no run to keep and gives up as soon as its connection is gone. A playing one keeps its run until
+    /// the host was silent for the whole limit.
+    /// </summary>
+    private void ExpireGuest(long now)
+    {
+        bool connected = Link.Connection?.Connected == true;
+        if (connected && !_reached)
+        {
+            _reached = true;
+            _lastResponse = now;
+        }
+
+        bool silent = now - _lastResponse >= LossMilliseconds;
+        if (Ready ? silent : _reached && (silent || !connected))
+        {
+            Fail(refusal: new SessionRefusal(reason: SessionReason.HostLost));
+        }
+        else if (!Ready && now - _startedAt >= JoinMilliseconds)
+        {
+            Fail(refusal: new SessionRefusal(reason: SessionReason.Timeout));
+        }
+    }
 
     /// <summary>Forgets the run. With <paramref name="drain"/> the connection stays for the last messages.</summary>
     private void Forget(bool drain)

@@ -233,15 +233,21 @@ internal sealed class FoundationGuestReplica
         RefreshGuestReadback();
     }
 
+    /// <summary>
+    /// Takes the farewell of the host and confirms it. Before the first message of the run the guest does not know its
+    /// place there yet. Then the own attempt and the own player are enough, because only this join ends by it.
+    /// </summary>
     private void ReceiveHostEnd(FoundationEnvelope envelope)
     {
-        if (!IsCurrentHostMessage(envelope: envelope))
+        if (_remote is null ? !StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: PlayerId)
+                : !IsCurrentHostMessage(envelope: envelope))
         {
             return;
         }
 
         Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "end-ack", sessionId: envelope.SessionId,
-                bindingId: BindingId, playerId: PlayerId, actorId: _localActor, attemptId: Link.Attempt));
+                bindingId: envelope.BindingId, playerId: PlayerId, actorId: envelope.ActorId,
+                attemptId: Link.Attempt));
         Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.HostEnded));
     }
 

@@ -14,6 +14,8 @@ const {addresses} = require('../persistence-prohibitions.cjs');
 const {pieces: {judge, first, maybeEmpty}} = require('../campaign-prohibitions.cjs');
 const lan = require('../persistence-lan.cjs');
 
+const {holding, holds, same, lost, back, joinAgain} = lan;
+
 const id = 'persistence.headless.lan.return';
 const allowanceMs = 80_000;
 const RunName = 'Case camp';
@@ -23,20 +25,6 @@ const AwayMs = 500;
 const ConnectedText = 'This profile is still connected to the session. Try again in a few seconds, or choose another'
   + ' profile.';
 const elapsedOf = row => row.survivors.World.Elapsed;
-
-const holding = {role: 'text', survivor: 'text', items: ['number'], entry: 'anyText', shown: 'anyText',
-  wanted: 'anyText'};
-const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
-
-// What is wrong with a player who should be back with what it had.
-function lost(had, has) {
-  if (has.survivor !== had.survivor) return has.role + ' got ' + has.survivor + ' and not ' + had.survivor;
-  if (!same(has.items, had.items)) return has.role + ' has the items ' + has.items.join() + ' and not '
-    + had.items.join();
-  if (has.entry !== 'Returned') return has.role + ' came in as ' + (has.entry || 'nobody');
-  return has.shown === has.wanted && has.wanted ? null : has.role + ' reads "' + has.shown + '" and not "'
-    + has.wanted + '"';
-}
 
 // What is wrong with the notices of one return: all others read both, in this order, and the player reads neither.
 function noticed({role, name, own, others}) {
@@ -85,27 +73,6 @@ const secondRefused = judge({reason: 'text', text: 'text', focused: 'text', got:
   if (!(to > from)) return 'the clock of the first game stood';
   return walked === 0 ? 'the first game did not walk' : null;
 });
-
-/** What a player has now: its survivor, the IDs of its items, and how it came in. */
-const holds = (row, role, shown) => ({role, survivor: row.survivors.control,
-  items: native.own(row).Rows.map(({Id}) => Id).sort((a, b) => a - b), entry: row.persistence.Entry.Type,
-  shown: shown?.persistence.Entry.Text ?? '', wanted: shown && entryText(shown, 'Returned') || ''});
-
-/** Waits until a player who came back has read its sentence, from its records after `read` began. */
-async function back(state, peer, read) {
-  const rows = [];
-  await session.seen(state, peer, () => rows.push(...read()) && rows.some(row => row.persistence.Entry?.Text),
-    'the sentence about its survivor');
-  const shown = rows.find(row => row.persistence.Entry?.Text);
-  return holds(await native.observe(state, peer, row => row.ready && native.own(row)?.Rows.length, 'its items'),
-    peer.role, shown);
-}
-
-async function joinAgain(state, role) {
-  const read = native.recordsAfter(state.peers.find(peer => peer.role === role), session.newest(
-    state.peers.find(peer => peer.role === role)));
-  return back(state, await native.join(state, role), read);
-}
 
 const seat = (row, peer) => row.snapshot?.Participants.find(entry => entry.Actor.PlayerId === peer.profile);
 

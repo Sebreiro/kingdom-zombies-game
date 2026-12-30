@@ -11,6 +11,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 const session = require('./persistence-session.cjs');
 const {paths} = require('./persistence-prohibitions.cjs');
+const {entryText} = require('../../tools/lan-checks/entry-text.cjs');
 const {pieces: {first}} = require('./campaign-prohibitions.cjs');
 
 const {seen, newest} = session;
@@ -103,16 +104,39 @@ const knownAddresses = port => ['127.0.0.1:' + port, ':' + port, ...Object.value
 // The first line of every engine log. Its web address reads like the letter of a drive.
 const engineLine = /^Godot Engine v\S+ - https:\/\/godotengine\.org$/;
 
+// The lines of a file from a place in it on. The record files grow beyond what one text can hold, so this reads parts.
+function* linesFrom(file, from = 0, partBytes = 32 * 1024 * 1024) {
+  const descriptor = fs.openSync(file, 'r');
+  try {
+    let carry = Buffer.alloc(0);
+    for (let at = from; ;) {
+      const part = Buffer.alloc(partBytes);
+      const read = fs.readSync(descriptor, part, 0, partBytes, at);
+      if (!read) break;
+      at += read;
+      carry = Buffer.concat([carry, part.subarray(0, read)]);
+      const end = carry.lastIndexOf(10) + 1;
+      yield* carry.subarray(0, end).toString('utf8').split('\n');
+      carry = carry.subarray(end);
+    }
+    yield carry.toString('utf8');
+  } finally {
+    fs.closeSync(descriptor);
+  }
+}
+
 /**
  * Null when no record and no line of the log of a guest shows a path of the host, else the first one. It also gives how
- * many lines it read, because a check of nothing would pass too.
+ * many lines it read, because a check of nothing would pass too. `from` is the place in the records to begin at.
  */
-function guestTexts(peer, roots) {
+function guestTexts(peer, roots, from = 0) {
   let count = 0;
   for (const name of ['frames.ndjson', 'console.log']) {
     const file = path.join(peer.directory, name);
-    const text = name === 'console.log' && !fs.existsSync(file) ? peer.output : fs.readFileSync(file, 'utf8');
-    for (const line of text.split('\n').filter(entry => entry.trim() && !engineLine.test(entry.trim()))) {
+    const all = name === 'console.log' && !fs.existsSync(file) ? peer.output.split('\n')
+      : linesFrom(file, name === 'console.log' ? 0 : from);
+    for (const line of all) {
+      if (!line.trim() || engineLine.test(line.trim())) continue;
       count++;
       const fault = paths(line, roots);
       if (fault) return {count, fault: peer.role + ' ' + name + ' line ' + count + ': ' + fault};
@@ -163,5 +187,43 @@ const agreeOn = (host, guests) => first(guests, ({role, name, heard}) => {
     : role + ' read "' + heard.join('", "') + '" and not "' + wanted.join('", "') + '"';
 });
 
-module.exports = {nameOf, listen, quiet, heardBy, agreeOn, activate, browserOf, openBrowser, extra, second, dismiss, ownRow, listed, choose, askAddress, host,
-  knownAddresses, guestTexts};
+/** The shape of `holds` for a judge. */
+const holding = {role: 'text', survivor: 'text', items: ['number'], entry: 'anyText', shown: 'anyText',
+  wanted: 'anyText'};
+const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
+
+/** Null when a player who came back has what it had and read so, else what is wrong. */
+function lost(had, has) {
+  if (has.survivor !== had.survivor) return has.role + ' got ' + has.survivor + ' and not ' + had.survivor;
+  if (!same(has.items, had.items)) return has.role + ' has the items ' + has.items.join() + ' and not '
+    + had.items.join();
+  if (has.entry !== 'Returned') return has.role + ' came in as ' + (has.entry || 'nobody');
+  return has.shown === has.wanted && has.wanted ? null : has.role + ' reads "' + has.shown + '" and not "'
+    + has.wanted + '"';
+}
+
+/** What a player has now: its survivor, the IDs of its items, and how it came in. */
+const holds = (row, role, shown) => ({role, survivor: row.survivors.control,
+  items: native.own(row).Rows.map(({Id}) => Id).sort((a, b) => a - b), entry: row.persistence.Entry.Type,
+  shown: shown?.persistence.Entry.Text ?? '', wanted: shown && entryText(shown, 'Returned') || ''});
+
+/** Waits until a player who came back has read its sentence, from its records after `read` began. */
+async function back(state, peer, read) {
+  const rows = [];
+  await seen(state, peer, () => rows.push(...read()) && rows.some(row => row.persistence.Entry?.Text),
+    'the sentence about its survivor');
+  const shown = rows.find(row => row.persistence.Entry?.Text);
+  return holds(await native.observe(state, peer, row => row.ready && native.own(row)?.Rows.length, 'its items'),
+    peer.role, shown);
+}
+
+/** Lets a player who was in the run before join it again and gives what it has then. */
+async function joinAgain(state, role) {
+  const read = native.recordsAfter(state.peers.find(peer => peer.role === role), newest(
+    state.peers.find(peer => peer.role === role)));
+  return back(state, await native.join(state, role), read);
+}
+
+module.exports = {holding, holds, same, lost, back, joinAgain, nameOf, listen, quiet, heardBy, agreeOn, activate,
+  browserOf, openBrowser, extra, second, dismiss, ownRow, listed, choose, askAddress, host, knownAddresses, linesFrom,
+  guestTexts};

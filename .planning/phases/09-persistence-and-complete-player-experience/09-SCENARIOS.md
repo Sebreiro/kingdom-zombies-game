@@ -192,9 +192,20 @@ Turned on by plan 09-14. The notices are from plan 09-24.
 
 Turned on by plan 09-15.
 
-- **Setup:** A hosted run after one dawn. One guest is still joining when the host is lost.
-- **Actions:** `lose` the host. Read the end message of each guest. Start the host with `again`, load the dawn save as a hosted run and let the guests join.
-- **Expected:** Each guest shows one message about the lost connection and comes to the main menu, also the one that was joining. The dawn save has the hash it had before the kill. The loaded run has its time, and each guest that comes back controls the survivor it had.
+- **Setup:** The host starts from its own copy of the game, in which the club in `combat.json` does 40 damage and not 18. `guest-2` plays a run of its own first and leaves it. Then the host opens a named run, `guest-1` and `guest-2` join, and `fixture-step` moves the host over the first dawn. The row notes the dawn save, the hashes of all saves, and survivor and item IDs of both guests.
+- **Actions:**
+  1. `lose` kills `guest-2` while everybody plays. After the notices `again` starts it on its own profile folder, and it joins.
+  2. The newest record of both guests is noted. `lose` kills the host. When both guests are in the main menu, `guest-1` plays a run of its own and leaves it.
+  3. `again` starts the host. It selects exactly the dawn save and loads it as a hosted run. `guest-2` joins first, then `guest-1`.
+  4. The host leaves through its run menu.
+- **Expected:**
+  - The club shows "Damage 40" on all three players after the first join, after the return of `guest-2` and after the load. It shows "Damage 18" in the own runs of both guests, before and after they followed the host.
+  - The host and `guest-1` read "{name} lost connection" in exactly one unbroken stretch, at the loss limit after the kill, and never "{name} left". They read "{name} joined" once. `guest-2` has the survivor and the items it had.
+  - In the noted record both guests play. They first read that the host does not answer, with their world still on the screen. The data of the run goes when the connection breaks, about 5 s after the kill, and the last picture stays (U-85). At the loss limit after the last message, and not before it, the reason is `HostLost` and the main menu says "The connection to the host was lost." Reason and text each stand in exactly one unbroken stretch, also after `guest-1` came back from its own run. The time counts on the clock of each player.
+  - A killed host writes no exit save. The dawn save is the newest one, and all saves have the hashes from before. The loaded run is not older than the save. Both guests have the survivor and the items they had.
+  - When the host leaves, both guests read "The host ended the session." once in the main menu, at once and without a notice about silence.
+  - The dawn save passes `addresses`, and all records and logs of the guests pass `paths`.
+- **Edge cases:** E-37 is part of this row. E-38, the loss of a host while a guest still joins, is not. The steps of a join last a few frames, so a kill from outside could not say in which one it came. `Phase09_E038_HostLostWhileJoining_GivesHostLoss` proves it for each step.
 
 ## Times
 
@@ -212,4 +223,4 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | lan.host | 35.0, 16.0, 21.7, 17.6 | 60 |
 | lan.return | 22.1, 21.6, 11.4, 21.4; with the notices of 09-24 52.8, 33.8 | 80 |
 | lan.join | 23.0, 27.0, 22.8, 44.8, 42.6, 38.8, 33.5; with the notices 17.9, 31.8 | 70 |
-| lan.loss | open | open |
+| lan.loss | 50.5, 49.8, 49.8 | 80 |

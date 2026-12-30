@@ -4879,7 +4879,6 @@
       "runGroup": "persistence.headless.lan",
       "order": 5,
       "owner": 9,
-      "status": "planned",
       "tier": 2,
       "title": "Lose the host and go on together from the dawn save",
       "requirements": [
@@ -4897,14 +4896,15 @@
       ],
       "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
       "driver": "src/godot-game/tests/scenarios/persistence-headless-lan.cjs",
-      "setup": "Host a run, let guests join and pass one dawn. One guest is still joining when the host is lost.",
+      "setup": "Give the host its own copy of the game in which the club does 40 damage. Guest-2 plays a run of its own first. Host a named run, let two guests join and pass one dawn.",
       "actions": [
-        "Kill the process of the host.",
-        "Read the end message of each guest, then start the host again on the same profile folder.",
-        "Load the dawn save as a hosted run and let the guests join."
+        "Kill the process of guest-2 while everybody plays, then start it again on the same profile folder and let it join.",
+        "Kill the process of the host while both guests play. Guest-1 then plays a run of its own.",
+        "Start the host again on the same profile folder, load the dawn save as a hosted run and let both guests join.",
+        "Leave the run on the host."
       ],
-      "expected": "Each guest shows one message about the lost connection and comes to the main menu, also the one that was joining. No text of a guest has a path of the host. The dawn save is complete with the hash it had before the kill. The loaded run has its time, and each guest that comes back controls the survivor it had.",
-      "reset": "Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
+      "expected": "The club shows 40 on all three players in the run of the host and 18 in a run of a guest. After the loss limit the host and guest-1 read once that guest-2 lost connection, never that it left, and once that it joined again. Both guests first read that the host does not answer and keep their world. After the loss limit, and not before it, they read once that the connection to the host was lost and stand in the main menu. The kill leaves the dawn save and all other saves as they were. The loaded run is not older than the dawn save, and each guest gets the survivor and the items it had. When the host leaves, both guests read once that it ended the session. No text of a guest has a path of the host, and the dawn save has no address. The row says nothing about a guest that is still joining.",
+      "reset": "Put the shipped rule file back in the copy of the host and prove its hash. Return the guests to the menu in reverse order, then the host, reusing the owned processes, profiles and port.",
       "roles": [
         "host",
         "guest-1",
@@ -4913,8 +4913,9 @@
       ],
       "freshProcessReason": "Several players need one owned process each and one loopback port, and a solo process cannot show what a guest gets.",
       "evidence": [
-        "current scoped observations",
-        "convergence records",
+        "the two killed processes and their terminal records",
+        "the last record of each guest before the kill of the host",
+        "the times of the notices and messages of each player",
         "save files with their hashes",
         "fixture-step log",
         "owned process and terminal records"

@@ -25,6 +25,12 @@ internal sealed record SessionRefusal
     /// <summary>Gets the name of the reason for a record, or an empty text.</summary>
     internal string Name => Reason is SessionReason.None ? "" : Reason.ToString();
 
+    /// <summary>
+    /// Gets whether the player goes to the main menu after this end. The session itself is over then. Every other
+    /// reason is an answer to an attempt to join, and the player can choose again in the LAN list.
+    /// </summary>
+    internal bool LeadsHome => Reason is SessionReason.None or SessionReason.HostLost or SessionReason.HostEnded;
+
     /// <summary>Gets the code word of a reason in a refusal and in the events of a host.</summary>
     internal static string Code(SessionReason reason)
     {

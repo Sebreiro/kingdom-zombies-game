@@ -24,7 +24,8 @@ const {counted, onlyHostSaves} = require('./persistence/host.cjs');
 const {returned, secondRefused} = require('./persistence/return.cjs');
 const {joinedLate, fewer, countsOf} = require('./persistence/join.cjs');
 const {helpers: {hiddenNames, hiddenFacts}} = require('./campaign-headless-lan.cjs');
-const {guestTexts, ownRow} = require('./persistence-lan.cjs');
+const loss = require('./persistence/loss.cjs');
+const {guestTexts, linesFrom, ownRow} = require('./persistence-lan.cjs');
 const {entryText, isControlText} = require('../../tools/lan-checks/entry-text.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 const {again, gone, restart, lose, fill, savesOf} = session;
@@ -150,6 +151,21 @@ test('Lose_CaseThatNobodyNamed_IsRefused', async t => {
       declaredBefore: '1'}}), /TERMINAL_EXPECTED_LOSS/);
   await assert.rejects(lose(state, peer, 'no.such.case', ''), /EXPECTED_TERMINATION_BEFORE_EXIT/);
   assert.deepEqual(state.peers, [peer]);
+});
+
+test('Lose_HostAndSecondGuestOfTheLossRow_AreAcceptedAndNobodyElse', () => {
+  const record = (role, caseId = 'persistence.headless.lan.loss') => ({nonce: 'n', pid: 7, role, streamsClosed: true,
+    exit: {code: null, signal: 'SIGTERM', observedAt: '20'}, intentionalKill: true, cleanupKill: false,
+    expectedLoss: {caseId, reason: 'a crash', declaredBefore: '10', pid: 7, nonce: 'n'}});
+  for (const role of ['host', 'guest-2']) assert.equal(terminal.validate(record(role)).role, role);
+  for (const role of ['guest-1', 'guest-3', 'solo', 'guest1', 'guest2']) {
+    assert.throws(() => terminal.validate(record(role)), /TERMINAL_EXPECTED_LOSS/, role);
+  }
+  for (const role of ['host', 'guest-1', 'guest-2']) {
+    assert.throws(() => terminal.validate(record(role), true), /TERMINAL_EXPECTED_LOSS/, 'production ' + role);
+  }
+  assert.throws(() => terminal.validate({...record('host'), intentionalKill: false}), /TERMINAL_EXPECTED_LOSS/);
+  assert.equal(terminal.validate(record('life-guest1', 'network.lifecycle')).role, 'life-guest1');
 });
 
 const minute = 60_000;
@@ -849,6 +865,123 @@ test('GuestTexts_PathOfTheHost_IsFoundInARecordAndInTheLog', t => {
   assert.deepEqual(write({error: ''}, 'ready'), {count: 2, fault: null});
   assert.match(write({error: 'D:\\runs\\one\\host\\saves'}, 'ready').fault, /^guest-1 frames\.ndjson line 1: /);
   assert.match(write({error: ''}, 'ERROR: D:/runs/one/host/saves').fault, /^guest-1 console\.log line 2: /);
+});
+
+test('LinesFrom_SmallParts_GiveWholeLinesFromTheAskedPlace', t => {
+  const file = path.join(folder(t), 'frames.ndjson');
+  fs.writeFileSync(file, 'one\nZoë\nthree\nlast');
+  assert.deepEqual([...linesFrom(file, 4, 3)].filter(Boolean), ['Zoë', 'three', 'last']);
+  assert.deepEqual([...linesFrom(file)], ['one', 'Zoë', 'three', '', 'last']);
+});
+
+// The records of a guest before and after its host went: 30 while it plays, the silence from 2 s on, then the menu.
+function lossRows(change = () => {}) {
+  const rows = [];
+  for (let at = 100; at <= 12_000; at += 100) {
+    const gone = at > 10_000;
+    rows.push({frame: 10 + at / 100, now: 5000 + at, ready: !gone, world: at < 7000, drawn: !gone,
+      screen: gone ? 'Menu' : 'World',
+      progress: 'None', reason: gone ? 'HostLost' : '', message: gone ? loss.Texts.HostLost : '',
+      notices: at > 2000 && !gone ? [{Type: 'HostSilent', Text: 'x'}] : []});
+  }
+  change(rows);
+  return rows;
+}
+
+const lossNoted = {frame: 10, now: 5000, ready: true, world: true, drawn: true, progress: 'None'};
+const lossEnd = (role, change, noted = lossNoted) => loss.ending(role, noted, lossRows(change), 'HostLost', 125);
+
+test('Ending_RowsOfAGuest_TellWhenAndHowOftenItReadTheEnd', () => {
+  assert.deepEqual(lossEnd('guest-1'), {role: 'guest-1', reason: 'HostLost',
+    noted: {ready: true, world: true, progress: 'None', frame: 10}, silentAt: 2100, withoutWorld: 0, endedAt: 10_100,
+    reasons: 1, messages: 1, others: [], worlds: 0, screen: 'Menu'});
+  const twice = lossEnd('guest-1', rows => { Object.assign(rows[110], {message: ''}); });
+  assert.deepEqual([twice.reasons, twice.messages], [1, 2]);
+  assert.equal(loss.stretches([1, 1, 0, 1, 0, 0, 1], Boolean), 3);
+});
+
+test('StepTimes_Join_GivesTheTimeOfEachStep', () => {
+  const rows = [['None', 0], ['Connecting', 10], ['Connecting', 20], ['Receiving', 40], ['Ready', 100], ['None', 130]]
+    .map(([progress, now]) => ({progress, now}));
+  assert.deepEqual(loss.stepTimes(rows), {Connecting: 30, Receiving: 60, Ready: 30});
+  assert.deepEqual(loss.stepTimes(rows.filter(({progress}) => progress !== 'Ready')), {Connecting: 30, Receiving: 90});
+  assert.deepEqual(loss.stepTimes(rows.slice(0, 3)), {});
+});
+
+test('Heard_NoticesAboutTheKilledGuest_AreCountedInStretches', () => {
+  const row = (now, Type, Text) => ({now, notices: Type ? [{Type, Text}] : []});
+  const rows = [row(5100), row(15_000, 'Lost', 'Ann lost connection'), row(15_100, 'Lost', 'Ann lost connection'),
+    row(15_200), row(16_000, 'Joined', 'Ann joined'), row(16_100)];
+  assert.deepEqual(loss.heard('host', {now: 5000}, rows, 'Ann'),
+    {role: 'host', lostAt: 10_000, lost: 1, lostOthers: 0, left: 0, joined: 1});
+  const wrong = loss.heard('host', {now: 5000}, [...rows, row(17_000, 'Lost', 'Ann lost connection'),
+    row(17_100, 'Left', 'Ann left'), row(17_200, 'Lost', 'Bob lost connection')], 'Ann');
+  assert.deepEqual([wrong.lost, wrong.left, wrong.lostOthers], [2, 1, 1]);
+});
+
+test('WentOn_BothLosses_PassAndEachOtherRecordIsNamed', () => {
+  const club = (list, text) => list.map(role => ({role, when: 'after the first join', club: text}));
+  const had = role => ({...holding(role), entry: 'Assigned', shown: '', wanted: ''});
+  const about = role => ({role, lostAt: 10_050, lost: 1, lostOthers: 0, left: 0, joined: 1});
+  const left = role => ({...lossEnd(role), reason: 'HostEnded', silentAt: -1, endedAt: 60});
+  const good = {limit: 10_000, clubs: {own: 'Damage 18', host: 'Damage 40',
+    alone: club(['guest-2', 'guest-1'], 'Damage 18'), together: club(['host', 'guest-1', 'guest-2'], 'Damage 40')},
+  guest: {name: 'Ann', others: ['host', 'guest-1'].map(about), had: had('guest-2'), has: holding('guest-2')},
+  lost: ['guest-1', 'guest-2'].map(role => lossEnd(role)),
+  save: {kind: 'dawn', before: {'1-dawn.kzsave': 'a'}, after: {'1-dawn.kzsave': 'a'}, elapsed: 900, loaded: 900},
+  returns: ['guest-2', 'guest-1'].map(role => ({had: had(role), has: holding(role)})),
+  left: ['guest-1', 'guest-2'].map(left)};
+  assert.equal(loss.wentOn(good), null);
+  const bad = changed(loss.wentOn, good);
+  const end = (index, change, noted) => bad(sample => {
+    sample.lost[index] = lossEnd(sample.lost[index].role, change, noted);
+  });
+  assert.equal(end(0, rows => { Object.assign(rows[110], {message: ''}); }),
+    'guest-1 got HostLost 1 times and read it 2 times');
+  assert.equal(end(1, rows => { Object.assign(rows[110], {reason: ''}); }),
+    'guest-2 got HostLost 2 times and read it 1 times');
+  assert.equal(end(0, rows => { Object.assign(rows[80], {reason: 'HostLost', message: loss.Texts.HostLost}); }),
+    'guest-1 was sent away after 8100 ms');
+  assert.equal(end(0, undefined, {...lossNoted, ready: false}), 'guest-1 did not play when the host went');
+  assert.equal(end(1, undefined, {...lossNoted, progress: 'Receiving'}), 'guest-2 did not play when the host went');
+  assert.equal(end(0, rows => { for (const row of rows) row.notices = []; }),
+    'guest-1 did not read first that the host is silent');
+  for (const member of ['world', 'drawn']) {
+    assert.equal(end(0, undefined, {...lossNoted, [member]: false}), 'guest-1 did not play when the host went');
+    assert.equal(end(0, rows => { rows[105][member] = true; }), 'guest-1 still had a world after the end');
+  }
+  assert.equal(end(0, rows => { rows[50].drawn = false; }), 'guest-1 lost its world before the end');
+  assert.equal(end(0, rows => { rows[112].reason = 'Timeout'; }), 'guest-1 also read "Timeout"');
+  assert.equal(end(1, rows => { rows.at(-6).screen = 'Browser'; }), 'guest-2 stands on Browser');
+  assert.equal(end(0, rows => rows.splice(100)), 'guest-1 never read HostLost');
+  assert.equal(bad(sample => { sample.lost[0].endedAt = 13_001; }), 'guest-1 was sent away only after 13001 ms');
+  assert.equal(bad(sample => { sample.lost.pop(); }), 'not both guests ended with HostLost');
+  assert.equal(bad(sample => { sample.left[1].silentAt = 40; }), 'guest-2 read that the host is silent');
+  assert.equal(bad(sample => { sample.left[0].endedAt = 4000; }), 'guest-1 read the farewell only after 4000 ms');
+  assert.equal(bad(sample => { sample.guest.others[0].left = 1; }), 'host read that a player left');
+  assert.equal(bad(sample => { sample.guest.others[1].lost = 2; }), 'guest-1 read 2 times that Ann lost connection');
+  assert.equal(bad(sample => { sample.guest.others[1].lost = 0; }), 'guest-1 read 0 times that Ann lost connection');
+  assert.equal(bad(sample => { sample.guest.others[0].lostOthers = 3; }),
+    'host read that another player lost connection');
+  assert.equal(bad(sample => { sample.guest.others[0].lostAt = 8999; }), 'host read after 8999 ms that Ann is lost');
+  assert.equal(bad(sample => { sample.lost[1].endedAt = 8999; }), 'guest-2 was sent away after 8999 ms');
+  assert.equal(bad(sample => { sample.guest.others[0].joined = 2; }), 'host read 2 times that Ann joined');
+  assert.equal(bad(sample => { sample.guest.others.pop(); }), 'not everybody could read of the guest');
+  assert.equal(bad(sample => { sample.guest.has.survivor = 'survivor-09'; }),
+    'guest-2 got survivor-09 and not ' + good.guest.had.survivor);
+  assert.equal(bad(sample => { sample.clubs.together[1].club = 'Damage 18'; }),
+    'guest-1 shows "Damage 18" after the first join');
+  assert.equal(bad(sample => { sample.clubs.alone[0].club = 'Damage 40'; }),
+    'guest-2 shows "Damage 40" in its own run');
+  assert.equal(bad(sample => { sample.clubs.host = 'Damage 18'; }), 'the files of the host are the ones of the guests');
+  assert.equal(bad(sample => { sample.save.kind = 'exit'; }), 'the newest save after the kill is of the kind exit');
+  assert.equal(bad(sample => { sample.save.after['1-dawn.kzsave'] = 'b'; }), 'the kill changed the saves');
+  assert.equal(bad(sample => { sample.save.loaded = 899; }), 'the loaded run is older than the dawn save');
+  assert.equal(bad(sample => { sample.returns[1].has.survivor = 'survivor-09'; }),
+    'guest-1 got survivor-09 and not ' + good.returns[1].had.survivor);
+  assert.equal(bad(sample => { sample.returns[0].has.items = [11]; }), 'guest-2 has the items 11 and not '
+    + good.returns[0].had.items.join());
+  assert.equal(bad(sample => { sample.returns.pop(); }), 'not both guests came back');
 });
 
 test('OwnRow_OtherSessionsInTheList_AreNotTheHost', () => {

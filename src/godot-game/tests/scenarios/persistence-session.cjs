@@ -35,14 +35,14 @@ function retire(state, peer) {
 /**
  * Starts a role whose process has ended once more, on the same port and the same profile folder, and waits for its
  * profile. Its files go to a folder of their own, `restart-<n>` in the folder of the run. The run root stays the same,
- * because the game takes no other one.
+ * because the game takes no other one. `project` is another copy of the game than the one of the group.
  */
-async function again(state, role) {
+async function again(state, role, project = state.project) {
   assert(!state.peers.some(peer => peer.role === role), role + ' still runs');
   state.restarts = (state.restarts ?? 0) + 1;
   const directory = path.join(state.directory, 'restart-' + state.restarts);
   fs.mkdirSync(directory);
-  const peer = network.launch({...state, directory}, role, state.port, path.dirname(savesOf(state, role)));
+  const peer = network.launch({...state, directory, project}, role, state.port, path.dirname(savesOf(state, role)));
   state.peers.push(peer);
   await network.waitFor(state.peers.filter(entry => !entry.quitRequested), Date.now() + 15_000, () => {
     const record = newest(peer);

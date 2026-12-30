@@ -110,6 +110,22 @@ internal static class JoinRegression
                     && !root.GetNode<Label>(path: "Browser/Detail").Visible,
                     message: "BROWSER_REASON_AFTER_ATTEMPT_" + number);
         }
+
+        show(obj: [chosen]);
+        menu.Tick(nowMilliseconds: 14);
+        foreach (SessionReason reason in Enum.GetValues<SessionReason>().Where(predicate: reason =>
+                !new SessionRefusal(reason: reason).LeadsHome && reason is not SessionReason.Connected))
+        {
+            foreach (bool listed in new[] { true, false })
+            {
+                menu.Attempt(listed: listed);
+                root.GetNode<Control>(path: "Browser").Visible = false;
+                menu.Recover(refusal: new SessionRefusal(reason: reason));
+                Require(value: (listed ? Row(root: root, session: "chosen") : address).HasFocus()
+                        && root.GetNode<Label>(path: "Browser/Feedback").Text.Length > 0,
+                        message: "BROWSER_FOCUS_AFTER_" + reason);
+            }
+        }
     }
 
     /// <summary>

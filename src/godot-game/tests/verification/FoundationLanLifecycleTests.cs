@@ -6,6 +6,8 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
@@ -363,6 +365,308 @@ public sealed class FoundationLanLifecycleTests
         runtime.TickRetired(closing: closing);
         runtime.TickRetired(closing: closing);
         (room.GuestPort(sender: 2).CloseCount, runtime.TakeErrors().Length).ShouldBe(expected: (1, 0));
+    }
+
+    /// <summary>
+    /// The host of a playing guest is lost. The menu gets the reason once. A later run of his own and a second join
+    /// begin without it.
+    /// </summary>
+    [Fact]
+    public void Phase09_E037_HostLost_IsToldOnce()
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        FoundationCoordinator? guest = room.Join(sender: 2);
+        FoundationCoordinator? closing = null;
+        var runtime = new FoundationRuntimeState();
+        runtime.TakeEnd(current: ref guest, closing: ref closing).ShouldBeNull();
+        room.Time += 10_000;
+        guest.ShouldNotBeNull().Update(elapsedMilliseconds: 0);
+        SessionRefusal told = runtime.TakeEnd(current: ref guest, closing: ref closing).ShouldNotBeNull();
+        (told.Reason, told.LeadsHome, guest).ShouldBe(expected: (SessionReason.HostLost, true, null));
+        runtime.TakeEnd(current: ref guest, closing: ref closing).ShouldBeNull();
+
+        runtime.Enter(hosting: false, now: room.Time);
+        runtime.End.Reason.ShouldBe(expected: SessionReason.None);
+        FoundationCoordinator? own = Solo(room: room);
+        own.Update(elapsedMilliseconds: 16);
+        runtime.TakeEnd(current: ref own, closing: ref closing).ShouldBeNull();
+        runtime.Retire(current: ref own, closing: ref closing);
+        (own, runtime.End.Reason).ShouldBe(expected: (null, SessionReason.None));
+
+        runtime.Enter(hosting: false, now: room.Time);
+        guest = room.Knock(sender: 2);
+        guest.Update(elapsedMilliseconds: 0);
+        runtime.TakeEnd(current: ref guest, closing: ref closing).ShouldBeNull();
+        (guest.ShouldNotBeNull().End.Reason, runtime.End.Reason).ShouldBe(expected: (SessionReason.None,
+                SessionReason.None));
+    }
+
+    /// <summary>
+    /// The host goes while the guest still joins. The guest has no run to keep, so it learns it with the next update
+    /// and goes to the main menu. It saw the defeat of an earlier run, and nothing of that is told now (B-06).
+    /// </summary>
+    [Theory]
+    [InlineData("Connecting", false)]
+    [InlineData("Receiving", false)]
+    [InlineData("Ready", false)]
+    [InlineData("Connecting", true)]
+    [InlineData("Receiving", true)]
+    [InlineData("Ready", true)]
+    public void Phase09_E038_HostLostWhileJoining_GivesHostLoss(string stage, bool farewell)
+    {
+        var runtime = new FoundationRuntimeState { DefeatDay = 5 };
+        runtime.Enter(hosting: false, now: 0);
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        FoundationCoordinator? guest = room.Knock(sender: 2);
+        FoundationCoordinator? closing = null;
+        FoundationHarnessConnection port = room.GuestPort(sender: 2);
+        Follow(room: room, sender: 2, until: Enum.Parse<JoinStage>(value: stage))[^1].ToString().ShouldBe(
+                expected: stage);
+        guest.Ready.ShouldBeFalse();
+        if (farewell)
+        {
+            room.HostPort.WireSent.Clear();
+            room.Host.RequestClose();
+            room.Send(sender: 2, guest: guest);
+            port.Sent.Count(predicate: row => row.Envelope.Kind is "end-ack").ShouldBe(expected: 1);
+        }
+        else
+        {
+            port.Close();
+            guest.Update(elapsedMilliseconds: 0);
+        }
+
+        SessionRefusal told = runtime.TakeEnd(current: ref guest, closing: ref closing).ShouldNotBeNull();
+        (told.Reason, told.LeadsHome).ShouldBe(expected: (farewell ? SessionReason.HostEnded : SessionReason.HostLost,
+                true));
+        OutcomeState.Farewell(refusal: told, defeatDay: runtime.DefeatDay, copy: CampClockTests.Copy(),
+                usual: "usual").ShouldBe(expected: "usual");
+        if (farewell)
+        {
+            room.Receive(sender: 2);
+            room.Host.Closed.ShouldBeTrue(customMessage: "the host got the answer to its farewell");
+        }
+    }
+
+    /// <summary>
+    /// A playing guest keeps its run when the host is silent or its connection is gone. It reads that the host does
+    /// not answer, and only at the limit it learns that the host is lost.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Playing_TransportGone_KeepsTheRunUntilTheLimit(bool gone)
+    {
+        SurvivorsPublicationTests.Room room = LateJoinBench.Camp(living: 2);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        long last = guest.Lifetime.LastResponse;
+        if (gone)
+        {
+            room.GuestPort(sender: 2).Close();
+        }
+
+        foreach (long silence in new long[] { 0, 2000, 2001, guest.Lifetime.LossMilliseconds - 1 })
+        {
+            room.Time = last + silence;
+            guest.Update(elapsedMilliseconds: 0);
+            (guest.Finished, guest.End.Reason, guest.Snapshot is null).ShouldBe(expected: (false, SessionReason.None,
+                    false));
+            guest.WaitingForHost.ShouldBe(expected: gone || silence > 2000);
+        }
+
+        room.Time++;
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.End.Reason, guest.Stage).ShouldBe(expected: (true, SessionReason.HostLost,
+                JoinStage.None));
+        guest.Update(elapsedMilliseconds: 0);
+        room.GuestPort(sender: 2).CloseCount.ShouldBe(expected: gone ? 2 : 1);
+    }
+
+    /// <summary>
+    /// Nobody answers at the address. Only the time of the join counts, also when the limit of a silent host is
+    /// shorter, and the player gets back to the list.
+    /// </summary>
+    [Fact]
+    public void Join_NobodyAnswers_IsATimeout()
+    {
+        (FoundationCoordinator guest, FoundationHarnessConnection port, FoundationScenarioClock clock) = Joining();
+        port.Waiting = true;
+        foreach (long now in new long[] { 0, 3000, 29_999 })
+        {
+            clock.Now = now;
+            guest.Update(elapsedMilliseconds: 0);
+            (guest.Finished, guest.Stage).ShouldBe(expected: (false, JoinStage.Connecting));
+        }
+
+        clock.Now = 30_000;
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.End.Reason, guest.End.LeadsHome).ShouldBe(expected: (true, SessionReason.Timeout,
+                false));
+        port.Sent.ShouldBeEmpty();
+    }
+
+    /// <summary>The host lets the guest in and then says nothing more. The limit of a silent host counts.</summary>
+    [Fact]
+    public void Join_SilentHost_IsLostAtTheLimit()
+    {
+        (FoundationCoordinator guest, FoundationHarnessConnection port, FoundationScenarioClock clock) = Joining();
+        guest.Update(elapsedMilliseconds: 0);
+        clock.Now = 1000;
+        port.Enqueue(sender: 1, envelope: First(attempt: port.Sent.Single().Envelope.AttemptId));
+        guest.Update(elapsedMilliseconds: 0);
+        clock.Now = 3999;
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.Stage).ShouldBe(expected: (false, JoinStage.Receiving));
+        clock.Now = 4000;
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.End.Reason).ShouldBe(expected: (true, SessionReason.HostLost));
+    }
+
+    /// <summary>
+    /// The host starts later than the limit of a silent host. The guest greets it at once and is let in, because the
+    /// silence counts from the connection on.
+    /// </summary>
+    [Fact]
+    public void Join_HostComesUpLate_IsAccepted()
+    {
+        (FoundationCoordinator guest, FoundationHarnessConnection port, FoundationScenarioClock clock) = Late();
+        clock.Now = 3001;
+        port.Waiting = false;
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Finished.ShouldBeFalse();
+        string attempt = port.Sent.ShouldHaveSingleItem().Envelope.AttemptId;
+        clock.Now = 6000;
+        port.Enqueue(sender: 1, envelope: First(attempt: attempt));
+        guest.Update(elapsedMilliseconds: 0);
+        clock.Now = 8999;
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.Stage).ShouldBe(expected: (false, JoinStage.Receiving));
+    }
+
+    /// <summary>The host connects late and never says a word.</summary>
+    [Fact]
+    public void Join_ConnectedWithoutAnyMessage_IsLostOneLimitLater()
+    {
+        (FoundationCoordinator guest, FoundationHarnessConnection port, FoundationScenarioClock clock) = Late();
+        port.Waiting = false;
+        foreach (long now in new long[] { 3001, 6000 })
+        {
+            clock.Now = now;
+            guest.Update(elapsedMilliseconds: 0);
+            (guest.Finished, guest.Stage).ShouldBe(expected: (false, JoinStage.Connecting));
+        }
+
+        clock.Now = 6001;
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.End.Reason).ShouldBe(expected: (true, SessionReason.HostLost));
+    }
+
+    /// <summary>
+    /// A host that sends its files without an end does not hold the guest for ever. The time of the join ends it.
+    /// </summary>
+    [Fact]
+    public void Join_HostSendsButNeverCompletes_IsATimeout()
+    {
+        using var room = new RulesRoom(rules: RunDocuments.Embedded);
+        room.Give(messages: room.Baseline);
+        foreach (long now in new long[] { 9000, 18_000, 27_000 })
+        {
+            room.Clock.Now = now;
+            room.Give(messages: room.Parts()[index: 0]);
+            room.Guest.Stage.ShouldBe(expected: JoinStage.Receiving);
+        }
+
+        room.Clock.Now = 30_000;
+        room.Guest.Update(elapsedMilliseconds: 0);
+        room.Guest.End.Reason.ShouldBe(expected: SessionReason.Timeout);
+    }
+
+    /// <summary>
+    /// The farewell of the host and the loss of its connection come together. The farewell is the reason. A farewell
+    /// for another attempt is none.
+    /// </summary>
+    [Fact]
+    public void End_FirstReasonStays()
+    {
+        (FoundationCoordinator guest, FoundationHarnessConnection port, FoundationScenarioClock _) = Joining();
+        guest.Update(elapsedMilliseconds: 0);
+        string attempt = port.Sent.Single().Envelope.AttemptId;
+        port.Enqueue(sender: 1, envelope: End(attempt: "other"));
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.RejectedPackets).ShouldBe(expected: (false, 1));
+        port.Enqueue(sender: 1, envelope: End(attempt: attempt));
+        port.Close();
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Update(elapsedMilliseconds: 0);
+        (guest.Finished, guest.End.Reason).ShouldBe(expected: (true, SessionReason.HostEnded));
+    }
+
+    /// <summary>Every answer to an attempt has its own text and leads back to the list, not to the main menu.</summary>
+    [Fact]
+    public void Refusal_ReturnsToTheList()
+    {
+        SessionReason[] home = [SessionReason.None, SessionReason.HostLost, SessionReason.HostEnded];
+        SessionReason[] answers = [.. Enum.GetValues<SessionReason>().Except(second: home)];
+        answers.Length.ShouldBe(expected: 11);
+        string[] texts = [.. answers.Select(selector: reason => FoundationCopy.Reason(refusal: new SessionRefusal(
+                reason: reason, hostProtocol: 9, hostRelease: "0.2.0"), copy: CampClockTests.Copy(),
+                own: PeerVersion.Unknown, joinSeconds: 30))];
+        texts.ShouldAllBe(elementPredicate: text => text.Length > 0);
+        texts.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: texts.Length);
+        foreach (SessionReason reason in Enum.GetValues<SessionReason>())
+        {
+            new SessionRefusal(reason: reason).LeadsHome.ShouldBe(expected: home.Contains(value: reason));
+        }
+    }
+
+    /// <summary>The same player starts a run of his own.</summary>
+    private static FoundationCoordinator Solo(SurvivorsPublicationTests.Room room)
+    {
+        var own = new FoundationCoordinator(playerId: "guest2", label: "Guest",
+                nowMilliseconds: () => room.Time);
+        own.Start(host: false);
+        return own;
+    }
+
+    /// <summary>
+    /// A guest with a short limit for a silent host whose connection waits, one update after the press.
+    /// </summary>
+    private static (FoundationCoordinator, FoundationHarnessConnection, FoundationScenarioClock) Late()
+    {
+        (FoundationCoordinator guest, FoundationHarnessConnection port, FoundationScenarioClock clock) = Joining();
+        port.Waiting = true;
+        guest.Update(elapsedMilliseconds: 0);
+        port.Sent.ShouldBeEmpty();
+        return (guest, port, clock);
+    }
+
+    /// <summary>A guest that has just pressed the button. A host may be silent for 3 s.</summary>
+    private static (FoundationCoordinator, FoundationHarnessConnection, FoundationScenarioClock) Joining()
+    {
+        var clock = new FoundationScenarioClock();
+        var port = new FoundationHarnessConnection();
+        var guest = new FoundationCoordinator(playerId: "guest", label: "Guest", connection: port,
+                nowMilliseconds: () => clock.Now);
+        guest.Lifetime.LossMilliseconds = 3000;
+        guest.Join(address: "test", port: 24680);
+        return (guest, port, clock);
+    }
+
+    /// <summary>The first message of a host that lets the guest in.</summary>
+    private static FoundationEnvelope First(string attempt)
+    {
+        var session = new FoundationSession(sessionId: "s", playerId: "host", actorId: "a1", secret: "s");
+        session.AddParticipant(bindingId: "b2", playerId: "guest", actorId: "a2", label: "Guest").ShouldBeTrue();
+        return new FoundationEnvelope(kind: "baseline", sessionId: "s", revision: 1, playerId: "guest", actorId: "a2",
+                bindingId: "b2", snapshot: session.Snapshot, attemptId: attempt, sessionName: "Run",
+                entry: "assigned");
+    }
+
+    /// <summary>The farewell of a host to a guest whose first message is still on its way.</summary>
+    private static FoundationEnvelope End(string attempt)
+    {
+        return new FoundationEnvelope(kind: "end", sessionId: "s", playerId: "guest", actorId: "a2", bindingId: "b2",
+                attemptId: attempt);
     }
 
     /// <summary>

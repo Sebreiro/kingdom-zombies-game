@@ -57,6 +57,10 @@ internal sealed record PersistenceObservation
     [JsonInclude]
     internal required EndObservation End { get; init; }
 
+    /// <summary>Gets the message of the main menu, or an empty text while none shows.</summary>
+    [JsonInclude]
+    internal string Message { get; init; } = "";
+
     /// <summary>Gets what this player got at the entry into the run, or null before the first record.</summary>
     [JsonInclude]
     internal EntryObservation? Entry { get; init; }

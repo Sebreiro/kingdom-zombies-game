@@ -238,7 +238,7 @@ internal sealed class RunFlow
     internal void ReturnToMenu(SessionReason reason = SessionReason.None)
     {
         _tools.Gateway.RequireThread();
-        bool played = _coordinator is not null;
+        bool played = _coordinator is not null || reason is not SessionReason.None;
         Clear();
         Screens.Close();
         Home.Show(played: played);
@@ -273,9 +273,9 @@ internal sealed class RunFlow
             Leave(target: target);
         }
 
-        if (_coordinator?.Finished == true)
+        if (_tools.Runtime.TakeEnd(current: ref _coordinator, closing: ref _closing) is { } end)
         {
-            Finish(refusal: _coordinator.End);
+            Finish(refusal: end);
         }
 
         if (_coordinator is { Ready: true, Stage: JoinStage.None })
@@ -390,7 +390,7 @@ internal sealed class RunFlow
     /// </summary>
     private void Finish(SessionRefusal refusal)
     {
-        if (refusal.Reason is SessionReason.None or SessionReason.HostLost or SessionReason.HostEnded)
+        if (refusal.LeadsHome)
         {
             ReturnToMenu(reason: refusal.Reason);
         }
@@ -412,6 +412,7 @@ internal sealed class RunFlow
                 save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe())
         {
             End = new EndObservation(refusal: _tools.Runtime.End),
+            Message = Home.Message,
             Browser = browser,
             Rules = new RulesObservation(rules: RootResources.Rules, facts: () => RootResources.Facts),
             Sessions = browser is null ? [] : SessionObservation.Of(services: _services),

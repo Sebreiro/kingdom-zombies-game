@@ -748,3 +748,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** move one of the two lines; show only one of them
 - **Chosen:** the second one, because the screen keeps its layout. The reason stays while the same session is chosen. When the player chooses another session, the reason goes and the address of the new one shows.
 - **Follow-up:** none
+
+## U-85: What "with their world still there" means for a guest whose host is silent
+
+- **Step:** execute 09-15
+- **Kind:** test
+- **Question or problem:** the first run of `persistence.headless.lan.loss` failed with "guest-1 lost its world before the end". The connection breaks about 5 s after the kill of the host, and from then on the record of the guest has no data of the run. The guest waits about 3 s more for the loss limit.
+- **Options:** keep the data after the connection is gone; let the row judge what the player sees
+- **Chosen:** the second one. The picture did not change in these 3 s: the same screen, actors, camp art and camera. That the data goes is delivered behavior, and `OutcomeCardTests.AfterDefeat_ConnectionDrops_KeepsTheDefeat` asks for it. The row now counts a record without a drawn world before the end. The noted record before the kill needs data and picture, and after the end neither may be there.
+- **Follow-up:** none

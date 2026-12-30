@@ -46,6 +46,17 @@ internal sealed class MenuHomePane
         StartLook.Fill(button: root.GetNode<Button>(path: "Menu/" + First), gateway: gateway);
     }
 
+    /// <summary>Gets the message below the entries, or an empty text while none shows.</summary>
+    internal string Message
+    {
+        get
+        {
+            _gateway.RequireThread();
+            Label line = _root.GetNode<Label>(path: "Menu/Error");
+            return line.IsVisibleInTree() ? line.Text : "";
+        }
+    }
+
     internal void Attach()
     {
         _gateway.RequireThread();

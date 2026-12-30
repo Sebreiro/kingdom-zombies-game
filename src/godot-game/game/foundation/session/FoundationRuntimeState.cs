@@ -35,6 +35,21 @@ internal sealed class FoundationRuntimeState
     }
 
     /// <summary>
+    /// Takes the present session when it ended by itself and gives the reason. Nobody gets the same reason again.
+    /// While the session goes on, or without one, it gives null.
+    /// </summary>
+    internal SessionRefusal? TakeEnd(ref FoundationCoordinator? current, ref FoundationCoordinator? closing)
+    {
+        if (current?.Finished != true)
+        {
+            return null;
+        }
+
+        Retire(current: ref current, closing: ref closing);
+        return End;
+    }
+
+    /// <summary>
     /// Asks the present session to close, keeps why it ended and forgets it. A farewell that fails keeps nobody: its
     /// error waits for
     /// <see cref="TakeErrors"/>, like every error of a session that closes.

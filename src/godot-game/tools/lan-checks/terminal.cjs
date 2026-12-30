@@ -16,12 +16,14 @@ function expect(peer,caseId,reason){
 }
 // guest-lifecycle loses guest1 with a host and one guest on the development PC and guest2 in its four-player form (D-49).
 const lostGuests=['guest1','guest2'];
+// The row of the saves kills the host and one named guest, and only without a window.
+const lossRow='persistence.headless.lan.loss',lossRoles=['host','guest-2'];
 function validate(record,production=false){
   e.requireTrue(record.exit&&/^\d+$/.test(record.exit.observedAt)&&record.streamsClosed===true&&!record.error,'TERMINAL_RECORD');
   if(record.expectedLoss){
     const expected=record.expectedLoss;
-    const allowed=production?['rendered.host-loss','rendered.guest-lifecycle']:['rendered.host-loss','rendered.guest-lifecycle','network.lifecycle','control.expected-loss'];
-    e.requireTrue(allowed.includes(expected.caseId)&&(!production||expected.caseId==='rendered.host-loss'&&record.role==='host'||expected.caseId==='rendered.guest-lifecycle'&&lostGuests.includes(record.role))&&
+    const allowed=production?['rendered.host-loss','rendered.guest-lifecycle']:['rendered.host-loss','rendered.guest-lifecycle','network.lifecycle','control.expected-loss',lossRow];
+    e.requireTrue(allowed.includes(expected.caseId)&&(expected.caseId!==lossRow||lossRoles.includes(record.role))&&(!production||expected.caseId==='rendered.host-loss'&&record.role==='host'||expected.caseId==='rendered.guest-lifecycle'&&lostGuests.includes(record.role))&&
       expected.pid===record.pid&&expected.nonce===record.nonce&&expected.reason?.trim()&&BigInt(expected.declaredBefore)<=BigInt(record.exit.observedAt)&&
       record.intentionalKill===true&&!record.cleanupKill,'TERMINAL_EXPECTED_LOSS');
   }else{
