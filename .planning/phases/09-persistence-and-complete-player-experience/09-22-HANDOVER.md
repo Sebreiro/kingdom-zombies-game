@@ -19,7 +19,7 @@ KZ_PART=clock,quit KZ_GODOT=<engine file> node pictures.cjs large alone
 - The session host has the additional part `four`: four players with the map and with the panel of a building open.
 - `KZ_PART` with the session host always takes 7-four and 12-four again. Copy the ones with a row away before and back after.
 - The parts of one session share one day. `5-clock` can slip into the night when the session is slow. Then run `KZ_PART=clock` with the session alone.
-- The sessions fight and glide change the private copy: a slow wind-up and a wide view. The rows say so. The shove goes to the side of the real mouse, so the script looks where it is and never moves it.
+- The sessions fight and glide change the private copy: a slow wind-up and a wide view. The rows say so. The shove goes to the side of the real mouse, which the script never moves. It expects the mouse at the right of the survivor. When the shove goes away from the enemy, change the place to walk to in `fights.cjs`.
 - `row.cjs` and `rows.cjs` write rows into the table, `crop.cjs` enlarges a piece of a picture.
 - Delete `runs/` after a set. It grows to several GB.
 
