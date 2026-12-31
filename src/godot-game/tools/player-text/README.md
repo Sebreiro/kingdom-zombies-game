@@ -19,6 +19,12 @@ Messages of exceptions and of the log, paths, codes, patterns and names of nodes
 
 A single word at any other place can be a name or a text, and no rule can tell. `--words <file>` lists each of them that the file does not judge. The judgement of phase 9 is `09-18-words.json` in its planning folder.
 
+## Names in other scripts
+
+The packaged fonts have Latin and Cyrillic letters. A name in another script, for example Chinese or Arabic, needs a font of the computer. `StyleFonts.Allow` lets the engine ask for one. Two places call it, each after it loaded the shared theme: `FoundationInventoryArt` for the theme of the run screens and `RunMenuPanel` for the menu of a run. The start menu, the LAN list and the labels in the world use the default font of Godot, which asks the computer anyway.
+
+The switch is not in the theme file, because the inspection hub uses the same file and must look the same on every computer. The game has no fonts for other scripts of its own: a computer without a font for a script still shows boxes.
+
 ## What to do with a finding
 
 1. Write a row into `PLAYER_COPY` in `src/godot-game/tools/asset-pipeline/cases/text-data.cjs`.

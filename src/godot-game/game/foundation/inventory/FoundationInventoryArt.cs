@@ -45,6 +45,7 @@ internal sealed class FoundationInventoryArt : IDisposable
         Theme packaged = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
                 path: "res://assets/ui/InspectionTheme.tres"))
                 ?? throw new InvalidDataException(message: "INVENTORY_THEME");
+        StyleFonts.Allow(gateway: gateway, theme: packaged);
         Texture2D sheet = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: InterfaceSheet))
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);

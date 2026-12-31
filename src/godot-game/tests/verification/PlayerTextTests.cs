@@ -3,8 +3,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -67,6 +69,42 @@ public sealed class PlayerTextTests
             CampCopyArgument.Integer(name: "number", value: 2),
             CampCopyArgument.Label(name: "name", value: "{number} {name}"),
         ]).ShouldBe(expected: "P2 · {number} {name}");
+    }
+
+    /// <summary>
+    /// A name in any script is the same name after the profile was written and read again, and so is the label that the
+    /// lists and notices show. The longest name of the check has 40 letters.
+    /// </summary>
+    [Fact]
+    public void UI43_OtherScripts_EqualAfterLoad()
+    {
+        string root = Path.Combine(path1: Path.GetTempPath(), path2: "kz-names-"
+                + Guid.NewGuid().ToString(format: "N"));
+        try
+        {
+            string[] names = [Word(script: "chinese"), Word(script: "cyrillic"), Word(script: "arabic"), "さくら",
+                string.Concat(values: Enumerable.Repeat(element: "营", count: 40))];
+            foreach (string name in names)
+            {
+                var writer = new LocalProfileService(directory: root, copy: CampClockTests.Copy());
+                writer.Load().ShouldBeTrue();
+                writer.Rename(displayName: name).ShouldBeTrue(customMessage: writer.FailureReason);
+                var reader = new LocalProfileService(directory: root, copy: CampClockTests.Copy());
+                reader.Load().ShouldBeTrue(customMessage: reader.FailureReason);
+                string loaded = reader.Selected.ShouldNotBeNull().DisplayName;
+                Runes(text: loaded).ShouldBe(expected: Runes(text: name));
+                FoundationDisplay.IsLine(value: loaded).ShouldBeTrue();
+                Runes(text: FoundationDisplay.Line(value: loaded)).ShouldBe(expected: Runes(text: name));
+                Runes(text: FoundationDisplay.Label(value: loaded)).ShouldBe(expected: Runes(text: name));
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(path: root))
+            {
+                Directory.Delete(path: root, recursive: true);
+            }
+        }
     }
 
     /// <summary>

@@ -122,6 +122,49 @@ public sealed class HubResourceRetentionTests
                         predicate: call => call.Expression.ToString() is "_state.Textures.Retire").ShouldBeTrue();
     }
 
+    /// <summary>
+    /// The holder says whether a hub is open, up to the end of the last session. The fonts of the run screens ask for
+    /// it, so a hub shows the packaged fonts only.
+    /// </summary>
+    [Fact]
+    public void IsOpen_FollowsTheSessions()
+    {
+        Type subject = Subject();
+        IsOpen(subject: subject).ShouldBeFalse();
+        foreach ((string call, bool open) in new[] { ("Open", true), ("Open", true), ("Close", true),
+            ("Close", false), ("Close", false) })
+        {
+            Call(subject: subject, name: call);
+            IsOpen(subject: subject).ShouldBe(expected: open);
+        }
+    }
+
+    /// <summary>
+    /// The switch for the fonts of the computer is set at the two places of the game that load the packaged theme, and
+    /// it asks first whether a hub is open. The theme file itself never allows them.
+    /// </summary>
+    [Fact]
+    public void Fonts_OfTheComputer_AreAllowedByTheRunScreensOnly()
+    {
+        const string Call = "StyleFonts.Allow";
+        string[] files = [.. RuntimeSources.Files(project: "game", folder: "").Where(predicate: file => Parse(
+                path: Path.Combine(path1: ProofProtocol.Root, path2: file)).DescendantNodes()
+                .OfType<InvocationExpressionSyntax>().Any(predicate: call => call.Expression.ToString() is Call))
+                .Select(selector: file => Path.GetFileName(path: file)).Order(comparer: StringComparer.Ordinal)];
+        files.ShouldBe(expected: ["FoundationInventoryArt.cs", "RunMenuPanel.cs"]);
+        MethodDeclarationSyntax allow = Parse(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/foundation/style/StyleFonts.cs")).DescendantNodes()
+                .OfType<MethodDeclarationSyntax>().First();
+        IfStatementSyntax closed = allow.Body.ShouldNotBeNull().Statements.OfType<IfStatementSyntax>().First();
+        closed.Condition.ToString().ShouldBe(expected: "HubResources.IsOpen");
+        closed.Statement.DescendantNodes().OfType<ReturnStatementSyntax>().Count().ShouldBe(expected: 1);
+        string theme = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/assets/ui/InspectionTheme.tres"));
+        theme.Split(separator: "allow_system_fallback = false").Length.ShouldBe(expected: 4);
+        theme.Contains(value: "allow_system_fallback = true", comparisonType: StringComparison.Ordinal)
+                .ShouldBeFalse();
+    }
+
     /// <summary>Outside a hub session, such as gameplay, keeping a resource leaves its lifetime unchanged.</summary>
     [Fact]
     public void Keep_NoHubSession_RetainsNothing()
@@ -237,6 +280,13 @@ public sealed class HubResourceRetentionTests
                 path2: "src/godot-game/game/.godot/mono/temp/bin/Debug/KingdomZombies.dll")));
         return assembly.GetType(name: "KingdomZombies.Inspection.HubResources", throwOnError: true)
                 ?? throw new InvalidOperationException();
+    }
+
+    private static bool IsOpen(Type subject)
+    {
+        PropertyInfo open = subject.GetProperty(name: "IsOpen", bindingAttr: BindingFlags.NonPublic
+                | BindingFlags.Static) ?? throw new InvalidOperationException(message: "IsOpen");
+        return open.GetValue(obj: null) is true;
     }
 
     private static void Call(Type subject, string name)

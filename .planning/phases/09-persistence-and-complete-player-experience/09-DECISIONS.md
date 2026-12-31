@@ -982,3 +982,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let the save checks accept zombies without a campaign; give the scenes a whole campaign; leave these scenes through "Leave without saving"
 - **Chosen:** the third one. The checks stay strict, and with a campaign the zombies would walk and waves would come. The shared way out (`run-menu.cjs`) asks for the name of the scene. In exactly these three scenes the exit save of a solo player or host must fail, and the driver takes the third choice of that page. In every other scene a failed exit save is still an error.
 - **Follow-up:** none
+
+## U-111: The fonts of the computer are switched on in the game, not in the shared theme
+
+- **Step:** execute 09-18, task 3 (issue 51)
+- **Kind:** design
+- **Question or problem:** A name in Chinese, Japanese or Arabic letters shows boxes in the run screens. The engine asks the fonts of the computer only when the packaged fonts allow it, and the packaged theme forbids it. The inspection hub uses the same theme, and its pictures must be equal on every computer.
+- **Options:** change `InspectionTheme.tres`; change `project.godot`; add font files for more scripts; set the switch in the game after the theme is loaded
+- **Chosen:** the last one. `StyleFonts.Allow` sets it at the two places of the game that load the theme, and it does nothing while a hub is open (`HubResources.IsOpen`). The theme file and `project.godot` stay as they are, and no font file is added (U-16). A computer without a font for a script still shows boxes.
+- **Follow-up:** the picture on a real screen belongs to plan 22; plan 23 closes issue 51

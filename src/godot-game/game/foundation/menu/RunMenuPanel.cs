@@ -46,6 +46,7 @@ internal sealed class RunMenuPanel : IDisposable
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             Visible = false,
         };
+        StyleFonts.Allow(gateway: gateway, theme: _overlay.Theme);
         root.AddChild(node: _overlay);
         _overlay.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         _card = new PanelContainer { Name = "Card", CustomMinimumSize = new Vector2(x: CardWidth, y: 0) };
