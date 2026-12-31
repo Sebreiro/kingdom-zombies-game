@@ -591,6 +591,21 @@ Before the phase ends, these two commands must print `texts=0` and `open=0`:
 
 `node src/godot-game/tools/player-text/scan.cjs --words .planning/phases/09-persistence-and-complete-player-experience/09-18-words.json`
 
+### State of the checks after part B
+
+No finding of round 1 is open. The last commit with code is `d23b95b2`. It changes one number in a test. The rows below without a commit ran on the code before it.
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --pr` | **Not passed as a whole.** Three runs reached the limit of 360 s of `basic.pure`. Another program used the PC in each of them. In run `7f98f8fc` on `d23b95b2` the other three rows passed and no test failed. The same tests took about 1.9 times as long while the other program ran, and 1.0 to 1.2 times as long after it. It must pass once on a quiet PC |
+| The pure tests without the limit, on `d23b95b2` | All 5,980 passed: 4,736 in run `7f98f8fc`, the others in a second run |
+| 11 rows `persistence.headless.*` | Passed, run `8b0305df` |
+| 9 rows of basic, survivors and camp | 8 passed in run `f27a0ad7`. `survivors.headless.lan-fight` had a time-out while the PC was full, and passed in run `5480088e` on `d23b95b2` |
+| 4 campaign rows | Passed, run `82d148ab` |
+| 24 asset rows | 23 passed in run `e92c2435`. `export.portability` failed because Windows gave both starts the same process number, and passed in run `60b2a263` |
+| 28 files of driver tests | Passed |
+| Rows with a window | Not run. The dry runs of part B are no evidence from a window |
+
 ## Review brief
 
 This part is for a reviewer who knows nothing about the phase.
