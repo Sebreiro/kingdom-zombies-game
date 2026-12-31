@@ -58,14 +58,18 @@ function artifact(context,row){
   requireTrue(typeof row.path==='string'&&/^[a-f0-9]{64}$/.test(row.sha256),'ARTIFACT_DECLARATION');
   const file=inside(context.directory,row.path);requireTrue(hash(fs.readFileSync(file))===row.sha256,'ARTIFACT_HASH '+row.path);return file;
 }
+// What a picture without a run may show. An attempt that ended can lead to the LAN screen or to the main menu.
+const outside=Object.freeze({menu:['Menu'],browser:['Browser','Menu']});
+function withoutRun(screen,state){
+  requireTrue(state.snapshot===null,'IMAGE_SCREEN_LIFETIME');
+  requireTrue(outside[screen].includes(state.input?.persistence?.Screen),'IMAGE_SCREEN_OUTSIDE');
+}
 function image(context,row,peer){
   const file=artifact(context,row);decodePng(file,1280,720);
   const state=read(artifact(context,{path:row.statePath,sha256:row.stateSha256}));
   requireTrue(state.nonce===context.nonce&&state.pid===peer.pid&&state.role===peer.role&&state.profile===peer.profile,'IMAGE_SUBJECT');
   requireTrue(state.drawn===true&&state.drawFrame>0&&state.checkpoint===row.captureId&&state.width===1280&&state.height===720,'IMAGE_DRAW');
-  if(row.screen==='menu'||row.screen==='browser'){
-    requireTrue(state.snapshot===null,'IMAGE_SCREEN_LIFETIME');return state;
-  }
+  if(outside[row.screen]){withoutRun(row.screen,state);return state;}
   if(row.screen==='joining'){
     requireTrue(state.snapshot===null&&state.input?.persistence?.Screen==='Joining','IMAGE_SCREEN_JOINING');return state;
   }
@@ -186,4 +190,4 @@ function reconcile(selected,results,context){
     }
   }return results;
 }
-module.exports={hash,read,inside,requireTrue,exact,timing,stopped,identity,artifact,image,peers,reconcile};
+module.exports={hash,read,inside,requireTrue,exact,timing,stopped,identity,artifact,image,outside,withoutRun,peers,reconcile};

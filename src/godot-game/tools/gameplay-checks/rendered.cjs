@@ -172,16 +172,8 @@ function createSession(context, start = spawn) {
     requireTrue(!exited,'GAME_PROCESS_LOST');
     await release();
     fs.rmSync(path.join(directory,'observe.request'),{force:true});
-    // A failed scenario can stop with the in-run menu open on any page; three Escapes close every page: a field of
-    // the controls page that waits for its button takes the first one.
-    const running = async () => (await capture('reset-state')).state;
-    let state = await running();
-    for (let closes = 0; closes < 3 && state.actors > 0 && runMenu.CONTROLS.includes(state.focusedControl); closes++) {
-      await input('tap',0,0,MENU_KEYS.escape);
-      state = await running();
-    }
-    if (state.actors > 0) await leaveRun();
-    requireTrue((await capture('reset-menu')).state.actors === 0,'RESET_MENU');
+    await backToMenu({see:async () => (await capture('reset-state')).state,
+      escape:() => input('tap',0,0,MENU_KEYS.escape),leaveRun});
   }
   async function close() {
     try {await release();}
@@ -192,6 +184,21 @@ function createSession(context, start = spawn) {
     }
   }
   return {input,capture,leaveRun,reset,close,game,inputs,get exited(){return exited;},get exitCode(){return exitCode;},get log(){return log;}};
+}
+/**
+ * Goes to the main menu from wherever a failed scenario stopped. The in-run menu can be open on any page, and the settings
+ * of a new run can show. Three Escapes close each of them: a field that waits for a button or a text takes the first one.
+ */
+async function backToMenu({see,escape,leaveRun}) {
+  const inside = state => state.actors > 0 ? runMenu.CONTROLS.includes(state.focusedControl) : state.menuVisible === false;
+  let state = await see();
+  for (let closes = 0; closes < 3 && inside(state); closes++) {
+    await escape();
+    state = await see();
+  }
+  if (state.actors > 0) await leaveRun();
+  state = await see();
+  requireTrue(state.actors === 0 && state.menuVisible === true,'RESET_MENU');
 }
 /**
  * Starts runs through the shared start step. `start(press, again, answer)`: press gives the input at the button of the
@@ -519,4 +526,4 @@ async function runScenarios(context,items,session) {
   return results;
 }
 module.exports = { tracer, rendered, runScenarios, portalFaces, closeSession, ownedInput, decodePng, command, killTree, validateResources,
-  createSession, prepareRenderedProject, starter, recoverable };
+  createSession, prepareRenderedProject, starter, recoverable, backToMenu };

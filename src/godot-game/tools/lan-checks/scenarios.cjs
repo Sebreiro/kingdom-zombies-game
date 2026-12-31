@@ -40,11 +40,15 @@ async function text(input,peer,control,value){
   await r.until([peer],()=>latest(peer)?.controls.find(row=>row.path===control)?.text===value,'native text '+control);
   });
 }
+// The way to the main menu from what a draw shows. A guest that is still joining has a snapshot already, and Escape cancels
+// its join. So the loading screen comes before the run. A start that failed leaves the settings of the new run open.
+const ways=['Joining/Cancel','run','Setup/Back','Browser/Footer/Back'];
+const wayOut=draw=>ways.find(way=>way==='run'?draw?.snapshot:draw?.controls.find(row=>row.path===way)?.visible)??null;
 async function menu(input,peer){
-  if(latest(peer)?.snapshot){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
+  const way=wayOut(latest(peer));
+  if(way==='run'){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
     seen:(reached,description)=>r.until([peer],()=>reached(latest(peer)?.input.runMenu),description+' '+peer.role)});}
-  else if(latest(peer)?.controls.find(row=>row.path==='Joining/Cancel')?.visible)await click(input,peer,'Joining/Cancel');
-  else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Back')?.visible)await click(input,peer,'Browser/Footer/Back');
+  else if(way)await click(input,peer,way);
   await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.controls.find(row=>row.path==='Menu/Host')?.visible,'ordinary menu');
 }
 // Starts a run from the main menu through the shared start step.
@@ -57,7 +61,7 @@ async function browse(input,peer){await menu(input,peer);await click(input,peer,
 async function join(input,peer,port){
   await browse(input,peer);await text(input,peer,'Browser/Address','127.0.0.1:'+port);await click(input,peer,'Browser/JoinAddress');
   // A refused join only times out here, so the deadline names the refusal the peer shows (backlog 999.14).
-  await r.until([peer],()=>latest(peer)?.input.ready,'ordinary manual join '+peer.role).catch(error=>{
+  await r.until([peer],()=>net.inRun(latest(peer)?.input),'ordinary manual join '+peer.role).catch(error=>{
     if(/^RENDERED_DEADLINE/.test(error.message))error.message+=' error='+JSON.stringify(latest(peer)?.input.error??null);
     throw error;
   });
@@ -118,6 +122,8 @@ async function take(state,item,peers=state.peers){
   }return observations;
 }
 async function checkpoint(state,peer,name,screen){
+  // The loading screen can still cover the LAN screen for a moment, and its draw has no snapshot either.
+  if(e.outside[screen])await r.until([peer],()=>e.outside[screen].includes(latest(peer)?.input.persistence?.Screen),'screen of the picture '+name+' '+peer.role);
   const picture=await r.capture(state.outer,peer,name);picture.image.checkpoint=name;picture.image.screen=screen;
   const own=picture.state.snapshot?.Participants.find(row=>row.BindingId===picture.state.bindingId);
   if(own)picture.image.subject={session:picture.state.snapshot.SessionId,actor:own.Actor.ActorId,binding:own.BindingId,minimumRevision:picture.state.snapshot.Revision};
@@ -471,4 +477,4 @@ async function run(outer,items){
   for(const result of results)for(const peer of [...result.peers??[],...result.additionalPeers??[]]){peer.launch=artifact(path.join(peer._peer.directory,'launch.json'));peer.log=artifact(path.join(peer._peer.directory,'console.log'));peer.draws=artifact(path.join(peer._peer.directory,'draws.ndjson'));peer.terminal=artifact(path.join(peer._peer.directory,'terminal.json'));delete peer._peer;}
   return {results,launches};
 }
-module.exports={run,prepare,click,text,menu,host,browse,join,roster,reform,create,close,raceJoins};
+module.exports={run,prepare,click,text,menu,host,browse,join,roster,reform,create,close,raceJoins,wayOut};

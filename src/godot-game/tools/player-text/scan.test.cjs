@@ -109,6 +109,9 @@ test('a key needs a row in both catalogs, and a prefix at least one', () => {
   const fault = source => keyFaults(keys(source, FILE, FIRST), rows).map(row => row.text);
   assert.deepEqual(fault('Text(id: "menu.main.title"); Text(id: "hud.load." + state); x = "other.thing";'), []);
   assert.deepEqual(fault('Text(id: "menu.main.titel");'), ['menu.main.titel']);
+  assert.deepEqual(fault('Text(id: "meun.main.title"); Format(id: "hdu.load", values: x);'), ['meun.main.title', 'hdu.load'],
+    'a wrong first part');
+  assert.deepEqual(fault('Text(id: Prefix + "name"); Find(id: "meun.main.title");'), []);
   assert.deepEqual(fault('Text(id: "hud.rest." + state);'), ['hud.rest.']);
   assert.deepEqual(fault('Open("menu.json"); Read(field: "menu.field"); Text(id: "camp." + state);'), ['camp.']);
   rows[1].delete('menu.main.title');

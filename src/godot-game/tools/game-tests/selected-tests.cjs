@@ -39,7 +39,7 @@ function rowFinder(root, catalog) {
     rows.push(...named.filter(row => row.method === typeName + '.' + methodName).map(row => row.id));
     if (asset) {
       const text = cases.get(asset.file);
-      if (new RegExp("'--filter-class', ?'\\*" + typeName + "'").test(text) && (!asset.names || text.includes(methodName))) {
+      if (new RegExp("'--filter-class', ?'\\*" + typeName + "'").test(text) && (!asset.names || new RegExp('\\b' + methodName + '\\b').test(text))) {
         rows.push('asset-pipeline.' + asset.row);
       }
     }

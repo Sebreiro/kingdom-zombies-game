@@ -203,6 +203,9 @@ function keyLike(value, first) {
   return match !== null && first.has(match[1]) && !FILES.test(value);
 }
 
+/** Tells whether the game asks the catalog for the text with this value, so it is a key, also a wrong one. */
+const asks = place => place.kind === 'argument' && place.name === 'id' && ['Text', 'Format'].includes(place.call);
+
 function rule(value, place, file) {
   if (!/\p{L}/u.test(value)) return null;
   const argument = place.kind === 'argument';
@@ -223,7 +226,8 @@ function literals(source, file, first) {
     if (token.kind !== 'text') return [];
     const place = target(list, index);
     const row = { file, line: token.line, text: token.value, place, key: false };
-    row.key = keyLike(token.value, first) && !(place.kind === 'argument' && place.name === 'field');
+    row.key = keyLike(token.value, first) && !(place.kind === 'argument' && place.name === 'field')
+      || asks(place) && KEY.test(token.value);
     row.compared = is(list[index - 1], '==', '!=') || is(list[index + 1], '==', '!=');
     row.excepted = excepted(list, index, place);
     row.rule = row.key || row.excepted || row.compared ? null : rule(token.value, place, file);

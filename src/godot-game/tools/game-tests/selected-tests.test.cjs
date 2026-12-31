@@ -35,7 +35,9 @@ test('VerifySelectedTests_LostMethod_IsNamed', () => {
   const lost = [listed('FoundationLanServicesTests', 'NewMethod'), listed('A', 'NoTrait'), listed('A', 'Tier2', ['Tier', '2']),
     listed('A', 'NoCase', ['Group', 'rules']), listed('A', 'NoGroup', ['Group', 'missing'], ['Case', 'missing.a']),
     // The case of this class names its methods, so a new one is lost until the case names it too.
-    listed('ContentInspectorTests', 'NewMethod')];
+    listed('ContentInspectorTests', 'NewMethod'),
+    // A name that is a part of a longer one is another method.
+    listed('ContentInspectorTests', 'Load_PartialPack')];
   for (const subject of lost) {
     assert.throws(() => verifySelectedTests(root, catalog, [examples[0][1], subject]),
       {message: 'TEST_WITHOUT_ROW ' + subject.type.typeName + '.' + subject.type.methodName});

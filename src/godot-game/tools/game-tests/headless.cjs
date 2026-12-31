@@ -555,15 +555,15 @@ async function verifyNearby(peer, subject, deadline, awaitRow) {
     await key(peer, subject, deadline, code, false);
   };
   await tap(interact);
-  // Two targets are in reach here, so E may show a list first. The camp stands in its first row with the focus. The
-  // rows take no focus of the engine, so the key goes to the game.
+  // Several targets are in reach here, so E must show the list first. The camp stands in its first row with the focus.
+  // The rows take no focus of the engine, so the key goes to the game.
   const reached = await awaitRow(row => row.ready && (row.inventoryOpen || row.campaign.Targets?.Open === true),
-    'E opens the inventories or the list of the targets');
-  if (!reached.inventoryOpen) {
-    const {Rows: rows, Focus: focus} = reached.campaign.Targets;
-    assert.ok(rows?.[0]?.Kind === 'Camp' && focus === 0, 'NEARBY_TARGET_ROWS ' + JSON.stringify(reached.campaign.Targets));
-    await tap(GODOT_KEYS.enter);
-  }
+    'E opens the list of the targets');
+  assert.ok(!reached.inventoryOpen && reached.campaign.Targets.Open, 'NEARBY_WITHOUT_LIST');
+  const {Rows: rows, Focus: focus} = reached.campaign.Targets;
+  assert.ok(rows?.length > 1 && rows[0].Kind === 'Camp' && focus === 0,
+    'NEARBY_TARGET_ROWS ' + JSON.stringify(reached.campaign.Targets));
+  await tap(GODOT_KEYS.enter);
   const open = await awaitRow(row => row.ready && row.inventoryOpen && row.inventorySlots === 12,
     'ordinary E opens reachable inventories without replacing carried equipment');
   if (open.nearby?.kind !== 'Stash') {
