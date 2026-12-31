@@ -1017,6 +1017,28 @@ test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
   refuses(judge, pushed(-38_350.2, 0, [], null), /^zombie-1 has a push without its hits at 1241$/);
 });
 
+// A zombie can die before the audit tells of the blow that pushed it. Then only the public record has the number of its
+// hits. The numbers are those of a real run: in one step of 511 ms the defenders passed a runner and hit it from behind.
+test('WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber', () => {
+  const {judge} = judges.waveWalks;
+  const met = (X, Hits, more = []) => sample => {
+    sample.speeds = {runner: 2.7};
+    sample.spawnX = -50_700;
+    sample.faceX = -28_000;
+    const last = {Elapsed: 1000, X: -50_794.5, Pushed: 0, Hits: 0, Health: 45, Guard: -49_433};
+    Object.assign(sample.zombies[0], {Archetype: 'runner', trail: [last,
+      {...last, Elapsed: 1545, X, Pushed: null, Hits}, ...more.map(point => ({...last, ...point}))]});
+    sample.harm[0].At = 1560;
+  };
+  assert.equal(judged(judge, met(-47_780, 2)), null, 'the public record has its hits');
+  assert.equal(judged(judge, met(-47_780, 1)), null, 'one push is enough');
+  refuses(judge, met(-47_780, null), /to -47780 in 545 ms, pushed 0$/, 'no hit is known');
+  refuses(judge, met(-47_780, 0), /pushed 0$/, 'no hit');
+  refuses(judge, met(-47_220, 1), /to -47220 in 545 ms, pushed -2000 to 2000$/, 'farther than a walk and one push');
+  // An audit row behind the point knows all pushes, so the public number changes nothing.
+  refuses(judge, met(-47_780, 2, [{Elapsed: 1560, X: -49_300}]), /pushed 0$/, 'the audit tells of no hit');
+});
+
 test('Difficulty_PlayersOrLivingZombies_Violates', () => {
   assert.equal(judged(rules.difficulty, sample => { sample.runs.pop(); }), null, 'one run is enough here');
   refuses(rules.difficulty, sample => { sample.runs[1].waves[0].Count = 12; }, /^4 players have other waves than 1/);

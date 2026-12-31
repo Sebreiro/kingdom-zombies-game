@@ -684,13 +684,17 @@ function pushedBeyond(way, hits, pushMost) {
 }
 
 // The points of a trail with the least and the most that the pushes before them can have moved the zombie. After the
-// last audit row nothing tells of more hits, so there the pushes until this row count.
+// last audit row only the number of its hits in the public record tells of more pushes, and not their side.
 function pushedTrail(trail, pushMost) {
   const told = ({Pushed}) => Pushed !== null;
   return trail.map((point, index) => {
     if (told(point)) return {...point, Least: point.Pushed, Most: point.Pushed};
     const before = trail.slice(0, index).findLast(told);
-    const after = trail.slice(index).find(told) ?? before;
+    const after = trail.slice(index).find(told);
+    if (!after) {
+      const reach = Math.max(0, (point.Hits ?? before.Hits) - before.Hits) * pushMost;
+      return {...point, Least: before.Pushed - reach, Most: before.Pushed + reach};
+    }
     const [least, most] = [Math.min(before.Pushed, after.Pushed), Math.max(before.Pushed, after.Pushed)];
     const beyond = pushedBeyond(most - least, after.Hits - before.Hits, pushMost);
     return {...point, Least: least - beyond, Most: most + beyond};
@@ -700,8 +704,9 @@ function pushedTrail(trail, pushMost) {
 // The zombies of a wave come out of its portal, walk at their own speed at most, reach the wall or a defender, and then
 // one of them harms somebody or dies. A blow can push a zombie faster than it walks (specification 17.15): `Pushed` is
 // the sum of all its pushes so far, to the right above zero, and exactly this way is taken off. `Hits` counts its hits,
-// and each of them explains a push of `pushMost` at most. Both are null at a point that is not from the audit. `Guard` is the place of the nearest defender at that time. `By` names the zombies whose
-// blow can have done a harm, and the zombie itself for its death.
+// and each of them explains a push of `pushMost` at most. A point from the public records has no `Pushed`, and its
+// `Hits` is null when the record shows no hit. `Guard` is the place of the nearest defender at that time. `By` names
+// the zombies whose blow can have done a harm, and the zombie itself for its death.
 const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', pushMost: 'number', speeds: {}, zombies: [{Id: 'text',
   Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Pushed: nullable('number'), Hits: nullable('number'),
     Health: 'number', Guard: nullable('number')}]}],
@@ -710,7 +715,7 @@ harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX
     const speed = speeds[Archetype];
     if (!Number.isFinite(speed)) return Id + ' has no speed for ' + Archetype;
     if (trail[0].Pushed === null) return Id + ' has no push at its beginning';
-    const odd = trail.find(({Pushed, Hits}) => (Pushed === null) !== (Hits === null));
+    const odd = trail.find(({Pushed, Hits}) => Pushed !== null && Hits === null);
     if (odd) return Id + ' has a push without its hits at ' + odd.Elapsed;
     const told = trail.filter(({Pushed}) => Pushed !== null);
     const thrown = first(told, (point, index) => overPushed(told[index - 1] ?? {Pushed: 0, Hits: 0}, point, pushMost));
@@ -1487,7 +1492,8 @@ function chronicle(state, peer, before, content) {
         const X = chunk.X[index] * 10;
         const Guard = nearestTo(places, X);
         if (Guard === null || contacts.has(id) || Math.abs(Guard - X) > AtTargetSubunits) return;
-        contacts.set(id, {Elapsed: now, X, Guard});
+        const hit = (chunk.Hits ?? []).find(([own]) => own === index);
+        contacts.set(id, {Elapsed: now, X, Guard, Hits: hit?.[4] ?? null});
       });
     }
     const stock = world.Plants.map(({Id, Stock}) => ({Id, Stock}));
@@ -1898,7 +1904,7 @@ function trailsOf(rows, wave, guards, contacts) {
     const met = contacts.get(id);
     if (!met) continue;
     const at = zombie.trail.findLastIndex(point => point.Elapsed <= met.Elapsed);
-    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Hits: null, Health: zombie.trail[at].Health});
+    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Health: zombie.trail[at].Health});
   }
   return [...zombies.values()];
 }

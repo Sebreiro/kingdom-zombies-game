@@ -1198,3 +1198,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** split each table into two files; raise the bound for every list; give the two text tables a higher bound of their own
 - **Chosen:** the last one, 4096 rows. The bound of all other files stays 1024, and the bound of 1 MiB for each file stays too. A split would change the index, the authoring tools and every reader. `DeliveredPackTests` now loads the delivered pack in `basic.pure` and expects all 180 outputs
 - **Follow-up:** none. The larger table has 952,261 of 1,048,576 bytes, so the size is the next bound
+
+## U-135: The rule of a walking wave counts a blow after the last audit row
+
+- **Step:** execute 09-22, task 2
+- **Kind:** failure, a test was wrong
+- **Question or problem:** `campaign.headless.nights` was red in run `87c79568-dec1-4c45-9c0c-0dd70036c0c3` with "zombie-000029 moved from -50794.5 to -47780 in 545 ms, pushed 0". The game was right. The record of the game has one step of 511 ms. In it the defenders and the runner walked past each other, and the defenders hit it from behind. The record at -47780 shows the hit at 1579640 with a push of 1.6 u and the hit number 2. The zombie died 16 ms later. The audit writes a row only now and then, so its last row of this zombie was from before the hit. The rule came with pull request 64 and took "no hit" for the time after the last audit row
+- **Options:** run the row again until no zombie dies in such a moment; make the steps of the test smaller; take the number of hits from the public record for this one point
+- **Chosen:** the last one. The number of hits in the public record is the same counter as in the audit. Each hit explains a push of 2 u at most, as before. Without a hit in the record the rule is as strict as before. Between two audit rows nothing changed. `WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber` has the real numbers and four cases that stay forbidden
+- **Follow-up:** none. That fighters walk past each other in a long step is known (U-109)
