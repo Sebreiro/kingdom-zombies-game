@@ -16,13 +16,13 @@ const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/Kingdo
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '360s'];
 // The node tests that basic.repository runs in every pull request: the tests of the catalog, of the runner and of the
 // guard that every test has a row, the proofs of the verification runner's discovery guards, the Godot locator tests,
-// which need no Godot, the tests of the five generators, which compare the committed character rigs, sounds,
-// interface, building and ground sheets with a new generation, the scan that finds player texts outside the catalog,
-// the proofs of the hash chain of the content, the tests of what the network, survivors, camp, campaign and save
-// drivers decide without a game, the tests of the hub rows of phase 9 (persistence-inspection) and of the judges and
-// screen names of its window rows (persistence-window), the tests of the one start step of all drivers and of the
-// private folders of every launcher, and the proofs that each of the eight prohibitions of the campaign and of the two
-// of the saves finds a broken subject.
+// which need no Godot, the tests of the five generators, which compare the committed character rigs, sounds, interface,
+// building and ground sheets with a new generation, the scan that finds player texts outside the catalog, the proofs of
+// the hash chain of the content and of the rules for the packaged game, the tests of what the network, survivors, camp,
+// campaign and save drivers decide without a game, the tests of the hub rows of phase 9 (persistence-inspection) and of
+// the judges and screen names of its window rows (persistence-window), the tests of the one start step of all drivers
+// and of the private folders of every launcher, and the proofs that each of the eight prohibitions of the campaign and
+// of the two of the saves finds a broken subject.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs', 'selected-tests.test.cjs']
     .map(file => tools + '/game-tests/' + file),
@@ -36,6 +36,7 @@ const repositoryControls = [
   tools + '/ground-art/generate.test.cjs',
   tools + '/player-text/scan.test.cjs',
   tools + '/asset-pipeline/content-chain.test.cjs',
+  tools + '/asset-pipeline/export-guards.test.cjs',
   tools + '/lan-checks/navigation.test.cjs',
   tools + '/lan-checks/timing.test.cjs',
   tools + '/lan-checks/run-start.test.cjs',
