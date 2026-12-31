@@ -148,6 +148,54 @@ public sealed class SaveListTests : IDisposable
     }
 
     /// <summary>
+    /// A temporary file may belong to another game that is saving now. It stays for ten minutes. Then the next save of
+    /// any run removes it, also from a run whose first save never ended. A file of somebody else stays.
+    /// </summary>
+    [Theory]
+    [InlineData(-599, true)]
+    [InlineData(599, true)]
+    [InlineData(-600, false)]
+    [InlineData(600, false)]
+    public void Leftover_OfAnotherGame_StaysForTenMinutes(int age, bool stays)
+    {
+        const string Third = "00000000000000000000000000000003";
+        string leftover = "00000009-manual." + Guid.NewGuid().ToString(format: "N") + ".tmp";
+        string[] left = [.. new[] { First, Second, Third }.Select(selector: run => Path.Combine(path1: _folder,
+                path2: run, path3: leftover))];
+        foreach (string path in left)
+        {
+            _ = Directory.CreateDirectory(path: Path.GetDirectoryName(path: path).ShouldNotBeNull());
+            File.WriteAllText(path: path, contents: "half");
+        }
+
+        string note = Path.Combine(path1: _folder, path2: Third, path3: "note.txt");
+        File.WriteAllText(path: note, contents: "mine");
+        SaveHeader facts = SaveStoreTests.Facts() with { RunId = First };
+        var store = new SaveStore(directory: _folder, modified: _ => facts.SavedAt + age);
+        _ = store.Write(header: facts, run: SaveStoreTests.Run);
+        left.ShouldAllBe(elementPredicate: path => File.Exists(path: path) == stays);
+        Directory.Exists(path: Path.Combine(path1: _folder, path2: Second)).ShouldBe(expected: stays);
+        File.Exists(path: note).ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// The clock of a computer can be so wrong that a file has no time that a player could read. The list then says
+    /// nothing about the time and stays usable.
+    /// </summary>
+    [Theory]
+    [InlineData(-1, 0)]
+    [InlineData(long.MinValue, 0)]
+    [InlineData(253_402_300_799, 253_402_300_799)]
+    [InlineData(253_402_300_800, 0)]
+    public void List_DamagedSaveWithAStrangeTime_ShowsNoTime(long modified, long shown)
+    {
+        Put(sequence: 1);
+        File.WriteAllText(path: PathOf(sequence: 1), contents: "KZSAVE01");
+        new SaveStore(directory: _folder, modified: _ => modified).List().Runs.ShouldHaveSingleItem().Saves
+                .ShouldHaveSingleItem().SavedAt.ShouldBe(expected: shown);
+    }
+
+    /// <summary>
     /// Folders and files whose names differ from the exact form are not seen, and nothing of them is read or deleted.
     /// </summary>
     [Fact]

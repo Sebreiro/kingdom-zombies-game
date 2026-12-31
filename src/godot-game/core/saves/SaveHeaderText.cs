@@ -12,7 +12,7 @@ namespace KingdomZombies.Core.Saves;
 /// </summary>
 internal static class SaveHeaderText
 {
-    /// <summary>The largest size of a header in bytes.</summary>
+    /// <summary>The largest size of a header that this release writes, in bytes.</summary>
     internal const int MaximumBytes = 65_536;
 
     /// <summary>Writes the fields in their fixed order. The header has no <see cref="Problem"/>.</summary>
@@ -46,10 +46,12 @@ internal static class SaveHeaderText
     /// <summary>
     /// Reads a header of any release. It gives the facts, or null when nobody can read the version, and what is wrong
     /// with them. A field that cannot be read, or that lies outside its limits, is 0, false or empty in the facts.
-    /// Another release is named before a step of <paramref name="conversions"/> is looked for.
+    /// Another release is named before a step of <paramref name="conversions"/> is looked for. A header or a content
+    /// above the limits of this release is from another release too, because only a later one has higher limits.
+    /// <paramref name="room"/> is the largest packed content behind this header.
     /// </summary>
     internal static (SaveHeader? header, SaveReason reason, string problem) Read(ReadOnlyMemory<byte> json,
-            SaveConversions conversions)
+            SaveConversions conversions, int room)
     {
         try
         {
@@ -77,6 +79,13 @@ internal static class SaveHeaderText
                         formattable: $"SAVE_HEADER_FORMAT {format}"));
             }
 
+            if (json.Length > MaximumBytes || Whole(root: root, name: "bodyLength", minimum: room + 1L,
+                    maximum: long.MaxValue) is not null || Whole(root: root, name: "bodyLimit",
+                            minimum: SaveContainer.MaximumBodyBytes + 1L, maximum: long.MaxValue) is not null)
+            {
+                return (header, SaveReason.Release, SaveContainer.FileSize);
+            }
+
             return wrong is null ? (header, SaveReason.None, "") : (header, SaveReason.Changed, Field + wrong);
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException)
@@ -98,7 +107,7 @@ internal static class SaveHeaderText
             ("kind", Enum.IsDefined(value: header.Kind)),
             ("sequence", header.Sequence is >= 1 and <= MaximumSequence),
             ("day", header.Day is >= 1 and <= MaximumDay),
-            ("savedAt", header.SavedAt is >= 0 and <= MaximumTime),
+            ("savedAt", header.SavedAt is >= 0 and <= SaveHeader.LatestTime),
             ("elapsed", header.Elapsed >= 0),
             ("bodyLength", header.BodyLength is >= 1 and <= SaveContainer.MaximumFileBytes),
             ("bodyLimit", header.BodyLimit is >= 1 and <= SaveContainer.MaximumBodyBytes),
@@ -114,9 +123,6 @@ internal static class SaveHeaderText
     private const int MaximumName = 256;
     private const long MaximumSequence = 99_999_999;
     private const int MaximumDay = 1_000_000;
-
-    /// <summary>The last second of the year 9999.</summary>
-    private const long MaximumTime = 253_402_300_799;
 
     private static readonly string[] _kinds = ["manual", "dawn", "exit"];
     private static readonly string[] _results = ["in-progress", "victory"];
@@ -137,7 +143,7 @@ internal static class SaveHeaderText
         long? day = Whole(root: root, name: "day", minimum: 1, maximum: MaximumDay);
         bool? night = Flag(root: root, name: "night");
         int result = Choice(root: root, name: "result", names: _results);
-        long? savedAt = Whole(root: root, name: "savedAt", minimum: 0, maximum: MaximumTime);
+        long? savedAt = Whole(root: root, name: "savedAt", minimum: 0, maximum: SaveHeader.LatestTime);
         long? elapsed = root.TryGetProperty(propertyName: "elapsed", value: out _) ? Whole(root: root,
                 name: "elapsed", minimum: 0, maximum: long.MaxValue) : 0;
         long? length = Whole(root: root, name: "bodyLength", minimum: 1, maximum: SaveContainer.MaximumFileBytes);

@@ -16,6 +16,8 @@ A save is one file. Its parts stand in this order:
 
 The files lie in the folder `saves` of the user data. Each run has a folder with its ID, and each save is named by its number and kind, for example `00000001-manual.kzsave`. The next save gets the number after the highest one. When somebody has put a file with the last number, 99999999, into the folder, the saves go on behind the highest number that has a free one after it. No save ever takes the name of a file that is there.
 
+A save is written under a temporary name, flushed, read back with every check, and then renamed. After that the file is flushed once more under its last name, and only then older files go. The usual file systems (NTFS, ext4, XFS, Btrfs) keep the new name with this flush. On another disk, for example FAT or a network folder, a power cut in the seconds after "Saved" can lose the newest save, never an older one. A temporary file that a killed game left goes with the next save, when it is older than ten minutes.
+
 A new exit save takes away every exit save of its run that is not further in the run. Day, night and `elapsed` of the header tell which one is further, never the number and never the clock of the computer. In normal play a run has one exit save. It has more after somebody left on day 12, loaded a save of day 4 and left again. The later one goes when the run has passed it. A damaged exit save counts as older.
 
 | Class | Owns |
@@ -74,7 +76,7 @@ There is no optional field that a reader fills by itself, because all readers ar
 | The agreement of the run part with its files | The checks compare both: each plant, animal zone, building place, portal, role and item of the run must be in the files, and each plant of the files must be in the run | A step that changes the files also changes the run part |
 | Fixed counts: [six portals and one weight for each zombie kind](../../src/godot-game/core/campaign/CampaignChecks.cs) | A run with another count is refused | A step that adds or removes the rows |
 | The checks and limits of the run part: [population](../../src/godot-game/core/snapshot/SnapshotPopulationValidation.cs), [history and counters](../../src/godot-game/core/snapshot/SnapshotHistoryValidation.cs), [people of the camp](../../src/godot-game/core/camp/people/CampPeopleValidation.cs), [buildings](../../src/godot-game/core/camp/sites/CampSiteValidation.cs), [campaign](../../src/godot-game/core/campaign/CampaignChecks.cs) | A new check or a lower limit refuses a state that was legal, for example the travel limit, the draw position, 64 links, or the length of an ID | A step that brings the state inside, or no new check for old states |
-| The container | SHA-256, gzip, JSON depth 64, 32 MB for the file and 64 MB for the content | The limits only rise. The rest is fixed by section 2 |
+| The container | SHA-256, gzip, JSON depth 64, 32 MB for the file and 64 MB for the content | The limits only rise. A release refuses a save above its own limits as another release, not as damaged. The rest is fixed by section 2 |
 
 What this table forgets is caught by the kept save of each released format, so that test is never removed.
 

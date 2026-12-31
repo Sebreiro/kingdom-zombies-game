@@ -81,6 +81,38 @@ public sealed class SaveFileTests
         Refused(file: file.AsMemory()[..^1], message: "SAVE_HEADER_LENGTH");
     }
 
+    /// <summary>
+    /// A later release may allow more. A file above a limit of this one, whose header is whole, is from that release.
+    /// It shows its facts and is never called damaged. The same file with one wrong byte in the header is damaged.
+    /// </summary>
+    [Theory]
+    [InlineData("file")]
+    [InlineData("content")]
+    [InlineData("header")]
+    public void Check_AboveALimit_IsAnotherRelease(string part)
+    {
+        byte[] file = Edited(edit: header =>
+        {
+            if (part is "header")
+            {
+                header["later"] = new string(c: 'x', count: 65_536);
+                return;
+            }
+
+            header[part is "file" ? "bodyLength" : "bodyLimit"] = part is "file" ? SaveContainer.MaximumFileBytes
+                    : SaveContainer.MaximumBodyBytes + 1;
+        });
+        if (part is "file")
+        {
+            Array.Resize(array: ref file, newSize: SaveContainer.MaximumFileBytes + 1);
+        }
+
+        Refused(file: file, reason: SaveReason.Release, message: "SAVE_FILE_SIZE", shown: true);
+        SaveHeader facts = SaveContainer.Check(file: file).header.ShouldNotBeNull();
+        (facts.RunName, facts.Day, facts.Sequence).ShouldBe(expected: ("Second summer", 1, 1));
+        Refused(file: Flipped(file: file, index: 20), message: "SAVE_");
+    }
+
     /// <summary>A header length outside 1 to 65,536 is refused before anything is read behind it.</summary>
     [Theory]
     [InlineData(0u)]
@@ -158,8 +190,8 @@ public sealed class SaveFileTests
             ("result", ["", "defeat", true]),
             ("savedAt", [-1, 253_402_300_800, 1.5, "1"]),
             ("elapsed", [-1, 1.5, "1"]),
-            ("bodyLength", [0, SaveContainer.MaximumFileBytes + 1, 1.5, "1"]),
-            ("bodyLimit", [0, SaveContainer.MaximumBodyBytes + 1, 1.5, "1"]),
+            ("bodyLength", [0, -1, 1.5, "1"]),
+            ("bodyLimit", [0, -1, 1.5, "1"]),
             ("bodySha256", ["", digits[..63], digits + "0", digits[..63] + "A", 5]),
         ];
         rows.Select(selector: row => row.field).Prepend(element: "compatibility").Prepend(element: "format").ShouldBe(

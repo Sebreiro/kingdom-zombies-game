@@ -72,17 +72,36 @@ internal sealed class SaveFolder
 
     /// <summary>
     /// Removes the temporary files that stopped saves of a run have left. One that cannot be removed waits for the next
-    /// save.
+    /// save, and so does one that <paramref name="isYoung"/> names, because another game may be writing it.
     /// </summary>
-    internal void RemoveLeftovers(string runId)
+    internal void RemoveLeftovers(string runId, Func<string, bool>? isYoung = null)
     {
-        DirectoryInfo folder = RunFolder(runId: runId);
-        foreach (FileInfo file in folder.Exists ? folder.GetFiles() : [])
+        foreach (string path in Leftovers(runId: runId).Where(predicate: path => isYoung?.Invoke(arg: path) != true))
         {
-            if (IsLeftover(name: file.Name))
+            _ = Remove(path: path);
+        }
+    }
+
+    /// <summary>
+    /// Removes the folder of each run whose first save stopped in the middle. No list shows such a run, so nobody else
+    /// can remove it.
+    /// </summary>
+    internal void RemoveForgotten(Func<string, bool> isYoung)
+    {
+        try
+        {
+            foreach (string runId in Runs())
             {
-                _ = Remove(path: file.FullName);
+                string[] leftovers = Leftovers(runId: runId);
+                if (leftovers.Length > 0 && !leftovers.Any(predicate: isYoung))
+                {
+                    RemoveEmpty(runId: runId);
+                }
             }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
         }
     }
 
@@ -186,6 +205,13 @@ internal sealed class SaveFolder
         string[] parts = name.Split(separator: '.');
         return parts.Length == 3 && StringComparer.Ordinal.Equals(x: "." + parts[2], y: LeftoverEnding)
                 && IsRunId(text: parts[1]) && Parse(name: parts[0] + Ending) is not null;
+    }
+
+    private string[] Leftovers(string runId)
+    {
+        DirectoryInfo folder = RunFolder(runId: runId);
+        return folder.Exists ? [.. folder.EnumerateFiles().Where(predicate: file => IsLeftover(name: file.Name))
+                .Select(selector: file => file.FullName)] : [];
     }
 
     private DirectoryInfo RunFolder(string runId)

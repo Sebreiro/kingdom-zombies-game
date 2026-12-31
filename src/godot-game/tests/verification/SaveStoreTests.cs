@@ -5,9 +5,11 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Saves;
 using Shouldly;
 using Xunit;
@@ -322,6 +324,51 @@ public sealed class SaveStoreTests : IDisposable
         error.InnerException.ShouldBeSameAs(expected: cause);
         error.Message.ShouldBe(expected: "injected");
         Bytes().ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// On Windows a virus scanner holds the new file for a moment, before the store reads it back or when it gets its
+    /// name. The save waits and is good. Other systems move a file that somebody reads.
+    /// </summary>
+    [Theory]
+    [InlineData("read")]
+    [InlineData("move")]
+    public async Task Write_FileIsHeldForAMoment_IsSaved(string step)
+    {
+        Task release = Task.CompletedTask;
+        var store = new SaveStore(directory: _folder, hold: point =>
+        {
+            if (point is "whole" && OperatingSystem.IsWindows())
+            {
+                release = Hold(path: Directory.EnumerateFiles(path: Place(name: ""), searchPattern: "*.tmp")
+                        .ShouldHaveSingleItem(), share: step is "read" ? FileShare.None : FileShare.Read);
+            }
+        });
+        store.Write(header: Facts(), run: Run).Loadable.ShouldBeTrue();
+        await release;
+        Names().ShouldBe(expected: ["00000001-manual.kzsave"]);
+
+        static async Task Hold(string path, FileShare share)
+        {
+            await using var held = new FileStream(path: path, mode: FileMode.Open, access: FileAccess.Read,
+                    share: share);
+            await Task.Delay(millisecondsDelay: 250);
+        }
+    }
+
+    /// <summary>A finished file gets its name only when nobody has it, on every system.</summary>
+    [Fact]
+    public void Move_NameIsTaken_KeepsBothFiles()
+    {
+        _ = Directory.CreateDirectory(path: Place(name: ""));
+        File.WriteAllText(path: Place(name: "new"), contents: "new");
+        File.WriteAllText(path: Place(name: "old"), contents: "old");
+        _ = Should.Throw<IOException>(actual: () => LocalFile.Move(temporary: Place(name: "new"),
+                target: Place(name: "old")));
+        File.ReadAllText(path: Place(name: "old")).ShouldBe(expected: "old");
+        LocalFile.Move(temporary: Place(name: "new"), target: Place(name: "free"));
+        File.ReadAllText(path: Place(name: "free")).ShouldBe(expected: "new");
+        File.Exists(path: Place(name: "new")).ShouldBeFalse();
     }
 
     /// <summary>

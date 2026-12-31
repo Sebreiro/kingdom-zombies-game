@@ -14,7 +14,10 @@ namespace KingdomZombies.Core.Saves;
 /// </summary>
 public static class SaveContainer
 {
-    /// <summary>The largest size of a file in bytes.</summary>
+    /// <summary>
+    /// The largest size of a file in bytes. A later release may have a higher limit, never a lower one. So a larger
+    /// file whose header is whole is from another release and not damaged.
+    /// </summary>
     public const int MaximumFileBytes = 33_554_432;
 
     /// <summary>The largest size of the unpacked run in bytes.</summary>
@@ -109,6 +112,9 @@ public static class SaveContainer
     /// <summary>The number that stays until a release may refuse older saves.</summary>
     internal const int Compatibility = 1;
 
+    /// <summary>What is wrong with a file that is larger than this release allows.</summary>
+    internal const string FileSize = "SAVE_FILE_SIZE";
+
     /// <summary>
     /// Unpacks the content of a file into a stream. It must have exactly this many bytes, and it is read in small
     /// steps, so a content that is larger stops one byte behind the limit.
@@ -134,7 +140,7 @@ public static class SaveContainer
 
     private const int StartBytes = 12;
     private const int StepBytes = 65_536;
-    private const string FileSize = "SAVE_FILE_SIZE";
+    private const string HeaderLength = "SAVE_HEADER_LENGTH";
     private const string HeaderCut = "SAVE_HEADER_CUT";
     private const string BodySize = "SAVE_BODY_SIZE";
 
@@ -162,11 +168,12 @@ public static class SaveContainer
 
         if (!rest[..SHA256.HashSizeInBytes].SequenceEqual(other: SHA256.HashData(source: text.Span)))
         {
-            return (null, SaveReason.Changed, "SAVE_HEADER_CHECK");
+            return (null, SaveReason.Changed, file.Length > MaximumFileBytes ? FileSize
+                    : length > SaveHeaderText.MaximumBytes ? HeaderLength : "SAVE_HEADER_CHECK");
         }
 
         (SaveHeader? header, SaveReason reason, string problem) = SaveHeaderText.Read(json: text,
-                conversions: conversions);
+                conversions: conversions, room: MaximumFileBytes - StartBytes - SHA256.HashSizeInBytes - length);
         if (header is null || reason is not SaveReason.None)
         {
             return (header, reason, problem);
@@ -191,20 +198,16 @@ public static class SaveContainer
             return bytes.IsEmpty ? (SaveReason.Empty, "SAVE_FILE_EMPTY") : (SaveReason.Cut, "SAVE_FILE_SHORT");
         }
 
-        if (bytes.Length > MaximumFileBytes)
-        {
-            return (SaveReason.Changed, FileSize);
-        }
-
         if (!bytes.StartsWith(value: Mark))
         {
             return (SaveReason.Changed, "SAVE_FILE_MARK");
         }
 
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(source: bytes[Mark.Length..]);
-        if (length is 0 or > SaveHeaderText.MaximumBytes)
+        if (length is 0 || (length > SaveHeaderText.MaximumBytes
+                && length > (long)bytes.Length - StartBytes - SHA256.HashSizeInBytes))
         {
-            return (SaveReason.Changed, "SAVE_HEADER_LENGTH");
+            return (SaveReason.Changed, bytes.Length > MaximumFileBytes ? FileSize : HeaderLength);
         }
 
         return length > bytes.Length - StartBytes ? (SaveReason.Cut, HeaderCut) : null;

@@ -10,6 +10,7 @@ namespace KingdomZombies.Foundation.Saves;
 /// run goes on and deletes it at every end that the player chose and after a defeat. So a file that is there and that
 /// nobody holds is from a game or a computer that stopped in the middle. The system must never delete it by itself,
 /// because it would do that for a killed game too. A disk that refuses anything gives no record and stops no run.
+/// The record waits for no disk: it must outlive a killed game, and only a power cut can take it.
 /// </summary>
 internal sealed class OpenRunRecord : IDisposable
 {
@@ -24,9 +25,13 @@ internal sealed class OpenRunRecord : IDisposable
     internal const int Schema = 1;
     internal const int MaximumBytes = 4_096;
 
-    /// <summary>Uses the folder of a profile, which need not be there yet.</summary>
-    internal OpenRunRecord(string directory)
+    /// <summary>
+    /// Uses the folder of a profile, which need not be there yet. <paramref name="create"/> opens a new file for
+    /// writing and shares it with nobody.
+    /// </summary>
+    internal OpenRunRecord(string directory, Func<string, Stream>? create = null)
     {
+        _create = create ?? Create;
         _directory = Path.GetFullPath(path: directory);
         _path = Path.Combine(path1: _directory, path2: FileName);
     }
@@ -41,24 +46,23 @@ internal sealed class OpenRunRecord : IDisposable
     internal void Open(OpenRun run)
     {
         Dispose();
-        FileStream? stream = null;
+        Stream? stream = null;
         try
         {
             _ = Directory.CreateDirectory(path: _directory);
-            stream = new FileStream(path: _path, mode: FileMode.Create, access: FileAccess.Write,
-                    share: FileShare.None);
+            stream = _create(arg: _path);
             stream.Write(buffer: JsonSerializer.SerializeToUtf8Bytes(value: new
             {
                 schema = Schema,
                 runId = run.RunId,
                 hosted = run.Hosted,
             }));
-            stream.Flush(flushToDisk: true);
+            stream.Flush();
             _stream = stream;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            stream?.Dispose();
+            Release(stream: stream);
         }
     }
 
@@ -70,7 +74,7 @@ internal sealed class OpenRunRecord : IDisposable
     {
         try
         {
-            using (FileStream? stream = _stream ?? (File.Exists(path: _path) ? new FileStream(path: _path,
+            using (Stream? stream = _stream ?? (File.Exists(path: _path) ? new FileStream(path: _path,
                     mode: FileMode.Open, access: FileAccess.Write, share: FileShare.None) : null))
             {
                 _stream = null;
@@ -124,7 +128,31 @@ internal sealed class OpenRunRecord : IDisposable
     private const int IdDigits = 32;
     private readonly string _directory;
     private readonly string _path;
-    private FileStream? _stream;
+    private readonly Func<string, Stream> _create;
+    private Stream? _stream;
+
+    /// <summary>
+    /// Opens the file without a buffer, so a write that the disk refuses fails at once and leaves nothing that the end
+    /// of the stream would write again.
+    /// </summary>
+    private static FileStream Create(string path)
+    {
+        return new FileStream(path: path, mode: FileMode.Create, access: FileAccess.Write, share: FileShare.None,
+                bufferSize: 0);
+    }
+
+    /// <summary>Closes a stream whose write failed. On a full disk its end can fail a second time.</summary>
+    private static void Release(Stream? stream)
+    {
+        try
+        {
+            stream?.Dispose();
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+    }
 
     private static (string runId, bool hosted)? Read(JsonElement root)
     {

@@ -21,14 +21,15 @@ internal sealed class SaveStore
             Func<string, long>? modified = null)
     {
         _folder = new SaveFolder(directory: directory);
-        _publish = publish ?? Move;
+        _publish = publish ?? LocalFile.Move;
         _hold = hold;
         _modified = modified;
     }
 
     /// <summary>
     /// Gets why old files could not be removed after the last dawn or exit save, or null. The save itself is good. The
-    /// text stays until such a save has removed everything that is too much.
+    /// text stays until such a save has removed everything that is too much. It also names a new file whose name is not
+    /// yet safe on the disk; then nothing older goes.
     /// </summary>
     internal string? RetentionFault { get; private set; }
 
@@ -57,19 +58,29 @@ internal sealed class SaveStore
             byte[] bytes = SaveContainer.Write(header: header with { Sequence = sequence }, run: run);
             string path = _folder.PathOf(runId: runId, sequence: sequence, kind: header.Kind)
                     ?? throw Refusal(problem: BadPath, reason: SaveReason.Write);
-            _folder.RemoveLeftovers(runId: runId);
+            _folder.RemoveLeftovers(runId: runId, isYoung: IsYoung);
             LocalFile.Replace(path: path, bytes: bytes, publish: (temporary, target) =>
             {
                 RequireGood(temporary: temporary);
-                _publish(arg1: temporary, arg2: target);
+                _ = LocalFile.Patiently(act: () =>
+                {
+                    _publish(arg1: temporary, arg2: target);
+                    return true;
+                });
             }, hold: _hold);
             SaveEntry written = Judged(runId: runId, name: (sequence, header.Kind), path: path, file: bytes);
-            Retain(written: written, autosaves: run.Documents.Session.AutosavesPerRun);
+            Retain(written: written, path: path, autosaves: run.Documents.Session.AutosavesPerRun);
+            _folder.RemoveForgotten(isYoung: IsYoung);
             return written;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             throw Refusal(error: error, reason: ReasonOf(error: error, reading: false));
+        }
+
+        bool IsYoung(string leftover)
+        {
+            return _modified is not null && Math.Abs(value: header.SavedAt - _modified(arg: leftover)) < YoungSeconds;
         }
     }
 
@@ -166,16 +177,13 @@ internal sealed class SaveStore
 
     private const string BadPath = "SAVE_PATH";
     private const string RetentionProblem = "SAVE_RETENTION ";
+
+    /// <summary>So long a temporary file may belong to a save of another game that is still running.</summary>
+    private const long YoungSeconds = 600;
     private readonly SaveFolder _folder;
     private readonly Action<string, string> _publish;
     private readonly Action<string>? _hold;
     private readonly Func<string, long>? _modified;
-
-    /// <summary>Gives the finished file its name. It never replaces a file.</summary>
-    private static void Move(string temporary, string target)
-    {
-        File.Move(sourceFileName: temporary, destFileName: target);
-    }
 
     /// <summary>
     /// Reads the new file from the disk with the check of a load. Whatever is wrong with it, the save has failed
@@ -183,7 +191,7 @@ internal sealed class SaveStore
     /// </summary>
     private static void RequireGood(string temporary)
     {
-        byte[] file = SaveFolder.Load(path: temporary);
+        byte[] file = LocalFile.Patiently(act: () => SaveFolder.Load(path: temporary));
         try
         {
             _ = SaveContainer.Read(file: file);
@@ -241,17 +249,19 @@ internal sealed class SaveStore
     /// <summary>
     /// Removes what a new save makes too much: the autosaves with the lowest numbers, or every exit save that the run
     /// has passed. No clock is looked at. A damaged file counts like any other autosave, and like an older exit save.
-    /// An autosave with a higher number than the new one is not from the game, so it stays and takes no place.
+    /// An autosave with a higher number than the new one is not from the game, so it stays and takes no place. Nothing
+    /// goes before the new file and its name are safe on the disk.
     /// </summary>
-    private void Retain(SaveEntry written, int autosaves)
+    private void Retain(SaveEntry written, string path, int autosaves)
     {
-        if (written.Kind is SaveKind.Manual)
-        {
-            return;
-        }
-
         try
         {
+            LocalFile.Settle(path: path);
+            if (written.Kind is SaveKind.Manual)
+            {
+                return;
+            }
+
             string runId = written.RunId;
             IEnumerable<(long sequence, SaveKind kind)> same = _folder.Names(runId: runId).Where(
                     predicate: name => name.kind == written.Kind
@@ -357,7 +367,8 @@ internal sealed class SaveStore
             Kind = name.kind,
             Header = header,
             Reason = reason,
-            SavedAt = header is { SavedAt: > 0 } ? header.SavedAt : _modified?.Invoke(arg: path) ?? 0,
+            SavedAt = header is { SavedAt: > 0 } ? header.SavedAt
+                    : _modified?.Invoke(arg: path) is { } time and >= 0 and <= SaveHeader.LatestTime ? time : 0,
         };
     }
 }

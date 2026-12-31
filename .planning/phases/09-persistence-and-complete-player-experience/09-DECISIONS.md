@@ -1207,3 +1207,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** run the row again until no zombie dies in such a moment; make the steps of the test smaller; take the number of hits from the public record for this one point
 - **Chosen:** the last one. The number of hits in the public record is the same counter as in the audit. Each hit explains a push of 2 u at most, as before. Without a hit in the record the rule is as strict as before. Between two audit rows nothing changed. `WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber` has the real numbers and four cases that stay forbidden
 - **Follow-up:** none. That fighters walk past each other in a long step is known (U-109)
+
+## U-136: A save above a size limit of this release is from another release
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-05)
+- **Kind:** decision of the orchestrator, a tested rule changes
+- **Question or problem:** `saves.md` says that the limits only rise. A later release can so write a file, a header or a content that is larger than this release allows. This release called such a save damaged, and a damaged exit save goes with the next exit
+- **Options:** leave it and give a higher limit another folder later; name the reason "another release"
+- **Chosen:** the second one, now, because this release is the one that meets the later files. The header is read first. When it is whole and names a size above a limit, or is itself above 65,536 bytes, the reason is `Release`. Its facts show, and the exit rule treats it like any other save of another release. A large file without a whole header stays damaged. `format` and `compatibility` keep the number 1
+- **Follow-up:** none. Two values left the list of wrong header fields in `Check_HeaderFieldOutsideItsLimit_IsChanged`, the packed size and the content one byte above the limit. `Check_AboveALimit_IsAnotherRelease` tests them with the new reason
+
+## U-137: A temporary file of a save stays for ten minutes, and a held file is tried again for one second
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-24 to 1-27, hand-off A-09 and A-11)
+- **Kind:** detail that the plan leaves open
+- **Question or problem:** Two games can save the same run. The second one deleted the temporary file of the first. A virus scanner can hold a new file for a moment. A run whose first save was killed left a folder that no list shows
+- **Options:** a lock file for each run; an age for temporary files. For the scanner: fail at once, or try again
+- **Chosen:** an age of ten minutes, counted from the time of the save. A clock that is wrong in the other direction counts in the same way. The next save of any run removes older ones, and with them the folder of a run that has nothing else. For the scanner ten tries in about one second, only on Windows and only for "in use" and "access denied". The worker waits, never the picture
+- **Follow-up:** none

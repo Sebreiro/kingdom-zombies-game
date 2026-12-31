@@ -127,6 +127,21 @@ public sealed class ExitSaveTests : IDisposable
     }
 
     /// <summary>
+    /// A later release wrote a larger save than this one allows. It is not damaged, so it stays while it is further.
+    /// </summary>
+    [Fact]
+    public void Leave_LargerExitSaveOfALaterRelease_StaysWhileItIsFurther()
+    {
+        Put(sequence: 1, edit: header =>
+        {
+            header["day"] = 9;
+            header["bodyLimit"] = SaveContainer.MaximumBodyBytes + 1;
+        });
+        Leave(day: 8, minutes: 240).Length.ShouldBe(expected: 2);
+        Leave(day: 10, minutes: 300).ShouldBe(expected: ["00000003-exit.kzsave"]);
+    }
+
+    /// <summary>
     /// The old exit save goes only after the new one has its name. When the new one fails, the old ones have the same
     /// bytes as before.
     /// </summary>

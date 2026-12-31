@@ -8,6 +8,9 @@ namespace KingdomZombies.Core.Saves;
 /// </summary>
 public sealed record SaveHeader
 {
+    /// <summary>The latest time that a save can have in Unix seconds: the last second of the year 9999.</summary>
+    public const long LatestTime = 253_402_300_799;
+
     /// <summary>Gets the version of the game that wrote the save, as a text for the player.</summary>
     public required string Release { get; init; }
 

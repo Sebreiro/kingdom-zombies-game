@@ -112,6 +112,21 @@ public sealed class OpenRunRecordTests : IDisposable
     }
 
     /// <summary>
+    /// A full disk lets the game make the file and refuses its bytes. A stream with a buffer tries them again at its
+    /// end and fails a second time. The run goes on without a record, and the next one can have one.
+    /// </summary>
+    [Fact]
+    public void Record_DiskIsFull_RunGoesOn()
+    {
+        var full = new OpenRunRecord(directory: _root, create: path => new FullStream(path: path));
+        full.Open(run: Run());
+        (full.Held, full.Left()).ShouldBe(expected: (false, null));
+        OpenRunRecord record = Record();
+        record.Open(run: Run());
+        record.Held.ShouldBeTrue();
+    }
+
+    /// <summary>
     /// Every way out that the player chose, and a defeat, leaves no record. The record is gone after the exit save and
     /// not before it.
     /// </summary>
@@ -507,6 +522,39 @@ public sealed class OpenRunRecordTests : IDisposable
         while (_asked.TryDequeue(result: out Action<RunListing>? done))
         {
             done(obj: new RunListing { Runs = [.. runs], Reason = SaveReason.None });
+        }
+    }
+
+    /// <summary>A file on a full disk: what it holds back can be written neither now nor when it is closed.</summary>
+    private sealed class FullStream : FileStream
+    {
+        public override void Flush()
+        {
+            throw new IOException(message: "injected", hresult: unchecked((int)0x80070070));
+        }
+
+        public override void Flush(bool flushToDisk)
+        {
+            Flush();
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            buffer.IsEmpty.ShouldBeFalse();
+        }
+
+        internal FullStream(string path) : base(path: path, mode: FileMode.Create, access: FileAccess.Write,
+                share: FileShare.None)
+        {
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing: disposing);
+            if (disposing)
+            {
+                Flush();
+            }
         }
     }
 }
