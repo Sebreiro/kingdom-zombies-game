@@ -122,9 +122,9 @@ const lacking = entry => Object.entries(wholeFields).find(([field, type]) => typ
  * lies inside its panel and the window, no two of them overlap, and no other screen lies over one of them. The clock
  * plate and the sign of the alarm lie above the open run menu on purpose, so they count like every other screen: they
  * may show there, and they may cover no button. A row that a list has scrolled away is not judged. The panels of the
- * camp and of the inventory cut a long title with an ellipsis, as their own contracts say. No other screen may.
+ * camp and of the inventory may end one of the long test texts with an ellipsis (endsOnPurpose, U-148). No other text
+ * and no other screen may.
  */
-const olderPanels = /^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//;
 function whole(draw, layer) {
   const shown = visible(draw);
   const mine = shown.filter(belongs(layer));
@@ -135,8 +135,7 @@ function whole(draw, layer) {
   }
   const drawn = mine.filter(entry => entry.drawn !== null);
   if (!drawn.length) return layer + ' draws nothing';
-  const cut = drawn.find(entry => entry.text && entry.clipped && !(entry.shortened === true
-    && olderPanels.test(entry.path)));
+  const cut = drawn.find(entry => entry.text && entry.clipped && !run.endsOnPurpose(entry));
   if (cut) return cut.path + ' is cut';
   const buttons = drawn.filter(entry => entry.interactive);
   for (const [index, button] of buttons.entries()) {

@@ -383,13 +383,19 @@ test('each view of the walk has a way in and texts that both catalogs have', () 
   }
 });
 
-test('only the panels of the camp and the bags may end a long text with an ellipsis', () => {
+test('only the panels of the camp and the bags may end a long text with an ellipsis, and no delivered text', () => {
   const draw = sample('load');
   const heading = control(draw, 'Load/SavesTitle');
   heading.clipped = heading.shortened = true;
+  const delivered = heading.text;
+  heading.text += ' - Extended inspection label';
   assert.equal(whole(draw, paths.load), 'Load/SavesTitle is cut');
   for (const entry of draw.controls) entry.path = entry.path.replace(/^Load(?=\/|$)/, 'CampWindow');
   assert.equal(whole(draw, 'CampWindow'), null);
+  const long = heading.text;
+  heading.text = delivered;
+  assert.equal(whole(draw, 'CampWindow'), 'CampWindow/SavesTitle is cut', 'a delivered text');
+  heading.text = long;
   heading.shortened = false;
   assert.equal(whole(draw, 'CampWindow'), 'CampWindow/SavesTitle is cut');
 });
