@@ -132,7 +132,7 @@ public sealed class DocumentPartsTests
     [InlineData("count 0", "DOCUMENT_PART")]
     [InlineData("count 6", "DOCUMENT_PART")]
     [InlineData("other count later", "DOCUMENT_ORDER")]
-    [InlineData("part left out", "DOCUMENT_ORDER")]
+    [InlineData("part twice", "DOCUMENT_ORDER")]
     [InlineData("broken base64", "DOCUMENT_PART")]
     [InlineData("broken gzip", "The archive entry was compressed")]
     [InlineData("large part", "DOCUMENT_PART")]
@@ -158,7 +158,8 @@ public sealed class DocumentPartsTests
             "count 6" => [Part(like: next, file: second, data: packed, count: 6)],
             "other count later" => [Part(like: next, file: second, data: packed[..10], count: 2),
                 Part(like: next, file: second, data: packed[10..], index: 1, count: 3)],
-            "part left out" => [Part(like: next, file: second, data: packed[10..], index: 1, count: 2)],
+            "part twice" => [Part(like: next, file: second, data: packed[..10], count: 2),
+                Part(like: next, file: second, data: packed[..10], count: 2)],
             "broken base64" => [Part(like: next, file: second, data: packed, text: "*not base64*")],
             "broken gzip" => [Part(like: next, file: second, data: [1, 2, 3, 4])],
             "large part" => [Part(like: next, file: second, data: Loose(path: second))],
