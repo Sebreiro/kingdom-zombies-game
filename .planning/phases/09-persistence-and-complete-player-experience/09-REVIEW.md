@@ -4290,6 +4290,299 @@ The changes against the base that turn or loosen an older expectation have a rec
 - Read only as a diff and with a search for weak forms: CampCopy, CampInteraction, FightDownGear, InventoryItemFacts, InventoryItemLabels, InventoryScreenFrames, RallyOrder, SurvivorsAccess, SurvivorsAppearance, SurvivorsDeath, SurvivorsExternalInteraction, SurvivorsFixture, SurvivorsInventoryClick, SurvivorsInventoryInteraction, SurvivorsInventory, SurvivorsLoad, SurvivorsMelee, SurvivorsNesting.
 - No file of the lane was left out completely. The unchanged parts of the last two groups were not read.
 
+### Round 3
+
+2 fresh agents read the repairs of round 2, commit `3276581f` against `085f70cf` and `eedd6bc7`, with every caller of what changed. They ran no build and no game. Result: 0 P0, 0 P1, 2 P2 and 3 P3. 3-03 came with a repair of round 2. The other four are older.
+
+#### Answers of round 3
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 3-01 | R3-Game | R3-Game-1 | P2 | The second press of a double click on "Save and leave" can press "Leave without saving" | open |
+| 3-02 | R3-Game | R3-Game-2 | P3 | The second press of a double click on "New run" after a defeat can change a value of the new run | open |
+| 3-03 | R3-Rest | R3-Rest-01 | P2 | Both rows of the walk over all screens cannot pass any more, because two controls have their long text in capitals | open |
+| 3-04 | R3-Rest | R3-Rest-02 | P3 | The wrong rule about process numbers stands in three more required checks | open |
+| 3-05 | R3-Rest | R3-Rest-03 | P3 | The second place of 2-17 is code that nobody calls | open |
+
+#### Full texts of round 3
+
+The texts of the reviewers are unchanged. Only the headings stand two levels lower, and each finding has its ID in front.
+
+### Round 3, lane R3-Game
+
+- Commit read: `3276581f`, base `eedd6bc7`, repairs since `085f70cf`. HEAD was this commit and the tree was clean when I looked, at the start and near the end.
+- `C` is `src/godot-game/core`, `F` is `src/godot-game/game/foundation`, `V` is `src/godot-game/tests/verification`.
+- By reading only. No build, no test, no game.
+
+#### Result
+
+P0: 0. P1: 0. P2: 1. P3: 1.
+
+The repairs of round 2 in this lane do what their answers say. I found no new fault that they cause. Both findings are places where the rule of U-156 is needed too and does not reach. Both were there before round 3.
+
+#### Findings
+
+##### 3-01: R3-Game-1 (P2). The second press of a double click on "Save and leave" can press "Leave without saving"
+
+- **Place:** `F/setup/RunExit.cs:43-49` (`HoldsInput`), `:162-165` (the save failed), `:222-227` (`Arrive`); `F/FoundationRoot.cs:236-241` (`Holds`); `F/menu/RunMenuModel.cs:265-267`; `F/menu/RunMenuExitPane.cs:77-90`.
+- **Condition:** a host or a solo player double clicks the lower part of the confirm button on the page Leave or Quit, and the exit save fails before the second press. Examples are a full disk, or a folder that may not be written.
+- **Path:**
+  1. The first click gives `Confirm`. The page is Saving and `HoldsInput` is true.
+  2. The save fails. `RunExit.Step` sets `Failed`. `HoldsInput` is false at once, and the page with the three choices shows in the same frame.
+  3. The second press comes. `IsOldClick` gives false, because only `Arrive` with the target Menu sets `_clicked`.
+  4. The press and its release reach the button that lies there now. The choices have no guard time. The defeat screen has one of 500 ms (`OutcomeState.GuardTime`).
+- **Places on the screen (1280 x 720):** the layout records of the dry run `dry21` give these values. I read them, no picture shows them.
+
+  | Button | Left to right | Top to bottom | Source |
+  | --- | --- | --- | --- |
+  | Return to play | 420 to 860 | 379 to 427 | record with the delivered texts |
+  | Leave without saving | 420 to 860 | 439 to 487 | record with the delivered texts |
+  | Confirm, solo | 420 to 860 | 399 to 447 | height from the record with the long test texts, which has the same number of lines; also the value of round 2 |
+  | Confirm, host | 420 to 860 | about 413 to 461 | value of round 2, one more line in the note |
+
+  So the lower 8 px of the solo button and about the lower 22 of 48 px of the host button lie on "Leave without saving". The upper part lies on "Return to play".
+- **Time:** the phase measured 37 to 54 ms for an autosave (09-07-SUMMARY) and about 290 ms for the first exit save of a process, with the way to the menu (09-08-SUMMARY). A double click has up to 500 ms on Windows. A save that fails can end before the second press.
+- **Consequence:** the run closes without a save, and for a host the session ends for everybody. The progress since the last save is lost. If the run has no save yet, all of it is lost. The player never chose this and may not even have seen the page. On the upper part of the button the page closes again before the player can read it. No notice tells that failure later, because an exit save tells its result only on its own page (`F/notices/SaveNotices.cs:30` and `:36`).
+- **Rule:** "No lost run: a run must not be lost between a button and the finished save. A failed save is told to the player."
+- **State:** the path in the code is confirmed. The place of the host button is calculated. That the engine marks the press as a double click is assumed, as in U-156. It needs a failed save and a double click together, so I say P2 and not P1.
+- **Smallest repair:** in `RunExit.Step`, `case { } reason`, also set `_clicked = true`. Then the same mark swallows this press, and the next single press works. The summaries of `IsOldClick` and of `_clicked` must say "the button of the way out" and not only "the main menu". Test: ask with a save, end it with a reason, step; `IsOldClick(second: true)` is true, `IsOldClick(second: false)` is false, and a later second press is false.
+
+##### 3-02: R3-Game-2 (P3). The second press of a double click on "New run" after a defeat can change a value of the new run
+
+- **Place:** `F/setup/RunExit.cs:222-227` (`_clicked = Target is ExitTarget.Menu`); `F/setup/RunFlow.cs`, `Arrive`; `F/setup/SetupRowPane.cs:131-148`.
+- **Condition:** the player double clicks the right part of "New run" on the defeat screen. The run was solo, or no guest is left, so the session closes within a frame or two.
+- **Path:** the first click leaves, the way out arrives, and the settings screen opens. `HoldsInput` is false in `Done`, and `_clicked` is false for this target. The second press reaches the settings screen.
+- **Places:** "New run" lies at x 368 to 536 and y 432 to 480. In the settings, the plus button of the row `StageDays` lies at x 480 to 528 and y 442 to 490, and its number field at x 368 to 472. Both come from layout records with the delivered texts.
+- **Consequence:** the days of a stage go up by one step. The row shows that its value was changed, so the player can see it. On the Load screen the second press at most chooses a row, which is harmless.
+- **Rule:** the comment of `HoldsInput` names this danger for the way to these two screens. It only covers the time until the arrival.
+- **State:** the path is confirmed, and the places are from records of two different scenes.
+- **Smallest repair:** set `_clicked` for every target except Quit. This is one line with R3-Game-1.
+
+#### The points of my task
+
+##### The link that `SessionRoster.Replace` writes
+
+No fault.
+
+- **Who writes:** `Replace`, `RemoveParticipant` and `InstallRunDocument`. All three hold the lock of the session. A save copies the links and the publication under the same lock (`SessionPersistence.Pin`), so no save has one without the other.
+- **Who reads:** `AddParticipant`, the capture and `ResumeEdits`. Nothing clears a link in a live run. The 65th player pushes out the oldest one. A connection that breaks again and again only renews its own row.
+- **Two players on one survivor:** two rows can name the same survivor. This is so by design and was so before: A leaves, B gets the free survivor of A and leaves too. It can never give two players the same survivor in play. `SessionSeat.Find` takes the remembered one only when it is in `Candidates()`, else it draws another one, and `Judge` tells that it is taken. The check of a save asks only for one row for each player.
+- **A player on a dead survivor:** `Replace` needs a living one, so it never writes a dead one. If the survivor dies while the new connection still loads, the link stays on it. The next entry then says that it is dead, which is right.
+- **Two replacements in a row:** the second one finds `Ready: false` and writes nothing. The row of the first one stays.
+- **The survivor was dead when the player came back:** `Replace` gives false, `TakeOver` removes the old binding, and `RemoveParticipant` writes the last death of a player who was ready.
+
+##### `ResumeEdits` with `Ready`
+
+No fault. A guest who loads for the first time controlled nobody, so its old row stays, or it has none. A guest who came back has its row from `Replace`. A guest who plays has its lease. The host is not asked for `Ready`. The live run and the loaded save say the same in each of these cases.
+
+##### The second press after Leave
+
+- **Can it swallow a wanted click?** No. It takes only a press that the system calls the second one, and only while no other press came since the arrival. Such a press belongs to a click from before the arrival.
+- **Can it stay on after an exit by keyboard or after a defeat?** The mark stays on until the next press of the mouse. That press is a first one, so it ends the mark and works. A turn of the wheel ends it too, which is harmless.
+- **A press while the game saves:** it does not reach the mark and cannot end it. `Arrive` sets the mark after that.
+- **The release:** it is not swallowed. A button that got no press does nothing with it.
+- **What it does not reach:** see the two findings.
+
+##### `SaveFolder.RemoveForgotten`
+
+- **Never a real save:** `IsLeftover` wants exactly three parts, 32 hexadecimal digits in the middle, the ending `.tmp`, and a first part that is the exact name of a save. A save has the ending `.kzsave` and two parts.
+- **Never a young file:** both ways ask `isYoung`. `RemoveEmpty` deletes without this question, but only when no leftover of this run is young and the run has no save.
+- **Never through a link:** `Runs()` leaves out linked folders, and `Write` refuses a linked root before it gets here.
+- **Main thread:** no cost. `SaveStore.Write` runs only on the worker of `SaveService`. It lists each run folder up to three times and reads the time of leftovers only.
+- **After an error it never makes a good save bad:** `Remove` and the loop catch the errors of the disk.
+
+##### The notice for the host only
+
+No fault. `IsHost` is true for a solo run too, because it asks for an own session. A guest never gets the row. The `else` of `Hold` also removes a row that stands. A defeat and a good step take it away. The contract has the text, its rank and its row.
+
+#### Answers of round 2 in my files
+
+| ID | Does the code do what the answer says? | Can its test fail? |
+| --- | --- | --- |
+| 2-01, 2-11 | Yes | Yes. All three ends go through the real host, with and without a save |
+| 2-02, 2-12 | Yes | Yes. It compares the saved links and the live links with the expected survivor |
+| 2-03 | Yes. `docs/architecture/saves.md` is true as it stands | Yes. The run with a save has a leftover |
+| 2-04 | Yes for the main menu. See R3-Game-1 and R3-Game-2 | Yes for the rule. The line in `FoundationRoot` has no test, as the page says |
+| 2-05 | Yes | Yes. A good step after a stop, and a new two seconds |
+| 2-06, 2-18 | Yes | Yes. A real guest is asked while the flag is on |
+| 2-07, 2-13 | Yes. `Rename` and `Read` ask the same question now | Yes |
+| 2-09 | Yes. The hint decides alone whether it gives way, so the moved message cannot make both jump. It follows one frame later | Only the place is tested, not the call |
+| 2-10 | Yes. `Aside` is set in each frame from the same place of the world as `center`, and `Remember` uses the same middle | Yes. A wrong sign fails too |
+| 2-14, 2-16 | Yes | Yes. The messages are exact |
+| 2-15 | Yes. `Deliver` has one caller, `Offer`, so the lost branch was dead | Text and dead code |
+| 2-21 | The comment is right for the encoder that is used | Text only |
+| 2-26 to 2-29 | Yes | 2-26 can fail. The others are text |
+
+#### Hand-off points that touch my files
+
+| Point | Answer |
+| --- | --- |
+| A-09, two open games | The wider cleaning keeps the ten minutes. On Windows a file that is being written cannot be deleted either |
+| Does every capture take the lock of the link? | Yes, see above |
+| Replacement of a silent game, at most one waiting return for each sender | `_returns` has one row for each sender. It is removed by a cancel, a refusal, an offer and a lost connection. In a full session `Replace` keeps the number, so the limit is not asked |
+| B-12, 64 messages for all | Not changed in this round |
+| `FoundationSpectatorPanel.cs` | Read whole. No finding |
+| Only `InvalidDataException` blames the save | Not changed in this round |
+
+#### Questions and suggestions, no findings
+
+- `RemoveForgotten` has one `try` around the whole loop. A run folder that cannot be opened ends the cleaning for every run after it, at each save. It costs only disk space. A `try` inside the loop would do.
+- A guest that fights with fast clicks when its host ends the session gets the main menu under its pointer, and Quit lies right of the middle. This way does not go through `RunExit`, so no mark protects it. Nothing is lost, because a guest has no run. A guard like the one of the defeat screen would cover it.
+- The summary of `LocalProfileService.Rename` says "a name of which nothing shows". A name of only U+200B is still accepted. The read accepts it too, so nothing breaks.
+
+#### Files not read, or read only in part
+
+- All 16 files of the game in my list: read. In `C/content/RunSettings.cs` I read lines 170 to 332, and in `F/network/DocumentParts.cs` lines 60 to 167. The change lies in these parts.
+- The 15 test files: I read every change since `085f70cf`. I read whole only the changed tests and their neighbours. The unchanged rest was not read in this round.
+- Not read: the other changed files of round 2, which belong to R3-Rest.
+
+### Round 3, lane R3-Rest
+
+Commit read: `3276581f`. It was HEAD of the worktree, and the tree was clean before and after. Base `eedd6bc7`, round 2 commit `085f70cf`.
+
+Short paths: `S/` is `src/godot-game/tests/scenarios/`, `L/` is `src/godot-game/tools/`, `V/` is `src/godot-game/tests/verification/`, `F/` is `src/godot-game/game/foundation/`.
+
+I started no build and no game. **One mistake:** I ran `node --test --test-name-pattern=NONE_` once in the worktree. The name pattern fits no test, and the output went to nowhere. The command can still have loaded the test files of Node. It ended by itself and the tree is clean. If a timing of another run at that moment looks odd, this can be the cause.
+
+I also ran four read-only checks from Node, see "Checks run".
+
+#### Result
+
+| Severity | Number |
+| --- | --- |
+| P0 | 0 |
+| P1 | 0 |
+| P2 | 1 |
+| P3 | 2 |
+
+#### Findings
+
+##### 3-03: R3-Rest-01 (P2, confirmed): Both rows of the walk over all screens cannot pass any more, because two controls have their long text in capitals
+
+- **Where:** `S/persistence-window.cjs:138`, which now asks `endsOnPurpose` in `S/survivors-rendered.cjs:243-244`. The texts come from `F/camp/tabs/FoundationCampWindow.cs:343` (the four tabs of the camp window) and `F/inventory/InventoryPaneNearby.cs:139` (the button `NearbyTarget`).
+- **Condition:** `persistence.solo.surfaces` or `persistence.solo.surfaces-large` runs. Both use the long texts (`prepareExpanded`).
+- **Path:**
+  1. `endsOnPurpose` looks for `/Extended inspection label/`. This is sensitive to capitals.
+  2. The game writes the tabs and the target button with `ToUpperInvariant()`. The record holds `Button.Text`, so it holds "PEOPLE — EXTENDED INSPECTION LABEL: PEOPLE".
+  3. The four tabs share 480 px (`InventoryScreenFrames.Health` starts at 492, minus a gap of 8). The delivered tabs need nearly all of it: they end at 472 px and begin at 24 px. So the long tabs are always cut. They get `TrimEllipsis`, and the record says `clipped: true` and `shortened: true`.
+  4. `whole(draw, 'CampWindow')` says "CampWindow/CampPanels/CampTab_People is cut". `screenPicture` waits for a good draw, gets none, and the walk stops.
+- **Which views:** `people` and `food` (tabs), `stash` (tabs in the inventory layer, and the target button), and `corpse` (target button, at most 300 px). The walk stops at the first one, `people`.
+- **Consequence:** two required rows of this phase fail in plan 09-23 although the game is right. Everything behind the view `people` in the walk is not tried at all. The old rule asked for the panel and `shortened` only, so it accepted these texts.
+- **Tried:** I called `whole` with a record of the tab in the real text of `expanded.json`. In capitals it answers "is cut". In normal letters it answers null. The same is true for `NearbyTarget`. The width was not measured in a window. It follows from the numbers above.
+- **Why the test did not see it:** `S/persistence-window.test.cjs:386` and `S/survivors-drivers.test.cjs:362` use the words in normal letters only.
+- **Rule:** a proof must be able to pass with a right game. Round 1 judged the same kind of fault as P2 (1-116).
+- **Smallest repair:** `/Extended inspection label/i` in `endsOnPurpose`, and one case with a text in capitals in each of the two tests. No delivered text has these words, so the rule stays as strict as it is.
+- **Also:** `settledView` uses the same function. `campaign.solo.expanded` opens the inventory once (`S/campaign-solo.cjs:1013`). If loot lies in reach there, the same button breaks that row. I did not confirm that loot lies there.
+
+##### 3-04: R3-Rest-02 (P3, confirmed, older than this phase): The wrong rule about process numbers stands in three more required checks
+
+- **Where:**
+  - `S/survivors-packaged.cjs:658`: six launches of the package, one after another, must have six different numbers.
+  - `L/lan-checks/network.cjs:285`: `guest.pid!==original.pid` after a restart of the profile (`network.discovery-profile`).
+  - `L/lan-checks/scenarios.cjs:221`: `restarted.pid!==browser.pid` after a restart (row with a window).
+- **Condition:** Windows gives a later process the number of one that has ended. This is the case of run `e92c2435`.
+- **Consequence:** a row fails although nothing is wrong. In `survivors.packaged` there are 15 pairs that can meet, and the row builds a package first, so a second try is slow. In the row with a window the group stops.
+- **Rule:** U-157: process numbers prove nothing about two launches that follow each other. The answer to 2-17 speaks of "both places", but there are five.
+- **Checked:** in all three places the first process has ended before the next one starts. `network.cjs:281` even waits for it.
+- **Smallest repair:** drop the comparison of the numbers. `network.cjs` and `scenarios.cjs` already require exit code 0 of the first process before the second one starts. `survivors-packaged.cjs` waits for each launch. The checks for processes that live at the same time (`network.cjs:245`, `:368`, `camp-headless-lan.cjs:102`, `survivors-headless.cjs:908`) are right and stay.
+
+##### 3-05: R3-Rest-03 (P3, confirmed, older than this phase): The second place of 2-17 is code that nobody calls
+
+- **Where:** `L/asset-pipeline/export.cjs:395-427`, `validatePortableReceipt`.
+- **Condition:** always. The only two places with this name are its definition and the list of exports. No code reads `portable-delivery.json`.
+- **Consequence:** the answer to 2-17 says that the check of the receipt has the new rule. This check never runs, so the times in the receipt are read by nobody. Finding 2-17 itself was wrong when it said that the rendered release would refuse a good receipt.
+- **Category:** necessity. Evidence: `git grep validatePortableReceipt` outside of `.planning` finds two lines, both in this file.
+- **Smallest repair:** delete the function, or leave it and say in the answer to 2-17 that nothing calls it. This is no reason to hold the phase.
+
+#### The points of my task
+
+##### Launch times instead of process numbers (U-157)
+
+In order.
+
+- `command()` in `L/asset-pipeline/check.cjs:137` and `:154` writes `startedAt` just before the start and `finishedAt` after the process and its streams have closed. Both are in `<name>.command.json`, which the case reads. The names `clean-start` and `clean-relaunch` are the ones of the two calls.
+- `launchedApart` is true for equal times at the border, and false for an overlap, the other order, one launch twice, a missing or wrong time, one launch, and none. The unit test has each of these cases, and the same process number twice. With the old rule the first line of the test fails.
+- In the real case the two launches are made one after the other in one function. So the times fail only when the clock of the PC goes back or somebody changes the order. The real proof of a new process stands elsewhere: an own debugger port, the reported process number against the one of the child, a new profile folder, and exit code 0. This was weighed in round 2. Nothing became weaker.
+- Nothing else reads `launches` of the receipt, so the two new fields break nobody.
+
+##### `export-guards.test.cjs` in `basic.cjs` and `catalog.json`
+
+In order.
+
+- The test runs in `basic.repository`, so it runs in every pull request on Windows and on Linux. Loading `export.cjs` starts nothing and needs no Godot and no Python: the other modules are loaded only inside of functions, or read a file of the repository. The test gives its own shared root, so `KZ_SHARED_LOCAL` changes nothing.
+- Choice of tests: I called `select` for the phase end with this one file and with a file of `docs/`. Both give the same 135 rows. The new entry only makes the file known. Without it the choice stops with `SELECTION_UNKNOWN_IMPACT`, as the review page says.
+- With all 844 files that changed since the base, the choice works and gives 278 rows. `export.portability` and both rows of the walk are among them.
+
+##### The stricter rule for an ellipsis
+
+**Yes, two rows still need more than the new rule gives**: `persistence.solo.surfaces` and `persistence.solo.surfaces-large`. See R3-Rest-01. They need the same words in capitals, not the old wide rule.
+
+All other uses of `whole` in the rows of phase 9 look at layers outside of the four panels: `RunMenu`, `Notices`, `SpectatorCard`, `TargetSelector`, `Load`, `Setup`, `Browser`, `Joining`, `Menu`. The old rule did not help them either, so nothing changes there. Each text of `expanded.json` has the words (1,212 of 1,212). Only the two places above change the letters of a text before the record reads it. The headings on tape use the property `Uppercase`, so their text stays as it is.
+
+##### `campaign-lan.cjs` without `silenceExpected`
+
+In order. `HoldMs` is 1,900 ms and `SilentMilliseconds` is 2,000. A self-test compares them. A longer hold fails with `CAMPAIGN_ROAD`. When the road opens, all held messages go at once. A guest counts from the last message, so the space is 100 ms minus the time since the message before the hold. A slow window can fail loud here, but it cannot pass falsely. `native` still has a use in the file (`receipt`). The answer to 2-23 is true. The row needs a window and did not run.
+
+##### The text scan
+
+In order. The scan is clean: `texts=0`, 858 keys. `Row`, `Find` and `FieldFrom` in the game look for pictures, layers, survivors, items and attacks. The only `Find` that asks the catalog is in `FoundationCampCopy`, and it gets a variable there. The new tests fail without the change. A key with a right first part is still seen in these three calls too.
+
+##### The corrected reason in the specification
+
+In order.
+
+- The new reason is true for the code: a load takes the blow out of the hand, and the survivor stays with its player. `git grep "ends the control"` finds nothing in `src`, `docs` and `specs`.
+- The copy in `fields-session.json` is the text of the specification. No old checksum is left in any tracked file. I compared them: the pages, the pins and the guides have 0 old entries, and all 139 files of `pack-index.json` that I could find by their path have the right hash and size.
+- `data-camp.cjs` has no pin of section 17.16, so only `data-campaign.cjs` had to change.
+
+##### The other files
+
+- `content-chain.cjs`: `twinOf` leaves out only the changed file. Two changed files with the same old bytes are still refused earlier. Both new tests fail without their part of the code. When `renewHashes` stops, the state is still saved.
+- `ConfigurationFieldTests.cs`: a number gets the other end of its range only. A refusal of that end would still count as an effect, but the test of the ranges proves for each field that the end is accepted. So the answer to 2-25 holds. The two fields of the bloater act only in `EffectLedger.cs:72-73`. `ZombieReader.cs:197-198` checks them and throws the values away.
+- `DocumentationTests.cs`, `PinEdgeTests.cs`, `FightFixtureTests.cs`, `FightHeavyBlowTests.cs`: stricter or text only. A missing value fails now.
+
+#### Answers of round 2 that touch my files
+
+| ID | Verdict |
+| --- | --- |
+| 2-17 | The repair is right. The answer is not: the second place is never called (R3-Rest-03), and three more places have the old rule (R3-Rest-02) |
+| 2-19, 2-20, 2-22 | Right |
+| 2-23 | Right |
+| 2-24, 2-25, 2-31, 2-32 | Right |
+| 2-30 | Right |
+| Suggestion of R2-Drivers about `whole` | Done, with the fault R3-Rest-01 |
+
+#### Hand-off points of my lane
+
+| Point | Answer |
+| --- | --- |
+| `whole` accepts a cut text with an ellipsis (U-129). Can it hide a real cut of a delivered text? | Not any more. But it refuses two right texts now, R3-Rest-01 |
+| The options `--base` and `CHAIN_AMBIGUOUS` have a test and no real use yet | Still so. The logic is right as far as I can read |
+| Does the guard see a planned row as no row (U-124)? | Not in my files. `select` takes only rows with status `required` |
+| Drivers with a window that never ran | `campaign-lan.cjs` and `persistence-window.cjs` are only read. R3-Rest-01 is a fault that the first window run would show |
+
+#### Questions and suggestions, no findings
+
+- The scan does not see a wrong first part when a key goes through an argument with another name than `id`, for example `state: "camp.bell.state.calm"` in `CampBellLines.cs:44`. An argument named `text` is safe, because there each literal without a known first part is reported as a text.
+- Before the long window run of 09-23, run the walk in the small size alone. It is one process and shows faults like R3-Rest-01 first.
+
+#### Checks run
+
+- `whole` with four fields of a made-up record: twice "is cut" in capitals, null in normal letters.
+- `stalePages`, `stalePins`, `staleGuides`: 0, 0, 0. Hash and size of 139 files in the index: all right.
+- `scan.cjs`: `texts=0 allowed=0 keys=858`.
+- `loadCatalog` and `select` for the phase end, see above.
+
+#### Files not read whole
+
+- `specs/0.1/initial-spec.md`: only section 17.16 and the change.
+- `pack-index.json`, `packs/compatibility.json`, `packs/delivery.json`, `packs/text-data.json`, `fields-foundation.json`, `fields-items-combat.json`, `fields-session.json`: written files, only their change and the check of the hashes.
+- `L/game-tests/catalog.json`: the parts for the choice of tests, the rows of my task, not every row.
+- `S/campaign-lan.cjs`: lines 131 to 224 and 560 to the end only in the change. `S/persistence-window.test.cjs`: the parts around the change. `S/persistence-window.cjs`: whole except the end of the file list.
+- `V/ConfigurationFieldTests.cs`: lines 60 to 150 and the end were not seen. `V/DocumentationTests.cs`, `V/FightFixtureTests.cs`, `V/FightHeavyBlowTests.cs`, `V/PinEdgeTests.cs`: the changed tests and what they use.
+- `L/asset-pipeline/cases/data-campaign.cjs`: only the change and the list of pins.
+- `L/player-text/scan.test.cjs`: from line 90 to 135.
+
 ## Pictures
 
 Task 4 fills this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
