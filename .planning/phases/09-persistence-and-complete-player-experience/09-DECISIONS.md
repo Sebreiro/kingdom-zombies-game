@@ -1360,3 +1360,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep it; count only new hits between two points
 - **Chosen:** the last one. `WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber` has the case. It was red with the old rule
 - **Follow-up:** none
+
+## U-153: The number of required texts is 840
+
+- **Step:** execute 09-22, task 3, round 1, part B (final checks)
+- **Kind:** test
+- **Question or problem:** `Parse_PackagedCatalog_ServesEveryCampRow` expects 839 required texts and got 840. It has failed since `84325214` of part A, because no full run came after that commit
+- **Options:** take the text out again; correct the number
+- **Chosen:** the second. `84325214` added `notice.world-stopped`, the notice for a world that stands still, and the game shows it. No other text was added. The comparison of all `camp.` texts in the same test did not change
+- **Follow-up:** none

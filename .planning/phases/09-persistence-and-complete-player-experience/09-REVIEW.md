@@ -573,6 +573,7 @@ These five changes had no entry in [09-DECISIONS](09-DECISIONS.md). Round 1 judg
 | `SavedRunFieldTests.cs`, `SaveServiceTests.cs`, `RunResumeTests.cs`, `SaveFileTests.cs`, `SaveSizeTests.cs`, `StatePaceTests.cs`, `WarningTests.cs`, `SavedRunTests.cs`, `ExitSaveTests.cs`, `OpenRunRecordTests.cs`, `RunExitTests.cs` | Sharper proofs of the save. Two comments say what is not proven | 1-90, 1-96, 1-102 to 1-114, stricter |
 | `OldLayoutTests.cs` | Food and wood never go down | 1-101, stricter |
 | `CampTrialMemoryTests.cs`, `CampaignCostTests.cs`, `DrawObserverTests.cs`, `OutcomeCardTests.cs` | One more comparison, an unused member, comments | 1-84, 1-86, 1-91, 1-99 |
+| `CampCopyTests.cs` | The number of required texts is 840, not 839 | U-153. `84325214` of part A added `notice.world-stopped` |
 | `CampSitePanelTests.cs` | The main building has one archer in the world, and the line says 1 | 1-74: the old line was a fixed 2 for a world without archers |
 | `PersistenceCopyTable.cs`, `SetupModelTests.cs` | Two new texts | 1-73, 1-76 |
 | `campaign-solo.cjs`, `persistence-surfaces.cjs` | Three pictures are taken in other places | U-148 |
