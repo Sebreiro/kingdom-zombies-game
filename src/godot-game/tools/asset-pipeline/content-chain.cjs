@@ -170,8 +170,9 @@ function renewHashes(root, bases, known) {
     }
   }
 
-  // An unchanged file can have the bytes that a changed one had. Then the old hash in a pack names either of them.
-  const twinOf = (old, size) => [...tracked].find(file => !known[file] && own(file) && !file.endsWith('/pack-index.json')
+  // Another file can have the bytes that a changed one had, also one that changed too and was put back. Then the old
+  // hash in a pack names either of them.
+  const twinOf = (changed, old, size) => [...tracked].find(file => file !== changed && own(file) && !file.endsWith('/pack-index.json')
     && fs.statSync(path.join(root, file)).size === size && hash(read(file)) === old);
   const texts = new Map([...tracked].filter(file => /\.(json|md|cjs|cs)$/.test(file) && own(file)
     && !file.endsWith('/pack-index.json')).map(file => [file, read(file).toString('utf8')]).filter(([, text]) => /[0-9a-f]{64}/.test(text)));
@@ -196,7 +197,7 @@ function renewHashes(root, bases, known) {
       let renewed = text;
       for (const old of stale) {
         const { file, size, now, bytes } = next.get(old);
-        const twin = twinOf(old, size);
+        const twin = twinOf(file, old, size);
         if (twin) throw new Error('CHAIN_AMBIGUOUS ' + file + ' ' + twin + ' in ' + target);
         renewed = renewed.replace(/\{[^{}]*\}/g, row => !row.includes(old) ? row
           : row.replace(new RegExp('("bytes"\\s*:\\s*)' + size + '\\b'), (_, key) => key + bytes)).split(old).join(now);

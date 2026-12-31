@@ -203,8 +203,14 @@ function keyLike(value, first) {
   return match !== null && first.has(match[1]) && !FILES.test(value);
 }
 
-/** Tells whether the game asks the catalog for the text with this value, so it is a key, also a wrong one. */
-const asks = place => place.kind === 'argument' && place.name === 'id' && ['Text', 'Format'].includes(place.call);
+/** The calls whose `id` is the one of a picture, an attack or an item, and never the key of a text. */
+const OTHER_IDS = new Set(['Row', 'Find', 'FieldFrom']);
+
+/**
+ * Tells whether the game asks the catalog for the text with this value, so it is a key, also a wrong one. Many helpers
+ * give their `id` on to the catalog, so each call counts that is not named above.
+ */
+const asks = place => place.kind === 'argument' && place.name === 'id' && !OTHER_IDS.has(place.call);
 
 function rule(value, place, file) {
   if (!/\p{L}/u.test(value)) return null;

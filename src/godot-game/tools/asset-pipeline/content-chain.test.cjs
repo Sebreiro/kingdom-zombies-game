@@ -74,19 +74,50 @@ test('A changed file whose old bytes another file still has is refused, when a p
   assert.deepEqual(renewHashes(root, ['HEAD'], {}), [], 'no pack has the hash');
 });
 
-test('A run that ends with an error remembers the hash that it wrote', context => {
+test('A file that changed and was put back still owns its old bytes', context => {
+  const files = { 'a.txt': 'same', 'b.txt': 'same', 'pack.json': JSON.stringify(entry('same')) };
+  const { root, write, read } = repository(context, files);
+  const known = {};
+  write('pack.json', '{}');
+  write('b.txt', 'other');
+  assert.deepEqual(renewHashes(root, ['HEAD'], known), []);
+  write('pack.json', files['pack.json']);
+  write('b.txt', 'same');
+  write('a.txt', 'first');
+  assert.throws(() => renewHashes(root, ['HEAD'], known), /CHAIN_AMBIGUOUS a\.txt b\.txt in pack\.json/);
+  assert.equal(read('pack.json'), files['pack.json']);
+});
+
+// Runs of the whole tool in a small repository.
+function runs(context, files) {
   const cases = 'src/godot-game/tools/asset-pipeline/cases/', content = 'src/godot-game/game/content/';
   const pins = 'const SOURCE_PINS={};\nmodule.exports={SECTIONS:{},WORLD_FILES:[]};\n';
-  const { root, write, read } = repository(context, { 'text.txt': 'one', 'pack.json': JSON.stringify(entry('one')),
+  return repository(context, { ...files, 'text.txt': 'one', 'pack.json': JSON.stringify(entry('one')),
     'specs/0.1/initial-spec.md': 'x', [content + 'schema/note.txt']: 'x', [content + 'packs/delivery.json']: '{\n  "guides": []\n}\n',
     [cases + 'data-camp.cjs']: pins, [cases + 'data-campaign.cjs']: pins, [cases + 'data-foundation.cjs']: '',
     [cases + 'text-data.cjs']: 'process.exit(require("node:fs").existsSync("wrong") ? 1 : 0);\n' });
+}
+
+test('A run that ends with an error remembers the hash that it wrote', context => {
+  const { root, write, read } = runs(context, {});
   write('text.txt', 'two');
   write('wrong', '');
   assert.throws(() => run(root, ['HEAD']));
   assert.deepEqual(JSON.parse(read('pack.json')), entry('two'));
   write('text.txt', 'three');
   fs.rmSync(path.join(root, 'wrong'));
+  run(root, ['HEAD']);
+  assert.deepEqual(JSON.parse(read('pack.json')), entry('three'));
+});
+
+test('A run that stops at an unclear hash remembers what it wrote before', context => {
+  const { root, write, read } = runs(context, { 'x.txt': 'same', 'y.txt': 'same', 'z-pack.json': JSON.stringify(entry('same')) });
+  write('text.txt', 'two');
+  write('x.txt', 'first');
+  assert.throws(() => run(root, ['HEAD']), /CHAIN_AMBIGUOUS x\.txt y\.txt in z-pack\.json/);
+  assert.deepEqual(JSON.parse(read('pack.json')), entry('two'), 'written before the stop');
+  write('text.txt', 'three');
+  write('z-pack.json', '{}');
   run(root, ['HEAD']);
   assert.deepEqual(JSON.parse(read('pack.json')), entry('three'));
 });

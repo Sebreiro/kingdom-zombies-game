@@ -112,6 +112,10 @@ test('a key needs a row in both catalogs, and a prefix at least one', () => {
   assert.deepEqual(fault('Text(id: "meun.main.title"); Format(id: "hdu.load", values: x);'), ['meun.main.title', 'hdu.load'],
     'a wrong first part');
   assert.deepEqual(fault('Text(id: Prefix + "name"); Find(id: "meun.main.title");'), []);
+  assert.deepEqual(fault('Named(id: "meun.main.title", profile: x); With(id: "hdu.load", button: y);'),
+    ['meun.main.title', 'hdu.load'], 'a helper that gives its key on');
+  assert.deepEqual(fault('Row(id: "spit.splash"); Find(id: "spitter.spit"); FieldFrom(id: "survivor.fists");'), [],
+    'other lists have rows with an id too');
   assert.deepEqual(fault('Text(id: "hud.rest." + state);'), ['hud.rest.']);
   assert.deepEqual(fault('Open("menu.json"); Read(field: "menu.field"); Text(id: "camp." + state);'), ['camp.']);
   rows[1].delete('menu.main.title');

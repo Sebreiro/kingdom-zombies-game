@@ -272,8 +272,10 @@ public sealed record RunSettings
     }
 
     /// <summary>
-    /// Writes a file with its letters as they are. Written as numbers they would need more room, and a file near its
-    /// limit would get too large. A text with half a character throws an <see cref="InvalidOperationException"/>.
+    /// Writes a file with the letters of the common scripts as they are. Written as numbers they would need more room,
+    /// and a file near its limit would get too large. Only rare characters are still written as numbers: emoji, the
+    /// wide space, the line separators and characters for private use. A text with half a character throws an
+    /// <see cref="InvalidOperationException"/>.
     /// </summary>
     private static byte[] Written(JsonObject file)
     {
