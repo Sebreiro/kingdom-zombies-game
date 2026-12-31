@@ -19,9 +19,10 @@ const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--
 // which need no Godot, the tests of the five generators, which compare the committed character rigs, sounds,
 // interface, building and ground sheets with a new generation, the scan that finds player texts outside the catalog,
 // the proofs of the hash chain of the content, the tests of what the network, survivors, camp, campaign and save
-// drivers decide without a game, the tests of the hub rows of phase 9 (persistence-inspection), the tests of the one
-// start step of all drivers and of the private folders of every launcher, and the proofs that each of the eight
-// prohibitions of the campaign and of the two of the saves finds a broken subject.
+// drivers decide without a game, the tests of the hub rows of phase 9 (persistence-inspection) and of the judges and
+// screen names of its window rows (persistence-window), the tests of the one start step of all drivers and of the
+// private folders of every launcher, and the proofs that each of the eight prohibitions of the campaign and of the two
+// of the saves finds a broken subject.
 const repositoryControls = [
   ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs', 'selected-tests.test.cjs']
     .map(file => tools + '/game-tests/' + file),
@@ -39,7 +40,8 @@ const repositoryControls = [
   tools + '/lan-checks/timing.test.cjs',
   tools + '/lan-checks/run-start.test.cjs',
   ...['survivors-drivers', 'camp-drivers', 'campaign-drivers', 'campaign-window', 'campaign-prohibitions',
-    'persistence-drivers', 'persistence-inspection', 'persistence-prohibitions'].map(name => 'src/godot-game/tests/scenarios/' + name + '.test.cjs'),
+    'persistence-drivers', 'persistence-inspection', 'persistence-prohibitions',
+    'persistence-window'].map(name => 'src/godot-game/tests/scenarios/' + name + '.test.cjs'),
 ];
 const operations = ['basic.strict-build', 'basic.repository', 'basic.pure', 'basic.headless'];
 

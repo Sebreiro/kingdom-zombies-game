@@ -968,11 +968,12 @@ const TextRow = 24;
 
 // Starts a run by the button of the menu. The audit file of the process holds older runs too, so the rows of this one
 // begin behind them.
-async function enter(state, peer, mode) {
+// `before` changes the settings of the run before it starts.
+async function enter(state, peer, mode, before = null) {
   peer.auditFrom = 0;
   try { peer.auditFrom = base.auditRows(peer).length; }
   catch (error) { if (!/^CAMPAIGN_AUDIT_MISSING /.test(error.message)) throw error; }
-  const first = await run.enter(state, peer, mode);
+  const first = await run.enter(state, peer, mode, before);
   await base.freshAudit(state, peer);
   if (peer.muted) await muteSound(state, peer, false);
   return first;

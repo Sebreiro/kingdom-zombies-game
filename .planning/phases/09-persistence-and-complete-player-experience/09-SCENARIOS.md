@@ -2,7 +2,7 @@
 
 The [specification](09-SPEC.md) defines what saves, settings and sessions do. These scenarios show it in the running game. A fact with an exact limit is proven by a pure test; a scenario shows that the finished game follows the same rule. The [outline](09-PLAN-OUTLINE.md) says which plan builds which part.
 
-Run a finished row with the shared checker, for example `node src/godot-game/tools/game-tests/check.cjs --case ID`. No row of this page opens a window. A row that is still planned cannot be selected: the checker answers `SELECTION_PLANNED`.
+Run a finished row with the shared checker, for example `node src/godot-game/tools/game-tests/check.cjs --case ID`. The rows with `headless` in their ID open no window. The others open one or two and need the free desktop. A row that is still planned cannot be selected: the checker answers `SELECTION_PLANNED`.
 
 ## Shared terms
 
@@ -221,6 +221,95 @@ Turned on by plan 09-15.
   - The dawn save passes `addresses`, and all records and logs of the guests pass `paths`.
 - **Edge cases:** E-37 is part of this row. E-38, the loss of a host while a guest still joins, is not. The steps of a join last a few frames, so a kill from outside could not say in which one it came. `Phase09_E038_HostLostWhileJoining_GivesHostLoss` proves it for each step.
 
+## Rows in a window
+
+Every key and every click in these rows is a physical one in the owned window. [persistence-window.cjs](../../../src/godot-game/tests/scenarios/persistence-window.cjs) has the names of the controls and the judges, [persistence-steps.cjs](../../../src/godot-game/tests/scenarios/persistence-steps.cjs) the steps of a player, and [persistence-surfaces.cjs](../../../src/godot-game/tests/scenarios/persistence-surfaces.cjs) the table of all screens. Each judge has a sample in `persistence-window.test.cjs` that it must refuse. A picture is taken only of a draw that its judge accepts, and a picture also needs a look by eye.
+
+The rows run in the order `persistence.solo`, `persistence.solo.expanded`, `persistence.solo.large`, `persistence.lan`. The two walks have a run group of their own, because the game reads its texts and its size only at its start.
+
+### 1. `persistence.solo.screens`
+
+- **Setup:** one player with a new profile in the main menu.
+- **Actions:**
+  1. The profile gets a name of 40 Chinese characters. The settings of the main menu with Sound, Picture and Controls open with the keys and then with the mouse.
+  2. The settings of a solo run are filled with the keyboard. The name has Cyrillic and Chinese letters. Stage days go up and down with the keys and the buttons, the day gets 29.5 minutes, and the field of the night stays empty for a moment. Reset brings the values back.
+  3. The run is saved. A second save fails, because its folder is taken away, and one click on Dismiss takes its notice away. The player leaves while the exit save is held.
+  4. The Load screen shows the own saves and three prepared ones: damaged, foreign, and one of a run with a name of 40 characters. The question before Delete is refused with Escape and with Keep, then accepted once.
+  5. The newest save is loaded with its locked settings. Leaving fails once, the player returns to play and leaves again.
+- **Expected:** the judges `whole`, `threeLooks`, `sixFacts`, `controlsShown` and `escapeStep` pass. An empty field locks Start. Reset leaves the name. The runs are left, the saves right, the newest first. A save that cannot be loaded says why and locks both buttons. Keep changes no file, and Delete takes exactly one away.
+- **In the evidence:** the rectangles of the focus, the main button and the selected row of each start screen (`looks`).
+
+### 2. `persistence.solo.play-on`
+
+- **Setup:** the fixture `camp-last-portal`. The others are at the fire, and the survivor stands in the range of the stand-in.
+- **Actions:** the inventory, the camp window, the map, the in-run menu, Sound, Controls, a held save and the victory card open one after the other. Behind each of them the clock goes on for two seconds, an arrow hits, and the player clicks on a free place and presses Escape. Then the survivor stands beside two targets, and E, Escape, E and a click choose one.
+- **Expected:** the judges `clockWent`, `clickedOnly`, `escapeStep` and `selectorRows` pass. The red edge shows behind each surface. The list of targets opens no panel and leaves the survivor visible.
+
+### 3. `persistence.solo.surfaces`
+
+- **Setup:** a copy of the game with the longer texts of `expanded.json`.
+- **Actions:** the walk opens each of the 38 views of the table, takes its picture and closes it. The table has all 14 surfaces of section 13.1 of the specification, by their names.
+- **Expected:** each view passes `whole`. Its texts are the ones that the game reads (`says`), and each named button is free. The game counts in 1280x720 and the menu stands at its place (`sameUnits`). Only the panels of the camp and the bags may end a long text with an ellipsis (U-129).
+
+### 4. `persistence.solo.surfaces-large`
+
+The same walk with the same checks in pictures of 1920x1080. This row runs at 1920x1080. It is an exception from the rule of `docs/workflow/local-testing.md` that every routine local window is 1280x720, because the interface contract asks for both sizes. The decision stands in `09-DECISIONS.md`. The window is alone on the desktop, and the desktop must have room for it.
+
+### 5. `persistence.lan.join`
+
+- **Setup:** the guest has a name with Latin, Cyrillic and Chinese letters. The host opens a run through its settings, with a name of 40 Chinese characters. A host with other game content runs beside it without a window.
+- **Actions:**
+  1. The guest opens the LAN list, selects the run with other content and then the one of the host.
+  2. The host without a window ends. The guest joins a run that never answers and presses Cancel. On one computer a real join takes about 0.4 s, which is too short for a click. So the driver repeats what the host tells the network, with the port of a place that is silent (U-131).
+  3. The guest joins the run of the host from the list.
+  4. Both open the in-run menu, and the guest opens its map.
+- **Expected:** the other run shows its reason, and Join session is off. The row of the host has its name, the host, an address and "1/4 players". The loading screen names the run and offers Cancel, and its steps come in order (`joinShown`). The guest reads "You now control" with its survivor, and the host reads that the guest joined. The host sees the whole name over the guest (`labelled`). Both maps show the same ground, and no portal. The menu of the host has seven entries, the whole name of the run and an address, and the one of the guest has no address (`addressLine`).
+
+### 6. `persistence.lan.return`
+
+- **Setup:** the fixture `camp-last-portal` with one guest.
+- **Actions:** the guest leaves with the in-run menu and joins again. The host saves. The stand-in kills the survivor of the guest with its club, the guest leaves without Respawn and joins again. The next survivor dies too, and the guest clicks Respawn.
+- **Expected:** first the same survivor and "You are back as", then another survivor and "Your old survivor is dead", then a third one. Each sentence and the card of the spectator show whole. The save of the host passes `addresses` (N-01).
+
+### 7. `persistence.lan.loss`
+
+- **Setup:** the fixture `camp` with one guest in a window and one without. Two windows are enough for three players.
+- **Actions:**
+  1. The host turns its master volume to 0, opens the inventory and is hit by an arrow. The guest does the same.
+  2. Both inventories stay open. `fixture-step` moves the host time to 25 s before dusk.
+  3. A portal that nobody found is destroyed. Three seconds pass.
+  4. `lose` kills the guest without a window, and after the notices the host.
+- **Expected:** `warned` passes for the hit, for the clock and for the lost guest, on both windows. `stillQuiet` finds no new text after the portal (U-03). The guest first reads that the host does not answer, then stands in the main menu without a panel and with one message (`hostLost`).
+- It is the last row of its group, because the host is gone. `terminal.cjs` accepts the two kills only for this case and never in a production record.
+
+In all three rows every drawn text of each guest passes `paths` with the folder of the run and the folder of the profile of the host (N-02). The evidence has the number of searched draws, which must be above 0.
+
+`persistence.lan.join.four-player`, `persistence.lan.return.four-player` and `persistence.lan.loss.four-player` are planned for owner 11 (U-11, U-22 of Phase 8). They use the same bodies with three guests. In the last one the killed guest has a window, because a run for four has no free place.
+
+### From rendered check to row
+
+The numbers are the rendered checks of the [interface contract](09-UI-SPEC.md). "Picture 7" is point 7 of the pictures in [plan 09-22](09-22-PLAN.md), task 4, which has each point at both sizes and with both catalogs. The rows `screens`, `play-on` and those on the LAN run only at 1280x720, so the large size of their checks is seen in these pictures alone.
+
+| Check | Shown by a row (IDs after `persistence.`) | Shown only by a picture of 09-22 or a test |
+| --- | --- | --- |
+| 1 | `solo.screens`: name of 40 characters, menu without the recovery line | Picture 1: the recovery line |
+| 2 | `solo.screens`: new solo, changed rows, 29.5 minutes, an empty field. Both `surfaces` rows: hosted with a wrong value, locked | Picture 2: 30 minutes and each other kind of error; `SetupModelTests` for the four parts of each error |
+| 3 | Both `surfaces` rows: the filled Load screen | |
+| 4 | `solo.screens`: several runs, a run name of 40 characters, damaged, incompatible, the question for a save. Both `surfaces` rows: empty | Picture 4: exactly one run, and the question for a whole run |
+| 5 | Both `surfaces` rows: all entries. `lan.join`: name and address of the host. `solo.play-on`: the Controls page | Picture 5: the save line with a failure, and the clock above the cover |
+| 6 | `solo.screens`: the pages Saving and ExitFailed. Both `surfaces` rows: the question before leaving, ExitFailed | Picture 6: the question before Quit |
+| 7 | `solo.screens`: solo play. `lan.loss`: over the inventory | Picture 7: four players, camp window, site panel, map, run menu, the drag to the drop field, and a failed save, a lost connection and the alarm sign at once; `NoticeLedgerTests` for all places as numbers |
+| 8 | `lan.join`: LAN row and loading screen with 40 characters, the refusal for content, `entry.control`. `lan.return`: `entry.back`, `entry.control-dead` | Picture 8: each other refusal in the feedback line, `entry.control-taken`, `entry.spectate` and the waiting card; `SessionReturnTests` and `LateJoinTests` for the rules behind them |
+| 9 | `solo.play-on` and both `surfaces` rows: two rows, the survivor is visible | Picture 9: seven rows, beside the rally prompt, over the victory card, both ends of the world; `TargetChoiceTests` with `SevenTargets_Scroll` and `Place_AtBothEndsOfTheWorld_KeepsTheSurvivorVisible` |
+| 10 | Both `surfaces` rows | |
+| 11 | `solo.screens` stores the three rectangles | Picture 11: whether the three looks differ |
+| 12 | `lan.join`: one label with three scripts | Picture 12: four players close together, one with a name of 40 characters; `SessionNoticeTests` for the levels and the width |
+| 13 | Both `surfaces` rows | |
+| UI 25 | `lan.loss`: over the inventory | Picture 7: over each other panel; `NoticeLedgerTests` |
+| UI 26 | Both `surfaces` rows | |
+| UI 42 | Both `surfaces` rows | |
+| UI 44 | `lan.loss` | |
+
 ## Times
 
 The plan that turns a row on writes its measured seconds here. The allowance of a row is 1.4 times its slowest measured pass, rounded up to 10 s, and at least 60 s. The solo group adds 60 s for the start and 20 s for each reset, the group with guests 120 s and 40 s.
@@ -238,3 +327,19 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 | lan.return | 22.1, 21.6, 11.4, 21.4; with the notices of 09-24 52.8, 33.8 | 80 |
 | lan.join | 23.0, 27.0, 22.8, 44.8, 42.6, 38.8, 33.5; with the notices 17.9, 31.8 | 70 |
 | lan.loss | 50.5, 49.8, 49.8 | 80 |
+
+### Rows in a window
+
+These limits are the start values of the plan. No row has run in a window yet. Runs without a window and with injected input needed the times in the third column. They are no evidence, and in a window each click and each picture costs more. After the first pass in a window each limit becomes at least 1.4 times the slowest pass.
+
+| Row | Allowance in s | Dry run in s |
+| --- | --- | --- |
+| solo.screens | 360 | 15 |
+| solo.play-on | 360 | 44 |
+| solo.surfaces | 600 | 71 |
+| solo.surfaces-large | 600 | 72 |
+| lan.join | 360, with four players 480 | 17 |
+| lan.return | 360, with four players 480 | 11 |
+| lan.loss | 360, with four players 480 | 47 |
+
+A solo group adds 120 s for the start and 20 s for each row, a LAN group 180 s and 30 s.

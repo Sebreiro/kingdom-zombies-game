@@ -22,7 +22,7 @@ const {walkSurfaces} = require('./persistence-surfaces.cjs');
 const {key} = run;
 const {requireRule, reading} = base;
 const {paths, screenPicture, visible, found, extent, openOf, clockOf, clockWent, selectorRows, whole, rowText,
-  rowsOf} = window;
+  rowsOf, gameTexts} = window;
 const {after, shot, clickedOnly, ownFacts} = campaign;
 const {Tab, Up, Down, Left, Delete, press, focused, screenOf, page, row, all, keyTo, escape, tabTo, write, controlRows,
   setupOf, rename, prepareSaves, inMenu, shows, saveByMenu, saved, askToLeave, loadOf, asks, openLoad, selectByMouse,
@@ -491,9 +491,6 @@ const surfacesCase = id => async state => {
     menuStart: window.boxOf(found(units, paths.menuStart)), views: pictures.length, steps: base.allSteps(state)},
   pictures);
 };
-
-/** The texts that the game of this row reads: the file in its own copy, which has the longer ones. */
-const gameTexts = state => JSON.parse(fs.readFileSync(path.join(state.project, 'content/text/en.json'), 'utf8')).rows;
 
 // The game reads its texts and its size once, so each row of the walk has a process of its own.
 function preparation(selected) {

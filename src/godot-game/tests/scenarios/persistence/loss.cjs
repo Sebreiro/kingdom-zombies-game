@@ -15,7 +15,7 @@ const session = require('../persistence-session.cjs');
 const {hashes, readSave, savesIn} = require('../persistence-records.cjs');
 const {addresses} = require('../persistence-prohibitions.cjs');
 const {pieces: {judge, first, maybeEmpty}} = require('../campaign-prohibitions.cjs');
-const lan = require('../persistence-lan.cjs');
+const lan = require('../persistence-guests.cjs');
 
 const id = 'persistence.headless.lan.loss';
 const allowanceMs = 80_000;

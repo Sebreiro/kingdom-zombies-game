@@ -128,6 +128,7 @@ internal sealed class FoundationDrawObserver
             screenX = screen.X,
             screenY = screen.Y,
             nameX = (name.GetGlobalTransformWithCanvas() * (name.Size / 2)).X,
+            nameText = name.IsVisibleInTree() ? name.Text : "",
             facing = node.GetMeta(name: "facing").AsInt32(),
             visible = node.IsVisibleInTree(),
             insideCamera = screen.X >= 16 && screen.X <= 1264 && screen.Y >= 112 && screen.Y <= 704

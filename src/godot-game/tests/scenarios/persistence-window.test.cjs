@@ -14,6 +14,7 @@ const render = require('../../tools/lan-checks/rendered.cjs');
 const window = require('./persistence-window.cjs');
 const solo = require('./persistence-solo.cjs');
 const surfaces = require('./persistence-surfaces.cjs');
+const lan = require('./persistence-lan.cjs');
 
 const {paths, sources, sizes, whole} = window;
 const gameRoot = path.resolve(__dirname, '../../game');
@@ -454,4 +455,153 @@ test('each row of the walk runs alone, and the two differ only in the size of th
     largeId]]) assert.throws(() => preparation(list), /^Error: PERSISTENCE_SELECTION /);
   assert.equal(caseAllowanceMs[surfacesId], caseAllowanceMs[largeId]);
   assert.deepEqual(walkSizes, {[surfacesId]: sizes.small, [largeId]: sizes.large});
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The rows on the LAN.
+
+const {warned, stillQuiet, labelled, addressLine, joinLook, joinShown, hostLost} = window;
+const lanRows = catalog('en.json');
+const runName = '\u5e9f\u571f'.repeat(20);
+const guestName = 'Anna \u0410\u043d\u043d\u0430 \u68ee\u6797';
+const changed = (name, change) => { const draw = sample(name); change(draw); return draw; };
+const clock = 'RunHud/ClockBackplate/Clock';
+
+test('warned needs each of the three warnings over an open inventory', () => {
+  const lostName = 'Guest 2';
+  const cases = {
+    hit: [draw => put(draw, 'DamageTint/HealthPulse', 150, 40), {}],
+    dusk: [() => {}, {}],
+    lost: [() => {}, {name: lostName}],
+  };
+  const drawOf = kind => changed(kind === 'lost' ? 'lost' : 'dusk', cases[kind][0]);
+  for (const [kind, [, {name}]] of Object.entries(cases)) {
+    assert.equal(warned(drawOf(kind), kind, lanRows, name), null, kind);
+    const closed = drawOf(kind);
+    closed.input.inventoryOpen = false;
+    assert.equal(warned(closed, kind, lanRows, name), 'the inventory is not open', kind);
+  }
+  assert.equal(warned(sample('dusk'), 'hit', lanRows), 'no edge of the view and no health meter shows the hit');
+  assert.match(warned(changed('dusk', draw => { control(draw, clock).text = 'Day 1 · Daylight 2:00 · Stage 1'; }), 'dusk',
+    lanRows), /^the clock says Day 1/);
+  assert.equal(warned(changed('dusk', draw => { control(draw, clock).clipped = true; }), 'dusk', lanRows),
+    'the clock is cut');
+  assert.equal(warned(changed('dusk', draw => { place(control(draw, clock), 640, 40); }), 'dusk', lanRows),
+    'the clock is not in the bottom row');
+  assert.equal(warned(changed('dusk', draw => { control(draw, clock).visible = false; }), 'dusk', lanRows),
+    'no clock shows');
+  assert.equal(warned(sample('dusk'), 'lost', lanRows, lostName), 'nobody reads "Guest 2 lost connection"');
+  assert.equal(warned(sample('lost'), 'lost', lanRows, 'Guest 3'), 'nobody reads "Guest 3 lost connection"');
+  assert.equal(warned(sample('lost'), 'lost', lanRows), 'no name is given');
+  const notice = draw => draw.controls.find(entry => entry.text === lostName + ' lost connection');
+  assert.equal(warned(changed('lost', draw => { notice(draw).clipped = true; }), 'lost', lanRows, lostName),
+    'the notice is cut');
+  assert.equal(warned(changed('lost', draw => { place(notice(draw), 1100, 200); }), 'lost', lanRows, lostName),
+    'the notice is not in the bottom row');
+  assert.throws(() => warned(sample('dusk'), 'portal', lanRows), /PERSISTENCE_WARNING portal/);
+});
+
+test('a destroyed portal gives no notice, no other clock and no sign of an alarm', () => {
+  const before = sample('dusk');
+  assert.equal(stillQuiet(before, [sample('dusk'), sample('dusk')]), null);
+  const loud = change => stillQuiet(before, [sample('dusk'), changed('dusk', change)]);
+  assert.equal(loud(draw => put(draw, 'Notices/Box0/Text', 300, 672, {text: 'A portal fell'})),
+    'the player reads "A portal fell"');
+  assert.equal(loud(draw => { control(draw, clock).text = 'Day 1 · Portal destroyed'; }),
+    'the player reads "Day 1 · Portal destroyed"');
+  assert.equal(loud(draw => put(draw, 'AlarmSign/Text', 640, 672, {text: 'Attack from the left'})),
+    'the player reads "Attack from the left"');
+  assert.equal(stillQuiet(before, []), 'no draw was judged');
+  assert.equal(stillQuiet(null, [before]), 'no draw was judged');
+});
+
+test('labelled needs the whole name over another player in the view', () => {
+  assert.equal(labelled(sample('label'), guestName), null);
+  const other = draw => draw.actors.find(actor => actor.nameText.endsWith(guestName));
+  const broken = change => labelled(changed('label', draw => change(other(draw))), guestName);
+  assert.equal(labelled(sample('label'), 'Anna'), 'nobody has the name Anna', 'a part of a name is not the name');
+  assert.match(broken(actor => { actor.nameText = 'P2 · Anna …'; }), /^nobody has the name/);
+  assert.match(broken(actor => { delete actor.nameText; }), /^nobody has the name/);
+  assert.match(broken(actor => { actor.local = true; }), /^nobody has the name/, 'the own label does not count');
+  assert.match(broken(actor => { actor.insideCamera = false; }), /is not in the view$/);
+  assert.match(broken(actor => { actor.nameX += 30; }), /^the name is not over/);
+});
+
+test('addressLine shows the name and an address to the host only', () => {
+  const [host, guest] = [sample('host-menu'), sample('guest-menu')];
+  assert.equal(addressLine(host, runName, true), null);
+  assert.equal(addressLine(guest, runName, false), null);
+  assert.match(addressLine(host, runName, false), /^a guest reads the address /);
+  assert.equal(addressLine(host, runName.slice(0, -1), true), 'the run menu does not name the run');
+  assert.equal(addressLine(guest, runName, true), 'the run menu does not name the run');
+  const note = draw => draw.controls.find(entry => entry.text.includes('Address for manual join'));
+  assert.equal(addressLine(changed('host-menu', draw => { note(draw).text = runName; }), runName, true),
+    'no address shows');
+  assert.equal(addressLine(changed('host-menu', draw => { note(draw).text = runName + '\nAddress for manual join: '; }),
+    runName, true), 'no address shows');
+  assert.equal(addressLine({controls: []}, runName, false), 'the run menu does not show');
+});
+
+test('joinShown needs the name, Cancel and the steps in their order', () => {
+  const look = joinLook(sample('loading'));
+  assert.equal(joinShown([look], runName, 1), null);
+  assert.equal(joinShown([look], runName), 'only the step Connecting shows');
+  const steps = (...names) => joinShown(names.map(progress => ({...look, progress})), runName);
+  assert.equal(steps('Connecting', 'Connecting', 'Receiving', 'Ready'), null);
+  assert.equal(steps('Connecting', 'Ready'), null, 'one step can be over between two draws');
+  assert.equal(steps('Connecting', 'Ready', 'Receiving'), 'a step comes again');
+  assert.equal(steps('Connecting', 'None'), 'the step is None');
+  assert.equal(joinShown([{...look, cancel: false}], runName, 1), 'the loading screen has no Cancel');
+  assert.equal(joinShown([{...look, texts: ['Joining']}], runName, 1), 'the loading screen does not name the run');
+  assert.equal(joinShown([{...look, fault: 'a text is cut'}], runName, 1), 'a text is cut');
+  assert.equal(joinShown([], runName), 'no loading screen was drawn');
+  const noCancel = changed('loading', draw => { control(draw, paths.joinCancel).disabled = true; });
+  assert.equal(joinLook(noCancel).cancel, false);
+});
+
+test('hostLost needs the notice, then closed panels and one message in the main menu', () => {
+  const {text} = lanRows.find(({id}) => id === 'join.host-lost');
+  const play = {screen: 'World', inventory: true, told: false, message: ''};
+  const silent = {...play, told: true}, menu = {screen: 'Menu', inventory: false, told: false, message: text};
+  assert.equal(hostLost([play, silent, silent, menu, menu], lanRows), null);
+  assert.equal(hostLost([play, menu], lanRows), 'the guest never reads that its host is silent');
+  assert.equal(hostLost([play, silent], lanRows), 'the guest never comes to the main menu');
+  assert.equal(hostLost([menu, silent, menu], lanRows), 'the menu comes before the notice');
+  assert.equal(hostLost([silent, {...menu, inventory: true}], lanRows), 'a panel is open in the main menu');
+  assert.equal(hostLost([silent, menu, {...menu, message: 'x'}], lanRows), 'the main menu says "x"');
+  assert.equal(hostLost([silent, menu, {...play, inventory: false}], lanRows), 'the main menu says ""');
+  assert.equal(hostLost([silent, {...menu, told: true}], lanRows), 'the notice stands in the main menu too');
+  assert.equal(hostLost([], lanRows), 'the guest never reads that its host is silent');
+});
+
+test('the LAN rows have a host and one guest, and a limit for each row', () => {
+  const {rolesFor, caseAllowanceMs, lanGroup} = lan.helpers;
+  const rows = ['join', 'return', 'loss'].map(name => 'persistence.lan.' + name);
+  assert.deepEqual(Object.keys(lan.cases), [...rows, ...rows.map(id => id + '.four-player')]);
+  assert.deepEqual(Object.keys(caseAllowanceMs), Object.keys(lan.cases));
+  assert.deepEqual(rolesFor(rows), ['host', 'guest-1']);
+  assert.deepEqual(rolesFor([rows[0] + '.four-player']), ['host', 'guest-1', 'guest-2', 'guest-3']);
+  assert.throws(() => rolesFor([rows[0], rows[1] + '.four-player']));
+  assert.equal(lan.budgetMs(rows), 1_350_000);
+  assert.throws(() => lan.budgetMs(['persistence.lan.nothing']), /PERSISTENCE_BUDGET_CASE/);
+  assert.throws(() => lan.budgetMs([]), /PERSISTENCE_BUDGET_SELECTION/);
+  const source = sourceOf('MulticastSocket.cs');
+  assert(source.includes('Port = ' + lanGroup.port) && source.includes('"' + lanGroup.address + '"'),
+    'the driver speaks to the group of the game');
+});
+
+test('a player without a window has a folder of its own and stays in the count of the group', async t => {
+  const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kz-quiet-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const state = {directory, project: 'game', port: 1, rendered: true, windowSize: sizes.small, peers: ['host']};
+  const quiet = window.quietOf(state, {project: 'other', port: 2});
+  assert.deepEqual([quiet.directory, quiet.project, quiet.port, quiet.rendered, quiet.windowSize],
+    [path.join(directory, 'quiet'), 'other', 2, false, undefined]);
+  quiet.peers.push('guest');
+  assert.deepEqual([state.peers, window.quietOf(state).peers], [['host'], ['guest']], 'the windows stay alone');
+  quiet.peers = [];
+  quiet.launches.push('guest');
+  await window.dismissQuiet(state);
+  assert.deepEqual([state.launches, state.quiet.peers, state.quiet.launches], [['guest'], [], []]);
+  await window.dismissQuiet({directory});
 });

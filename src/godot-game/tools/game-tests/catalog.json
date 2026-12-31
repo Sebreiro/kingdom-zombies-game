@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo", "campaign.lan", "persistence.headless"],
-  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded", "campaign.lan", "campaign.lan.four-player", "persistence.headless", "persistence.headless.lan"],
+  "groups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.packaged", "nightly.certification", "release.environments", "camp.headless", "camp.solo", "camp.lan", "campaign.headless", "campaign.solo", "campaign.lan", "persistence.headless", "persistence.solo", "persistence.lan"],
+  "runGroups": ["basic.pr", "survivors.headless", "survivors.solo", "survivors.lan", "survivors.lan.four-player", "survivors.packaged", "nightly.certification", "release.physical-lan", "release.reference-pc", "release.endurance", "camp.headless", "camp.headless.lan", "camp.solo", "camp.lan", "camp.lan.four-player", "campaign.headless", "campaign.headless.lan", "campaign.solo", "campaign.solo.expanded", "campaign.lan", "campaign.lan.four-player", "persistence.headless", "persistence.headless.lan", "persistence.solo", "persistence.solo.expanded", "persistence.solo.large", "persistence.lan", "persistence.lan.four-player"],
   "cases": [
     {
       "id": "survivors.solo.world",
@@ -5145,6 +5145,511 @@
         "owned process and terminal records"
       ],
       "phaseEnd": true
+    },
+    {
+      "id": "persistence.solo.screens",
+      "adapter": "scenario",
+      "group": "persistence.solo",
+      "runGroup": "persistence.solo",
+      "order": 1,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Go through every screen before and after a run with keys and mouse",
+      "requirements": [
+        "UX-01",
+        "UX-02",
+        "SAVE-02"
+      ],
+      "sourceIds": [
+        "A-46"
+      ],
+      "importance": "High",
+      "rationale": "A player who cannot name a run, read an error, find a save or leave a run loses the evening before the first zombie.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-solo.cjs",
+      "setup": "Open the main menu in the owned 1280 by 720 solo window with a new profile.",
+      "actions": [
+        "Give the profile a name of 40 Chinese characters. Open the settings with their three pages with the keys, then with the mouse.",
+        "Fill the run settings with the keyboard only: a name in three scripts, changed values, an empty field, Reset, and half a minute.",
+        "Save the run, dismiss a save that failed, and leave while the exit save is held.",
+        "Look at runs, a damaged, a foreign and a long-named save on the Load screen. Refuse and accept the question before Delete.",
+        "Load a save, leave with a broken save folder, return to play and leave again."
+      ],
+      "expected": "Each text shows whole; no button overlaps another one; each start screen shows the focus, the main button and the selected row at three places; Tab reaches the rows in their order; an error locks Start; the question changes no file until Delete; a failed exit save leaves the three ways out.",
+      "reset": "Go back to the main menu with Escape or the in-run menu and let go of a held save. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded frame captures in the size of the window",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport, and a solo process cannot share it with the players on the LAN."
+    },
+    {
+      "id": "persistence.solo.play-on",
+      "adapter": "scenario",
+      "group": "persistence.solo",
+      "runGroup": "persistence.solo",
+      "order": 2,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Get hit behind every open surface while the world goes on",
+      "requirements": [
+        "WORLD-07",
+        "UX-02"
+      ],
+      "sourceIds": [
+        "A-24"
+      ],
+      "importance": "High",
+      "rationale": "A panel that stops the world or lets a click through to it would be a pause for one player and a trap for the others.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-solo.cjs",
+      "setup": "Start the fixture camp-last-portal with ordinary Start and stand where the stand-in can hit.",
+      "actions": [
+        "Open the inventory, the camp window, the map, the in-run menu, Sound, Controls, a held save and the victory card one after the other. An arrow hits behind each.",
+        "Click on a free place of each surface, then press Escape.",
+        "Stand beside two targets, press E, close the list with Escape, open it again and click the second row."
+      ],
+      "expected": "The clock goes on for at least two seconds behind each surface; the red edge shows; the click changes nothing in the world; Escape does the one step of the table; the list opens no panel, shows its rows in order and leaves the survivor visible.",
+      "reset": "Go back to the main menu with Escape or the in-run menu and let go of a held save. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded frame captures in the size of the window",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The group owns one physical 1280×720 viewport, and a solo process cannot share it with the players on the LAN."
+    },
+    {
+      "id": "persistence.solo.surfaces",
+      "adapter": "scenario",
+      "group": "persistence.solo",
+      "runGroup": "persistence.solo.expanded",
+      "order": 1,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Walk over all screens with the longer texts",
+      "requirements": [
+        "UX-01",
+        "UX-05",
+        "UX-07"
+      ],
+      "sourceIds": [
+        "A-46"
+      ],
+      "importance": "High",
+      "rationale": "A text that is cut or a button under another one makes a required screen useless in the next language.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-solo.cjs",
+      "setup": "Start a copy of the game with the longer texts in the owned 1280 by 720 solo window.",
+      "actions": [
+        "Open each of the 38 views of the table in persistence-surfaces.cjs, which has all surfaces of section 13.1 of the specification.",
+        "Compare each view with the texts that the game reads, take its picture and close it."
+      ],
+      "expected": "The game counts in 1280 by 720. Each view shows its texts whole and its buttons free and inside the window. Only panels of the camp and the bags may end a long text with an ellipsis.",
+      "reset": "Go back to the main menu with Escape or the in-run menu and let go of a held save. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded frame captures in the size of the window",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The game reads its texts once at its start, and this row needs the longer ones."
+    },
+    {
+      "id": "persistence.solo.surfaces-large",
+      "adapter": "scenario",
+      "group": "persistence.solo",
+      "runGroup": "persistence.solo.large",
+      "order": 1,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Walk over all screens with the longer texts at 1920 by 1080",
+      "requirements": [
+        "UX-01",
+        "UX-05",
+        "UX-07"
+      ],
+      "sourceIds": [
+        "A-46"
+      ],
+      "importance": "High",
+      "rationale": "The interface contract asks for both sizes, and a screen that only fits the small one fails on most monitors.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-solo.cjs",
+      "setup": "Start a copy of the game with the longer texts in one owned window of 1920 by 1080.",
+      "actions": [
+        "Do the same walk as persistence.solo.surfaces."
+      ],
+      "expected": "The pictures have 1920 by 1080 pixels, and the game still counts in 1280 by 720. Each view passes the same checks.",
+      "reset": "Go back to the main menu with Escape or the in-run menu and let go of a held save. Quit normally after the group.",
+      "roles": [
+        "solo"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded frame captures in the size of the window",
+        "fixture-step log",
+        "ordinary process terminal records"
+      ],
+      "freshProcessReason": "The game takes the size of its window only at its start, and a large window must be alone on the desktop."
+    },
+    {
+      "id": "persistence.lan.join",
+      "adapter": "scenario",
+      "group": "persistence.lan",
+      "runGroup": "persistence.lan",
+      "order": 1,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Find a run in the list, join it and see each other",
+      "requirements": [
+        "SESSION-01",
+        "SESSION-02",
+        "UX-03",
+        "WORLD-06"
+      ],
+      "sourceIds": [
+        "A-38",
+        "A-45"
+      ],
+      "importance": "High",
+      "rationale": "A guest who cannot tell the runs apart, cannot stop a join or meets a player without a name does not come back.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-lan.cjs",
+      "setup": "Name the guest in three scripts. Host a run whose name has 40 Chinese characters, beside a host with other game content that has no window.",
+      "actions": [
+        "The guest opens the list, selects the run with other content and then the good one.",
+        "The guest joins a run that does not answer and presses Cancel, then joins the good one.",
+        "Both look at their maps and menus."
+      ],
+      "expected": "The run with other content shows its reason and cannot be joined. The good row has the name, the host, the address and the players. The loading screen shows the name of the run, its steps in order and Cancel. The guest reads which survivor it controls, and the host reads that the guest joined and sees its name over it. Both know the same ground, and no map shows a portal that nobody found. The menu of the host shows the whole name and an address, the one of the guest shows no address. No drawn text of the guest has a path of the host.",
+      "reset": "End each player without a window first. Return the guests, then the host to their menus, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "the number of searched draws of each guest",
+        "fixture-step log",
+        "process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "persistence.lan.return",
+      "adapter": "scenario",
+      "group": "persistence.lan",
+      "runGroup": "persistence.lan",
+      "order": 2,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "Come back to the own survivor, and to another one after a death",
+      "requirements": [
+        "SESSION-05",
+        "UX-03"
+      ],
+      "sourceIds": [
+        "A-39"
+      ],
+      "importance": "High",
+      "rationale": "A player who comes back must know at once whether this is still the same survivor.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-lan.cjs",
+      "setup": "Host the camp-last-portal fixture and join one guest by address.",
+      "actions": [
+        "The guest leaves with the in-run menu and joins again. The host saves.",
+        "The stand-in kills the survivor of the guest with its club. The guest leaves without Respawn and joins again.",
+        "The survivor dies once more, and the guest presses Respawn."
+      ],
+      "expected": "The guest reads that it is back as its survivor. The card of a spectator shows whole. After the death the guest gets another survivor and reads that the old one is dead. Respawn gives a third one. The save of the host has no address, and no drawn text of the guest has a path of the host.",
+      "reset": "End each player without a window first. Return the guests, then the host to their menus, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "the number of searched draws of each guest",
+        "fixture-step log",
+        "process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "persistence.lan.loss",
+      "adapter": "scenario",
+      "group": "persistence.lan",
+      "runGroup": "persistence.lan",
+      "order": 3,
+      "owner": 9,
+      "tier": 3,
+      "needsGameWindow": true,
+      "title": "See every danger over the open inventory, and lose the players",
+      "requirements": [
+        "SESSION-06",
+        "UX-06"
+      ],
+      "sourceIds": [
+        "A-40",
+        "A-34"
+      ],
+      "importance": "High",
+      "rationale": "A player with the sound off and a panel open must still see a hit, the night and a lost friend.",
+      "tags": [
+        "persistence",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-lan.cjs",
+      "setup": "Host the camp fixture, join one guest with a window and one without. Turn the master volume of both windows to 0.",
+      "actions": [
+        "An arrow hits the host, then the guest, each behind its open inventory.",
+        "Both inventories stay open while the host time goes to the last seconds of the day.",
+        "A portal that nobody found falls.",
+        "The process of the guest without a window is killed, then the process of the host."
+      ],
+      "expected": "The red edge or the health meter shows each hit. The clock in the bottom row warns of the night. The fallen portal gives no text for three seconds. Both windows read the name of the lost guest in the bottom row, whole. The guest then reads that its host does not answer, loses its panels and stands in the main menu with one message. No drawn text of the guest has a path of the host.",
+      "reset": "Nothing follows this row, because the host is gone. Quit the guest.",
+      "roles": [
+        "host",
+        "guest-1"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "the number of searched draws of each guest",
+        "fixture-step log",
+        "process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same two native windows, isolated profiles and port."
+    },
+    {
+      "id": "persistence.lan.join.four-player",
+      "adapter": "scenario",
+      "group": "persistence.lan",
+      "runGroup": "persistence.lan.four-player",
+      "order": 1,
+      "owner": 11,
+      "needsGameWindow": true,
+      "title": "Find a run in the list, join it and see each other",
+      "requirements": [
+        "SESSION-01",
+        "SESSION-02",
+        "UX-03",
+        "WORLD-06"
+      ],
+      "sourceIds": [
+        "A-38",
+        "A-45"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "persistence",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-lan.cjs",
+      "setup": "Name the guest in three scripts. Host a run whose name has 40 Chinese characters, beside a host with other game content that has no window.",
+      "actions": [
+        "The same steps; guest-1 is the guest with the three scripts, and the other two join after it."
+      ],
+      "expected": "The run with other content shows its reason and cannot be joined. The good row has the name, the host, the address and the players. The loading screen shows the name of the run, its steps in order and Cancel. The guest reads which survivor it controls, and the host reads that the guest joined and sees its name over it. Both know the same ground, and no map shows a portal that nobody found. The menu of the host shows the whole name and an address, the one of the guest shows no address. No drawn text of the guest has a path of the host.",
+      "reset": "End each player without a window first. Return the guests, then the host to their menus, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "the number of searched draws of each guest",
+        "fixture-step log",
+        "process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port.",
+      "status": "planned",
+      "variantOf": "persistence.lan.join",
+      "tier": 3
+    },
+    {
+      "id": "persistence.lan.return.four-player",
+      "adapter": "scenario",
+      "group": "persistence.lan",
+      "runGroup": "persistence.lan.four-player",
+      "order": 2,
+      "owner": 11,
+      "needsGameWindow": true,
+      "title": "Come back to the own survivor, and to another one after a death",
+      "requirements": [
+        "SESSION-05",
+        "UX-03"
+      ],
+      "sourceIds": [
+        "A-39"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "persistence",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-lan.cjs",
+      "setup": "Host the camp-last-portal fixture and join one guest by address.",
+      "actions": [
+        "The same steps; guest-1 leaves and dies, guest-2 and guest-3 stay."
+      ],
+      "expected": "The guest reads that it is back as its survivor. The card of a spectator shows whole. After the death the guest gets another survivor and reads that the old one is dead. Respawn gives a third one. The save of the host has no address, and no drawn text of the guest has a path of the host.",
+      "reset": "End each player without a window first. Return the guests, then the host to their menus, with the same processes, profiles and port. Quit all roles after the group.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "the number of searched draws of each guest",
+        "fixture-step log",
+        "process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port.",
+      "status": "planned",
+      "variantOf": "persistence.lan.return",
+      "tier": 3
+    },
+    {
+      "id": "persistence.lan.loss.four-player",
+      "adapter": "scenario",
+      "group": "persistence.lan",
+      "runGroup": "persistence.lan.four-player",
+      "order": 3,
+      "owner": 11,
+      "needsGameWindow": true,
+      "title": "See every danger over the open inventory, and lose the players",
+      "requirements": [
+        "SESSION-06",
+        "UX-06"
+      ],
+      "sourceIds": [
+        "A-40",
+        "A-34"
+      ],
+      "importance": "High",
+      "rationale": "The four-player rendered form of this case needs a host and three guests. Four windows on one desktop are the work of Phase 11 (06-CONTEXT D-49, U-11, U-22).",
+      "tags": [
+        "persistence",
+        "rendered",
+        "lan",
+        "solo-rendered",
+        "inspection"
+      ],
+      "procedure": ".planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md",
+      "driver": "src/godot-game/tests/scenarios/persistence-lan.cjs",
+      "setup": "Host the camp fixture, join one guest with a window and one without. Turn the master volume of both windows to 0.",
+      "actions": [
+        "The same steps; four players have no room for one without a window, so guest-2 is the guest whose process is killed."
+      ],
+      "expected": "The red edge or the health meter shows each hit. The clock in the bottom row warns of the night. The fallen portal gives no text for three seconds. Both windows read the name of the lost guest in the bottom row, whole. The guest then reads that its host does not answer, loses its panels and stands in the main menu with one message. No drawn text of the guest has a path of the host.",
+      "reset": "Nothing follows this row, because the host is gone. Quit the guest.",
+      "roles": [
+        "host",
+        "guest-1",
+        "guest-2",
+        "guest-3"
+      ],
+      "evidence": [
+        "owned physical input receipts",
+        "current role and draw state",
+        "decoded 1280 by 720 frame captures",
+        "the number of searched draws of each guest",
+        "fixture-step log",
+        "process terminal records"
+      ],
+      "freshProcessReason": "The whole group needs the same four native windows, isolated profiles and port.",
+      "status": "planned",
+      "variantOf": "persistence.lan.loss",
+      "tier": 3
     }
   ],
   "impact": {

@@ -738,7 +738,8 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     const enclosure = source.slice(source.indexOf('private Rect2? Enclosure('), source.indexOf('/// <summary>',
       source.indexOf('private Rect2? Enclosure(')));
     const pattern = (...parts) => new RegExp(parts.join(String.raw`\s+`));
-    assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
+    assert.match(source, /bool covered = Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
+    assert.match(source, /clipped = cut \|\| covered,/);
     assert.match(source, pattern(String.raw`bounds = Edges\(edges: enclosure is \{ \} box`,
       String.raw`\? \(box\.Position\.X, box\.Position\.Y, box\.End\.X, box\.End\.Y\) : null\),`));
     assert.match(source, pattern(String.raw`private static object\? Edges\(\(float Left, float Top, float Right, float Bottom\)\? edges\)`,

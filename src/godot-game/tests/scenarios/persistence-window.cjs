@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const run = require('./survivors-rendered.cjs');
+const {helpers: native} = require('./survivors-headless.cjs');
 const campaign = require('./campaign-window.cjs');
 const records = require('./persistence-records.cjs');
 const {pieces: {judge}} = require('./campaign-prohibitions.cjs');
@@ -277,6 +278,150 @@ function says(draw, layer, key, rows) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// What a player sees of a danger while a panel is open and the sound is off (UX-06, A-34).
+
+const lowerBand = {top: 646, bottom: 718};
+const clockText = 'RunHud/ClockBackplate/Clock';
+const noticesOf = draw => visible(draw).filter(entry => entry.path.startsWith(paths.notices + '/') && entry.text
+  && extent(entry));
+const inBand = entry => { const {top, bottom} = extent(entry); return top >= lowerBand.top && bottom <= lowerBand.bottom; };
+const hitShown = draw => visible(draw).some(entry => /^DamageTint(?:\/HealthPulse)?$/.test(entry.path) && extent(entry));
+
+/**
+ * Null when a draw with an open inventory shows a warning: `hit` on the own survivor, `dusk` before the night, or
+ * `lost` with the name of the player who is gone. `rows` are the texts that the game reads.
+ */
+function warned(draw, kind, rows, name = null) {
+  if (draw?.input?.inventoryOpen !== true) return 'the inventory is not open';
+  if (kind === 'hit') return hitShown(draw) ? null : 'no edge of the view and no health meter shows the hit';
+  if (kind === 'dusk') {
+    const clock = found(draw, clockText);
+    if (!clock || !extent(clock)) return 'no clock shows';
+    if (says(draw, 'RunHud', 'campaign.clock.night-close', rows)) return 'the clock says ' + clock.text;
+    return clock.clipped ? 'the clock is cut' : inBand(clock) ? null : 'the clock is not in the bottom row';
+  }
+  if (kind !== 'lost') throw new Error('PERSISTENCE_WARNING ' + kind);
+  if (!name) return 'no name is given';
+  const wanted = rows.find(({id}) => id === 'notice.lost').text.replace('{name}', name);
+  const entry = noticesOf(draw).find(({text}) => text === wanted);
+  if (!entry) return 'nobody reads "' + wanted + '"';
+  return entry.clipped ? 'the notice is cut' : inBand(entry) ? null : 'the notice is not in the bottom row';
+}
+
+/**
+ * Null when the draws after an event tell the player nothing that the draw before it did not show: no notice, no other
+ * words of the clock and no alarm sign.
+ */
+function stillQuiet(before, draws) {
+  if (!before || !draws?.length) return 'no draw was judged';
+  const told = draw => new Set([...noticesOf(draw), ...visible(draw).filter(entry => entry.text && extent(entry)
+    && (entry.path === clockText || entry.path.startsWith('AlarmSign')))].map(({text}) => text));
+  const known = told(before);
+  for (const draw of draws) {
+    const news = [...told(draw)].find(text => !known.has(text));
+    if (news) return 'the player reads "' + news + '"';
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// What players on the LAN see of each other.
+
+/**
+ * Null when another player stands in the view with this name over its head. The label is in the middle over it and
+ * begins with the place of the player, such as "P2".
+ */
+const LabelSlack = 1;
+function labelled(draw, name) {
+  const other = draw?.actors?.find(actor => actor.local === false && /^P\d · /.test(actor.nameText ?? '')
+    && actor.nameText.slice(5) === name);
+  if (!other) return 'nobody has the name ' + name;
+  if (!other.visible || !other.insideCamera) return name + ' is not in the view';
+  return Math.abs(other.nameX - other.screenX) <= LabelSlack ? null : 'the name is not over ' + name;
+}
+
+/** Null when the run menu shows the name of the run and, only for its host, where others can join it. */
+function addressLine(draw, name, host) {
+  const texts = visible(draw).filter(entry => belongs(paths.runMenu)(entry) && entry.text && extent(entry));
+  if (!texts.length) return 'the run menu does not show';
+  const line = texts.map(({text}) => /Address for manual join: (.*)/s.exec(text)?.[1]).find(text => text !== undefined);
+  if (!host) return line === undefined ? null : 'a guest reads the address ' + line;
+  if (!texts.some(({text}) => text.split('\n')[0] === name)) return 'the run menu does not name the run';
+  return /^\d{1,3}(?:\.\d{1,3}){3}\b/.test(line ?? '') ? null : 'no address shows';
+}
+
+const joinSteps = ['Connecting', 'Receiving', 'Ready'];
+/** What a draw of the loading screen shows. */
+const joinLook = draw => ({progress: draw.input.persistence.Join.Progress, name: draw.input.persistence.Join.Name,
+  texts: visible(draw).filter(entry => belongs('Joining')(entry) && extent(entry) && entry.text).map(({text}) => text),
+  cancel: found(draw, paths.joinCancel)?.disabled === false, fault: whole(draw, 'Joining')});
+
+/**
+ * Null when each draw of a loading screen names the run and offers Cancel, and when the steps come in their order.
+ * A step can be over between two draws, so `least` of the three are enough.
+ */
+const joinShown = (looks, name, least = 2) => {
+  if (!looks?.length) return 'no loading screen was drawn';
+  for (const {progress, texts, cancel, fault} of looks) {
+    if (fault) return fault;
+    if (!joinSteps.includes(progress)) return 'the step is ' + progress;
+    if (!texts.some(text => text.includes(name))) return 'the loading screen does not name the run';
+    if (!cancel) return 'the loading screen has no Cancel';
+  }
+  const seen = looks.map(({progress}) => joinSteps.indexOf(progress));
+  if (seen.some((step, index) => index && step < seen[index - 1])) return 'a step comes again';
+  return new Set(seen).size >= least ? null : 'only the step ' + looks[0].progress + ' shows';
+};
+
+/**
+ * Null when a guest reads that its host is silent, then loses its panels, and then stands in the main menu with one
+ * message that stays the same. `looks` are its draws from the loss on.
+ */
+function hostLost(looks, rows) {
+  const {text} = rows.find(({id}) => id === 'join.host-lost');
+  const told = looks?.findIndex(look => look.told) ?? -1;
+  if (told < 0) return 'the guest never reads that its host is silent';
+  const menu = looks.findIndex(look => look.screen === 'Menu');
+  if (menu < 0) return 'the guest never comes to the main menu';
+  if (menu < told) return 'the menu comes before the notice';
+  if (looks.slice(menu).some(look => look.inventory)) return 'a panel is open in the main menu';
+  const other = looks.slice(menu).find(look => look.screen !== 'Menu' || look.message !== text);
+  if (other) return 'the main menu says "' + other.message + '"';
+  return looks.slice(menu).some(look => look.told) ? 'the notice stands in the main menu too' : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Players without a window.
+
+/**
+ * Starts one more player of a row without a window, so two windows are enough for a row with three players. It has a
+ * folder of its own below the one of the run. `project` is another copy of the game and `port` another place. The
+ * drivers without a window move it: `quietOf(state)` is the state for their functions.
+ */
+function quietOf(state, {project = state.project, port = state.port} = {}) {
+  if (!state.quiet) {
+    const directory = path.join(state.directory, 'quiet');
+    fs.mkdirSync(directory);
+    state.quiet = {directory, peers: [], launches: []};
+  }
+  const {quiet} = state;
+  return {...state, directory: quiet.directory, project, port, rendered: false, windowSize: undefined,
+    get peers() { return quiet.peers; }, set peers(list) { quiet.peers = list; }, launches: quiet.launches};
+}
+const quietPeer = (state, role, options) => native.launch(quietOf(state, options), role);
+
+/** Ends the players without a window. Their processes stay in the count of the group. */
+async function dismissQuiet(state) {
+  if (!state.quiet) return;
+  const ended = [...state.quiet.peers];
+  try { await native.close({...quietOf(state), peers: ended, rendered: true}); }
+  finally {
+    (state.launches ??= []).push(...ended, ...state.quiet.launches.splice(0));
+    state.quiet.peers = [];
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Prepared saves.
 
 /**
@@ -327,7 +472,11 @@ async function screenPicture(state, peer, label, layer, rule = () => null, runni
   return {draw, image};
 }
 
+/** The texts that the game of this row reads: the file in its own copy. */
+const gameTexts = state => JSON.parse(fs.readFileSync(path.join(state.project, 'content/text/en.json'), 'utf8')).rows;
+
 const rowOf = header => records.saveRow(header);
 
 module.exports = {rowOf, paths, sources, sizes, whole, verdict, screenPicture, boxOf, rootOf, belongs, visible, found, extent,
-  clockWent, clockOf, OpenMs, escapeStep, openOf, sixFacts, threeLooks, looksOf, rowText, rowsOf, selectorRows, says, addSave};
+  clockWent, clockOf, OpenMs, escapeStep, openOf, sixFacts, threeLooks, looksOf, rowText, rowsOf, selectorRows, says, addSave,
+  warned, stillQuiet, labelled, addressLine, joinLook, joinShown, hostLost, quietOf, quietPeer, dismissQuiet, gameTexts};

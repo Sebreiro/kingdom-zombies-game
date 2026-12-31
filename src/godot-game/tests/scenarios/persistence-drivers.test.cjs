@@ -27,7 +27,7 @@ const {returned, secondRefused} = require('./persistence/return.cjs');
 const {joinedLate, fewer, countsOf} = require('./persistence/join.cjs');
 const {helpers: {hiddenNames, hiddenFacts}} = require('./campaign-headless-lan.cjs');
 const loss = require('./persistence/loss.cjs');
-const {guestTexts, linesFrom, ownRow} = require('./persistence-lan.cjs');
+const {guestTexts, linesFrom, ownRow} = require('./persistence-guests.cjs');
 const {entryText, isControlText} = require('../../tools/lan-checks/entry-text.cjs');
 const lan = require('./persistence-headless-lan.cjs');
 const {again, gone, restart, lose, fill, savesOf} = session;
@@ -155,7 +155,7 @@ test('Lose_CaseThatNobodyNamed_IsRefused', async t => {
   assert.deepEqual(state.peers, [peer]);
 });
 
-test('Lose_HostAndSecondGuestOfTheLossRow_AreAcceptedAndNobodyElse', () => {
+test('Lose_HostAndSecondGuestOfTheLossRows_AreAcceptedAndNobodyElse', () => {
   const record = (role, caseId = 'persistence.headless.lan.loss') => ({nonce: 'n', pid: 7, role, streamsClosed: true,
     exit: {code: null, signal: 'SIGTERM', observedAt: '20'}, intentionalKill: true, cleanupKill: false,
     expectedLoss: {caseId, reason: 'a crash', declaredBefore: '10', pid: 7, nonce: 'n'}});
@@ -167,6 +167,14 @@ test('Lose_HostAndSecondGuestOfTheLossRow_AreAcceptedAndNobodyElse', () => {
     assert.throws(() => terminal.validate(record(role), true), /TERMINAL_EXPECTED_LOSS/, 'production ' + role);
   }
   assert.throws(() => terminal.validate({...record('host'), intentionalKill: false}), /TERMINAL_EXPECTED_LOSS/);
+  const inWindows = 'persistence.lan.loss';
+  for (const role of ['host', 'guest-2']) {
+    assert.equal(terminal.validate(record(role, inWindows)).role, role);
+    assert.throws(() => terminal.validate(record(role, inWindows), true), /TERMINAL_EXPECTED_LOSS/, 'production ' + role);
+  }
+  for (const role of ['guest-1', 'guest-3', 'solo']) {
+    assert.throws(() => terminal.validate(record(role, inWindows)), /TERMINAL_EXPECTED_LOSS/, role);
+  }
   const alone = 'persistence.headless.killed';
   assert.equal(terminal.validate(record('solo', alone)).role, 'solo');
   assert.throws(() => terminal.validate(record('solo', alone), true), /TERMINAL_EXPECTED_LOSS/, 'production');

@@ -618,5 +618,5 @@ module.exports = {
     .map(([name, body]) => ['campaign.lan.' + name + suffix, state => body(state, 'campaign.lan.' + name + suffix)]))),
   caseAllowanceMs)),
   helpers: {rolesFor, notCured, oneSquad, finish, session, contestedSend, refusedAway, pressOffer, openRoad, sameNight, HoldMs,
-    dieByClub, respawn, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs},
+    dieByClub, respawn, forward, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs},
 };

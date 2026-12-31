@@ -32,13 +32,14 @@ const menuPage = (from, name) => async (state, peer) => {
 const setupOpen = (record, locked) => screenOf(record) === 'Setup' && setupOf(record).Locked === locked;
 
 /** A place of this computer that never answers a player who joins. */
-async function silentPlace() {
+async function silentPlace(address = '127.0.0.1') {
   const socket = dgram.createSocket('udp4');
   await new Promise((resolve, reject) => {
     socket.once('error', reject);
-    socket.bind(0, '127.0.0.1', resolve);
+    socket.bind(0, address, resolve);
   });
-  return {address: '127.0.0.1:' + socket.address().port, close: () => new Promise(resolve => socket.close(resolve))};
+  const {port} = socket.address();
+  return {port, address: '127.0.0.1:' + port, close: () => new Promise(resolve => socket.close(resolve))};
 }
 
 /** A run with all that the views need. The others wait beside the main building, out of the way of the arrows. */
@@ -365,4 +366,4 @@ async function walkSurfaces(state, peer, rows, take = takeOf) {
   return pictures;
 }
 
-module.exports = {views, viewFault, walkSurfaces, takeOf};
+module.exports = {silentPlace, views, viewFault, walkSurfaces, takeOf};

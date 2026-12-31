@@ -1153,3 +1153,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** one large file; three files. For the ellipsis: leave the older panels out of the walk, or let the record say that a cut text ends with an ellipsis
 - **Chosen:** `persistence-steps.cjs` has the actions of a player, `persistence-surfaces.cjs` has the table and the walk, and `persistence-window.cjs` has the judges. The record has the new value `shortened`. `whole` accepts it only in the camp window, the inventory, the site panel and the HUD. The survivor dies by the club and not by arrows, because the stand-in needs its arrows for the main building. Behind the victory card only the button of the inventory counts, because the card covers a part of it by design
 - **Follow-up:** none
+
+## U-130: One window row runs at 1920x1080
+
+- **Step:** execute 09-21, task 4
+- **Kind:** exception from a rule of the workflow
+- **Question or problem:** `docs/workflow/local-testing.md` says that every routine local window is 1280x720. The interface contract asks for each screen at 1280x720 and at 1920x1080
+- **Options:** judge the large size only by eye in 09-22; run every window row at both sizes; run one row at the large size
+- **Chosen:** the last one. `persistence.solo.surfaces-large` walks over all screens in a window of 1920x1080 that is alone on the desktop. All other rows keep 1280x720. The game counts in 1280x720 at both sizes, so the same judges work
+- **Follow-up:** 09-22 checks in its first window run that the picture really has 1920x1080 pixels on this desktop
+
+## U-131: Cancel is pressed on a join that nobody answers
+
+- **Step:** execute 09-21, task 4
+- **Kind:** the plan cannot be done as written
+- **Question or problem:** The plan cancels the join to the real host once. On one computer that join takes about 0.4 s, so a physical click on Cancel would sometimes be too late, and then the row would fail without a fault of the game
+- **Options:** try the click and repeat it; hold the host with a new test action; join a place that never answers
+- **Chosen:** the last one. The driver hears what the host tells the network and repeats it with the port of a silent place. So the list has a run with the same long name, the loading screen stands with this name, and Cancel has time. Then the guest joins the real run, and its steps are judged from the draw record. The host with other content ends before that, because three rows with long names do not fit into the list
+- **Follow-up:** none
+
+## U-132: Names and small steps of the LAN window rows
+
+- **Step:** execute 09-21, task 4
+- **Kind:** details that the plan leaves open
+- **Question or problem:** `persistence-lan.cjs` was the name of the helpers of the headless rows, and the plan gives this name to the new driver. The draw record had no text of a name label. The in-run menu has seven entries and not six, because Picture came later. A run for four has no free place for a player without a window
+- **Options:** another name for the driver, or another one for the helpers. For the label: only its place, or also its text
+- **Chosen:** the helpers are now `persistence-guests.cjs`. The record of an actor has the new value `nameText`. The row compares the seven entries by their names. In the form for four players `guest-2` is the guest whose process is killed. In `persistence.lan.loss` the two hits come one after the other, each behind the inventory of the player who is hit, because one stand-in cannot hit the player who stands behind the other. Both kills have the case ID `persistence.lan.loss`
+- **Follow-up:** none

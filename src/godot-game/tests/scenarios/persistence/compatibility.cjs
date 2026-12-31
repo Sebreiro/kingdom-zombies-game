@@ -10,7 +10,7 @@ const path = require('node:path');
 const network = require('../../../tools/lan-checks/network.cjs');
 const {helpers: native} = require('../survivors-headless.cjs');
 const session = require('../persistence-session.cjs');
-const lan = require('../persistence-lan.cjs');
+const lan = require('../persistence-guests.cjs');
 const {pieces: {judge, first, maybeEmpty}} = require('../campaign-prohibitions.cjs');
 
 const id = 'persistence.headless.lan.compatibility';
@@ -141,4 +141,4 @@ async function run(state) {
     ready: ready.bindingId, textLines: texts.map(entry => entry.count)});
 }
 
-module.exports = {run, allowanceMs, refused, open};
+module.exports = {run, allowanceMs, refused, open, changeContent};
