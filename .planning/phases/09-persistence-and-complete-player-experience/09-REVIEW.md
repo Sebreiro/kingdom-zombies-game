@@ -4782,6 +4782,113 @@ Yes, in each place.
 - Read in part, the change and its neighbours: `campaign-headless.cjs`, `persistence-window.test.cjs`, `survivors-drivers.test.cjs`, `survivors-packaged.cjs` (not lines 61 to 394), `survivors-rendered.cjs`, `RunExitTests.cs` (not the last part), `export.cjs` (not lines 131 to 364 and 401 to 469), `required-cases.json`, `timing.test.cjs` (not the first 59 lines and the end).
 - No file of the list is unread.
 
+### Round 5
+
+1 fresh agent read the repairs of the pictures, commit `3e4a9847` against `08869c2a`, 59 files. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. The three findings and the three questions are answered below. The repairs are newer than this round, so no reviewer has read them yet.
+
+#### Answers of round 5
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 5-01 | R5 | R5-01 | P3 | The open target list hides the whole victory card with the shipped texts, and the comment says that it does not | Repaired in `af793813` (U-170), in the first way that the review proposed. The card does not give way any more, and the list is drawn above it, as the UI contract says. The rally prompt still gives way, which our own texts never bring about. The rule stands in `TargetLayout` now, so a test can ask it. **Red before:** `OpenList_NeverHidesTheVictoryCard` with four rows on the left side |
+| 5-02 | R5 | R5-02 | P3 | Below a high clock the card of the run menu has 20 px of room at the bottom, not 40 | Repaired in `7811f552`: the room of the card ends 40 px above the lower edge when a high clock moves it. The height of the card is the same as before. **Red before:** `CardRoom_HighClock_PushesTheCardDown` calculates the place of the highest card now, and it got y 108 to 700 instead of 88 to 680 |
+| 5-03 | R5 | R5-03 | P3 | A summary stands above the wrong method | Repaired in `3c68935d` |
+
+The questions:
+
+- Question 1: done in `3c68935d`. The page "Controls" follows the height of its rows too.
+- Question 2: done in `3c68935d`. The alarm sign is measured when it appears and when a full screen opens or closes, not in each frame. Its text never changes.
+- Question 3: `persistence.headless.exit` alone does not prove the rule for a double click, because the wait of 500 ms covers its second presses. `DoubleClick_ThatBringsAnotherScreen_CountsOnce` in `ScreenClickTests` proves it alone: 21 pairs of screens, all without the wait. In the running game two rows prove it, on screens without a wait: `persistence.headless.settings` with the button that opens the settings of a run (`openTwice`), and `campaign.headless.lan.outcomes` with the button of the victory card (`leaveByCard`).
+- Assumption 4, a wrong height of a wrapped button in the first frame: not looked at. The pictures are taken later than that.
+
+#### Full text of round 5
+
+The text of the reviewer is unchanged. Only the headings stand two levels lower, and each finding has its ID in front.
+
+### Round 5, lane R5
+
+Commit read: `3e4a9847`. Change: `08869c2a..3e4a9847`, 59 files. Everything was read from the commit. No build, no test and no game ran. Text widths were calculated from the font files with a small script outside of the repository.
+
+`F` is `src/godot-game/game/foundation`.
+
+#### Findings
+
+P0: none. P1: none. P2: none. P3: three.
+
+##### 5-01: R5-01, P3: The open target list hides the whole victory card with the shipped texts, and the comment says that it does not
+
+- Place: `F/campaign/surfaces/TargetPanel.cs:253-270`, `Clear`. The sizes come from `F/campaign/TargetLayout.cs` and `F/campaign/OutcomeLayout.cs`.
+- Condition: a victory card shows, and the player opens a list of five or more targets. With the card of a LAN game (216 px high) four targets are enough.
+- Numbers at 1280x720: the card is x 424 to 856 and y 160 to 352, or to 376 on the LAN. The list ends at y 596. With five rows it is 288 px high and begins at y 308. With four rows it begins at y 352. The code takes 16 px off each side before it compares, so the edges are 324 and 368. Both are above the lower edge of the card. The list is at x 200 to 520 or 656 to 976, so it crosses the card on both sides.
+- Consequence: the card and its buttons disappear while the list is open. They come back when the list closes. No choice is lost, because a click beside the list closes it before it can reach the card. The frame record still says that the card shows (`OutcomeCard.Report`), so a check that reads only the record does not see this.
+- Rule: `09-UI-SPEC.md`, "Target selector": "It is drawn above the victory card". Picture 9 of the list there also expects the list over the card. The comment says "With our own texts they stand clear of each other". This is true for the rally prompt, not for the card.
+- Confirmed: the path and the numbers in code. How it looks was not seen.
+- Smallest repair: leave the card out of `Clear`, because the contract allows the list over it. Or keep the rule, correct the comment and U-167, and name the exception in the UI contract.
+
+##### 5-02: R5-02, P3: Below a high clock the card of the run menu has 20 px of room at the bottom, not 40
+
+- Place: `F/menu/RunMenuRoom.cs:19-23` and `F/menu/MenuCardPane.cs:20`.
+- Condition: the clock has more than one line. The shipped clock line is at most about 250 px of 262, so this needs a longer text or another language.
+- Consequence: `tallest` keeps 40 px free below. But the card stands in the middle of the room from `top` to the lower edge of the view. For a clock that ends at y 80 the card goes from y 108 to y 700. Nothing is cut. Only the room is different from the text at `CardEdge` ("The least room above and below the card").
+- Confirmed: by numbers. The test `CardRoom_HighClock_PushesTheCardDown` checks the two values and not the place of the card, so it cannot see this.
+- Smallest repair: set `OffsetBottom = -CardEdge` for `Center` when `top` is above 0, and take the 40 px off once. Or correct the comment.
+
+##### 5-03: R5-03, P3: A summary stands above the wrong method
+
+- Place: `F/menu/MenuBrowserPane.cs:208-215`.
+- Condition: always. `Arrange` was put between the summary of `Tell` and `Tell`.
+- Consequence: `Arrange` has two `<summary>` blocks, and the first one describes `Tell`. `Tell` (line 256) has none. A reader gets a wrong description.
+- Confirmed.
+- Smallest repair: move lines 208 to 210 above `Tell`.
+
+#### What the brief asked to look at hardest
+
+- **Layout work in each frame.** Some places measure in each frame: `HudPaneAlarm.Fit`, `HintSpace`, `HudPaneHint`, `LoadScreen.ShowTexts`, `RunMenuControlsPane.Show`, `OutcomeCard.Top`. Each one calculates from fixed inputs or from the unlimited size of the text. None reads back a size that it wrote itself in a way that changes the next result. I found no endless relayout and no flicker between two sizes.
+- **A control that hides another one.** The list over the card is R5-01. The rally prompt stands clear of the list with the shipped texts. The head line of the player list goes away only with four players and an open map or building panel (U-166). The hint is cut only to whole lines, and it gives way only when a card needs the room.
+- **Focus and keys to a hidden control.** The buttons of the victory card take no focus, so a hidden card gets no key. While the exit save runs, the control `Hold` keeps the focus. The focus does not go to a hidden control in the pages that I followed.
+- **Cut texts.** No shipped refusal reason and no shipped price is cut at 1280x720. The tightest text is the line of the load values, about 320 of 324 px. The buttons of the start screens fit with their new margin of 16 px: "New profile" needs about 132 of 144, "Reset to defaults" about 212 of 240, the step buttons 46 of 48.
+- **Signals.** Signals are connected in constructors or behind a check that the panel was not made yet. I found none that is connected twice.
+- **A screen that is used for a second run.** `OutcomeCard.Reset` forgets the report and frees the hint. `RunStage.Clear` hides hint and player list. `MenuBrowserPane.Arrange` moves things by a difference, but it runs only once, in the constructor.
+- **Direction and names.** All labels that can begin with a name have the direction left to right. `SaveState` in the run menu has none, but its texts begin with an English word.
+- **The wait of 500 ms.** It uses the real time of the engine and not the clock of the run. A paused or stopped world does not make it longer or endless. A frame that hangs can only make it longer. A new failure starts it again. The keyboard does not wait.
+- **The judge `uncovered`.** It is stricter now. The exemption for player rows below y 112 is gone, and a new red case proves `Roster/Player4`. The other changed tests are not weaker. `persistence/exit.cjs` tries the third press up to three times, but it still fails when the rule is missing, because then every try chooses Retry.
+
+#### Answers to the hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| `FoundationSpectatorPanel.cs` was never read | Read whole. No fault found |
+| `631fd210` and `51265299`: nothing changes with the delivered texts | True for the files of this lane (`MenuProfilePane`, `LongText`, `LoadScreen`, `HudPaneCover`, `OutcomeLayout`) and for `LongTextPlan` and `ProfileRowPlace`. Each one returns early or gives the old place while the text fits. `RowLimit`, `MenuLongText` and `SetupForm` are not in this lane and were not read |
+| Is a long text measured once or in each frame? | The buttons are measured once, when the screen is made. The catalog does not change while the game runs. The profile list is measured each time it is filled. The LAN list and the Load screen measure again with each picture, so a new text is measured again |
+| The card at the end can lie over the hint | Only when the card would leave the view at the bottom. Then the hint gives way (`HintSpace`), so the card does not cover it. This needs very long texts |
+| Is the hint of the world right for a watcher, a guest and after a key change? | Host and guest use the same way, `RunStage.Show`. The text is made again in each frame from the present buttons, so a key change shows at once. I found no wrong case for a watcher |
+| No old screen for one frame | Right in code. `RunFlow.Begin` shows the run and closes the screens in the same call. `ReturnToMenu` does the same with the main menu |
+| A-06: `Saving` has no time limit | Still true. `RunFlow.Step` only waits for the save. This change did not touch it |
+| System fonts on a shared resource | `StyleFonts.Allow` only switches on, never off. While a hub is open it does nothing. If a run was open first and a hub opens later in the same process, the hub keeps the fonts of the computer. I did not follow whether one process can do both |
+| The player list stays below the open menu | Not changed by this commit range |
+| Does the judge `whole` hide a real cut of a delivered text? | It could in principle. By the calculated widths no delivered text that I measured is cut. `persistence-window.cjs` is not in this lane |
+| Drivers with a window that never ran | Not settled by reading. I found no reason in the changed lines why they would fail |
+| Rows "Changed in round 4" of the changed tests | The five rows are right. No check became weaker |
+
+#### Questions and suggestions
+
+These are not findings.
+
+1. `F/menu/RunMenuControlsPane.cs:175-189`: `Follow` looks at the spot and the height of the scroll area. `RunMenuMainPane.Follow` now looks at the height of the rows too. The labels here can wrap now, so the same rule would be safer.
+2. `F/hud/HudPaneAlarm.cs`: `Fit` measures and sizes the text twice in each frame while the alarm is on. It could remember the last text and width.
+3. `persistence/exit.cjs`, `doubleClicks`: the marked second presses can now fall into the 500 ms in which every press is taken. So this row alone may not prove the rule for a double click any more. `ScreenClickTests` and `campaign-headless.cjs` still prove it.
+4. Assumed, not proven: a wrapped button in the run menu may have a wrong height in the first frame in which it shows.
+
+#### Files not read whole
+
+Of these files I read the complete change with the code around it, but not the rest:
+
+- `F/automation/FoundationNativeRegression.cs`, `F/style/StylePalette.cs`, `F/inventory/InventoryPaneStorage.cs`
+- `campaign-headless.cjs`, `campaign-window.cjs`, `campaign-window.test.cjs`, `campaign-window/draws.json`, `persistence-solo.cjs`, `persistence-surfaces.cjs`, `persistence/exit.cjs`, `survivors-headless.cjs`
+- `NoticeFrameTests.cs`, `RunMenuModelTests.cs`, `ScreenClickTests.cs`, `TargetChoiceTests.cs`, `ViewPlacesTests.cs`
+
+A few lines of `OutcomeCard.cs`, `NoticePanel.cs` and `RunFlow.cs` may have been skipped, because they were read in pieces. The new file `StartSceneTests.cs` was read whole.
+
 ## Pictures
 
 Task 4 fills this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
