@@ -1477,3 +1477,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** add a scroll bar or a line; leave it
 - **Chosen:** leave it. The UI contract fixes the look and says only that the list scrolls. The hint names the number. For the picture the private copy had a wider reach of the building places than the game
 - **Follow-up:** the creator can ask for a sign when he looks at small-9-seven.png
+
+## U-166: With four players the head line of the player list gives way to an open map or panel
+
+- **Step:** execute 09-22, task 4, pictures
+- **Kind:** design
+- **Question or problem:** The list of players has a head line and one line for each player. With four players it reaches below the top edge of the map and of the panel of a building, so these covered the fourth name
+- **Options:** move the map and the panel down; make the lines of the list smaller; hide the head line while a map or a panel is open and the names would not fit; accept it
+- **Chosen:** the third. The map and the panel have no free room, and smaller lines would be hard to read. The head line holds only the connection and the number of players, and it comes back when the map or the panel closes. With up to three players nothing changes
+- **Follow-up:** none
