@@ -60,6 +60,7 @@ internal sealed class MenuProfilePane
             index++;
         }
 
+        Place(selector: selector);
         _root.GetNode<LineEdit>(path: "Menu/Name").Text = _services.Identity.Selected?.DisplayName ?? "";
         Feedback(failure: _services.Identity.FailureReason);
     }
@@ -108,6 +109,18 @@ internal sealed class MenuProfilePane
             CampCopyArgument.Integer(name: "number", value: profile.Ordinal),
             CampCopyArgument.Label(name: "name", value: profile.DisplayName),
         ]);
+    }
+
+    /// <summary>Gives a long name of the chosen profile the room that it needs.</summary>
+    private void Place(OptionButton selector)
+    {
+        _gateway.RequireThread();
+        float text = selector.GetThemeFont(name: "font").GetStringSize(text: selector.Text,
+                fontSize: selector.GetThemeFontSize(name: "font_size")).X;
+        float frame = selector.GetThemeStylebox(name: "normal").GetMinimumSize().X
+                + selector.GetThemeIcon(name: "arrow").GetWidth()
+                + selector.GetThemeConstant(name: "arrow_margin");
+        (selector.OffsetLeft, selector.OffsetRight) = ProfileRowPlace.Edges(text: text, frame: frame);
     }
 
     /// <summary>Shows the text of a fault of the profiles. <paramref name="failure"/> is its key.</summary>

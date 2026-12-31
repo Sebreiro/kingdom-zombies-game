@@ -1117,3 +1117,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** play fewer pairs; give one run six pairs; share the start of a run between tests
 - **Chosen:** the second one. Each run renames all six places, and over six runs each place gets each name, so all 36 pairs are still played and loaded. The class takes 7.4 s. Preparing a run takes 4 to 30 ms, so a shared start saves little. The other nine slowest classes spend their time on the play or on the measurement itself and stay as they are.
 - **Follow-up:** none
+
+## U-126: A long profile name widens its list in the main menu
+
+- **Step:** execute 09-21, task 2
+- **Kind:** game bug, repaired in its own commit
+- **Question or problem:** Rendered check 1 wants a name of 40 Chinese characters whole in the main menu. The list of the profiles is 640 px wide and cut the name without a sign.
+- **Options:** a smaller font; two lines in the list; a wider list for a long name
+- **Chosen:** the last one. The list grows on both sides, up to 1,200 px. A short name keeps the 640 px of the other fields, so the menu looks as before.
+- **Follow-up:** the first window run must show that the wide list looks right. The heading of the inventory still cuts such a name with an ellipsis and a tooltip, as its own rule says
