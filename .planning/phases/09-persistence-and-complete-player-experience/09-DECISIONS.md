@@ -1081,3 +1081,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** change the page of the hub; leave the text unchecked; check what only the long line can cause
 - **Chosen:** the last one. The self-test finds the 2,048 letters in the source of the page. In the window, wrapping is off, and Ctrl and End must move the view at least 8,192 pixels to the right (4 for each letter). Only the end of a line of this length does that. The number is kept in the record of the row.
 - **Follow-up:** 09-23 sees the row in a window for the first time
+
+## U-122: The reader of the debugger packets takes a text up to the size of a packet
+
+- **Step:** execute 09-20, task 3
+- **Kind:** fix in a tool
+- **Question or problem:** `native-observer.cjs` ended the session with `DEBUG_STRING_LIMIT` at a text of more than 65,536 bytes. The pages `TXT-01` and `TXT-02` show the whole catalog with 887,463 and 973,945 bytes. A packet may have 1 MiB.
+- **Options:** make the pages of the hub shorter; leave their text unchecked; take the limit of the packet for a text too
+- **Chosen:** the last one. The packet limit still holds, so nothing larger comes in than before. A self-test reads a text of the largest allowed size and refuses one byte more.
+- **Follow-up:** the largest packet of `TXT-02` has 990,192 bytes. About 58 KB are left until the limit. The self-test `LongTexts_OfTheTextPages_FitOnePacketOfTheDebugger` turns red before a window run does. The file is an input of 18 older hub rows, so 09-23 may have to run them again
+
+## U-123: The step of H26 reads the status line of the sound page itself
+
+- **Step:** execute 09-20, task 3
+- **Kind:** design
+- **Question or problem:** The plan compares a part of the line `Status` in a checkpoint. The line holds the running time. A checkpoint needs two equal looks at the whole value, so it never settles.
+- **Options:** leave the line out; change the page; read the line in the step
+- **Chosen:** the last one. The step waits for `Muted · Sound muted` and the full warning in one look, keeps the line in the record, and fails without it. The checkpoint compares the loops and the switch.
+- **Follow-up:** none
