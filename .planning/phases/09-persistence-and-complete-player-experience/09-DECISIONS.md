@@ -1396,3 +1396,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** ignore the mouse for 500 ms after the arrival; ignore only a press that the system calls the second one of a double click; leave it
 - **Chosen:** the second. It needs no clock and no rule in a screen: the engine marks such a press. The first press that is no second one ends the rule, so no later double click is lost. The run is saved in both cases
 - **Follow-up:** none
+
+## U-157: Two launches of the packaged game are told apart by their times, not by their process numbers
+
+- **Step:** execute 09-22, task 3, round 2
+- **Kind:** a test that was wrong, decided by the orchestrator
+- **Question or problem:** `export.portability` failed in run `e92c2435` because Windows gave the second launch the process number of the first one. Nothing was wrong with the package (2-17)
+- **Options:** run the row again; compare the time when each process began; compare the times that the tool writes for each launch
+- **Chosen:** the last one. The first launch must have ended before the second one began, so they are two processes. The same rule stands in the check of the receipt, which now has both times of each launch. A receipt that names one launch twice is still refused. The unit test has the same process number twice, and it was seen red with the old rule
+- **Follow-up:** none

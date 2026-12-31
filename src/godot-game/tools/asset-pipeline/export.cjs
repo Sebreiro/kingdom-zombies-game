@@ -383,6 +383,15 @@ function hostTrace(context,name,directory){
     registeredInstallationProbe:trace.includes('Found registered install location'),sharedStoreDiscovery:trace.includes('Shared store (global)'),
     limit:'Installed SDK/registry exists; resolved local dependencies do not claim a machine without those installations'};
 }
+// Two launches of one package are two processes when the first one had ended before the second one began. Their process
+// numbers prove nothing: Windows may give the second one the number that the first one had. The tool makes a new
+// `launchId` for each observation, so it only shows that a receipt does not name one launch twice.
+function launchedApart(launches){
+  const instant=value=>typeof value==='string'&&!Number.isNaN(Date.parse(value));
+  return launches?.length===2&&launches.every(row=>instant(row.startedAt)&&instant(row.finishedAt)&&
+    Date.parse(row.startedAt)<=Date.parse(row.finishedAt))&&
+    Date.parse(launches[0].finishedAt)<=Date.parse(launches[1].startedAt)&&launches[0].launchId!==launches[1].launchId;
+}
 function validatePortableReceipt(root,build,receipt){
   const pin=document(root,PIN),directory=path.posix.dirname(build.package.path);
   const absolute=path.resolve(root,directory),files=dependencies(absolute,pin).rows;
@@ -394,8 +403,7 @@ function validatePortableReceipt(root,build,receipt){
     'RENDERED_PORTABLE_TARGET');
   need(equal(files,receipt.files)&&resolve(receipt.portable)===absolute&&resolve(receipt.executable)===resolve(build.package.path)&&
     resolve(receipt.pck)===resolve(build.pck.path)&&receipt.pckSha256===build.pck.sha256,'RENDERED_PORTABLE_CLOSURE');
-  need(equal(receipt.renderedFixtures,build.renderedFixtures)&&receipt.launches?.length===2&&receipt.runtime?.length===2&&
-    new Set(receipt.launches.map(row=>row.pid)).size===2&&new Set(receipt.launches.map(row=>row.launchId)).size===2,
+  need(equal(receipt.renderedFixtures,build.renderedFixtures)&&receipt.runtime?.length===2&&launchedApart(receipt.launches),
     'RENDERED_PORTABLE_RELEASE');
   const native=require('./native-observer.cjs');
   const marker=native.runtimeMarker(receipt.launches[0].managedRuntime);
@@ -610,6 +618,6 @@ async function exportTracer(context){
     genuineTemplate:true,nativeInspection:executed,packagedResources:resources,portableCompletion:true,acceptance:'pending-04-32/04-33'};
 }
 module.exports={EXPORT_PATHSPEC,digest,snapshot,templates,cleanEnvironment,runtimeEnvironment,cleanCommand,inventory,dependencies,pack,packBytes,
-  RENDERED_FIXTURES,renderedFixture,verifyRenderedFixture,packaged,probe,packagedProbe,mountPackage,portable,hostTrace,validatePortableReceipt,
+  RENDERED_FIXTURES,renderedFixture,verifyRenderedFixture,packaged,probe,packagedProbe,mountPackage,portable,hostTrace,launchedApart,validatePortableReceipt,
   validatePortableEnvironment,cloneOutput,missingCoreClr,
   negatives,exportTracer,buildPackage,buildGameplayProbe,verifyInputs,sourceContract,authoringMember,authoringTrace};

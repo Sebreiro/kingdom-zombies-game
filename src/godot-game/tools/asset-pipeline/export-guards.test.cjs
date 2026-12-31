@@ -4,7 +4,7 @@
 // path.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const {authoringMember, authoringTrace} = require('./export.cjs');
+const {authoringMember, authoringTrace, launchedApart} = require('./export.cjs');
 
 const legacy = digit => ['.', 'phase', digit].join('');
 
@@ -19,6 +19,24 @@ test('a packaged member under any .local folder or a legacy folder is authoring 
     'content/local/a.json', 'project.binary']) {
     assert.equal(authoringMember(name), false, name);
   }
+});
+
+test('two launches are apart when the first one ended before the second one began, whatever their process numbers are', () => {
+  const at = second => new Date(Date.UTC(2026, 11, 31, 12, 0, second)).toISOString();
+  const first = {pid: 4711, launchId: 'one', startedAt: at(0), finishedAt: at(5)};
+  const second = {pid: 4711, launchId: 'two', startedAt: at(5), finishedAt: at(9)};
+  assert.equal(launchedApart([first, second]), true, 'Windows gave the same number again');
+  assert.equal(launchedApart([first, {...second, pid: 4712}]), true);
+  for (const [name, launches] of Object.entries({
+    'both at the same time': [first, {...second, startedAt: at(4)}],
+    'the other order': [second, first],
+    'one launch twice': [first, {...second, launchId: 'one'}],
+    'an end before its start': [{...first, startedAt: at(6)}, second],
+    'no end': [{...first, finishedAt: undefined}, second],
+    'no time': [first, {...second, startedAt: 'soon'}],
+    'one launch': [first],
+    'none': undefined,
+  })) assert.equal(launchedApart(launches), false, name);
 });
 
 test('a host trace through the resolved shared root is refused whatever the root is named', t => {

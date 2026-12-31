@@ -239,13 +239,17 @@ async function portability(context){
     stopped.streamsClosed&&!stopped.cleanupError&&stopped.code!==0,
     'PORTABLE_INTERRUPTION_IDENTITY');
   const relaunch=await tool.portable(context,'clean-relaunch',clean,contract);
-  need(initial.result.pid!==relaunch.result.pid&&initial.result.launchId!==relaunch.result.launchId&&
+  const launches=[['clean-start',initial],['clean-relaunch',relaunch]].map(([name,{result}])=>{
+    const {startedAt,finishedAt}=document(context.directory,name+'.command.json');
+    return {...result,startedAt,finishedAt};
+  });
+  need(tool.launchedApart(launches)&&
     initial.result.packageSha256===relaunch.result.packageSha256&&equal(tool.inventory(clean),closure.rows),
     'PORTABLE_RELAUNCH_IDENTITY');
   tool.verifyInputs(built);
   const receipt={revision:context.revision,nonce:context.nonce,portable:clean,
     executable:inside(clean,'KingdomZombies.exe'),pck,pckSha256:relaunch.result.packageSha256,files:closure.rows,delivered,
-    launches:[initial.result,relaunch.result],observerControls:relaunch.controls.length,
+    launches,observerControls:relaunch.controls.length,
     runtime:[initial.runtimeResolution,relaunch.runtimeResolution],
     fixtureScope:'Pin-matched editor observations with genuine PCK variants and exported assemblies',
     variants:{missing,aliases,reordered,changed},renderedFixtures,controls,interruptedPid:stopped.pid,
