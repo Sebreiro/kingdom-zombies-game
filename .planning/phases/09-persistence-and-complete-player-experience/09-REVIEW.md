@@ -620,6 +620,18 @@ No check became weaker. One test moved, and three comparisons of process numbers
 | `timing.test.cjs` | Two new tests for these times | 3-04 |
 | `export.cjs` | `validatePortableReceipt` is gone. No test and no check used it | 3-05 (U-161) |
 
+### Changed in round 4
+
+No check became weaker.
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `ScreenClickTests.cs` | Three new cases: no press reaches a choice in the first 500 ms after a failed exit save, and on every other screen a first press counts at once. The older cases give a time now. Where they click on the page after a failed save, this is 500 ms later than before. The case with the real `RunExit` also sends a third press | 4-01. The rule needs the time (U-162) |
+| `persistence/exit.cjs` | A third press without a mark after "Save and leave" and after "Retry save". The single click that must count waits for the half second | 4-01, stricter. Seen red |
+| `persistence-solo.cjs`, `persistence-surfaces.cjs` | They wait for the half second before they click "Return to play" after a failed save | 4-01. Without it the click could reach nothing |
+| `campaign-headless.cjs` | `pressAgain` can send more than one press. Its callers send the same as before | 4-01 |
+| `survivors-headless.cjs` | `survivors.headless.inventory` opens the inventory with the button of the HUD and presses the backpack again | 4-03, stricter. Seen red |
+
 ### Closing steps
 
 Before the phase ends, these two commands must print `texts=0` and `open=0`:
@@ -684,6 +696,22 @@ No finding of round 3 is open. The last commit with code is `0990bf3f`. All runs
 | Rows with a window | Not run |
 
 Not proven: that Windows and the engine mark the second press of a real double click, because the rows send this mark themselves. The restart in the LAN profile row with the new times. The two rows of the walk over all screens in a real window. Plan 09-23 runs the rows with a window.
+
+### State of the checks after round 4
+
+No finding of round 4 is open. The last commit with code is `98a8c362`. All runs below are on it, on 2026-12-31.
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --pr` | Passed 4 of 4, run `5283198b`, 7.7 minutes. The strict build is one of the four. `basic.pure`: 6,021 of 6,021 tests in 318.6 s, and the limit is 360 s |
+| 11 rows `persistence.headless.*`, 12 rows `survivors.headless.*`, `survivors.packaged` and `campaign.headless.lan.outcomes` | Passed 25 of 25, run `32ac4d79`, 12.0 minutes |
+| Driver tests of Node, 27 files | Passed |
+| The two commands of "Closing steps" | `texts=0` and `open=0` |
+| Dry runs of `persistence.solo.surfaces` and `persistence.solo.screens` | Both came to the end, runs `2905e86d` (87 files) and `ad99d457` (43 files). They ran without a window, so they are no evidence from a window |
+| Other rows `campaign.headless.*` and `camp.headless.*`, asset rows, rows of `lan-checks` | Not run again after round 3. Of the rules, only the one for the page after a failed exit save changed |
+| Rows with a window | Not run |
+
+Not proven: how Windows and the engine mark the third press of real quick clicks, because the row sends its presses itself. For this page it does not matter any more. The points under "Not proven" of round 3 stay open for 09-23.
 
 ## Review brief
 
@@ -4333,7 +4361,7 @@ The changes against the base that turn or loosen an older expectation have a rec
 | ID | Lane | Own number | Severity | Finding | Answer |
 | --- | --- | --- | --- | --- | --- |
 | 3-01 | R3-Game | R3-Game-1 | P2 | The second press of a double click on "Save and leave" can press "Leave without saving" | Repaired in `a84230e5` (U-159): when the screen, the page of the menu or a panel over the world changed after the first press, the second press of the double click reaches nothing. Tests: `ScreenClickTests`, among them one with the real `RunExit` and the page of the failed save, and `persistence.headless.exit`, which presses "Save and leave" and "Try again" twice with a broken save folder and then plays on with one click. The row was red on the old code (run `de7dff2b`). The rule of 2-04 is part of this one, and its test moved with it. |
-| 3-02 | R3-Game | R3-Game-2 | P3 | The second press of a double click on "New run" after a defeat can change a value of the new run | Repaired in `a84230e5` by the same rule. `persistence.headless.settings` was red on the old code (run `cd736f3e`): a value of the new run changed. **Covered:** Leave, the end of a session, a failed save and each of its three answers, a defeat to New run, Load and Main menu, the victory card to the question of leaving, every entry of the main menu, the pages of the settings, Start and Back of a new run, Back and the change between the lists in Load, joining, cancelling and Back on the LAN, and a panel that opens or closes over the world. Two of them were real faults that nobody had reported: "New solo run" lay over a value of the new run, and with long texts "Main menu" on the victory card lay over the answer "Leave" (`campaign.headless.lan.outcomes`, red with the rule broken, runs `74dc4607` and `b4a661d3`). **Not covered, because nothing can go wrong:** Quit holds all input until the game is closed. The question before Delete stands inside the screen Load, away from the button that opened it. "Continue" on the victory card leaves only the world below, so a second press is one blow at most. A click inside one panel is a click on the same screen. A press that the system does not call a second one always counts, so no single click is lost. A double click on one screen still counts twice. |
+| 3-02 | R3-Game | R3-Game-2 | P3 | The second press of a double click on "New run" after a defeat can change a value of the new run | Repaired in `a84230e5` by the same rule. `persistence.headless.settings` was red on the old code (run `cd736f3e`): a value of the new run changed. **Covered:** Leave, the end of a session, a failed save and each of its three answers, a defeat to New run, Load and Main menu, the victory card to the question of leaving, every entry of the main menu, the pages of the settings, Start and Back of a new run, Back and the change between the lists in Load, joining, cancelling and Back on the LAN, and a panel that opens or closes over the world. Two of them were real faults that nobody had reported: "New solo run" lay over a value of the new run, and with long texts "Main menu" on the victory card lay over the answer "Leave" (`campaign.headless.lan.outcomes`, red with the rule broken, runs `74dc4607` and `b4a661d3`). **Not covered, because nothing can go wrong:** Quit holds all input until the game is closed. The question before Delete stands inside the screen Load, away from the button that opened it. "Continue" on the victory card leaves only the world below, so a second press is one blow at most. A click inside one panel is a click on the same screen. A press that the system does not call a second one always counts, so no single click is lost. A double click on one screen still counts twice. **Note of 2026-12-31, round 4:** when this was written, only `ScreenClickTests` looked at the panel over the world, and with values of its own. No row did. Since 4-03 one does. And one single click can be lost, see 4-02. |
 | 3-03 | R3-Rest | R3-Rest-01 | P2 | Both rows of the walk over all screens cannot pass any more, because two controls have their long text in capitals | Repaired in `f2b055a4`: the rule finds the long test text in capitals too. Each of the two driver tests has one more case in capitals that was red before. A delivered text with an ellipsis stays a fault, also in capitals. Dry runs without a window: `persistence.solo.surfaces` and `persistence.solo.surfaces-large` came to the end with all 87 files each. They are no evidence from a window. |
 | 3-04 | R3-Rest | R3-Rest-02 | P3 | The wrong rule about process numbers stands in three more required checks | Repaired in `c074fb24` (U-160): the three places compare when each process began with when the one before ended. The check of the evidence behind the two LAN rows had the same rule, so it is repaired too. Two processes that run at the same time keep the comparison of their numbers. Two new tests in `timing.test.cjs`. The first one was red on the old rule with `PEER_PID`. The place in `lan-checks/scenarios.cjs` belongs to a row with a window and did not run. |
 | 3-05 | R3-Rest | R3-Rest-03 | P3 | The second place of 2-17 is code that nobody calls | Removed in `0990bf3f` (U-161). No check got lost: `c993ea07` removed the callers on purpose and left this function behind. The answer of 2-17 says that two places were repaired. Only the first one, in `cases/export-portability.cjs`, was ever run. |
@@ -4616,6 +4644,143 @@ In order.
 - `V/ConfigurationFieldTests.cs`: lines 60 to 150 and the end were not seen. `V/DocumentationTests.cs`, `V/FightFixtureTests.cs`, `V/FightHeavyBlowTests.cs`, `V/PinEdgeTests.cs`: the changed tests and what they use.
 - `L/asset-pipeline/cases/data-campaign.cjs`: only the change and the list of pins.
 - `L/player-text/scan.test.cjs`: from line 90 to 135.
+
+### Round 4
+
+1 fresh agent read the repairs of round 3, commit `08869c2a` against `3276581f`, with every caller of what changed. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. The round has no P0, P1 or P2, so the review ends here. The three findings are answered below.
+
+#### Answers of round 4
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 4-01 | R4 | R4-01 | P3 | The third press of quick clicks on "Save and leave" can still press "Leave without saving" | Repaired in `99353bad` (U-162), in the way that the review proposed: the three choices take no press of the mouse in the first 500 ms after their page shows, as on the defeat screen. This holds for a third press and for a click out of impatience while "Saving" shows, which has no mark either. The keyboard does not wait. On every other screen a press that is no second one still counts at once, so quick blows after a closed panel all count. **Red without the wait:** three cases of `ScreenClickTests`, and `persistence.headless.exit` with "a third press after LeavePage/Confirm chose Retry" (run `ada0b346`). The row sends the third press to "Retry save" only. There it does no harm when a busy PC sends it too late, and the row tries again then. The rule does not know the buttons, so it is the same for the other two. Two rows with a window click a choice on this page, and they wait now. |
+| 4-02 | R4 | R4-02 | P3 | A key that closes or opens a panel between two clicks makes the second click reach nothing | Accepted without a change of the rule (U-163). A key, or the network, that opens or closes a panel between two quick clicks at one place takes the second click. It costs one click, in a fight one blow, and the next click counts at once. To let that click through, the game would have to know whether the key or the first click brought the screen, and a wrong answer brings back 3-01 and 3-02. The comment of `ScreenClick` and U-163 name the case. This corrects "no single click is lost" in U-159 and in the answer to 3-02. |
+| 4-03 | R4 | R4-03 | P3 | No proof looks at the third value of `Shown`, the panel over the world | Repaired in `98a8c362`: `survivors.headless.inventory` clicks the inventory button of the HUD. Only the panel over the world changes, not the screen and not the page. Then the row presses the backpack as the second press of a double click, and nothing takes it. The next click does. **Red without `CapturesWorld` in `RunFlow.Shown`:** the press reached the backpack (run `ada0b346`). The answer to 3-02 called the panel covered when only the rule had a test for it. It has a note now. |
+
+#### Full text of round 4
+
+The text of the reviewer is unchanged. Only the headings stand two levels lower, and each finding has its ID in front.
+
+### Round 4, lane R4
+
+- Commit read: `08869c2a`. Change: `3276581f..08869c2a`. HEAD was this commit and no file differed from it when I looked.
+- `F` is `src/godot-game/game/foundation`, `V` is `src/godot-game/tests/verification`, `S` is `src/godot-game/tests/scenarios`, `L` is `src/godot-game/tools`.
+- By reading only. No build, no test, no game.
+
+#### Result
+
+P0: 0. P1: 0. P2: 0. P3: 3.
+
+The five answers of round 3 do what they say. The time comparison fails when a restart did not happen. I found no crash, no lost save and no leak in the change. The three findings are limits of the new click rule and of its proof.
+
+#### Findings
+
+##### 4-01: R4-01 (P3): The third press of quick clicks on "Save and leave" can still press "Leave without saving"
+
+- **Place:** `F/setup/ScreenClick.cs:27-32` (`_changed &= second`); `F/FoundationRoot.cs:239-244` (`Holds`); `F/menu/RunMenuExitPane.cs:77-90` (the choices work at once).
+- **Condition:** the exit save fails, and the player clicks three times quickly on the confirm button. Or the player clicks again out of impatience while "Saving" shows, and the page with the choices comes just before that press.
+- **Path:**
+  1. Press 1 is a first one. Its release starts the save. `HoldsInput` is true.
+  2. Press 2 is marked as the second one. `HoldsInput` swallows it.
+  3. The save fails. The page with the three choices shows.
+  4. Press 3 is a first one again, because the system counts in pairs. `IsOld(second: false)` clears the mark and lets it through.
+  5. It lands on the choice below the pointer. By the places in 3-01, that is "Leave without saving" or "Return to play".
+- **Consequence:** the run closes without a save, and the progress since the last save is lost. This is the consequence of 3-01, with one more click.
+- **Why P3 and not P2:** it needs a failed save and a third press in the short time before the player can react. A double click is a common habit. Three presses at this moment are not.
+- **About the reason in U-159:** "no single click is lost" is a good rule for screens where a wrong click costs little. This page is the one place where a wrong click can cost a run. The defeat screen has a guard of 500 ms for the same reason (`F/campaign/OutcomeState.cs:99`).
+- **Rule:** a run must not be lost between a button and the finished save.
+- **State:** the path in the code is confirmed. That the third press has no mark is assumed. It is how Windows counts.
+- **Smallest repair:** the three choices take no mouse press in the first 500 ms after their page shows. The keyboard needs no guard, because the focus starts on "Try again". Or write in U-159 that this is accepted.
+
+##### 4-02: R4-02 (P3): A key that closes or opens a panel between two clicks makes the second click reach nothing
+
+- **Place:** `F/setup/ScreenClick.cs:18-32`; `F/setup/RunFlow.cs:350-361` (`Shown`, third value); `F/FoundationRoot.cs:99-104`; `F/world/FoundationWorldInput.cs:415-424`.
+- **Condition:** the player clicks an item in the inventory, closes it with its key, and strikes at the same place. Both clicks lie within the double click time and within a few pixels.
+- **Path:**
+  1. The first press is a first one and clears the mark.
+  2. The key closes the panel. `covered` goes from true to false, so `See` sets the mark.
+  3. The system marks the next press as the second one. `IsOld` gives true, and the event is handled.
+  4. `FoundationWorldInput.Click` never gets it. `FoundationHandInput.Press` is not called, so `_swinging` stays false. Holding the button strikes nothing either.
+- **Consequence:** one blow is lost in a fight, and the player must press again. Before `a84230e5` this blow was struck. The same can happen when a panel closes by itself because the host fell silent.
+- **Rule:** the class comment and U-159 say that no wanted click is lost: "One click can bring another screen". Here a key brought it and not the click.
+- **State:** the path is confirmed. How often a player does this is unknown. It needs a pointer that stands still.
+- **Smallest repair:** none in the code. Say in U-159 and in the comment that a change by a key or by the network counts too. If it should be exact, a fresh key press that changes the screen can clear the mark.
+
+##### 4-03: R4-03 (P3): No proof looks at the third value of `Shown`, the panel over the world
+
+- **Place:** `F/setup/RunFlow.cs:358`; `V/ScreenClickTests.cs:60-71`; the answer to 3-02.
+- **Condition:** somebody removes `Workspace.CapturesWorld` from `Shown`, or puts a wrong value there.
+- **Consequence:** every test stays green. The unit test writes `covered` by hand. The rows that send a second press are the failed exit save, the settings and the victory card (`pressAgain` in `S/persistence/exit.cjs:255`, `S/persistence/settings.cjs:155`, `S/campaign-headless.cjs:1113`). In each of them the screen or the page changes too. The answer to 3-02 lists "a panel that opens or closes over the world" as covered, and "Not proven" does not name this gap.
+- **What a player would see:** the second press of a double click on a row of the target list would order something in the panel that just opened.
+- **State:** confirmed.
+- **Smallest repair:** one step in a camp row: click a target row that opens a panel, then `pressAgain` on a button of that panel, and compare the requests. Or name the gap under "Not proven".
+
+#### The answers of round 3
+
+| ID | Does the code do what the answer says? | New fault? | Can its test fail? |
+| --- | --- | --- | --- |
+| 3-01 | Yes for the double click. See R4-01 for a third press | R4-02 | Yes. `exit.cjs` presses all three choices. Without the call of `See` in `RunFlow.Step` the part with "Try again" fails, because the page is the same before and after |
+| 3-02 | Yes | No | Yes for the screen and the page. No for the panel, see R4-03 |
+| 3-03 | Yes. `/i` changes nothing else, and the list of panels is the same | No | Yes. Capitals pass, and a delivered text in capitals is refused, in both files |
+| 3-04 | Yes, in all three places and in the evidence | No | Yes, see below |
+| 3-05 | Yes. No caller is left outside of `.planning`. What the function used still has other users | No | Dead code |
+
+#### The points of my task
+
+##### Can the click rule swallow a press that the player meant?
+
+- **Quick blows in play:** no. Nothing in `Shown` changes while the world is free. The list of targets does not count as cover, and its short pulse (`F/campaign/CampaignWorkspace.cs:201-207`) begins and ends inside one call, so no frame and no press sees it.
+- **A bag that opens slowly:** a blow ends the opening, so no window comes between two blows.
+- **A value with plus and minus, a double click on a bag or on food:** the screen stays the same, so both presses count.
+- **A change by the network:** the second press reaches nothing. For a lost host this is good, because Quit can lie there. A first press always counts.
+- **The controls page:** a field that waits for a button has its own rule for the second press. It is not touched, because the page is the same.
+- **Keyboard:** never swallowed. Only presses of the mouse are asked. See R4-02 for a key between two clicks.
+- **Touch:** the engine makes mouse presses from it and marks a double tap. The same rule holds. Not tried.
+- **Automation:** a request marks the second press itself. Older requests have no mark, so nothing changes for them. In a window the system sets the mark, and a driver would have to click the same pixel twice within the double click time with a new screen in between. I found no such pair in the calls that I read. The rows with a window did not run.
+- **A mark that stays on:** it ends with the next first press, also of another button or of the wheel. That press works. So a mark can never block two clicks.
+- **The release after a swallowed press:** it goes on, but no button and no item has a press, so it does nothing (`F/inventory/InventoryPanePointer.cs:206-225`).
+
+##### Can the rule let through a press that it should stop?
+
+- A third press: R4-01.
+- The question before Delete in Load: same screen, but its card lies away from the button. The reason in the answer is right.
+- A turn of the wheel between the two presses clears the mark. This needs a turn within half a second. Harmless in practice.
+
+##### Can the time comparison fail when a restart did not happen?
+
+Yes, in each place.
+
+- **One process twice:** `inTurn([a, a])` is false, because its end is after its start.
+- **The first one still runs:** it has no end, so the result is false.
+- **No time or a wrong time at the start:** false.
+- **Two processes with one number at the same time:** `apart` is false, and the evidence says `PEER_PID` or `OWNED_PROCESS_PIDS`.
+- **The clock:** all times come from `process.hrtime` of the runner. A change of the PC clock cannot disturb them.
+- **The order of writing:** `launchedAt` is taken directly before the start, and the end when the runner sees the exit. So a real restart always passes.
+- **`survivors.packaged`:** the six launches wait for each other, so the times fail only when an exit is missing or somebody changes the order. The real proof stands beside it: the launch ID and the process number in the list of loaded files. Nothing became weaker.
+- **`terminal.json` in the headless evidence:** every peer of these rows goes through `cleanup`, which writes the file before the evidence reads it.
+- **`ADDITIONAL_PID_SUBSTITUTION` (`L/lan-checks/evidence.cjs:162`)** still compares numbers. This is right: the three extra processes of `rendered.admission` start while the four others live.
+
+#### Hand-off points of my files
+
+| Point | Answer |
+| --- | --- |
+| A-06, a disk that hangs | Not changed in this round. The new class has no part in it |
+| Long world step (U-109), `FoundationRoot._Process` | Not changed |
+| Can an exported game reach the automation? | Not changed. `Tick` and the new mark stand behind `#if DEBUG` |
+| A kill only for named rows | Not changed in `terminal.cjs`. Only `span` is new |
+| Room in `RunFlow` | `ScreenClick` stands in its own file. The result of `--pr` in the review page covers the limit |
+| The judge that accepts an ellipsis (U-129) | Still asks for the words of the long test text. No delivered text passes |
+
+#### Questions and suggestions, no findings
+
+- `OWNED_PROCESS_PIDS` has no test with two equal numbers. The rule behind it has one. A fault there would only refuse good evidence.
+- `inTurn` takes a last process whose end is not a number as one that still runs. `validate` refuses such a record elsewhere.
+
+#### Files not read, or read only in part
+
+- Read whole: `FoundationRoot.cs`, `FoundationAutomation.cs`, `RunExit.cs`, `RunFlow.cs`, `ScreenClick.cs`, `persistence/exit.cjs`, `persistence/settings.cjs`, `ScreenClickTests.cs`, `evidence.cjs`, `network.cjs`, `lan-checks/scenarios.cjs`, `terminal.cjs`.
+- Read in part, the change and its neighbours: `campaign-headless.cjs`, `persistence-window.test.cjs`, `survivors-drivers.test.cjs`, `survivors-packaged.cjs` (not lines 61 to 394), `survivors-rendered.cjs`, `RunExitTests.cs` (not the last part), `export.cjs` (not lines 131 to 364 and 401 to 469), `required-cases.json`, `timing.test.cjs` (not the first 59 lines and the end).
+- No file of the list is unread.
 
 ## Pictures
 
