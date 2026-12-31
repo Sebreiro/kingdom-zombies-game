@@ -20,7 +20,12 @@ internal static class StartLook
         ];
         foreach ((string state, Color fill) in looks)
         {
-            button.AddThemeStyleboxOverride(name: state, stylebox: new StyleBoxFlat { BgColor = fill });
+            button.AddThemeStyleboxOverride(name: state, stylebox: new StyleBoxFlat
+            {
+                BgColor = fill,
+                ContentMarginLeft = Room,
+                ContentMarginRight = Room,
+            });
         }
 
         foreach (string state in new[] { "font_color", "font_hover_color", "font_pressed_color",
@@ -41,8 +46,8 @@ internal static class StartLook
             BgColor = selected ? StylePalette.StartRowSelected : plain,
             BorderColor = StylePalette.StartAccent,
             BorderWidthLeft = selected || focused ? Line : 0,
-            ContentMarginLeft = 16,
-            ContentMarginRight = 16,
+            ContentMarginLeft = Room,
+            ContentMarginRight = Room,
             ContentMarginTop = 8,
             ContentMarginBottom = 8,
         };
@@ -115,6 +120,8 @@ internal static class StartLook
         return label;
     }
 
+    /// <summary>The free room at both sides of the text of a button, with its frame.</summary>
+    private const int Room = 16;
     private const int Line = 4;
     private const int ErrorLine = 2;
 }

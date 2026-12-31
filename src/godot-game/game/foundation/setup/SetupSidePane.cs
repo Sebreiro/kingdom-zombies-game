@@ -8,7 +8,7 @@ namespace KingdomZombies.Foundation.Setup;
 
 /// <summary>
 /// Draws one use of the panel beside the values: a title, lines with a word before them, and sentences. Long texts
-/// wrap, and the panel scrolls.
+/// wrap, a word that has no room beside its line stands above it, and the panel scrolls.
 /// </summary>
 internal sealed class SetupSidePane
 {
@@ -47,10 +47,11 @@ internal sealed class SetupSidePane
         Add(parent: _lines, text: _copy.Text(id: side.Title), size: 24, color: title);
         foreach ((string label, string value) in side.Pairs)
         {
-            var row = new HBoxContainer();
-            row.AddThemeConstantOverride(name: "separation", constant: 8);
+            var row = new BoxContainer();
             _lines.AddChild(node: row);
             Label word = Add(parent: row, text: label, size: 16, color: StylePalette.StartQuiet);
+            row.Vertical = LongText.Wider(label: word, room: WordWidth, gateway: _gateway);
+            row.AddThemeConstantOverride(name: "separation", constant: row.Vertical ? 0 : 8);
             word.CustomMinimumSize = new Vector2(x: WordWidth, y: 0);
             word.SizeFlagsHorizontal = Control.SizeFlags.Fill;
             word.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;

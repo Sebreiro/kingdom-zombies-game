@@ -120,6 +120,7 @@ internal sealed class MenuProfilePane
         float frame = selector.GetThemeStylebox(name: "normal").GetMinimumSize().X
                 + selector.GetThemeIcon(name: "arrow").GetWidth()
                 + selector.GetThemeConstant(name: "arrow_margin");
+        selector.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         (selector.OffsetLeft, selector.OffsetRight) = ProfileRowPlace.Edges(text: text, frame: frame);
     }
 

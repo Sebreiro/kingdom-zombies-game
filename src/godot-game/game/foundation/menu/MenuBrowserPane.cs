@@ -37,6 +37,7 @@ internal sealed class MenuBrowserPane
             root.GetNode<Button>(path: "Browser/" + path).Text = copy.Text(id: id);
         }
 
+        Arrange();
         LongText.Widen(button: root.GetNode<Button>(path: "Browser/Refresh"),
                 neighbour: root.GetNode<Control>(path: "Browser/ListHeading"), least: 0, gateway: gateway);
         LongText.Widen(button: root.GetNode<Button>(path: "Browser/JoinAddress"),
@@ -96,6 +97,7 @@ internal sealed class MenuBrowserPane
         }
 
         Tell(text: _services.Explain(refusal: refusal, copy: _copy));
+        Stack();
     }
 
     /// <summary>
@@ -173,6 +175,15 @@ internal sealed class MenuBrowserPane
         HideDetail();
     }
 
+    private const float Width = 1120;
+
+    /// <summary>How far the title reaches beside the line about the own profile.</summary>
+    private const float TitleWidth = 544;
+    private const float SummaryHeight = 48;
+    private const int SmallFont = 20;
+
+    /// <summary>Where the line about the selected session begins.</summary>
+    private const float AnswerTop = 480;
     private static readonly (string path, string id)[] _titles =
     [
         ("Title", "lan.title"), ("ListHeading", "lan.available"), ("AddressLabel", "lan.address.label"),
@@ -197,6 +208,51 @@ internal sealed class MenuBrowserPane
     /// <summary>
     /// Writes in the feedback line why the chosen session cannot be joined. It leaves every other message there alone.
     /// </summary>
+    /// <summary>
+    /// Gives a title that is longer than ours the whole width, with the line about the own profile below it. The
+    /// buttons at the bottom get a smaller font when they would leave the screen.
+    /// </summary>
+    private void Arrange()
+    {
+        _gateway.RequireThread();
+        Label title = _root.GetNode<Label>(path: "Browser/Title");
+        if (LongText.Wider(label: title, room: TitleWidth, gateway: _gateway))
+        {
+            title.OffsetRight = Width;
+            Label summary = _root.GetNode<Label>(path: "Browser/Summary");
+            (summary.OffsetLeft, summary.HorizontalAlignment) = (0, HorizontalAlignment.Left);
+            (summary.OffsetTop, summary.OffsetBottom) = (title.OffsetBottom, title.OffsetBottom + SummaryHeight);
+            foreach (string path in new[] { "ListHeading", "Refresh" })
+            {
+                Control below = _root.GetNode<Control>(path: "Browser/" + path);
+                (below.OffsetTop, below.OffsetBottom) = (below.OffsetTop + SummaryHeight,
+                        below.OffsetBottom + SummaryHeight);
+            }
+
+            _root.GetNode<Control>(path: "Browser/Scroll").OffsetTop += SummaryHeight;
+        }
+
+        Control footer = _root.GetNode<Control>(path: "Browser/Footer");
+        if (footer.GetCombinedMinimumSize().X > Width)
+        {
+            foreach (Button button in footer.GetChildren().OfType<Button>())
+            {
+                button.AddThemeFontSizeOverride(name: "font_size", fontSize: SmallFont);
+            }
+        }
+    }
+
+    /// <summary>Puts the line about the selected session below the state of the search, which can need more lines.
+    /// </summary>
+    private void Stack()
+    {
+        _gateway.RequireThread();
+        Label state = _root.GetNode<Label>(path: "Browser/Discovery");
+        float top = MathF.Max(x: AnswerTop, y: state.OffsetTop + state.GetCombinedMinimumSize().Y);
+        _root.GetNode<Control>(path: "Browser/Feedback").OffsetTop = top;
+        _root.GetNode<Control>(path: "Browser/Detail").OffsetTop = top;
+    }
+
     private void Tell(string text)
     {
         _gateway.RequireThread();

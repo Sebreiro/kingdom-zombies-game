@@ -27,8 +27,8 @@ internal sealed class LoadScreen
         _screen = Cover(tools: tools);
         Label title = Heading(name: "Title", size: 32, place: new Rect2(x: 80, y: 24, width: 1120, height: 48));
         title.Text = _copy.Text(id: "load.title");
-        Label runs = Heading(name: "RunsTitle", size: 24, place: new Rect2(x: 80, y: 80, width: 400, height: 32));
-        runs.Text = _copy.Text(id: "load.runs");
+        _runsTitle = Heading(name: "RunsTitle", size: 24, place: new Rect2(x: 80, y: 80, width: 400, height: 32));
+        _runsTitle.Text = _copy.Text(id: "load.runs");
         _runs = Pane(target: LoadFocus.Runs, place: new Rect2(x: 80, y: 120, width: 400, height: 512));
         _saves = Pane(target: LoadFocus.Saves, place: new Rect2(x: 496, y: 120, width: 704, height: 448));
         _heading = Heading(name: "SavesTitle", size: 24, place: new Rect2(x: 496, y: 80, width: 704, height: 32));
@@ -39,7 +39,7 @@ internal sealed class LoadScreen
         _notice.VerticalAlignment = VerticalAlignment.Bottom;
         _note.HorizontalAlignment = HorizontalAlignment.Center;
         _reason = StartLook.Text(name: "Reason", size: 16, gateway: tools.Gateway);
-        Place(control: _reason, place: new Rect2(x: 496, y: 576, width: 704, height: 56));
+        Place(control: _reason, place: new Rect2(x: 496, y: 576, width: 704, height: ReasonHeight));
         AddButton(target: LoadFocus.Solo, text: "load.solo", left: 496, width: 176);
         AddButton(target: LoadFocus.Hosted, text: "load.hosted", left: 688, width: 176);
         AddButton(target: LoadFocus.DeleteSave, text: "load.delete-save", left: 880, width: 176);
@@ -125,10 +125,15 @@ internal sealed class LoadScreen
 
     private const int HalfWidth = 640;
     private const int ListTop = 120;
+
+    /// <summary>The line below the saves. A longer reason takes its room from the list.</summary>
+    private const int ReasonHeight = 56;
+    private const int ReasonGap = 8;
+
     /// <summary>The height of each further line of the title. The list of the saves goes down by it.</summary>
     private const int SecondLine = 37;
-    /// <summary>A name of 40 letters needs two lines. The third one is for a language with longer words.</summary>
-    private const int MostTitleLines = 3;
+    /// <summary>A name of 40 letters needs two lines. The other ones are for a language with longer words.</summary>
+    private const int MostTitleLines = 4;
     private static readonly LoadFocus[] _footer = [LoadFocus.DeleteRun, LoadFocus.Solo, LoadFocus.Hosted,
         LoadFocus.DeleteSave, LoadFocus.Back];
     private readonly RunTools _tools;
@@ -138,6 +143,7 @@ internal sealed class LoadScreen
     private readonly LoadListPane _saves;
     private readonly Label _reason;
     private readonly Label _heading;
+    private readonly Label _runsTitle;
     private readonly Label _notice;
     private readonly Label _note;
     private readonly LoadQuestionPane _question;
@@ -160,12 +166,22 @@ internal sealed class LoadScreen
         _tools.Gateway.RequireThread();
         _reason.Text = model.Message;
         _heading.Text = model.Heading;
-        _saves.Scroll.OffsetTop = ListTop + ((Math.Min(val1: _heading.GetLineCount(),
-                val2: MostTitleLines) - 1) * SecondLine);
+        _reason.OffsetTop = _reason.OffsetBottom - Math.Max(val1: ReasonHeight,
+                val2: _reason.GetCombinedMinimumSize().Y);
+        _saves.Scroll.OffsetBottom = _reason.OffsetTop - ReasonGap;
+        _saves.Scroll.OffsetTop = Below(title: _heading);
+        _runs.Scroll.OffsetTop = Below(title: _runsTitle);
         (string title, string note)? notice = model.Notice(now: checked((long)Time.GetTicksMsec()));
         _notice.Text = notice?.title ?? "";
         _note.Text = notice?.note ?? "";
         _notice.HorizontalAlignment = model.Listed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+    }
+
+    /// <summary>Gets where a list begins, which its title pushes down with each further line.</summary>
+    private float Below(Label title)
+    {
+        _tools.Gateway.RequireThread();
+        return ListTop + ((Math.Min(val1: title.GetLineCount(), val2: MostTitleLines) - 1) * SecondLine);
     }
 
     /// <summary>Puts a control at its place in a view of 1280 x 720. A wider window keeps it in the middle.</summary>

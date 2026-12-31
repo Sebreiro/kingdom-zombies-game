@@ -83,6 +83,37 @@ internal static class LongText
         neighbour.OffsetRight = button.OffsetLeft - LongTextPlan.Gap;
     }
 
+    /// <summary>Gets whether a text needs more room on one line than this.</summary>
+    internal static bool Wider(Label label, float room, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        return label.GetThemeFont(name: "font").GetStringSize(text: label.Text,
+                fontSize: label.GetThemeFontSize(name: "font_size")).X > room;
+    }
+
+    /// <summary>
+    /// Cuts the text of a small button that keeps its width. The text gets nearly the whole button, so that a sign at
+    /// its beginning stays in view.
+    /// </summary>
+    internal static void Shorten(Button button, float width, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (button.GetCombinedMinimumSize().X <= width)
+        {
+            return;
+        }
+
+        button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        foreach (string name in new[] { "normal", "hover", "pressed", "disabled" })
+        {
+            var box = (StyleBox)button.GetThemeStylebox(name: name).Duplicate();
+            (box.ContentMarginLeft, box.ContentMarginRight) = (SmallMargin, SmallMargin);
+            button.AddThemeStyleboxOverride(name: name, stylebox: box);
+        }
+    }
+
+    private const int SmallMargin = 4;
+
     /// <summary>Gets the height that a button needs when its text wraps in this width.</summary>
     private static float Height(Button button, float width)
     {

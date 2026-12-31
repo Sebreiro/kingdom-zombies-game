@@ -28,7 +28,9 @@ internal sealed class LoadingScreen
         _coordinator = coordinator;
         _cancel = cancel;
         _screen = Cover(root: root, gateway: gateway);
-        AddText(name: "Title", size: 32, top: 208, height: 48).Text = copy.Text(id: "join.title");
+        Label title = AddText(name: "Title", size: 32, top: 208, height: 48);
+        title.Text = copy.Text(id: "join.title");
+        title.GrowVertical = Control.GrowDirection.Begin;
         _name = AddText(name: "Name", size: 24, top: 272, height: 32);
         _name.MaxLinesVisible = 2;
         _name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
@@ -98,6 +100,7 @@ internal sealed class LoadingScreen
         });
         _wait.Text = _copy.Format(id: "join.wait", CampCopyArgument.Integer(name: "count",
                 value: guest.Lifetime.JoinMilliseconds / 1000));
+        (_button.OffsetTop, _button.OffsetBottom) = (Lowest(), Lowest() + 48);
         if (!_button.HasFocus())
         {
             _button.GrabFocus();
@@ -112,6 +115,7 @@ internal sealed class LoadingScreen
     }
 
     private const int HalfWidth = 640;
+    private const int CancelTop = 440;
     private const int TextLeft = 320;
     private const int TextWidth = 640;
     private readonly MainThreadGateway _gateway;
@@ -158,13 +162,21 @@ internal sealed class LoadingScreen
         return label;
     }
 
+    /// <summary>Gets where the button begins: at its place, or below a longer line about the time.</summary>
+    private float Lowest()
+    {
+        _gateway.RequireThread();
+        return Math.Max(val1: CancelTop, val2: _wait.OffsetTop + _wait.GetCombinedMinimumSize().Y + 24);
+    }
+
     private Button AddCancel()
     {
         _gateway.RequireThread();
         var button = new Button { Name = "Cancel", Text = _copy.Text(id: "join.cancel") };
         button.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
         button.Pressed += _cancel;
-        Place(control: button, place: new Rect2(x: 520, y: 440, width: 240, height: 48));
+        Place(control: button, place: new Rect2(x: 520, y: CancelTop, width: 240, height: 48));
+        button.GrowHorizontal = Control.GrowDirection.Both;
         return button;
     }
 

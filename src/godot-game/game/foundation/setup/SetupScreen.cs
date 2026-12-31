@@ -33,7 +33,7 @@ internal sealed class SetupScreen
         _hosted = AddText(name: "Hosted", size: 16, place: new Rect2(x: 832, y: 104, width: 368, height: 48));
         _hosted.Text = _copy.Text(id: "run-settings.hosted");
         AddRows();
-        (_error, _help) = AddSide();
+        (_side, _error, _help) = AddSide();
         AddButton(target: SetupFocus.Start, text: "run-settings.start", left: 80, width: 240);
         AddButton(target: SetupFocus.Reset, text: "run-settings.reset", left: 336, width: 240);
         AddButton(target: SetupFocus.Back, text: "run-settings.back", left: 1056, width: 144);
@@ -96,6 +96,8 @@ internal sealed class SetupScreen
         _hold.Tick(now: checked((long)Time.GetTicksMsec()));
         _title.Text = _copy.Text(id: model.Title);
         _hosted.Visible = model.Hosted;
+        _side.OffsetTop = Math.Max(val1: SideTop, val2: model.Hosted ? _hosted.OffsetTop
+                + _hosted.GetCombinedMinimumSize().Y + 8 : 0);
         ShowName(model: model);
         foreach (SetupRow row in model.Rows)
         {
@@ -115,6 +117,9 @@ internal sealed class SetupScreen
     }
 
     private const int HalfWidth = 640;
+
+    /// <summary>Where the panel beside the values begins. A longer line for the LAN above it moves this down.</summary>
+    private const int SideTop = 168;
     private const int LongestText = 1000;
     private static readonly ImmutableArray<(RunSetting setting, string? unit, string? group)> _texts =
     [
@@ -136,6 +141,7 @@ internal sealed class SetupScreen
 
     /// <summary>The name in the locked form.</summary>
     private readonly Label _fixed;
+    private readonly Panel _side;
     private readonly SetupSidePane _error;
     private readonly SetupSidePane _help;
     private bool _wrongName;
@@ -268,13 +274,13 @@ internal sealed class SetupScreen
     }
 
     /// <summary>Adds the panel beside the values. An error and the help have a scroll place of their own.</summary>
-    private (SetupSidePane error, SetupSidePane help) AddSide()
+    private (Panel side, SetupSidePane error, SetupSidePane help) AddSide()
     {
         _tools.Gateway.RequireThread();
         var side = new Panel { Name = "Side", MouseFilter = Control.MouseFilterEnum.Pass };
         side.AddThemeStyleboxOverride(name: "panel", stylebox: new StyleBoxFlat { BgColor = StylePalette.StartRow });
-        Place(control: side, place: new Rect2(x: 832, y: 168, width: 368, height: 464));
-        return (new SetupSidePane(parent: side, name: "Error", copy: _copy, gateway: _tools.Gateway),
+        Place(control: side, place: new Rect2(x: 832, y: SideTop, width: 368, height: 464));
+        return (side, new SetupSidePane(parent: side, name: "Error", copy: _copy, gateway: _tools.Gateway),
                 new SetupSidePane(parent: side, name: "Help", copy: _copy, gateway: _tools.Gateway));
     }
 

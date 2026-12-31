@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://foundation/FoundationRoot.cs" id="1"]
 
 [sub_resource type="StyleBoxFlat" id="Button"]
+content_margin_left = 16.0
+content_margin_right = 16.0
 bg_color = Color(0.208, 0.263, 0.247, 1)
 border_width_left = 4
 border_width_top = 4
@@ -23,6 +25,8 @@ expand_margin_right = 8.0
 expand_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 16.0
+content_margin_right = 16.0
 bg_color = Color(0.267, 0.333, 0.31, 1)
 border_width_left = 4
 border_width_top = 4
@@ -31,6 +35,8 @@ border_width_bottom = 4
 border_color = Color(0.957, 0.949, 0.91, 1)
 
 [sub_resource type="StyleBoxFlat" id="Pressed"]
+content_margin_left = 16.0
+content_margin_right = 16.0
 bg_color = Color(0.145, 0.184, 0.173, 1)
 border_width_left = 4
 border_width_top = 4
@@ -39,6 +45,8 @@ border_width_bottom = 4
 border_color = Color(0.957, 0.949, 0.91, 1)
 
 [sub_resource type="StyleBoxFlat" id="Disabled"]
+content_margin_left = 16.0
+content_margin_right = 16.0
 bg_color = Color(0.184, 0.2, 0.192, 1)
 border_width_left = 4
 border_width_top = 4
@@ -489,6 +497,7 @@ theme_override_font_sizes/font_size = 16
 [node name="Header" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(308, 24)
 vertical_alignment = 1
+text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player1" type="Label" parent="Roster"]

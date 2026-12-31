@@ -11,7 +11,10 @@ namespace KingdomZombies.Foundation.Setup;
 /// </summary>
 internal sealed class SetupRowPane
 {
-    /// <summary><paramref name="hold"/> gets the press of a step button, up or down, or null at its end.</summary>
+    /// <summary>
+    /// <paramref name="hold"/> gets the press of a step button, up or down, or null at its end. A unit that has no room
+    /// beside the value stands above the range.
+    /// </summary>
     internal SetupRowPane(VBoxContainer parent, string name, (string label, string unit) texts,
             FoundationCampCopy copy, MainThreadGateway gateway, Action<bool?> hold)
     {
@@ -25,10 +28,17 @@ internal sealed class SetupRowPane
         _value.HorizontalAlignment = HorizontalAlignment.Right;
         _raise = AddStep(name: "Plus", copy: copy, label: texts.label, hold: hold);
         _gap = AddText(name: "Gap", size: 20, width: Button);
-        AddText(name: "Unit", size: 16, width: 48).Text = texts.unit;
+        Label unit = AddText(name: "Unit", size: 16, width: UnitWidth);
+        unit.Text = texts.unit;
         var lines = new VBoxContainer { Name = "Lines" };
         lines.AddThemeConstantOverride(name: "separation", constant: 0);
         Place(control: lines, width: RangeWidth, height: 0);
+        if (LongText.Wider(label: unit, room: UnitWidth, gateway: gateway))
+        {
+            unit.Reparent(newParent: lines, keepGlobalTransform: false);
+            lines.CustomMinimumSize += new Vector2(x: UnitWidth + 8, y: 0);
+        }
+
         _range = StartLook.Text(name: "Range", size: 16, gateway: gateway, color: StylePalette.StartQuiet);
         _changed = StartLook.Text(name: "Changed", size: 16, gateway: gateway, color: StylePalette.StartAccent);
         lines.AddChild(node: _range);
@@ -74,6 +84,7 @@ internal sealed class SetupRowPane
     private const int Height = 56;
     private const int Button = 48;
     private const int FieldWidth = 104;
+    private const int UnitWidth = 48;
     private const int RangeWidth = 208;
     private readonly MainThreadGateway _gateway;
     private readonly HBoxContainer _row;
@@ -144,6 +155,7 @@ internal sealed class SetupRowPane
         button.ButtonDown += () => hold(obj: up);
         button.ButtonUp += () => hold(obj: null);
         Place(control: button, width: Button, height: Button);
+        LongText.Shorten(button: button, width: Button, gateway: _gateway);
         return button;
     }
 }
