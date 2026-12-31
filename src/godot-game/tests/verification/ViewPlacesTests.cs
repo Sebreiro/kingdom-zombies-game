@@ -15,6 +15,25 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class ViewPlacesTests
 {
+    /// <summary>
+    /// The map and the panel of a building begin at y 112. The box of the player list ends there at the latest, so no
+    /// name lies under them. Without such a panel the head line always shows.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Roster_MapOrBuildingOpen_EndsAboveIt(int players)
+    {
+        const int PanelTop = 112;
+        int row = ViewPlaces.Roster.Height / 5;
+        int rows = players + (ViewPlaces.RosterHasHead(players: players, panel: true) ? 1 : 0);
+        (ViewPlaces.Roster.Y + (rows * row) + ViewPlaces.RosterDown).ShouldBeLessThanOrEqualTo(expected: PanelTop);
+        ViewPlaces.RosterHasHead(players: players, panel: false).ShouldBeTrue();
+        ViewPlaces.RosterHasHead(players: players, panel: true).ShouldBe(expected: players < 4);
+    }
+
     /// <summary>At 16:9 nothing moves, whatever the texts need.</summary>
     [Theory]
     [InlineData(1280, 720)]

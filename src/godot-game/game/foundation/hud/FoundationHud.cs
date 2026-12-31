@@ -5,6 +5,7 @@ using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -53,16 +54,18 @@ internal sealed class FoundationHud : IDisposable
 
     /// <summary>
     /// Shows who plays, out of <paramref name="limit"/> places. A silent host is told by a notice, so the roster has no
-    /// line about it.
+    /// line about it. The head line gives its place to four names while a <paramref name="panel"/> begins below them.
     /// </summary>
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, int limit,
-            bool hosting, FoundationCampCopy copy, MainThreadGateway gateway)
+            bool hosting, FoundationCampCopy copy, MainThreadGateway gateway, bool panel = false)
     {
         gateway.RequireThread();
         FoundationParticipantState[] ready = [.. snapshot.Participants.Where(predicate: p => p.Ready)
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
-        root.GetNode<Label>(path: "Roster/Header").Text = copy.Format(id: hosting ? "hud.roster.hosting"
+        Label head = root.GetNode<Label>(path: "Roster/Header");
+        head.Visible = ViewPlaces.RosterHasHead(players: ready.Length, panel: panel);
+        head.Text = copy.Format(id: hosting ? "hud.roster.hosting"
                 : "hud.roster.connected", arguments:
         [
             CampCopyArgument.Integer(name: "number", value: ready.Length),

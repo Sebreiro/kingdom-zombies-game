@@ -22,11 +22,29 @@ internal static class ViewPlaces
     internal const int RosterAcross = 8;
     internal const int RosterDown = 4;
 
+    /// <summary>The lines of the player list with its head line and four players.</summary>
+    internal const int RosterLines = 5;
+
+    /// <summary>Where the map and the panel of a building begin.</summary>
+    internal const int PanelTop = 112;
+
     /// <summary>
     /// The rows of the player list: a head line and four players. The box around them begins as high as the clock and
     /// ends 24 px before the right edge, as the notices below it.
     /// </summary>
     internal static readonly InventoryModelRect Roster = new(x: 940, y: 12, width: 308, height: 120);
+
+    /// <summary>
+    /// Gets whether the player list keeps its head line. The map and the panel of a building begin at y 112, and a list
+    /// of four players with its head line reaches below that. Then the names matter more than the head line.
+    /// </summary>
+    /// <param name="players">How many players the list shows.</param>
+    /// <param name="panel">Whether the map or the panel of a building is open.</param>
+    internal static bool RosterHasHead(int players, bool panel)
+    {
+        int lines = players + 1;
+        return !panel || Roster.Y + (Roster.Height / RosterLines * lines) + RosterDown <= PanelTop;
+    }
 
     /// <summary>
     /// Gets whether the hint has to hide for a surface that begins below it. Only a text much longer than ours does

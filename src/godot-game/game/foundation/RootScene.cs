@@ -174,7 +174,8 @@ internal sealed class RootScene : IDisposable
     {
         FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId,
                 limit: (coordinator.Rules ?? RunDocuments.Embedded).Session.ParticipantLimit, hosting: hosting,
-                copy: Copy, gateway: _gateway);
+                copy: Copy, gateway: _gateway, panel: _campaign.Workspace.MapOpen
+                        || root.GetNodeOrNull<Control>(path: "SitePanel") is { Visible: true });
         string? local = _spectator.State.CanDrive ? control?.survivorId : null;
         _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
                 viewportWidth: viewportWidth);
