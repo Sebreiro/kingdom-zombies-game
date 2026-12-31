@@ -607,6 +607,19 @@ No check became weaker. The new cases were seen red once, before the repair or w
 | `persistence-window.cjs`, `persistence-window.test.cjs` | Only a long test text may end with an ellipsis in a panel | A suggestion of R2-Drivers, as U-148 says, stricter |
 | `basic.cjs`, `catalog.json` | `export-guards.test.cjs` runs in every pull request | Nothing ran it before, and a change to it stopped the selection of the phase end |
 
+### Changed in round 3
+
+No check became weaker. One test moved, and three comparisons of process numbers were wrong.
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `ScreenClickTests.cs`, `RunExitTests.cs` | A new class with 25 cases. `DoubleClick_OnTheWayToTheMenu_CountsOnce` left `RunExitTests`, and what it proved stands in the new class | 3-01, 3-02, stricter. The rule is no longer in `RunExit` (U-159) |
+| `persistence/exit.cjs`, `persistence/settings.cjs`, `campaign-headless.cjs` | The second press of a double click after a failed exit save, on "New solo run", on "New run" after a defeat and on the victory card. A single click still works | 3-01, 3-02, stricter. Seen red on the old code or with the rule broken |
+| `survivors-rendered.cjs`, `persistence-window.test.cjs`, `survivors-drivers.test.cjs` | The long test text may end with an ellipsis in capitals too. A delivered text may not, also in capitals | 3-03. The rule of U-148 missed two controls that show their text in capitals |
+| `survivors-packaged.cjs`, `network.cjs`, `lan-checks/scenarios.cjs`, `lan-checks/evidence.cjs`, `terminal.cjs` | One process after another is proved by the times of start and end, no longer by a new process number | 3-04. The old rule was wrong: Windows gives numbers again (U-160, after U-157) |
+| `timing.test.cjs` | Two new tests for these times | 3-04 |
+| `export.cjs` | `validatePortableReceipt` is gone. No test and no check used it | 3-05 (U-161) |
+
 ### Closing steps
 
 Before the phase ends, these two commands must print `texts=0` and `open=0`:
@@ -650,6 +663,27 @@ No finding of round 2 is open. The last commit with code is `665d2189`.
 | Rows with a window | Not run |
 
 Not proven: everything that only a window shows. That is the mark of the engine on the second press of a double click, the message in the place of the hint, and the glide in a wide view. Plan 09-23 runs the rows with a window.
+
+### State of the checks after round 3
+
+No finding of round 3 is open. The last commit with code is `0990bf3f`. All runs below are on it, on 2026-12-31.
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --pr` | Passed 4 of 4, run `c23d09f7`, 7.2 minutes |
+| 11 rows `persistence.headless.*` | Passed, run `f707877d`, 7.9 minutes |
+| 12 rows `survivors.headless.*` and `survivors.packaged` | Passed, run `e444b45e`, 4.4 minutes |
+| 27 rows `verification`, `gameplay-checks` and `lan-checks` without a window | Passed, run `98de5493`, 8.0 minutes. The five rows `lan-checks.network.*` are among them |
+| 14 asset rows | Passed, run `674fc196`, 10.1 minutes. `export.portability` is one of them |
+| 18 rows `campaign.headless.*` | Passed, run `a3e61926`, 24.9 minutes |
+| 23 rows `camp.headless.*` | Passed, run `ac8a5abe`, 14.5 minutes |
+| Driver tests of Node, 27 files | Passed |
+| The two commands of "Closing steps" | `texts=0` and `open=0` |
+| `asset-bindings.cjs --check` | `valid=180` |
+| Dry runs of `persistence.solo.surfaces` and `persistence.solo.surfaces-large` | Both came to the end, runs `a8b679c5` and `65287bf1`, with 87 files each. They ran before the repair of 3-01, without a window, so they are no evidence from a window |
+| Rows with a window | Not run |
+
+Not proven: that Windows and the engine mark the second press of a real double click, because the rows send this mark themselves. The restart in the LAN profile row with the new times. The two rows of the walk over all screens in a real window. Plan 09-23 runs the rows with a window.
 
 ## Review brief
 
@@ -4298,11 +4332,11 @@ The changes against the base that turn or loosen an older expectation have a rec
 
 | ID | Lane | Own number | Severity | Finding | Answer |
 | --- | --- | --- | --- | --- | --- |
-| 3-01 | R3-Game | R3-Game-1 | P2 | The second press of a double click on "Save and leave" can press "Leave without saving" | open |
-| 3-02 | R3-Game | R3-Game-2 | P3 | The second press of a double click on "New run" after a defeat can change a value of the new run | open |
-| 3-03 | R3-Rest | R3-Rest-01 | P2 | Both rows of the walk over all screens cannot pass any more, because two controls have their long text in capitals | open |
-| 3-04 | R3-Rest | R3-Rest-02 | P3 | The wrong rule about process numbers stands in three more required checks | open |
-| 3-05 | R3-Rest | R3-Rest-03 | P3 | The second place of 2-17 is code that nobody calls | open |
+| 3-01 | R3-Game | R3-Game-1 | P2 | The second press of a double click on "Save and leave" can press "Leave without saving" | Repaired in `a84230e5` (U-159): when the screen, the page of the menu or a panel over the world changed after the first press, the second press of the double click reaches nothing. Tests: `ScreenClickTests`, among them one with the real `RunExit` and the page of the failed save, and `persistence.headless.exit`, which presses "Save and leave" and "Try again" twice with a broken save folder and then plays on with one click. The row was red on the old code (run `de7dff2b`). The rule of 2-04 is part of this one, and its test moved with it. |
+| 3-02 | R3-Game | R3-Game-2 | P3 | The second press of a double click on "New run" after a defeat can change a value of the new run | Repaired in `a84230e5` by the same rule. `persistence.headless.settings` was red on the old code (run `cd736f3e`): a value of the new run changed. **Covered:** Leave, the end of a session, a failed save and each of its three answers, a defeat to New run, Load and Main menu, the victory card to the question of leaving, every entry of the main menu, the pages of the settings, Start and Back of a new run, Back and the change between the lists in Load, joining, cancelling and Back on the LAN, and a panel that opens or closes over the world. Two of them were real faults that nobody had reported: "New solo run" lay over a value of the new run, and with long texts "Main menu" on the victory card lay over the answer "Leave" (`campaign.headless.lan.outcomes`, red with the rule broken, runs `74dc4607` and `b4a661d3`). **Not covered, because nothing can go wrong:** Quit holds all input until the game is closed. The question before Delete stands inside the screen Load, away from the button that opened it. "Continue" on the victory card leaves only the world below, so a second press is one blow at most. A click inside one panel is a click on the same screen. A press that the system does not call a second one always counts, so no single click is lost. A double click on one screen still counts twice. |
+| 3-03 | R3-Rest | R3-Rest-01 | P2 | Both rows of the walk over all screens cannot pass any more, because two controls have their long text in capitals | Repaired in `f2b055a4`: the rule finds the long test text in capitals too. Each of the two driver tests has one more case in capitals that was red before. A delivered text with an ellipsis stays a fault, also in capitals. Dry runs without a window: `persistence.solo.surfaces` and `persistence.solo.surfaces-large` came to the end with all 87 files each. They are no evidence from a window. |
+| 3-04 | R3-Rest | R3-Rest-02 | P3 | The wrong rule about process numbers stands in three more required checks | Repaired in `c074fb24` (U-160): the three places compare when each process began with when the one before ended. The check of the evidence behind the two LAN rows had the same rule, so it is repaired too. Two processes that run at the same time keep the comparison of their numbers. Two new tests in `timing.test.cjs`. The first one was red on the old rule with `PEER_PID`. The place in `lan-checks/scenarios.cjs` belongs to a row with a window and did not run. |
+| 3-05 | R3-Rest | R3-Rest-03 | P3 | The second place of 2-17 is code that nobody calls | Removed in `0990bf3f` (U-161). No check got lost: `c993ea07` removed the callers on purpose and left this function behind. The answer of 2-17 says that two places were repaired. Only the first one, in `cases/export-portability.cjs`, was ever run. |
 
 #### Full texts of round 3
 
