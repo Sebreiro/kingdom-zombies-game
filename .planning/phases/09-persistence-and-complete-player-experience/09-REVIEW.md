@@ -51,7 +51,274 @@ Run basic.pr: invocation 60f67cc7-9648-4ce5-ab76-fee208a1f6cf.
 
 **This page came after these checks.** Only `.planning/` changed after `4b139fe0`.
 
-The first runs of the long groups belong to Task 2. The list of its 53 content rows is in `.local/temp/review-lanes/content-rows.txt`. That file is not tracked. The command "choice of rows" of [09-22-PLAN](09-22-PLAN.md) prints it again.
+### Runs without a window
+
+All calls ran on 2026-12-31, one after another, on the development PC (Windows), each from a clean tree. No game window was opened. `content` is the call with the 53 content rows, and the command "choice of rows" of [09-22-PLAN](09-22-PLAN.md) prints their list. `repair` is a run after a repair. The newest run of a row counts.
+
+| Call | Run | Commit | Rows | Result | Minutes |
+| --- | --- | --- | --- | --- | --- |
+| `survivors.packaged` | `72453a52-f796-4ff1-bfd6-8807ebf7c399` | `a77fdbab` | 1 | fail, 0 of 1 | 3.1 |
+| `lan-checks.network` | `604bd73a-d887-43aa-bda4-decea238dd95` | `a77fdbab` | 5 | pass | 3.5 |
+| `repair` | `105dd9e9-bec8-4796-b3fa-30aa6ddb6b33` | `4a01f418` | 1 | pass | 3.7 |
+| `camp.headless` | `21544eeb-732c-49a4-b6fd-b8639903c434` | `4a01f418` | 23 | pass | 13.2 |
+| `content` | `ec5ab020-90b3-40db-9be5-945f3d40365d` | `4a01f418` | 53 | fail, 49 of 53 | 26.7 |
+| `repair` | `50de7509-001a-4743-b056-6981913d04be` | `95f51842` | 11 | pass | 14.2 |
+| `persistence.headless` | `d20178e7-601c-43ea-942b-345966dd646b` | `95f51842` | 11 | pass | 7.5 |
+| `survivors.headless` | `3285637e-d8d1-4e0b-a29a-1a54c8292d8f` | `95f51842` | 12 | pass | 2.3 |
+| `campaign.headless` | `87c79568-dec1-4c45-9c0c-0dd70036c0c3` | `95f51842` | 18 | fail, 17 of 18 | 23.7 |
+| `repair` | `8d365b9c-515d-4fc5-8edf-884d0017e4cb` | `214c270f` | 1 | pass | 3.3 |
+| `repair` | `0537227f-b069-4820-aafe-49259849823f` | `13a8f72f` | 3 | pass | 5.9 |
+
+Run survivors.packaged: invocation 72453a52-f796-4ff1-bfd6-8807ebf7c399.
+
+Run lan-checks.network: invocation 604bd73a-d887-43aa-bda4-decea238dd95.
+
+Run repair: invocation 105dd9e9-bec8-4796-b3fa-30aa6ddb6b33.
+
+Run camp.headless: invocation 21544eeb-732c-49a4-b6fd-b8639903c434.
+
+Run content: invocation ec5ab020-90b3-40db-9be5-945f3d40365d.
+
+Run repair: invocation 50de7509-001a-4743-b056-6981913d04be.
+
+Run persistence.headless: invocation d20178e7-601c-43ea-942b-345966dd646b.
+
+Run survivors.headless: invocation 3285637e-d8d1-4e0b-a29a-1a54c8292d8f.
+
+Run campaign.headless: invocation 87c79568-dec1-4c45-9c0c-0dd70036c0c3.
+
+Run repair: invocation 8d365b9c-515d-4fc5-8edf-884d0017e4cb.
+
+Run repair: invocation 0537227f-b069-4820-aafe-49259849823f.
+
+The newest result of each of the 123 rows is a pass. The groups `camp.headless`, `persistence.headless` and `campaign.headless` hold their LAN rows too. `survivors.headless` has 12 rows and not 7, because five came with pull request 64.
+
+**Three faults and their repairs.** None of them came from a time limit. No limit, expected value or choice of rows changed.
+
+| Red row | Cause | Repair | Test | Affected rows, all run again |
+| --- | --- | --- | --- | --- |
+| `survivors.packaged`, "one exit save after each leave" | The test was wrong. The console of that run has both lines and the folder has the second save. The driver compared before the probe had printed its second line | `4a01f418`, U-133 | `PackagedProbe_SecondLeave_NeedsTheMenuAndBothLines` | `survivors.packaged`, run `105dd9e9` |
+| `asset-pipeline.source.tracer`, `.content.census`, `.export.hub-consumer`, `.export.portability`, "173/180 source-ready" | A fault of this phase in the game. The pack reader refused a list with more than 1024 records, and the texts grew from 722 to 1211. So the inspection hub had no text tables and seven outputs were missing | `95f51842`, U-134. `13a8f72f` puts the test class into `basic.pure` | `DeliveredPackTests`: three of its six cases were red before the repair | The four rows, and the rows that load the text tables or the hub: `.content.native-permissions`, `.hub.source`, `.hub.lifecycle`, `.text.catalog`, `.text.compatibility`, `.text.support-catalog`, `.text.support-native`. Run `50de7509`. `basic.pure` with the new class: run `0537227f` |
+| `campaign.headless.nights`, "zombie-000029 moved from -50794.5 to -47780 in 545 ms, pushed 0" | The test was wrong. The game record shows a hit from behind with a push of 1.6 u, 27 ms before the zombie died. The audit had no row after that hit. The rule is from pull request 64 and not from this phase | `214c270f`, U-135 | `WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber`, with the numbers of the red run | `campaign.headless.nights`, the only row with this rule. Run `8d365b9c`. Whether such a hit came up again in this run was not looked at |
+
+The runs of `survivors.packaged`, `lan-checks.network`, `camp.headless` and most content rows are from before the repair `95f51842`. It changed only `C/content/PackFields.cs`, which nothing but the pack reader of the hub uses.
+
+**N-01 and N-02.** From the reports of run `d20178e7`:
+
+| Row | Saves judged for an address (N-01) | Lines of guests judged for a path of the host (N-02) |
+| --- | --- | --- |
+| `persistence.headless.lan.host` | 2, the manual save and the exit save of the host | 4,938 (1,973 + 817 + 397 + 1,751 of four guests) |
+| `persistence.headless.lan.compatibility` | none, this row makes no check of a save | 1,077 (1,015 + 62 of two guests) |
+
+A line is one record or one console line of a guest.
+
+**Drivers that changed and had never run.**
+
+| What | First real run |
+| --- | --- |
+| `survivors.packaged` with the load step, in an exported build | `72453a52` (red), `105dd9e9` (pass) |
+| The five rows of `lan-checks.network` | `604bd73a` |
+| The rows of `camp.headless` | `21544eeb` |
+| `survivors.lan.*` | with a window, 09-23 |
+| `Setup/Start` in a window: `scenarios.cjs`, `survivors-rendered.cjs`, `gameplay-checks/rendered.cjs`, `persistence-window.cjs` | with a window, 09-23. Task 4 goes through the same screen by request |
+| The request `text` in a game with a window | with a window, 09-23. Task 4 uses it first |
+| 1920x1080 with numbers in 1280x720 | with a window, 09-23. Task 4 checks the picture |
+
+#### Rows of each call
+
+**`survivors.packaged`, run `72453a52`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `survivors.packaged` | fail | 115.8 |
+
+**`lan-checks.network`, run `604bd73a`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `lan-checks.network.tracer` | pass | 7.9 |
+| `lan-checks.network.four-peer` | pass | 17.7 |
+| `lan-checks.network.lifecycle` | pass | 40.6 |
+| `lan-checks.network.idle-poll` | pass | 6.1 |
+| `lan-checks.network.discovery-profile` | pass | 12.4 |
+
+**`repair`, run `105dd9e9`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `survivors.packaged` | pass | 142.0 |
+
+**`camp.headless`, run `21544eeb`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `camp.headless.clock` | pass | 8.0 |
+| `camp.headless.sales` | pass | 10.0 |
+| `camp.headless.roles` | pass | 7.0 |
+| `camp.headless.gathering` | pass | 3.8 |
+| `camp.headless.hunting` | pass | 19.3 |
+| `camp.headless.safety` | pass | 13.2 |
+| `camp.headless.hauling` | pass | 26.4 |
+| `camp.headless.walls` | pass | 29.9 |
+| `camp.headless.repairs` | pass | 65.5 |
+| `camp.headless.main-tiers` | pass | 41.4 |
+| `camp.headless.guards` | pass | 27.3 |
+| `camp.headless.clearing` | pass | 141.5 |
+| `camp.headless.places` | pass | 7.3 |
+| `camp.headless.night-inside` | pass | 8.8 |
+| `camp.headless.bell` | pass | 35.3 |
+| `camp.headless.sawmill` | pass | 15.0 |
+| `camp.headless.workshop` | pass | 38.0 |
+| `camp.headless.workers` | pass | 40.4 |
+| `camp.headless.foraging` | pass | 36.8 |
+| `camp.headless.jobs` | pass | 12.1 |
+| `camp.headless.lan.races` | pass | 34.3 |
+| `camp.headless.lan.orders` | pass | 42.5 |
+| `camp.headless.lan.spectator` | pass | 8.3 |
+
+**`content`, run `ec5ab020`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `asset-pipeline.source.tracer` | fail | 19.5 |
+| `asset-pipeline.source.provenance` | pass | 7.3 |
+| `asset-pipeline.source.publication` | pass | 58.2 |
+| `asset-pipeline.items.weapons-food` | pass | 11.6 |
+| `asset-pipeline.items.wearables` | pass | 11.9 |
+| `asset-pipeline.buildings.main-state` | pass | 19.1 |
+| `asset-pipeline.bodies.a-fit` | pass | 24.7 |
+| `asset-pipeline.layouts.kit` | pass | 6.5 |
+| `asset-pipeline.layouts.theme` | pass | 19.2 |
+| `asset-pipeline.layouts.identity` | pass | 16.0 |
+| `asset-pipeline.layouts.identity-integrity` | pass | 18.4 |
+| `asset-pipeline.layouts.inventory` | pass | 23.5 |
+| `asset-pipeline.layouts.legacy-target` | pass | 25.9 |
+| `asset-pipeline.layouts.camp` | pass | 25.4 |
+| `asset-pipeline.layouts.map-warnings` | pass | 23.0 |
+| `asset-pipeline.layouts.session` | pass | 22.7 |
+| `asset-pipeline.layouts.endpoints` | pass | 26.4 |
+| `asset-pipeline.animation.melee` | pass | 24.7 |
+| `asset-pipeline.animation.replacement` | pass | 25.3 |
+| `asset-pipeline.animation.bow` | pass | 27.5 |
+| `asset-pipeline.animation.work-special` | pass | 23.9 |
+| `asset-pipeline.appearance.corpses` | pass | 23.4 |
+| `asset-pipeline.appearance.crowds` | pass | 27.6 |
+| `asset-pipeline.audio.actions` | pass | 7.5 |
+| `asset-pipeline.audio.bank` | pass | 7.9 |
+| `asset-pipeline.layouts.application-icon` | pass | 9.2 |
+| `asset-pipeline.audio.lifecycle` | pass | 56.9 |
+| `asset-pipeline.audio.heldout` | pass | 75.2 |
+| `asset-pipeline.content.census` | fail | 94.3 |
+| `asset-pipeline.content.native-permissions` | pass | 122.6 |
+| `asset-pipeline.data.foundation` | pass | 6.1 |
+| `asset-pipeline.data.items-combat` | pass | 11.3 |
+| `asset-pipeline.data.economy` | pass | 8.9 |
+| `asset-pipeline.data.world` | pass | 23.5 |
+| `asset-pipeline.data.zombies` | pass | 38.5 |
+| `asset-pipeline.data.remaining` | pass | 9.8 |
+| `asset-pipeline.export.profile-boundaries` | pass | 52.2 |
+| `asset-pipeline.hub.source` | pass | 42.3 |
+| `asset-pipeline.hub.lifecycle` | pass | 32.3 |
+| `asset-pipeline.source.case-discovery` | pass | 6.6 |
+| `asset-pipeline.source.packaged-expectations` | pass | 16.0 |
+| `asset-pipeline.acceptance.artifacts-source` | pass | 6.1 |
+| `asset-pipeline.export.application-icon` | pass | 6.1 |
+| `asset-pipeline.text.catalog` | pass | 12.0 |
+| `asset-pipeline.text.compatibility` | pass | 67.6 |
+| `asset-pipeline.text.support-catalog` | pass | 10.8 |
+| `asset-pipeline.text.support-native` | pass | 42.6 |
+| `asset-pipeline.world.map` | pass | 9.8 |
+| `asset-pipeline.world.effects` | pass | 28.0 |
+| `asset-pipeline.world.inspector` | pass | 35.0 |
+| `asset-pipeline.world.replacement` | pass | 44.9 |
+| `asset-pipeline.export.hub-consumer` | fail | 70.9 |
+| `asset-pipeline.export.portability` | fail | 71.5 |
+
+**`repair`, run `50de7509`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `asset-pipeline.source.tracer` | pass | 23.3 |
+| `asset-pipeline.content.census` | pass | 222.7 |
+| `asset-pipeline.content.native-permissions` | pass | 123.1 |
+| `asset-pipeline.hub.source` | pass | 42.5 |
+| `asset-pipeline.hub.lifecycle` | pass | 32.5 |
+| `asset-pipeline.text.catalog` | pass | 12.1 |
+| `asset-pipeline.text.compatibility` | pass | 67.0 |
+| `asset-pipeline.text.support-catalog` | pass | 10.8 |
+| `asset-pipeline.text.support-native` | pass | 42.1 |
+| `asset-pipeline.export.hub-consumer` | pass | 78.9 |
+| `asset-pipeline.export.portability` | pass | 134.0 |
+
+**`persistence.headless`, run `d20178e7`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `persistence.headless.battle` | pass | 68.8 |
+| `persistence.headless.list` | pass | 32.8 |
+| `persistence.headless.saves` | pass | 31.8 |
+| `persistence.headless.exit` | pass | 39.7 |
+| `persistence.headless.settings` | pass | 34.2 |
+| `persistence.headless.killed` | pass | 39.1 |
+| `persistence.headless.lan.compatibility` | pass | 8.6 |
+| `persistence.headless.lan.host` | pass | 13.3 |
+| `persistence.headless.lan.return` | pass | 22.8 |
+| `persistence.headless.lan.join` | pass | 14.2 |
+| `persistence.headless.lan.loss` | pass | 46.4 |
+
+**`survivors.headless`, run `3285637e`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `survivors.headless.world` | pass | 3.9 |
+| `survivors.headless.start` | pass | 2.8 |
+| `survivors.headless.inventory` | pass | 2.0 |
+| `survivors.headless.combat` | pass | 1.7 |
+| `survivors.headless.lifecycle` | pass | 1.4 |
+| `survivors.headless.bow-draw` | pass | 3.5 |
+| `survivors.headless.zombie-blow` | pass | 4.4 |
+| `survivors.headless.weapon-force` | pass | 0.7 |
+| `survivors.headless.heavy-blow` | pass | 3.7 |
+| `survivors.headless.shove` | pass | 3.4 |
+| `survivors.headless.lan-fight` | pass | 7.8 |
+| `survivors.headless.lan-privacy` | pass | 17.9 |
+
+**`campaign.headless`, run `87c79568`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `campaign.headless.nights` | fail | 80.4 |
+| `campaign.headless.sources` | pass | 80.4 |
+| `campaign.headless.defenders` | pass | 29.3 |
+| `campaign.headless.retaliation` | pass | 31.7 |
+| `campaign.headless.archetypes` | pass | 200.6 |
+| `campaign.headless.belongings` | pass | 111.5 |
+| `campaign.headless.retreat` | pass | 255.1 |
+| `campaign.headless.barriers` | pass | 63.6 |
+| `campaign.headless.assault` | pass | 95.3 |
+| `campaign.headless.returns` | pass | 32.3 |
+| `campaign.headless.defeat` | pass | 59.8 |
+| `campaign.headless.victory` | pass | 21.3 |
+| `campaign.headless.exploration` | pass | 19.4 |
+| `campaign.headless.lan.start` | pass | 98.5 |
+| `campaign.headless.lan.waves` | pass | 27.2 |
+| `campaign.headless.lan.orders` | pass | 25.4 |
+| `campaign.headless.lan.outcomes` | pass | 28.7 |
+| `campaign.headless.lan.exploration` | pass | 55.0 |
+
+**`repair`, run `8d365b9c`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `campaign.headless.nights` | pass | 122.9 |
+
+**`repair`, run `0537227f`**
+
+| Row | Result | Seconds |
+| --- | --- | --- |
+| `basic.strict-build` | pass | 0.0 |
+| `basic.repository` | pass | 36.1 |
+| `basic.pure` | pass | 252.7 |
 
 ## Hand-off list
 
@@ -148,7 +415,6 @@ Each one was compared with the code of `4b139fe0`. All seven are still true.
 
 | Point | Place |
 | --- | --- |
-| Drivers without a window that changed and never ran: `survivors.packaged`, the five rows of `lan-checks.network`, and `camp.headless` | `S/survivors-packaged.cjs`, `L/lan-checks/network.cjs`, `S/camp-headless.cjs`. Run in Task 2 |
 | Drivers with a window that changed and never ran, small ones first: `run-menu.cjs`, `menu-navigation.cjs`, `survivors-rendered.cjs`, `survivors-solo.cjs`, `survivors-lan.cjs`, `scenarios.cjs`, `rendered.cjs`, `evidence.cjs`, `camp-solo.cjs`, `camp-lan.cjs`, `campaign-window.cjs`, `campaign-solo.cjs`, `campaign-lan.cjs` | `S`, `L/gameplay-checks`, `L/lan-checks`. Run in 09-23 |
 | All rows of the four window groups and the 29 inspection rows of this phase have never passed a real run | `S/persistence-solo.cjs`, `S/persistence-lan.cjs`, `S/persistence-window.cjs`, `S/persistence-inspection.cjs`. Run in 09-23 |
 | A picture of 1920x1080 while the game counts in 1280x720 (U-130) | `L/lan-checks/windows-input.ps1`, `L/lan-checks/png.cjs`. Run in Task 4 |
@@ -254,17 +520,17 @@ These five changes have no entry in [09-DECISIONS](09-DECISIONS.md). They were n
 
 | File | Old check | New check | Plan | Decision |
 | --- | --- | --- | --- | --- |
-| `camp-drivers.test.cjs`, `campaign-drivers.test.cjs` | Self-tests | The same and more | 17 | None needed |
+| `camp-drivers.test.cjs`, `campaign-drivers.test.cjs` | Self-tests | The same and more | 17, 22 | None needed |
 | `camp-headless.cjs`, `camp-lan.cjs`, `camp-solo.cjs` | E opens the camp at once | E opens the list, and the driver chooses the row. The hint names the number of targets | 01, 09, 17, 24 | U-91, U-26 |
 | `campaign-headless-lan.cjs` | The third guest gets `survivor-04`; 60 s | The guest that left gets its own warrior again; 110 s | 12, 14, 17, 25 | U-10. **T-03** |
-| `campaign-headless.cjs` | A gatherer in one long step | It waits for the first gathering, then goes on | 06, 09, 17, 18, 24 | None needed, see the hand-off list |
+| `campaign-headless.cjs` | A gatherer in one long step | It waits for the first gathering, then goes on. After the last audit row of a zombie its public number of hits explains a push, 2 u for each hit | 06, 09, 17, 18, 22, 24 | U-135, see the hand-off list |
 | `campaign-lan.cjs`, `campaign-solo.cjs` | The prompt takes the key | The prompt or its row in the list takes it | 09, 11, 17, 21 | U-92 |
 | `campaign-records.cjs` | Every new value is news before a retaliation | The number of targets is not. A list that opens still is | 17 | U-93 |
 | `campaign-window.cjs`, `campaign-window.test.cjs`, `campaign-window/draws.json` | Offers and texts of the prompt | The same beside other targets, with the new texts | 06, 17, 18, 19, 21, 26 | None needed |
 | `survivors-drivers.test.cjs` | Self-tests; one pattern for a line of the observer | The same. The pattern is two patterns now, and both must be found | 01, 08, 09, 11, 12, 13, 17, 18, 19, 21, 24, 25 | None needed |
 | `survivors-headless.cjs` | Rows without a window | The same. A silence of the host now fails a row | 01, 08, 09, 11, 17, 24 | U-78, stricter |
 | `survivors-lan.cjs` | A part of the sentence | The whole sentence | 13 | None needed, stricter |
-| `survivors-packaged.cjs` | Start, play, leave | The same, one exit save, load it, leave again | 01, 08, 11 | None needed |
+| `survivors-packaged.cjs` | Start, play, leave | The same, one exit save, load it, leave again. The end waits for the menu and for the second line of the probe | 01, 08, 11, 22 | U-133 |
 | `survivors-rendered.cjs`, `survivors-solo.cjs` | Texts and one window size | New screens, two sizes, whole points word for word | 01, 17, 18, 19, 21 | U-118, U-130 |
 
 ### Tools
