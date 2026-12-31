@@ -621,7 +621,7 @@ No finding of round 1 is open. The last commit with code is `d23b95b2`. It chang
 
 | Check | Result |
 | --- | --- |
-| `check.cjs --pr` | **Not passed as a whole.** Three runs reached the limit of 360 s of `basic.pure`. Another program used the PC in each of them. In run `7f98f8fc` on `d23b95b2` the other three rows passed and no test failed. The same tests took about 1.9 times as long while the other program ran, and 1.0 to 1.2 times as long after it. Later, on a quiet PC and on `085f70cf`, it passed 4 of 4 in run `47576660`: 7.8 minutes, `basic.pure` 311.9 s |
+| `check.cjs --pr` | Passed, but only later, see the end of this row. Three earlier runs reached the limit of 360 s of `basic.pure`. Another program used the PC in each of them. In run `7f98f8fc` on `d23b95b2` the other three rows passed and no test failed. The same tests took about 1.9 times as long while the other program ran, and 1.0 to 1.2 times as long after it. Later, on a quiet PC and on `085f70cf`, it passed 4 of 4 in run `47576660`: 7.8 minutes, `basic.pure` 311.9 s |
 | The pure tests without the limit, on `d23b95b2` | All 5,980 passed: 4,736 in run `7f98f8fc`, the others in a second run |
 | 11 rows `persistence.headless.*` | Passed, run `8b0305df` |
 | 9 rows of basic, survivors and camp | 8 passed in run `f27a0ad7`. `survivors.headless.lan-fight` had a time-out while the PC was full, and passed in run `5480088e` on `d23b95b2` |
