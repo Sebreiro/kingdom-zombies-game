@@ -71,24 +71,6 @@ public sealed class RunExitTests
     }
 
     /// <summary>
-    /// A double click on Leave ends the run with its first press. The second one reaches nothing in the main menu,
-    /// where Quit can lie below it. The next click counts, and so does every double click after it.
-    /// </summary>
-    [Fact]
-    public void DoubleClick_OnTheWayToTheMenu_CountsOnce()
-    {
-        var bench = new RunExitBench { Answer = SaveAnswer.Refused };
-        bench.Exit.IsOldClick(second: true).ShouldBeFalse(customMessage: "a run takes every click");
-        bench.Exit.IsOldClick(second: false).ShouldBeFalse();
-        bench.Exit.Ask(target: ExitTarget.Menu, saves: false);
-        bench.Exit.IsOldClick(second: true).ShouldBeTrue();
-        bench.Exit.IsOldClick(second: false).ShouldBeFalse();
-        bench.Exit.IsOldClick(second: true).ShouldBeFalse();
-        bench.Exit.Ask(target: ExitTarget.Menu, saves: false);
-        bench.Exit.IsOldClick(second: false).ShouldBeFalse(customMessage: "a single click in the menu counts");
-    }
-
-    /// <summary>
     /// A second request changes nothing while the first one is on its way. Only the end of the game takes the place of
     /// the target while the exit save runs. It asks for no second save, and after a failure the target stays.
     /// </summary>

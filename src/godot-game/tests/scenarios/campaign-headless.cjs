@@ -1092,13 +1092,26 @@ async function clickOn(state, peer, control) {
   }
 }
 
-// Leaves a run with the button of the victory card. It asks first, with the focus on Stay.
+// The second press of a double click whose first press has just opened another screen. `control` is what lies there now.
+// The next records show what it did.
+async function pressAgain(state, peer, control) {
+  for (const pressed of [true, false]) {
+    await inject(state, peer, {action: 'click-control', control, pressed, double: pressed});
+  }
+  const {frame} = newest(peer);
+  return seen(state, peer, row => row.frame > frame + 5, 'frames after a second press on ' + control);
+}
+
+// Leaves a run with the button of the victory card. It asks first, with the focus on Stay. The answer that leaves lies
+// where the button of the card was, so the second press of a double click there must not give it.
 const UpKey = 4194320;
 async function leaveByCard(state, peer) {
   await seen(state, peer, row => surfaceOf(row) === 'card', 'the victory card');
   await clickOn(state, peer, 'OutcomeCard/MainMenu');
   const asked = await seen(state, peer, row => row.runMenu?.Open, 'the question of the card');
   assert.deepEqual([asked.runMenu.Page, asked.runMenu.Focused], ['Leave', 'Stay'], 'the card asks first');
+  const still = await pressAgain(state, peer, 'RunMenu/Center/Card/Backing/Column/LeavePage/Confirm');
+  assert.deepEqual([still.ready, still.runMenu.Page], [true, 'Leave'], 'a double click on the card leaves nothing');
   await camp.helpers.tap(state, peer, UpKey);
   await seen(state, peer, row => row.runMenu?.Focused === 'Confirm', 'the other answer');
   await camp.helpers.tap(state, peer, key.enter);
@@ -5094,7 +5107,7 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
+    calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, pressAgain, leaveByCard, clearForMain, endRows, outcomeCues,
     struckAt, stepToEnd, requireLost, ownStateOf, respawnByKeys, recruitOne, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,

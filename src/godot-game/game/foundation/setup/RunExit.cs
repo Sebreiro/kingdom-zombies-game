@@ -49,17 +49,6 @@ internal sealed class RunExit
     };
 
     /// <summary>
-    /// Gets whether a press of the mouse still belongs to the button that ended the run. The main menu shows at once
-    /// and its Quit can lie where that button was, so the second press of a double click may reach nothing there. The
-    /// first press that is no second one ends this.
-    /// </summary>
-    internal bool IsOldClick(bool second)
-    {
-        _clicked &= second;
-        return _clicked;
-    }
-
-    /// <summary>
     /// Links a way out to the saves. Without a session or without an own run there is nothing to save.
     /// </summary>
     internal static Func<Action<SaveReason?>, SaveAnswer> Through(SaveService saves, Func<FoundationSession?> session,
@@ -184,9 +173,6 @@ internal sealed class RunExit
     private bool _ended;
     private SaveReason? _result;
 
-    /// <summary>Whether the last press of the mouse was the one that led to the main menu.</summary>
-    private bool _clicked;
-
     /// <summary>
     /// Asks for one save with a receiver of its own. A run that cannot be saved has nothing to lose, so it closes.
     /// </summary>
@@ -222,7 +208,6 @@ internal sealed class RunExit
     private void Arrive()
     {
         State = ExitState.Done;
-        _clicked = Target is ExitTarget.Menu;
         _arrive(obj: Target);
     }
 }

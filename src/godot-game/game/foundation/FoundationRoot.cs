@@ -232,7 +232,10 @@ public sealed partial class FoundationRoot : Control
                 log: text => GD.Print(what: "Saves: " + text));
     }
 
-    /// <summary>Gets whether an input is lost, because the player is or was just now on the way out of a run.</summary>
+    /// <summary>
+    /// Gets whether an input is lost, because the player is on the way out of a run or because it is the second press
+    /// of a double click whose first one belonged to another screen.
+    /// </summary>
     private static bool Holds(RunFlow flow, InputEvent input)
     {
         return flow.HoldsInput && input is not InputEventMouseMotion

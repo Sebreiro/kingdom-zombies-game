@@ -10,6 +10,7 @@ const network = require('../../../tools/lan-checks/network.cjs');
 const {GODOT_KEYS, LEAVE_STEPS} = require('../../../tools/gameplay-checks/run-menu.cjs');
 const {helpers: native} = require('../survivors-headless.cjs');
 const {helpers: camp} = require('../camp-headless.cjs');
+const {helpers: campaign} = require('../campaign-headless.cjs');
 const session = require('../persistence-session.cjs');
 const {hashes, readSave, savesIn} = require('../persistence-records.cjs');
 const {addresses, paths} = require('../persistence-prohibitions.cjs');
@@ -117,9 +118,10 @@ function release(peer) {
   if (!peer.exit && answered(peer)) tell(peer, 'save.go');
 }
 
-// Walks through the menu to the question and says yes. It does not wait for the end of the run.
-async function ask(state, peer) {
-  for (const step of LEAVE_STEPS) {
+// Walks through the menu to the question and says yes. It does not wait for the end of the run. With other steps it
+// stops at the last one.
+async function ask(state, peer, steps = LEAVE_STEPS) {
+  for (const step of steps) {
     await session.press(state, peer, GODOT_KEYS[step.key]);
     if (step !== LEAVE_STEPS.at(-1)) await session.seen(state, peer, row => step.reached(row.runMenu), step.state);
   }
@@ -238,6 +240,29 @@ async function leaveBehindASave(state, peer, folder) {
   }
 }
 
+// Double clicks the button that leaves, and then the one that tries again, while the save folder is broken. The second
+// press comes when the choices show, and one of them can lie below the pointer. It reaches nothing, and the next click
+// counts.
+async function doubleClicks(state, peer, folder) {
+  const button = name => 'RunMenu/Center/Card/Backing/Column/' + name;
+  await withBrokenFolder(folder, async () => {
+    await ask(state, peer, LEAVE_STEPS.slice(0, -2));
+    for (const name of ['LeavePage/Confirm', 'ExitPage/Retry']) {
+      const {Number: number} = session.newest(peer).persistence.Save;
+      await campaign.clickOn(state, peer, button(name));
+      const {persistence: {Save}} = await failed(state, peer, number);
+      for (const choice of ['LeaveUnsaved', 'ReturnToPlay', 'Retry']) {
+        const row = await campaign.pressAgain(state, peer, button('ExitPage/' + choice));
+        assert.deepEqual([row.ready, row.persistence.Exit.State, row.persistence.Save.Number, row.runMenu.Page],
+          [true, 'Failed', Save.Number, 'ExitFailed'], 'a double click on ' + name + ' chose ' + choice);
+      }
+    }
+    await campaign.clickOn(state, peer, button('ExitPage/ReturnToPlay'));
+    await session.seen(state, peer, row => !row.runMenu.Open && row.persistence.Exit.State === 'Idle',
+      'a single click plays on');
+  });
+}
+
 // Fails, tries again, plays on, and leaves in the end with the folder put back.
 async function failAndRepair(state, peer, folder, runId) {
   const failures = [];
@@ -341,6 +366,7 @@ async function run(state) {
 
   const {guest, told, held, way, save} = await leaveBehindASave(state, peer, folder);
   await loadHosted(state, peer, save);
+  await doubleClicks(state, peer, folder);
   const repaired = await failAndRepair(state, peer, folder, runId);
   await loadHosted(state, peer, repaired.save);
   const unsaved = await leaveUnsaved(state, peer, folder);

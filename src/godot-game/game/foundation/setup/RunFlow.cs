@@ -85,10 +85,10 @@ internal sealed class RunFlow
     /// <summary>Gets whether the player is on the way out, so that no click and no key may reach anything.</summary>
     internal bool HoldsInput => _exit.HoldsInput;
 
-    /// <summary>Gets whether a press of the mouse still belongs to the button that ended the run.</summary>
+    /// <summary>Gets whether a press of the mouse still belongs to a screen that is gone.</summary>
     internal bool IsOldClick(bool second)
     {
-        return _exit.IsOldClick(second: second);
+        return _click.IsOld(shown: Shown, second: second);
     }
 
     /// <summary>Opens the settings of a new run. Start there begins it.</summary>
@@ -311,6 +311,7 @@ internal sealed class RunFlow
 
         Screens.Draw();
         Home.Refresh();
+        _click.See(shown: Shown);
         Advertise();
         _tools.Diagnostics.Persistence ??= Describe;
         _turn.Raise();
@@ -335,11 +336,28 @@ internal sealed class RunFlow
     private readonly RunStage _stage;
     private readonly RunExit _exit;
     private readonly RunTurn _turn;
+    private readonly ScreenClick _click = new();
     private FoundationCoordinator? _coordinator;
     private FoundationCoordinator? _closing;
 
     /// <summary>Where others can join the hosted run. Only the menu of the host shows it.</summary>
     private string? _address;
+
+    /// <summary>
+    /// Gets the screen that shows now, the page of the menu or of the settings over it, or no page, and whether
+    /// something covers the world.
+    /// </summary>
+    private (string screen, RunMenuPage? page, bool covered) Shown
+    {
+        get
+        {
+            _tools.Gateway.RequireThread();
+            string run = _tools.Runtime.DefeatDay is null ? "World" : "Defeat";
+            string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
+            screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
+            return (Screens.Shown ?? screen, _tools.Scene.MenuPage, _tools.Scene.Workspace.CapturesWorld);
+        }
+    }
 
     /// <summary>Opens a new run. A test can ask for its own one here, and never for a saved run.</summary>
     private void Start(FoundationCoordinator coordinator, bool hosted, RunDocuments documents)
@@ -430,11 +448,8 @@ internal sealed class RunFlow
     /// <summary>Describes the shown screen and the saves of the run for the frame record.</summary>
     private PersistenceObservation Describe()
     {
-        string run = _tools.Runtime.DefeatDay is null ? "World" : "Defeat";
-        string screen = _tools.Root.GetNode<Control>(path: "Menu").Visible ? "Menu" : run;
-        screen = _tools.Root.GetNode<Control>(path: "Browser").Visible ? "Browser" : screen;
         BrowserObservation? browser = Menu.Describe();
-        return new PersistenceObservation(screen: Screens.Shown ?? screen, run: Current,
+        return new PersistenceObservation(screen: Shown.screen, run: Current,
                 save: _saves.Report, exit: _exit, notices: _tools.Scene.Notices, open: Screens.Describe())
         {
             End = new EndObservation(refusal: _tools.Runtime.End),

@@ -146,6 +146,27 @@ const world = (state, peer, label) => session.seen(state, peer,
 
 const reasonText = (reason, values = {}) => copy('config.reason.' + reason, values);
 
+// A double click on a button that opens the settings changes none of them: the buttons of a value can lie below the
+// pointer now. The next click counts.
+async function openTwice(state, peer, control, label) {
+  await click(state, peer, control);
+  const row = await form(state, peer, setup => !setup.Starting, label);
+  for (const name of ['DayLength', 'StageDays']) {
+    const {persistence: {Setup}} = await campaign.pressAgain(state, peer, 'Setup/Rows/List/' + name + '/Plus');
+    assert.deepEqual(Setup?.Values, row.persistence.Setup.Values, 'a double click on ' + control + ' changed a value');
+  }
+  return row;
+}
+
+async function doubleClick(state, peer) {
+  await openTwice(state, peer, 'Menu/Start', 'the settings after a double click');
+  await click(state, peer, 'Setup/Rows/List/DayLength/Plus');
+  await form(state, peer, setup => Number(setup.Values.DayLength) > Number(Shipped.DayLength),
+    'a single click counts');
+  await click(state, peer, 'Setup/Back');
+  await menu(state, peer);
+}
+
 // The form of a new run: the shipped values, what it refuses, and the corrected values.
 async function fillForm(state, peer, roots) {
   const shipped = await openNew(state, peer);
@@ -374,8 +395,7 @@ async function heldPort(state, peer) {
 // New run on the defeat screen opens the settings too. Back leads to the main menu, and no run opens.
 async function afterDefeat(state, peer) {
   await fall(state, await nearlyLost(state));
-  await click(state, peer, 'DefeatScreen/NewRun');
-  const {ready, survivors, persistence: {Setup: setup}} = await form(state, peer, entry => !entry.Starting,
+  const {ready, survivors, persistence: {Setup: setup}} = await openTwice(state, peer, 'DefeatScreen/NewRun',
     'the settings after a defeat');
   assert.deepEqual([ready, survivors, setup.Locked, setup.Focused, setup.CanStart], [false, null, false, 'Start', true],
     'a new form after a defeat');
@@ -403,6 +423,7 @@ async function run(state) {
     peer.auditFrom = 0;
     peer.auditFrom = fs.existsSync(path.join(peer.directory, 'campaign-audit.ndjson'))
       ? campaign.auditRows(peer).length : 0;
+    await doubleClick(state, peer);
     const filled = await fillForm(state, peer, roots);
     await activate(state, peer, 'Setup/Start');
     const opened = await world(state, peer, 'the run with the values of the host');

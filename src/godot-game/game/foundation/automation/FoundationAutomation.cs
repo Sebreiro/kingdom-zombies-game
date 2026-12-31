@@ -294,7 +294,8 @@ internal static class FoundationAutomation
 
     /// <summary>
     /// Presses or releases the left mouse button in the middle of a named control; false when the request is another
-    /// one. A game without a window writes no places, and some buttons take only the mouse.
+    /// one. A game without a window writes no places, and some buttons take only the mouse. A request marks the second
+    /// press of a double click itself.
     /// </summary>
     private static bool ClickControl(Control root, string action, JsonElement request, MainThreadGateway gateway)
     {
@@ -312,7 +313,9 @@ internal static class FoundationAutomation
 
         Vector2 point = root.GetViewport().GetFinalTransform() * target.GetGlobalTransformWithCanvas()
                 * (target.Size / 2);
-        Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean());
+        Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean(),
+                twice: request.TryGetProperty(propertyName: "double", value: out JsonElement second)
+                        && second.GetBoolean());
         return true;
     }
 

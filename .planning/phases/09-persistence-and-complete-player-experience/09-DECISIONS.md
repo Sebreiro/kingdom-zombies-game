@@ -1414,3 +1414,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave the sentence; correct the reason; let a heavy blow go on after a load
 - **Chosen:** correct the reason: nobody holds the button any more after a load. The rule is the same, so no test of a rule changes. The copy in `fields-session.json` and all stored checksums are renewed
 - **Follow-up:** none
+
+## U-159: The second press of a double click counts only while the same screen still shows
+
+- **Step:** execute 09-22, task 3, round 3
+- **Kind:** design
+- **Question or problem:** U-156 covered only the way to the main menu. After a failed exit save the second press chose "Leave without saving" or another button of the page (3-01), and after a defeat it changed a value of the new run (3-02). A double click on "New solo run" changed a value too, and one on the victory card left the run without the question
+- **Options:** repeat the rule of U-156 at each of these places; one rule for every change of the screen; ignore the mouse for some time after a change
+- **Chosen:** one rule. The screen, the page of the menu and whether a panel covers the world are compared in each frame. When one of them changed after the first press, the second press reaches nothing. A press that the system does not call a second one always counts, so no single click is lost, and there is no clock. This replaces the rule of U-156. The class `ScreenClick` holds it, so `RunExit` lost its own part. The unit test of U-156 moved to `ScreenClickTests` with more cases
+- **Follow-up:** none
