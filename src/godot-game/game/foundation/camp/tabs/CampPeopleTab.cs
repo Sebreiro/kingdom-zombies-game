@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
@@ -23,12 +24,13 @@ internal sealed class CampPeopleTab
 {
     internal CampPeopleTab(FoundationCampWindow owner, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
-            Model model)
+            Model model, ControlNames names)
             : this(gateway: gateway, layout: layout, copy: copy, model: model, feed: new CampPeopleFeed(
                     readback: () => owner.Readback, epoch: () => owner.Epoch, now: () => owner.Now,
                     survivor: () => coordinator()?.LocalRunControl?.survivorId,
                     confirm: () => owner.Sounds.Add(key: "ui-confirm"),
-                    submit: terms => owner.Submit(tab: CampWindowTab.People, terms: terms)))
+                    submit: terms => owner.Submit(tab: CampWindowTab.People, terms: terms),
+                    inText: text => names.InText(text: text)))
     {
     }
 
@@ -149,7 +151,8 @@ internal sealed class CampPeopleTab
         _gateway.RequireThread();
         CampRosterHeader header = view.Header;
         controls.Recruit.Text = header.Recruit;
-        controls.Recruit.AccessibilityDescription = header.Reason;
+        string reason = _feed.InText(text: header.Reason);
+        controls.Recruit.AccessibilityDescription = reason;
         CampJobList.Allow(button: controls.Recruit, on: header.RecruitEnabled);
         controls.Population.Text = header.Population;
         controls.Unemployed.Text = view.Board.Rows.FirstOrDefault(predicate: row => Reader.Same(left: row.Id,
@@ -163,7 +166,7 @@ internal sealed class CampPeopleTab
 
         _layout.Flow(left: CampPeopleFrames.Left, top: 0, height: CampPeopleFrames.Slot, controls: row,
                 gap: CampPeopleFrames.HeaderGap);
-        controls.Reason.Text = header.Reason;
+        controls.Reason.Text = reason;
     }
 
     private void SelectRow(string id)

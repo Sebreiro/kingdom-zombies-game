@@ -2607,8 +2607,10 @@
     },
     {
       "id": "camp.site.attached",
-      "text": "Attached archers 2 (share the main building's health)",
-      "placeholders": {},
+      "text": "Attached archers {archers} (share the main building's health)",
+      "placeholders": {
+        "archers": "integer"
+      },
       "sources": [
         {
           "file": ".planning/phases/07-camp-economy-and-development/07-UI-SPEC.md",
@@ -4669,7 +4671,7 @@
     },
     {
       "id": "config.reason.name-long",
-      "text": "Use at most 40 characters.",
+      "text": "This name is too long. Use at most 40 characters.",
       "placeholders": {},
       "sources": [
         {
@@ -11847,7 +11849,7 @@
     },
     {
       "id": "run-settings.help.start-night",
-      "text": "The first night with a zombie wave. No wave comes on the nights before it.",
+      "text": "The first night with a night wave. An attacked portal still sends zombies before it.",
       "placeholders": {},
       "sources": [
         {

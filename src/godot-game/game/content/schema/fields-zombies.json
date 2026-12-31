@@ -1607,7 +1607,7 @@
           "id": "zombies:/archetypes/0/label",
           "path": "/archetypes/0/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Shambler",
           "allowed": {
@@ -1988,7 +1988,7 @@
           "id": "zombies:/archetypes/1/label",
           "path": "/archetypes/1/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Runner",
           "allowed": {
@@ -2369,7 +2369,7 @@
           "id": "zombies:/archetypes/2/label",
           "path": "/archetypes/2/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Brute",
           "allowed": {
@@ -2750,7 +2750,7 @@
           "id": "zombies:/archetypes/3/label",
           "path": "/archetypes/3/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Armored",
           "allowed": {
@@ -3131,7 +3131,7 @@
           "id": "zombies:/archetypes/4/label",
           "path": "/archetypes/4/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Spitter",
           "allowed": {
@@ -3512,7 +3512,7 @@
           "id": "zombies:/archetypes/5/label",
           "path": "/archetypes/5/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Zombie archer",
           "allowed": {
@@ -3893,7 +3893,7 @@
           "id": "zombies:/archetypes/6/label",
           "path": "/archetypes/6/label",
           "type": "string",
-          "meaning": "English name of the kind. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the kind for a reader of this file. No screen of a run shows it.",
           "unit": "ordinal-policy-or-identity",
           "default": "Acid bloater",
           "allowed": {

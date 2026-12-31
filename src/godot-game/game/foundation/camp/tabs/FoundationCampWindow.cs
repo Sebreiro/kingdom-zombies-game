@@ -101,7 +101,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
                 layout: _layout, copy: copy, model: _model, notice: _hudNotice, hold: inventory.PaneHold);
         _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,
-                layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold);
+                layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold, names: names);
     }
 
     /// <summary>

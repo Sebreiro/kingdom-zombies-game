@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -22,12 +23,13 @@ internal sealed class CampMainTab
 {
     internal CampMainTab(FoundationCampWindow owner, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
-            Model model)
+            Model model, ControlNames names)
             : this(gateway: gateway, layout: layout, copy: copy, model: model, feed: new CampPeopleFeed(
                     readback: () => owner.Readback, epoch: () => owner.Epoch, now: () => owner.Now,
                     survivor: () => coordinator()?.LocalRunControl?.survivorId,
                     confirm: () => owner.Sounds.Add(key: "ui-confirm"),
-                    submit: terms => owner.Submit(tab: CampWindowTab.Main, terms: terms)))
+                    submit: terms => owner.Submit(tab: CampWindowTab.Main, terms: terms),
+                    inText: text => names.InText(text: text)))
     {
     }
 
@@ -121,7 +123,7 @@ internal sealed class CampMainTab
         _bellView = CampBellLines.Build(copy: _copy, world: Readback?.World,
                 rows: CampActionRows.Read(readback: Readback, epoch: Epoch), inFlight: _model.InFlight,
                 result: _model.Requests.Result(tab: CampWindowTab.Main, now: Now));
-        _bell.Apply(view: _bellView);
+        _bell.Apply(view: _bellView with { State = _feed.InText(text: _bellView.State) });
         ApplyMainStatus(controls: controls, view: view);
         ApplyMainOrders(controls: controls, view: view);
     }

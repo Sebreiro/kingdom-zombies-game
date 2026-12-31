@@ -212,7 +212,7 @@ Rules for every text:
 | `run-settings.error.start` | The world could not be opened. Press Start to try again. |
 | `run-settings.help.title` | About this value |
 | `run-settings.help.name` | The name of the run in your saves. In a hosted run it is also the session name. |
-| `run-settings.help.start-night` | The first night with a zombie wave. No wave comes on the nights before it. |
+| `run-settings.help.start-night` | The first night with a night wave. An attacked portal still sends zombies before it. |
 | `run-settings.help.day-length` | How long daylight lasts. A longer day gives more time to work before night. |
 | `run-settings.help.night-length` | How long each night lasts. |
 | `run-settings.help.steps` | Change it in steps of {step} minutes. |
@@ -243,7 +243,7 @@ Rules for every text:
 | `config.reason.empty` | A value is needed. |
 | `config.reason.number` | Must be a number. |
 | `config.reason.name-empty` | Enter a run name. |
-| `config.reason.name-long` | Use at most 40 characters. |
+| `config.reason.name-long` | This name is too long. Use at most 40 characters. |
 | `config.reason.scaled` | A wave would have {value} zombies. The most is {maximum}. |
 | `config.reason.missing-file` | The file is missing. |
 | `config.reason.empty-file` | The file is empty. |

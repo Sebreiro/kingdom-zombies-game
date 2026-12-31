@@ -532,9 +532,10 @@ public sealed class CampSitePanelTests
         object[] works = [MainWorks(places: 6, inside: 4)];
         View(row: MainRow(tier: 1, health: 600), works: works).Benefits.ShouldBe(expected: ["Places 6",
             "People inside 4", "Stash pages: unlimited"]);
-        View(row: MainRow(tier: 3, health: 1800), works: [MainWorks(places: 10, inside: 0)]).Benefits.ShouldBe(
-                expected: ["Places 10", "People inside 0", "Stash pages: unlimited",
-                    "Attached archers 2 (share the main building's health)"]);
+        object[] attached = [Guard(id: "guard-1", structure: "main"), Guard(id: "guard-2", structure: Tower)];
+        View(row: MainRow(tier: 3, health: 1800), works: [MainWorks(places: 10, inside: 0)], guards: attached)
+                .Benefits.ShouldBe(expected: ["Places 10", "People inside 0", "Stash pages: unlimited",
+                    "Attached archers 1 (share the main building's health)"]);
         CampOrderView upgrading = View(row: Site(id: "main", kind: "Main", side: "Center", x: 0, tier: 1, health: 600,
                 maximum: 1000, order: "Upgrade", orderTier: 2, done: 5, total: 60), works: works);
         (upgrading.TierLine, upgrading.Work.Line).ShouldBe(expected: (main.TierLine,

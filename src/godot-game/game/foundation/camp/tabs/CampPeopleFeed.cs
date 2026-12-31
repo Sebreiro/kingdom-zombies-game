@@ -17,8 +17,10 @@ internal sealed class CampPeopleFeed
     /// <param name="survivor">Gives the ID of the survivor of the acting player, or null without one.</param>
     /// <param name="confirm">Plays the sound of a choice.</param>
     /// <param name="submit">Sends the terms of one press; null terms send nothing.</param>
+    /// <param name="inText">Puts the buttons in use into a text that names a key. Without it the text stays.</param>
     internal CampPeopleFeed(Func<FoundationRunReadback?> readback, Func<long> epoch, Func<long> now,
-            Func<string?> survivor, Action confirm, Action<CampWindowTerms?> submit)
+            Func<string?> survivor, Action confirm, Action<CampWindowTerms?> submit,
+            Func<string, string>? inText = null)
     {
         _readback = readback;
         _epoch = epoch;
@@ -26,6 +28,7 @@ internal sealed class CampPeopleFeed
         _survivor = survivor;
         _confirm = confirm;
         _submit = submit;
+        _inText = inText;
     }
 
     internal FoundationRunReadback? Readback => _readback();
@@ -36,6 +39,12 @@ internal sealed class CampPeopleFeed
     internal void Confirm()
     {
         _confirm();
+    }
+
+    /// <summary>Names the buttons in use in a text that names a key.</summary>
+    internal string InText(string text)
+    {
+        return _inText?.Invoke(arg: text) ?? text;
     }
 
     internal void Submit(CampWindowTerms? terms)
@@ -49,4 +58,5 @@ internal sealed class CampPeopleFeed
     private readonly Func<string?> _survivor;
     private readonly Action _confirm;
     private readonly Action<CampWindowTerms?> _submit;
+    private readonly Func<string, string>? _inText;
 }

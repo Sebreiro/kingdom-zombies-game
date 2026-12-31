@@ -19202,7 +19202,7 @@
           "id": "combat.handRules.dualOneHanded",
           "path": "/handRules/dualOneHanded",
           "type": "boolean",
-          "meaning": "Two one-handed melee weapons may attack together",
+          "meaning": "Two one-handed melee weapons may attack together, for characters without a player",
           "unit": "boolean",
           "default": true,
           "allowed": {
@@ -19224,7 +19224,7 @@
           "id": "combat.handRules.dualInterval",
           "path": "/handRules/dualInterval",
           "type": "string",
-          "meaning": "Use slower weapon interval for the shared input",
+          "meaning": "Use slower weapon interval for the shared blow, for characters without a player",
           "unit": "policy",
           "default": "maximum-of-both",
           "allowed": {
@@ -19246,7 +19246,7 @@
           "id": "combat.handRules.dualStamina",
           "path": "/handRules/dualStamina",
           "type": "string",
-          "meaning": "Sum both weapon stamina costs",
+          "meaning": "Sum both weapon stamina costs of the shared blow, for characters without a player",
           "unit": "policy",
           "default": "sum-of-both",
           "allowed": {

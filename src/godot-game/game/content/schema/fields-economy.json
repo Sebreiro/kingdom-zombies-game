@@ -5677,7 +5677,7 @@
           "id": "food-wildlife:/food/0/name",
           "path": "/food/0/name",
           "type": "string",
-          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the food for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "ordinal-policy-or-identity",
           "default": "Berries",
           "allowed": {
@@ -5815,7 +5815,7 @@
           "id": "food-wildlife:/food/1/name",
           "path": "/food/1/name",
           "type": "string",
-          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the food for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "ordinal-policy-or-identity",
           "default": "Fruit",
           "allowed": {
@@ -5953,7 +5953,7 @@
           "id": "food-wildlife:/food/2/name",
           "path": "/food/2/name",
           "type": "string",
-          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the food for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "ordinal-policy-or-identity",
           "default": "Meat",
           "allowed": {
@@ -6091,7 +6091,7 @@
           "id": "food-wildlife:/food/3/name",
           "path": "/food/3/name",
           "type": "string",
-          "meaning": "English name of the food. The text catalog of the game takes the name from here.",
+          "meaning": "English name of the food for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "ordinal-policy-or-identity",
           "default": "Potatoes",
           "allowed": {

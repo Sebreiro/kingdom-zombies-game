@@ -100,7 +100,7 @@ public sealed class SetupModelTests
             }
         }
 
-        model.Side.Lines[^1].ShouldBe(expected: "Reason: Use at most 40 characters.");
+        model.Side.Lines[^1].ShouldBe(expected: "Reason: This name is too long. Use at most 40 characters.");
     }
 
     /// <summary>The name of the profile is shortened until the name of the run fits.</summary>

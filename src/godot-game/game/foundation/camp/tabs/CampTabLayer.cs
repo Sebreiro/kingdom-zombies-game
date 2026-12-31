@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -28,7 +29,7 @@ internal sealed class CampTabLayer : IDisposable
 
     internal CampTabLayer(FoundationCampWindow owner, Control root, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
-            Model model, InventoryPaneHold hold)
+            Model model, InventoryPaneHold hold, ControlNames names)
     {
         _owner = owner;
         _root = root;
@@ -38,9 +39,9 @@ internal sealed class CampTabLayer : IDisposable
         _model = model;
         _hold = hold;
         _mainTab = new CampMainTab(owner: owner, gateway: gateway, coordinator: coordinator, layout: layout,
-                copy: copy, model: model);
+                copy: copy, model: model, names: names);
         _peopleTab = new CampPeopleTab(owner: owner, gateway: gateway, coordinator: coordinator, layout: layout,
-                copy: copy, model: model);
+                copy: copy, model: model, names: names);
         _foodTab = new CampFoodTab(owner: owner, gateway: gateway, layout: layout, copy: copy, model: model);
     }
 
