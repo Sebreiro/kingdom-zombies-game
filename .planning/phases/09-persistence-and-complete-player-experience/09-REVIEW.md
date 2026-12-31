@@ -644,78 +644,78 @@ The orchestrator split the repairs. Part A holds the lanes Core, Client, LAN and
 
 | ID | Lane | Own number | Severity | Finding | Answer |
 | --- | --- | --- | --- | --- | --- |
-| 1-01 | Core-1 | P3-1 | P3 | After half of the succession draws every save of the run fails | open, part A |
-| 1-02 | Core-1 | P3-2 | P3 | An old fall ties a save to the times in the rule files, and the table of dependencies does not say so | open, part A |
-| 1-03 | Core-1 | P3-3 | P3 | An old item receipt can stop saves after a smaller stash grid (hand-off A-07) | open, part A |
-| 1-04 | Core-1 | P3-4 | P3 | Origin, main building and ranges of the world are not compared with the files of the save | open, part A |
-| 1-05 | Core-1 | P3-5 | P3 | A larger save of a later release is called damaged, not "another release" | open, part A |
-| 1-06 | Core-1 | P3-6 | P3 | Three comments say that a load ends the control | open, part A |
-| 1-07 | Core-1 | P3-7 | P3 | The settings of the run in a crafted save can differ from its files | open, part A |
-| 1-08 | Core-2 | P3-1 | P3 | Two load limits that almost touch make the world step throw | open, part A |
-| 1-09 | Core-2 | P3-2 | P3 | Half a character in an unknown field can throw into the setup screen | open, part A |
-| 1-10 | Core-2 | P3-3 | P3 | An edited file can grow above the size limit and a setting gets the blame | open, part A |
-| 1-11 | Core-2 | P3-4 | P3 | The refusal of a wrong arrow gravity hides that 0 is allowed | open, part A |
-| 1-12 | Core-3 | P3-1 | P3 | A save forgets that the last blow of a hand was a heavy one | open, part A |
-| 1-13 | Core-3 | P3-2 | P3 | A fight scene of the DEBUG build drops the rule files that it was started with | open, part A |
-| 1-14 | Client-1 | P3-1 | P3 | The window cross right after Start still opens the run, and a loaded run is offered as a broken one | open, part A |
-| 1-15 | Client-1 | P3-2 | P3 | A disk that hangs leaves no way out of the saving step (A-06, still true) | open, part A |
-| 1-16 | Client-1 | P3-3 | P3 | Small disk work and one full read of the run stay on the main thread | open, part A |
-| 1-17 | Client-1 | P3-4 | P3 | The Load screen cannot show a damaged save whose file has a time before 1970 | open, part A |
-| 1-18 | Client-1 | P3-5 | P3 | The claim "nothing changes with the delivered texts" is not exact for the Load heading | open, part A |
-| 1-19 | Client-2 | C2-01 | P2 | On a full disk no run can start or be loaded, because the open-run record throws | open, part A |
-| 1-20 | Client-2 | C2-02 | P3 | A world step that fails in each frame stops the run without a word | open, part A |
-| 1-21 | Client-2 | C2-03 | P3 | A disk that hangs keeps the player for ever (A-06) | open, part A |
-| 1-22 | Client-2 | C2-04 | P3 | Small files are written and flushed on the main thread | open, part A |
-| 1-23 | Client-2 | C2-05 | P3 | "Saved" can show before the new name is safe on the disk (A-10) | open, part A |
-| 1-24 | Client-2 | C2-06 | P3 | On a Linux disk without hard links the checked file is copied and not moved | open, part A |
-| 1-25 | Client-2 | C2-07 | P3 | A second open game deletes the temporary file of the first one (A-09) | open, part A |
-| 1-26 | Client-2 | C2-08 | P3 | A scanner that holds the new file makes the save fail at the first try (A-11) | open, part A |
-| 1-27 | Client-2 | C2-09 | P3 | A game that is killed in the first save of a run leaves a folder that nothing removes | open, part A |
-| 1-28 | Client-2 | C2-10 | P3 | A missing session file is told as an empty one | open, part A |
-| 1-29 | Client-3 | F1 | P1 | The Back button of the page Sound has no text and gets no keyboard focus | open, part A |
-| 1-30 | Client-3 | F2 | P3 | The address line of the LAN list can cover the reason why a session cannot be joined | open, part A |
-| 1-31 | Client-3 | F3 | P3 | After Refresh the reason of a refused session does not come back | open, part A |
-| 1-32 | Client-3 | F4 | P3 | The LAN screen can open with "no longer available" about an old session | open, part A |
-| 1-33 | Client-3 | F5 | P3 | A click on Dismiss can be lost when another notice changes during the press | open, part A |
-| 1-34 | LAN-1 | LAN-1-01 | P3 | one program in the network can stop or fill a host (hand-off B-12) | open, part A |
-| 1-35 | LAN-1 | LAN-1-02 | P3 | a confirmation from the future counts (second part of B-12) | open, part A |
-| 1-36 | LAN-1 | LAN-1-03 | P3 | a session that ended still looks open for up to 3.5 s (hand-off B-15) | open, part A |
-| 1-37 | LAN-1 | LAN-1-04 | P3 | the row of a host with two adapters can change its address again and again | open, part A |
-| 1-38 | LAN-1 | LAN-1-05 | P3 | a guest name with a line break is accepted and shown raw in the list of players | open, part A |
-| 1-39 | LAN-2 | LAN-2-01 | P2 | After a respawn a guest can stay without its own inventory | open, part A |
-| 1-40 | LAN-2 | LAN-2-02 | P3 | B-12 is still true: one guest can hold up the others and use up the memory of the host | open, part A |
-| 1-41 | LAN-2 | LAN-2-03 | P3 | The confirmation with a future revision | open, part A |
-| 1-42 | LAN-2 | LAN-2-04 | P3 | A guest whose connection breaks while it joins keeps its place for up to 30 s | open, part A |
-| 1-43 | LAN-2 | LAN-2-05 | P3 | A goodbye that arrives together with the end of its connection is thrown away | open, part A |
-| 1-44 | LAN-2 | LAN-2-06 | P3 | A cancelled join changes which survivor the run remembers | open, part A |
-| 1-45 | LAN-2 | LAN-2-07 | P3 | A rule file that packs badly lets the host start, but nobody can join | open, part A |
-| 1-46 | Run-1 | R1-01 | P3 | a release makes the test record of the run in every frame | open, part A |
-| 1-47 | Run-1 | R1-02 | P3 | the button Start is measured with one of its two texts | open, part A |
-| 1-48 | Run-1 | R1-03 | P3 | the Food tab cuts and measures its row again in each frame | open, part A |
-| 1-49 | Run-1 | R1-04 | P3 | a heading on tape can be cut without being recorded as cut | open, part A |
-| 1-50 | Run-1 | R1-05 | P3 | the check of a wrapped button can never say "cut" | open, part A |
-| 1-51 | Run-2 | R2-01 | P2 | In a view wider than 16:9 the world slides away while the host is silent | open, part A |
-| 1-52 | Run-2 | R2-02 | P3 | A camp tab that is cut has no tooltip, and its comment says that it has one | open, part A |
-| 1-53 | Run-2 | R2-03 | P3 | A food row cuts a long text without any sign | open, part A |
-| 1-54 | Run-2 | R2-04 | P3 | The tooltip of the player list can never show | open, part A |
-| 1-55 | Run-2 | R2-05 | P3 | The red damage edges keep the window size of their first build | open, part A |
-| 1-56 | Run-2 | R2-06 | P3 | A long Respawn text runs over the status text of the spectator card | open, part A |
-| 1-57 | Run-3 | P3-1 | P3 | An extra attack row in `combat.json` passes the start check and then stops each frame with a hit | open, part A |
-| 1-58 | Run-3 | P3-2 | P3 | With a very small discovery radius the list of targets counts loot that the map still hides | open, part A |
-| 1-59 | Run-4 | P2-1 | P2 | The inventory opens with a message of an earlier life, connection or run | open, part A |
-| 1-60 | Run-4 | P3-1 | P3 | Food that has gone says "Item does not fit" | open, part A |
-| 1-61 | Run-4 | P3-2 | P3 | A target that the host still holds can take the place of the only offered one | open, part A |
-| 1-62 | Run-4 | P3-3 | P3 | Leftovers of U-113 and U-115 | open, part A |
-| 1-63 | Content-1 | C1-01 | P2 | The list of the players always says "/4 players", but the limit of a run can be 1 to 4 | open, part A |
+| 1-01 | Core-1 | P3-1 | P3 | After half of the succession draws every save of the run fails | Repaired in `88e144e1`: the row is gone from the check (U-142). Test `Draws_UsedUpByGuests_KeepEverySave`. |
+| 1-02 | Core-1 | P3-2 | P3 | An old fall ties a save to the times in the rule files, and the table of dependencies does not say so | Repaired in `88e144e1`: a row in `saves.md`. |
+| 1-03 | Core-1 | P3-3 | P3 | An old item receipt can stop saves after a smaller stash grid (hand-off A-07) | Repaired in `88e144e1`: the cells are compared with the largest grid (U-143). Test `OldAnswer_CellOutsideOfTheGrid_LoadsUpToTheLargestGrid`. |
+| 1-04 | Core-1 | P3-4 | P3 | Origin, main building and ranges of the world are not compared with the files of the save | Repaired in `88e144e1`: a row in `saves.md`. No new check: a changed save harms only its owner. |
+| 1-05 | Core-1 | P3-5 | P3 | A larger save of a later release is called damaged, not "another release" | Repaired in `cc406d02` (U-136) |
+| 1-06 | Core-1 | P3-6 | P3 | Three comments say that a load ends the control | Repaired in `88e144e1`: both comments and the reason in U-104. |
+| 1-07 | Core-1 | P3-7 | P3 | The settings of the run in a crafted save can differ from its files | No change. The finding itself asks for none. The run plays by its files, only the screen shows `settings`, and somebody who can write the hash again can change the files too. |
+| 1-08 | Core-2 | P3-1 | P3 | Two load limits that almost touch make the world step throw | Repaired in `88e144e1`: it divides only between the two limits. Test `Speed_LimitsAlmostTouch_IsCalculated`. |
+| 1-09 | Core-2 | P3-2 | P3 | Half a character in an unknown field can throw into the setup screen | Repaired in `88e144e1`: the row of the setting tells that the file is wrong. The library does throw here. Test `Apply_StrangeTextInTheFile_IsNamedOrKept`. |
+| 1-10 | Core-2 | P3-3 | P3 | An edited file can grow above the size limit and a setting gets the blame | Repaired in `88e144e1`: the letters stay as they are. Same test. |
+| 1-11 | Core-2 | P3-4 | P3 | The refusal of a wrong arrow gravity hides that 0 is allowed | Repaired in `88e144e1`: the host reads 0 to 1000, and for a number just above 0 the range from 0.001. Test `Gravity_Wrong_TellsWhatIsAllowed`. |
+| 1-12 | Core-3 | P3-1 | P3 | A save forgets that the last blow of a hand was a heavy one | Repaired in `88e144e1`: a save holds `Heavy` (U-141). Test `Heavy_SavedAndLoaded_StaysABlowOfItsOwn`. |
+| 1-13 | Core-3 | P3-2 | P3 | A fight scene of the DEBUG build drops the rule files that it was started with | Repaired in `88e144e1`: the fight names its files. Test `Start_WithEditedFiles_NamesThem`. |
+| 1-14 | Client-1 | P3-1 | P3 | The window cross right after Start still opens the run, and a loaded run is offered as a broken one | Repaired in `d6d0c95b`: from the moment on in which the game ends, no start screen opens a run. The last picture stays. No test: only the engine has this step, and `RunExitTests` holds the state that it asks. |
+| 1-15 | Client-1 | P3-2 | P3 | A disk that hangs leaves no way out of the saving step (A-06, still true) | No change (U-144): the UI contract allows the wait, and a way out would lose the run. |
+| 1-16 | Client-1 | P3-3 | P3 | Small disk work and one full read of the run stay on the main thread | Repaired in `cc406d02` for the record, see 1-22. The rest stays: the rule files and the check of the run are read once at the start, behind the text "Starting…" |
+| 1-17 | Client-1 | P3-4 | P3 | The Load screen cannot show a damaged save whose file has a time before 1970 | Repaired in `cc406d02`: a time that no header could have shows as no time |
+| 1-18 | Client-1 | P3-5 | P3 | The claim "nothing changes with the delivered texts" is not exact for the Load heading | Repaired in `d6d0c95b`: the sentence in U-128 and in `09-21-SUMMARY.md` is corrected. |
+| 1-19 | Client-2 | C2-01 | P2 | On a full disk no run can start or be loaded, because the open-run record throws | Repaired in `cc406d02`. `Record_DiskIsFull_RunGoesOn` was red with the second error of the stream |
+| 1-20 | Client-2 | C2-02 | P3 | A world step that fails in each frame stops the run without a word | Repaired in `84325214`: a notice after two seconds without a good step, and the way to the menu stays (U-138). Test `Step_FailsForTwoSeconds_IsRead`. |
+| 1-21 | Client-2 | C2-03 | P3 | A disk that hangs keeps the player for ever (A-06) | No change (U-144). |
+| 1-22 | Client-2 | C2-04 | P3 | Small files are written and flushed on the main thread | Repaired in `cc406d02` for the slowest call: the record of the open run waits for no disk. The settings file keeps its flush, because it is written only when a page closes and a lost setting would not come back |
+| 1-23 | Client-2 | C2-05 | P3 | "Saved" can show before the new name is safe on the disk (A-10) | Repaired in `cc406d02`: the file is flushed under its last name before older ones go, and `saves.md` names the limit |
+| 1-24 | Client-2 | C2-06 | P3 | On a Linux disk without hard links the checked file is copied and not moved | Repaired in `cc406d02`: outside of Windows the file is renamed in one step after a look at the target |
+| 1-25 | Client-2 | C2-07 | P3 | A second open game deletes the temporary file of the first one (A-09) | Repaired in `cc406d02`: a temporary file stays for ten minutes (U-137) |
+| 1-26 | Client-2 | C2-08 | P3 | A scanner that holds the new file makes the save fail at the first try (A-11) | Repaired in `cc406d02`: ten tries in one second (U-137) |
+| 1-27 | Client-2 | C2-09 | P3 | A game that is killed in the first save of a run leaves a folder that nothing removes | Repaired in `cc406d02`: the next save of any run removes such a folder. The list still deletes nothing |
+| 1-28 | Client-2 | C2-10 | P3 | A missing session file is told as an empty one | Repaired in `d6d0c95b`: it is read like the other files. Test `SessionSettingsTests` for the reason of a missing and of an empty file. |
+| 1-29 | Client-3 | F1 | P1 | The Back button of the page Sound has no text and gets no keyboard focus | Repaired in `046f0d6f`. The new `ScreenRegression` in `lan-checks.network.discovery-profile` goes over every page and entry; it was red with `MENU_BUTTON_WITHOUT_TEXT_Sound_Master_Back` |
+| 1-30 | Client-3 | F2 | P3 | The address line of the LAN list can cover the reason why a session cannot be joined | Repaired in `d6d0c95b`. Engine check `JoinRegression.ReasonOfASession`. |
+| 1-31 | Client-3 | F3 | P3 | After Refresh the reason of a refused session does not come back | Repaired in `d6d0c95b`. Same check. |
+| 1-32 | Client-3 | F4 | P3 | The LAN screen can open with "no longer available" about an old session | Repaired in `d6d0c95b`. Same check. |
+| 1-33 | Client-3 | F5 | P3 | A click on Dismiss can be lost when another notice changes during the press | Repaired in `d6d0c95b`: the button hides only when no row has it. No test of a held mouse button. |
+| 1-34 | LAN-1 | LAN-1-01 | P3 | one program in the network can stop or fill a host (hand-off B-12) | Part 3 repaired in `d9399f18`: the same greeting again gives only the first message. Test `Greeting_SentAgain_BringsNoFilesAgain`. Parts 1, 2 and 4: no change (U-145), the limit stands in `boundaries.md`. |
+| 1-35 | LAN-1 | LAN-1-02 | P3 | a confirmation from the future counts (second part of B-12) | Repaired in `d9399f18` (U-145). Test `Confirmation_OfAStateToCome_ConfirmsNothing`. |
+| 1-36 | LAN-1 | LAN-1-03 | P3 | a session that ended still looks open for up to 3.5 s (hand-off B-15) | No change (U-146), named as a limit in `boundaries.md` in `d9399f18`. |
+| 1-37 | LAN-1 | LAN-1-04 | P3 | the row of a host with two adapters can change its address again and again | Repaired in `d9399f18`: a session keeps its address until it was silent there for more than 2 s. Test `Address_HostWithTwoAdapters_StandsStill`. |
+| 1-38 | LAN-1 | LAN-1-05 | P3 | a guest name with a line break is accepted and shown raw in the list of players | Repaired in `d9399f18`: the game cleans its own name, and a host refuses a name with a line break. Test `Name_WithALineBreak_StaysInItsLine`. |
+| 1-39 | LAN-2 | LAN-2-01 | P2 | After a respawn a guest can stay without its own inventory | Repaired in `a89ff923`: the fence closes only the last known revision of the old control. Test `Respawn_PublicStateComesFirst_KeepsTheOwnThings`. |
+| 1-40 | LAN-2 | LAN-2-02 | P3 | B-12 is still true: one guest can hold up the others and use up the memory of the host | The repeated greeting is repaired in `d9399f18`. The rest: no change (U-145), the limit stands in `boundaries.md`. |
+| 1-41 | LAN-2 | LAN-2-03 | P3 | The confirmation with a future revision | Repaired in `d9399f18`, see 1-35. |
+| 1-42 | LAN-2 | LAN-2-04 | P3 | A guest whose connection breaks while it joins keeps its place for up to 30 s | Repaired in `d9399f18`. Test `Guest_GoneWhileItLoads_FreesItsPlaceAtOnce`. |
+| 1-43 | LAN-2 | LAN-2-05 | P3 | A goodbye that arrives together with the end of its connection is thrown away | No change (U-147). The named repair was built and tried: with two real connections the host reads 0 packets, because the network library drops them itself. |
+| 1-44 | LAN-2 | LAN-2-06 | P3 | A cancelled join changes which survivor the run remembers | Repaired in `d9399f18`. Test `Join_GivenUp_KeepsTheRememberedSurvivor`. |
+| 1-45 | LAN-2 | LAN-2-07 | P3 | A rule file that packs badly lets the host start, but nobody can join | Wrong. A rule file has at most 65,536 bytes (`RunDefinitions.MaximumDocumentBytes`), not 1 MiB. Packed it has at most a few bytes more, and 80,000 are allowed. `Parts_FileOfTheLargestSize_UsesSeveralParts` sends a file of the largest size. |
+| 1-46 | Run-1 | R1-01 | P3 | a release makes the test record of the run in every frame | Repaired in `41a67a87`: both are functions now, and only a test calls them. |
+| 1-47 | Run-1 | R1-02 | P3 | the button Start is measured with one of its two texts | Repaired in `41a67a87`: the row is measured with the longer of the two texts. |
+| 1-48 | Run-1 | R1-03 | P3 | the Food tab cuts and measures its row again in each frame | Partly repaired in `41a67a87`: the tooltip is written only when its text changes. The measurement of six controls in each frame stays. The end of each frame is right, it runs only while the tab is open, and nobody measured a cost. |
+| 1-49 | Run-1 | R1-04 | P3 | a heading on tape can be cut without being recorded as cut | Repaired in `41a67a87`: a capital heading is measured in capitals. |
+| 1-50 | Run-1 | R1-05 | P3 | the check of a wrapped button can never say "cut" | Repaired in `41a67a87`: the branch that could not fail is gone. The comment names what finds a button that grew over another one. |
+| 1-51 | Run-2 | R2-01 | P2 | In a view wider than 16:9 the world slides away while the host is silent | Repaired in `e5509e6c`: the place of the world is read back as it is written (U-140). `ScreenRegression.HeldView` was red with 39.5 px in each frame. |
+| 1-52 | Run-2 | R2-02 | P3 | A camp tab that is cut has no tooltip, and its comment says that it has one | Repaired in `41a67a87`: a tab that is cut has its whole text as tooltip. |
+| 1-53 | Run-2 | R2-03 | P3 | A food row cuts a long text without any sign | Repaired in `41a67a87`: name and detail share the row, end with an ellipsis and have a tooltip. |
+| 1-54 | Run-2 | R2-04 | P3 | The tooltip of the player list can never show | Repaired in `41a67a87`: the line that could never show is gone. A label that takes the mouse would also take the clicks into the world behind it. The LAN list and the label over the survivor show the name too. |
+| 1-55 | Run-2 | R2-05 | P3 | The red damage edges keep the window size of their first build | Repaired in `41a67a87`: the four parts are anchored to the sides of the view. |
+| 1-56 | Run-2 | R2-06 | P3 | A long Respawn text runs over the status text of the spectator card | Repaired in `41a67a87`: Respawn is measured, and its state starts behind it. |
+| 1-57 | Run-3 | P3-1 | P3 | An extra attack row in `combat.json` passes the start check and then stops each frame with a hit | Repaired in `41a67a87`: the picture of a hit ignores an attack that nobody can do, as the rules do. Test `Harm_ExtraAttack_IsIgnored`. |
+| 1-58 | Run-3 | P3-2 | P3 | With a very small discovery radius the list of targets counts loot that the map still hides | Repaired in `41a67a87`: hidden loot is not in reach. Test `Nearby_PileOnUnknownGround_IsLeftOut`. |
+| 1-59 | Run-4 | P2-1 | P2 | The inventory opens with a message of an earlier life, connection or run | Repaired in `e5509e6c`: a release clears the message too. `ScreenRegression.OldMessage` was red before. |
+| 1-60 | Run-4 | P3-1 | P3 | Food that has gone says "Item does not fit" | Repaired in `41a67a87`, with a row in `Blocked_AnyStatus_HasItsText`. |
+| 1-61 | Run-4 | P3-2 | P3 | A target that the host still holds can take the place of the only offered one | Repaired in `41a67a87`: what the window does not offer does not keep its only target closed. Test `Opening_HostHoldsWhatIsNotOffered_OpensTheOnlyOne`. |
+| 1-62 | Run-4 | P3-3 | P3 | Leftovers of U-113 and U-115 | Repaired in `41a67a87`: both properties are gone, and the summary is right. |
+| 1-63 | Content-1 | C1-01 | P2 | The list of the players always says "/4 players", but the limit of a run can be 1 to 4 | Repaired in `84325214`: both rows have `{limit}`, filled from the rules of the run, for a guest those of the host (U-139). Checked with a limit of 2 in `ScreenRegression.Roster`. |
 | 1-64 | Content-1 | C1-02 | P3 | `content-chain.cjs` does not renew the second set of pins in `data-camp.cjs` | open, part B |
 | 1-65 | Content-1 | C1-03 | P3 | Two files with equal bytes, of which one changes, get past `CHAIN_AMBIGUOUS` | open, part B |
 | 1-66 | Content-1 | C1-04 | P3 | `content-chain.cjs` forgets what it wrote when a run ends with an error | open, part B |
-| 1-67 | Content-1 | C1-05 | P3 | `saves.md` does not say that a new header field must be optional | open, part A |
-| 1-68 | Content-1 | C1-06 | P3 | `saves.md` says that a refused save stays on the disk, but the game can delete it | open, part A |
-| 1-69 | Content-1 | C1-07 | P3 | Step 4 of `saves.md` promises a check that does not exist for durability | open, part A |
+| 1-67 | Content-1 | C1-05 | P3 | `saves.md` does not say that a new header field must be optional | Repaired in `88e144e1`: section 2 says it, and section 4 speaks only of the content. |
+| 1-68 | Content-1 | C1-06 | P3 | `saves.md` says that a refused save stays on the disk, but the game can delete it | Repaired in `88e144e1`. |
+| 1-69 | Content-1 | C1-07 | P3 | Step 4 of `saves.md` promises a check that does not exist for durability | Repaired in `88e144e1`: section 4 and section 5 name the best durability, and step 4 says what an item size needs. |
 | 1-70 | Content-1 | C1-08 | P3 | The tool for the pages can add a related field, but never takes one away | open, part B |
 | 1-71 | Content-1 | C1-09 | P3 | `content-chain.cjs` takes wrong options without a message | open, part B |
-| 1-72 | Content-2 | P2-1 | P2 | The list of players in the HUD always says "/4 players", also when the session takes fewer | open, part A |
+| 1-72 | Content-2 | P2-1 | P2 | The list of players in the HUD always says "/4 players", also when the session takes fewer | Repaired in `84325214`: both rows have `{limit}`, filled from the rules of the run, for a guest those of the host (U-139). Checked with a limit of 2 in `ScreenRegression.Roster`. |
 | 1-73 | Content-2 | P3-1 | P3 | The help of "Zombie start night" promises that no wave comes earlier | open, part B |
 | 1-74 | Content-2 | P3-2 | P3 | "Attached archers 2" is a fixed number | open, part B |
 | 1-75 | Content-2 | P3-3 | P3 | "Press E to reopen the camp" does not follow a changed key in two places | open, part B |
