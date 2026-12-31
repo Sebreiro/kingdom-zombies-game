@@ -36,6 +36,22 @@ internal static class RowLimit
         }
     }
 
+    /// <summary>
+    /// Writes the text of a control that can be cut, which then gets its width from <see cref="Apply"/>. The tooltip of
+    /// the old text goes with it.
+    /// </summary>
+    internal static void Write(Control control, string text, float height, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (!StringComparer.Ordinal.Equals(x: control.Get(property: "text").AsString(), y: text))
+        {
+            control.Set(property: "text", value: text);
+            control.TooltipText = "";
+        }
+
+        control.Size = new Vector2(x: 0, y: height);
+    }
+
     /// <summary>Limits the buttons and labels of a row, so that all its controls fit in the room with a gap between
     /// them. What needs less than its part keeps its width.</summary>
     internal static void Share(Control[] controls, float room, MainThreadGateway gateway)

@@ -2,7 +2,7 @@ namespace KingdomZombies.Foundation.Inventory;
 
 internal sealed record InventoryModelItem
 {
-    internal InventoryModelItem(long id, string stamp, string definition, string name, string icon, int quantity,
+    internal InventoryModelItem(long id, string stamp, string definition, int quantity,
             int maxStack, decimal weight, decimal? condition, decimal? maximumCondition, int width, int height,
             int? storageWidth, int? storageHeight, string equipmentSlot, bool food, bool rotatable,
             InventoryModelLocation location)
@@ -10,8 +10,6 @@ internal sealed record InventoryModelItem
         Id = id;
         Stamp = stamp;
         Definition = definition;
-        Name = name;
-        Icon = icon;
         Quantity = quantity;
         MaxStack = maxStack;
         Weight = weight;
@@ -30,8 +28,6 @@ internal sealed record InventoryModelItem
     internal long Id { get; init; }
     internal string Stamp { get; init; }
     internal string Definition { get; init; }
-    internal string Name { get; init; }
-    internal string Icon { get; init; }
     internal int Quantity { get; init; }
     internal int MaxStack { get; init; }
     internal decimal Weight { get; init; }

@@ -8,13 +8,15 @@ internal static class DrawTexts
 {
     /// <summary>
     /// Gets whether a text needs more room than its control has. A text that wraps needs height, and every other one
-    /// needs width.
+    /// needs width. A button that wraps is never cut: the engine makes it as high as its text, and the record of what
+    /// lies over what finds a button that grew over another one.
     /// </summary>
     internal static bool Cut(Control control, string text, MainThreadGateway gateway)
     {
         gateway.RequireThread();
         Vector2 size = control.GetGlobalRect().Size;
-        float measured = control.GetThemeFont(name: "font").GetMultilineStringSize(text: text,
+        float measured = control.GetThemeFont(name: "font").GetMultilineStringSize(
+                text: control is Label { Uppercase: true } ? text.ToUpperInvariant() : text,
                 fontSize: control.GetThemeFontSize(name: "font_size")).X;
         float room = control.Size.X - (control is Label or Button
                 ? control.GetThemeStylebox(name: "normal").GetMinimumSize().X : 0);
@@ -22,9 +24,7 @@ internal static class DrawTexts
         {
             Label shown => shown.GetLineCount() > shown.GetVisibleLineCount()
                     || (shown.AutowrapMode == TextServer.AutowrapMode.Off && measured > room + Slack),
-            Button { AutowrapMode: not TextServer.AutowrapMode.Off } => control.GetCombinedMinimumSize().Y
-                    > control.Size.Y + Slack,
-            Button => measured > room + Slack,
+            Button { AutowrapMode: TextServer.AutowrapMode.Off } => measured > room + Slack,
             _ => false,
         });
     }

@@ -159,7 +159,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _transfer.HorizontalAlignment = HorizontalAlignment.Center;
         _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty());
         Back(decor: decor, control: _transfer);
-        Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
+        Arrange(card: _card, heading: heading, respawn: _respawn, status: _status, previous: _previous, next: _next,
                 following: _following, choices: choices);
         _waiting.Attach(card: _card, replaced: [_respawn, _status], below: [_previous, _next, _following, choices]);
         _choices = new SpectatorRows(list: choices, gateway: _gateway, build: BuildRow);
@@ -168,17 +168,18 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// <summary>
     /// Godot draws a button at least at its themed minimum size, so the follow row is laid out from the buttons' real
     /// widths and heights (Run 3: a 176 px Previous teammate grew to 235 px under Next teammate). The card widens to
-    /// fit both buttons side by side, and the follow text and the teammate list start under the row. The list holds
-    /// up to three teammates: each row is as tall as the follow row, so the third row stays inside the card and the
-    /// screen (36 px, unless the theme makes a button taller), apart by the list's own separation. The card keeps its
-    /// 24 px bottom margin, also when the height of the window changes.
+    /// fit both buttons side by side, and Respawn with its state beside it. The follow text and the teammate list
+    /// start under the row. The list holds up to three teammates: each row is as tall as the follow row, so the third
+    /// row stays inside the card and the screen (36 px, unless the theme makes a button taller), apart by the list's
+    /// own separation. The card keeps its 24 px bottom margin, also when the height of the window changes.
     /// </summary>
-    private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
-            VBoxContainer choices)
+    private void Arrange(Panel card, Label heading, Button respawn, Label status, Button previous,
+            Button next, Label following, VBoxContainer choices)
     {
         _gateway.RequireThread();
         const float Top = 108;
         const float FollowHeight = 58;
+        float again = Math.Max(val1: 176, val2: respawn.GetCombinedMinimumSize().X);
         Vector2 back = previous.GetCombinedMinimumSize();
         Vector2 forward = next.GetCombinedMinimumSize();
         float row = Math.Max(val1: 36, val2: Math.Max(val1: back.Y, val2: forward.Y));
@@ -188,12 +189,13 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Place(control: previous, at: new Rect2(x: 14, y: Top, width: Math.Max(val1: 176, val2: back.X), height: row));
         Place(control: next, at: new Rect2(x: previous.Position.X + previous.Size.X + 8, y: Top,
                 width: Math.Max(val1: 180, val2: forward.X), height: row));
-        float width = Math.Max(val1: 400, val2: next.Position.X + next.Size.X + 16);
+        Place(control: respawn, at: new Rect2(x: 14, y: 54, width: again, height: 46));
+        float width = Math.Max(val1: 400, val2: Math.Max(val1: next.Position.X + next.Size.X + 16, val2: again + 224));
         float followTop = Top + row + 4;
         float height = followTop + FollowHeight + choicesHeight + 8;
         card.Size = new Vector2(x: width, y: height);
         heading.Size = new Vector2(x: width - 30, y: heading.Size.Y);
-        status.Size = new Vector2(x: width - 220, y: status.Size.Y);
+        Place(control: status, at: new Rect2(x: again + 28, y: 54, width: width - again - 44, height: 46));
         Place(control: following, at: new Rect2(x: 14, y: followTop, width: width - 30, height: FollowHeight));
         Place(control: choices, at: new Rect2(x: 14, y: followTop + FollowHeight, width: width - 30,
                 height: choicesHeight));

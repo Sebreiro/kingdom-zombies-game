@@ -97,10 +97,11 @@ internal sealed class InventoryPaneExternal
     internal void OpenNearby(bool loot, bool people)
     {
         _only = (loot, people);
-        ImmutableArray<(string kind, string id)> targets = Offered;
-        if (_owner.External is null && OfferedCount == 1 && targets.Length == 1)
+        (string kind, string id)? held = _owner.External is { } view
+                ? InventoryReadback.ExternalTarget(header: view.Header) : null;
+        if (InventoryInputRules.Opening(offered: Offered, count: OfferedCount, held: held) is { } only)
         {
-            SelectNearby(target: targets[0]);
+            SelectNearby(target: only);
         }
         else if (OfferedCount > 1)
         {

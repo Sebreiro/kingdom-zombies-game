@@ -227,7 +227,7 @@ public sealed class SurvivorsInventoryClickTests
 
     private static InventoryModelItem Item(int? storage = null, bool food = false, string slot = "")
     {
-        return new InventoryModelItem(id: 25, stamp: "stamp", definition: "IT", name: "Item", icon: "", quantity: 2,
+        return new InventoryModelItem(id: 25, stamp: "stamp", definition: "IT", quantity: 2,
                 maxStack: 5, weight: 1, condition: null, maximumCondition: null, width: 1, height: 1,
                 storageWidth: storage, storageHeight: storage, equipmentSlot: slot, food: food, rotatable: false,
                 location: new InventoryModelLocation(kind: "container", gridId: 7, x: 0, y: 0));

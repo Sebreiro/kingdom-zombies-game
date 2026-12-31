@@ -159,7 +159,7 @@ public sealed class SurvivorsAppearanceTests
 
     private static InventoryModelItem Equipped(string id, string slot, decimal? condition = null)
     {
-        return new InventoryModelItem(id: 1, stamp: "", definition: id, name: id, icon: "", quantity: 1, maxStack: 1,
+        return new InventoryModelItem(id: 1, stamp: "", definition: id, quantity: 1, maxStack: 1,
                 weight: 1, condition: condition, maximumCondition: 100, width: 1, height: 1, storageWidth: null,
                 storageHeight: null, equipmentSlot: slot, food: false, rotatable: true,
                 location: new InventoryModelLocation(kind: "equipment", slot: slot));

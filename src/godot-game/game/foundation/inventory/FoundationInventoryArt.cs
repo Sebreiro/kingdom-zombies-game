@@ -11,8 +11,8 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the item definitions
-/// and the generated icon sheet, owns the survivor figure between the equipment slots, and gives the numbers of the
+/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the generated
+/// icon sheet, owns the survivor figure between the equipment slots, and gives the numbers of the
 /// items by the rules of the present run.
 /// <para>
 /// The inspection hub builds this class for its camp window. So every loaded resource goes through

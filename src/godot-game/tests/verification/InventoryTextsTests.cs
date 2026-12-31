@@ -55,6 +55,7 @@ public sealed class InventoryTextsTests
             ("StaleItem", "That item moved. Choose an item from the updated inventory."),
             ("StaleRequest", "That item moved. Choose an item from the updated inventory."),
             ("StaleFood", "That item moved. Choose an item from the updated inventory."),
+            ("InvalidFood", "That item moved. Choose an item from the updated inventory."),
             ("AccessLost", "Move closer to a reachable inventory."),
             ("Occupied", "Unequip the current item before replacing it."),
             ("Capacity", "No room in this storage. Make space or choose another stack."),

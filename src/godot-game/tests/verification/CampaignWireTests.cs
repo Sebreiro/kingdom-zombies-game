@@ -16,6 +16,7 @@ using KingdomZombies.Core.Campaign.Discovery;
 using KingdomZombies.Core.Campaign.Outcome;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
@@ -99,6 +100,31 @@ public sealed class CampaignWireTests
         }
 
         Root(session: host).ElapsedMilliseconds.ShouldBe(expected: at + 20_000);
+    }
+
+    /// <summary>
+    /// A host sets the discovery so low that a pile in reach lies on ground that nobody knows. The list of what is near
+    /// leaves it out, as the public world does, and nobody can open it.
+    /// </summary>
+    [Fact]
+    public void Nearby_PileOnUnknownGround_IsLeftOut()
+    {
+        FoundationSession session = CampaignRootTests.Authored();
+        RunPublication root = Root(session: session);
+        FoundationParticipantState player = root.Snapshot.Participants[0];
+        long at = root.World.ActorContact(survivor: SurvivorsMeleeTests.Survivor(session: session)).X;
+        WorldAnchor[] piles = [Pile(x: at), Pile(x: at + 1)];
+        RunPublication near = With(root: root, loot: new LootState(targets: root.Loot.Targets.AddRange(pairs: piles
+                .Select(selector: pile => KeyValuePair.Create(key: pile.Id, value: new LootTarget(anchor: pile,
+                        generated: true)))), deaths: root.Loot.Deaths, lastTargetId: root.Loot.LastTargetId),
+                world: root.World.WithAnchors(anchors: root.World.Anchors.AddRange(items: piles)),
+                campaign: root.Campaign.WithExplored(explored: [new ExploredSpan { From = at - 10, To = at }]));
+        RunExternalAccess.Nearby(current: near, participant: player).Where(predicate: target =>
+                target.Kind == WorldAccess.Pile).Select(selector: target => target.Id).ShouldBe(
+                        expected: [piles[0].Id]);
+        piles.Select(selector: pile => RunExternalAccess.Allows(current: near, participant: player,
+                target: new ExternalAccessTarget(kind: WorldAccess.Pile, id: pile.Id))).ShouldBe(
+                        expected: [true, false]);
     }
 
     /// <summary>

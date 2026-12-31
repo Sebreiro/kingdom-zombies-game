@@ -229,6 +229,21 @@ public sealed class TargetChoiceTests
     }
 
     /// <summary>
+    /// The host still holds the stash, because the last window closed before its answer came. The window for people and
+    /// items opens the only body all the same. What the window offers itself stays open.
+    /// </summary>
+    [Fact]
+    public void Opening_HostHoldsWhatIsNotOffered_OpensTheOnlyOne()
+    {
+        (string, string) body = ("Corpse", "7");
+        InventoryInputRules.Opening(offered: [body], count: 1, held: _stash).ShouldBe(expected: body);
+        InventoryInputRules.Opening(offered: [body], count: 1, held: null).ShouldBe(expected: body);
+        InventoryInputRules.Opening(offered: [body], count: 1, held: body).ShouldBeNull();
+        InventoryInputRules.Opening(offered: [body], count: 2, held: null).ShouldBeNull();
+        InventoryInputRules.Opening(offered: [], count: 0, held: _stash).ShouldBeNull();
+    }
+
+    /// <summary>
     /// The window for people and items never has the stash, neither in its list nor in its number, so one body opens at
     /// once. Every other window has what it had.
     /// </summary>

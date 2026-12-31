@@ -142,7 +142,7 @@ public sealed class InventoryItemLabelsTests
 
     private static InventoryModelItem Item(string id, int width, int height)
     {
-        return new InventoryModelItem(id: 1, stamp: "", definition: id, name: id, icon: "", quantity: 1, maxStack: 1,
+        return new InventoryModelItem(id: 1, stamp: "", definition: id, quantity: 1, maxStack: 1,
                 weight: 1, condition: null, maximumCondition: null, width: width, height: height, storageWidth: null,
                 storageHeight: null, equipmentSlot: "", food: false, rotatable: true,
                 location: new InventoryModelLocation(kind: "container"));

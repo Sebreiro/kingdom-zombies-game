@@ -56,6 +56,18 @@ internal static class LongText
         return height - before;
     }
 
+    /// <summary>Writes the text of a button that needs the most room, so that the button has room for all of them.
+    /// </summary>
+    internal static void WriteLongest(Button button, ImmutableArray<string> texts, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        button.Text = texts.MaxBy(keySelector: text =>
+        {
+            button.Text = text;
+            return button.GetCombinedMinimumSize().X;
+        });
+    }
+
     /// <summary>Makes a button at the right end of its row as wide as its text. The control at its left gives the room
     /// and keeps at least <paramref name="least"/>, counted in the offsets of both.</summary>
     internal static void Widen(Button button, Control neighbour, float least, MainThreadGateway gateway)

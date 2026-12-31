@@ -324,8 +324,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     /// Builds the header in the top row (UA-2): the four toggle tabs in one ButtonGroup with the TabButton variation,
     /// then Close camp, so the default focus order is tabs, Close camp, content. Every width is measured at run time:
     /// the tabs start at the left end of the row and Close camp ends at its right end. The tab texts are capital, like
-    /// the tape headings; tooltip and accessible name keep the normal wording, also when the texts are too wide for the
-    /// space before the meters of the HUD and are cut. Returns the active tab.
+    /// the tape headings. The accessible name has the normal wording, and so has the tooltip of a tab that is cut
+    /// before the meters of the HUD. Returns the active tab.
     /// </summary>
     internal Button DrawHeader(Control parent, InventoryScreenFrames frames)
     {
@@ -369,9 +369,9 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
                 tabWidths: widths.MoveToImmutable());
         for (int index = 0; index < tabs.Count; index++)
         {
-            Button tab = tabs[index];
-            if (header.TabWidths[index] < _layout.Width(control: tab))
+            if (tabs[index] is var tab && header.TabWidths[index] < _layout.Width(control: tab))
             {
+                tab.TooltipText = tab.AccessibilityName;
                 tab.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 tab.Size = tab.Size with { X = header.TabWidths[index] };
             }

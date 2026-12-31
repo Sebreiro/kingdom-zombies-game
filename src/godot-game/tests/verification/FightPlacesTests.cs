@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Inventory;
 using Shouldly;
@@ -84,6 +87,32 @@ public sealed class FightPlacesTests
                 tolerance: 0.001);
         _ = Should.Throw<InvalidDataException>(actual: () => FightHarm.Parse(combat: "{}"u8.ToArray(),
                 zombies: "{}"u8.ToArray()));
+    }
+
+    /// <summary>
+    /// A host adds an attack that nobody can do, with the item of another one or without anything else. The rules
+    /// ignore such a row, and so does the picture of a hit. Every attack of the packaged table counts.
+    /// </summary>
+    [Fact]
+    public void Harm_ExtraAttack_IsIgnored()
+    {
+        JsonNode combat = JsonNode.Parse(utf8Json: Packaged(path: FightHarm.CombatPath)).ShouldNotBeNull();
+        JsonArray attacks = combat["attacks"].ShouldNotBeNull().AsArray();
+        attacks.Insert(index: 0, item: JsonNode.Parse(
+                json: """{"attackId":"weapon.new","itemRef":"IT-06","damage":1}"""));
+        attacks.Add(value: JsonNode.Parse(json: """{"attackId":"weapon.other"}"""));
+        var harm = FightHarm.Parse(combat: JsonSerializer.SerializeToUtf8Bytes(value: combat),
+                zombies: Packaged(path: FightHarm.ZombiesPath));
+        EquipmentProjectionSubject bare = SoundStage.Person(id: "me");
+        harm.Of(hit: Swing(item: "IT-06"), victim: bare).ShouldBe(expected: 32, tolerance: 0.001);
+        foreach (string item in attacks.Skip(count: 1).SkipLast(count: 1).Select(selector: row =>
+                (string?)row.ShouldNotBeNull()["itemRef"]).OfType<string>())
+        {
+            harm.Of(hit: Swing(item: item), victim: bare).ShouldBe(expected: Harm().Of(hit: Swing(item: item),
+                    victim: bare), tolerance: 0.001);
+            harm.Of(hit: Swing(item: item), victim: bare).ShouldNotBe(expected: harm.Of(hit: Swing(item: "IT-99"),
+                    victim: bare), customMessage: item);
+        }
     }
 
     /// <summary>

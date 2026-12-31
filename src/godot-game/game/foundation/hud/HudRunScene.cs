@@ -363,6 +363,13 @@ internal sealed class HudRunScene : IDisposable
         Fill(parent: _damage, name: "Left", at: new Rect2(x: 0, y: 14, width: 14, height: size.Y - 28), color: tint);
         Fill(parent: _damage, name: "Right",
                 at: new Rect2(x: size.X - 14, y: 14, width: 14, height: size.Y - 28), color: tint);
+        foreach ((string edge, Control.LayoutPreset side) in new[] { ("Top", Control.LayoutPreset.TopWide),
+            ("Bottom", Control.LayoutPreset.BottomWide), ("Left", Control.LayoutPreset.LeftWide),
+            ("Right", Control.LayoutPreset.RightWide) })
+        {
+            _damage.GetNode<Control>(path: edge).SetAnchorsPreset(preset: side);
+        }
+
         Fill(parent: _damage, name: "HealthPulse", at: new Rect2(x: 22, y: 22, width: 268, height: 30),
                 color: new Color(r: 1, g: 0.56f, b: 0.51f, a: 0.18f));
     }

@@ -26,12 +26,14 @@ internal sealed class FoundationDiagnostics
 
     /// <summary>
     /// Gets or sets what the player reads about a fault of the profiles and of the list of sessions. It is the text and
-    /// not its key.
+    /// not its key. Only a test asks for it.
     /// </summary>
-    internal (string? profile, string? discovery) Faults { get; set; }
+    internal Func<(string? profile, string? discovery)>? Faults { get; set; }
 
-    /// <summary>Gets or sets what the owner of the run knows about it and its saves in this frame.</summary>
-    internal PersistenceObservation? Persistence { get; set; }
+    /// <summary>
+    /// Gets or sets what tells the state of the run and its saves in this frame. Only a test asks for it.
+    /// </summary>
+    internal Func<PersistenceObservation>? Persistence { get; set; }
 
     internal void Attach(Godot.Control root, MainThreadGateway gateway)
     {
@@ -116,9 +118,9 @@ internal sealed class FoundationDiagnostics
             error = coordinator is null ? feedback : coordinator.End.Name,
             snapshot = coordinator?.Snapshot,
             profile = services?.Identity.Selected,
-            profileError = Faults.profile,
+            profileError = Faults?.Invoke().profile,
             discoveryRows = services?.Browser.Rows,
-            discoveryError = Faults.discovery,
+            discoveryError = Faults?.Invoke().discovery,
             runPose = RunPose(local: local, appearance: appearance),
             runAction = RunAction(receipt: coordinator?.RunActionFeedback),
             runActions = coordinator?.Requests.RecentReceipts.Select(selector: receipt => RunAction(receipt: receipt)),
@@ -140,7 +142,7 @@ internal sealed class FoundationDiagnostics
             sounds = sounds?.Invoke(),
             campaign = Campaign?.With(wire: WireReport.Of(coordinator: coordinator, nowMilliseconds: nowMilliseconds)),
             campaignContinue = Continued(),
-            persistence = Persistence?.With(coordinator: coordinator, spectator: spectator),
+            persistence = Persistence?.Invoke().With(coordinator: coordinator, spectator: spectator),
         });
         WriteRecord(output: output, coordinator: coordinator, nowMilliseconds: nowMilliseconds, compose: compose);
     }

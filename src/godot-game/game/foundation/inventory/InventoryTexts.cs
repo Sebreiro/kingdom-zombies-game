@@ -50,7 +50,7 @@ internal sealed class InventoryTexts
         return reason switch
         {
             "Ready" or "Accepted" or "Applied" or "Consumed" => null,
-            "StaleItem" or "StaleRequest" or "StaleFood" => _copy.Text(id: "inventory.blocked.moved"),
+            "StaleItem" or "StaleRequest" or "StaleFood" or "InvalidFood" => _copy.Text(id: "inventory.blocked.moved"),
             "AccessLost" => _copy.Text(id: "inventory.blocked.access"),
             "Occupied" => _copy.Text(id: "inventory.blocked.occupied"),
             "Capacity" => _copy.Text(id: "inventory.blocked.capacity"),

@@ -85,7 +85,6 @@ internal sealed class FoundationHud : IDisposable
                 CampCopyArgument.Integer(name: "number", value: participant.Slot),
                 CampCopyArgument.Label(name: "name", value: participant.Label),
             ]);
-            row.TooltipText = row.Text;
         }
     }
 

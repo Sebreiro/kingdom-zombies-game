@@ -46,6 +46,17 @@ internal static class InventoryInputRules
     }
 
     /// <summary>
+    /// Gets the inventory that a window opens at once: the only one that it offers. One that the host still holds from
+    /// the last window stays only when this window offers it too.
+    /// </summary>
+    internal static (string kind, string id)? Opening(ImmutableArray<(string kind, string id)> offered, int count,
+            (string kind, string id)? held)
+    {
+        return offered.Length == 1 && count == 1 && !(held is { } present && offered.Contains(item: present))
+                ? offered[0] : null;
+    }
+
+    /// <summary>
     /// Gets whether an item press is modified. A held button counts even when the platform click carries no modifier
     /// flag, so a physical Ctrl or Shift held across the click still selects a quick move or a split.
     /// </summary>

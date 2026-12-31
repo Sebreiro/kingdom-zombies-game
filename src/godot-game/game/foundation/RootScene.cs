@@ -256,7 +256,7 @@ internal sealed class RootScene : IDisposable
             int direction, int nativeActors, bool polledRight, string feedback, long nowMilliseconds,
             FoundationServices? services)
     {
-        diagnostics.Faults = services is null ? default : (
+        diagnostics.Faults = () => services is null ? default : (
                 FoundationServices.Explain(failure: services.Identity.FailureReason, copy: Copy),
                 FoundationServices.Explain(failure: services.Discovery.FailureReason, copy: Copy));
         diagnostics.Campaign = _campaign.Describe(crowd: _appearance?.Crowd);

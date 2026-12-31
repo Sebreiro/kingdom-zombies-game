@@ -300,7 +300,7 @@ internal sealed class RunFlow
         Screens.Draw();
         Home.Refresh();
         Advertise();
-        _tools.Diagnostics.Persistence = Describe();
+        _tools.Diagnostics.Persistence ??= Describe;
         _turn.Raise();
     }
 

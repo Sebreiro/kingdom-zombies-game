@@ -336,7 +336,7 @@ public sealed class InventoryItemFactsTests
             (decimal now, decimal most)? condition = null, (int width, int height)? storage = null,
             int? contents = null)
     {
-        return new InventoryModelItem(id: 1, stamp: "", definition: id, name: id, icon: "",
+        return new InventoryModelItem(id: 1, stamp: "", definition: id,
                 quantity: stack?.quantity ?? 1, maxStack: stack?.most ?? 1, weight: weight, condition: condition?.now,
                 maximumCondition: condition?.most, width: 1, height: 1, storageWidth: storage?.width,
                 storageHeight: storage?.height, equipmentSlot: "", food: false, rotatable: true,

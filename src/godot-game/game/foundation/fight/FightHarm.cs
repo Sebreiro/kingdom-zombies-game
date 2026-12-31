@@ -58,6 +58,10 @@ internal sealed class FightHarm
     }
 
     private const string Fists = "survivor.fists";
+
+    /// <summary>The attacks that somebody can do. The rules ignore every other row, and so does this.</summary>
+    private static readonly string[] _known = [Fists, "spitter.spit", "weapon.knife", "weapon.club", "weapon.machete",
+        "weapon.bat", "weapon.bow", "weapon.hammer", "weapon.axe"];
     private readonly Dictionary<string, double> _attacks;
     private readonly Dictionary<string, double> _items;
     private readonly Dictionary<string, double> _armor;
@@ -67,7 +71,9 @@ internal sealed class FightHarm
 
     private FightHarm(JsonElement combat, JsonElement zombies)
     {
-        JsonElement[] attacks = [.. combat.GetProperty(propertyName: "attacks").EnumerateArray()];
+        JsonElement[] attacks = [.. combat.GetProperty(propertyName: "attacks").EnumerateArray().Where(
+                predicate: row => _known.Contains(value: Text(row: row, name: "attackId"),
+                        comparer: StringComparer.Ordinal))];
         _attacks = attacks.ToDictionary(keySelector: row => Text(row: row, name: "attackId"),
                 elementSelector: row => Number(row: row, name: "damage"), comparer: StringComparer.Ordinal);
         IEnumerable<JsonElement> armed = attacks.Where(predicate: row => row.GetProperty(propertyName: "itemRef")

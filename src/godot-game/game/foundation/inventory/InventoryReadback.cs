@@ -84,9 +84,8 @@ internal static class InventoryReadback
         int? storageWidth = (int?)Integer(row: row, field: "StorageWidth");
         int? storageHeight = (int?)Integer(row: row, field: "StorageHeight");
         return new InventoryModelItem(id: row.GetProperty(propertyName: "Id").GetInt64(),
-                stamp: Text(row: row, field: "Stamp"),
-                definition: Text(row: row, field: "DefinitionId"), name: Text(row: row, field: "Name"),
-                icon: Text(row: row, field: "CanonicalIcon"), quantity: quantity, maxStack: maximum, weight: weight,
+                stamp: Text(row: row, field: "Stamp"), definition: Text(row: row, field: "DefinitionId"),
+                quantity: quantity, maxStack: maximum, weight: weight,
                 condition: Decimal(row: row, field: "Condition"), maximumCondition: Decimal(row: row,
                         field: "MaximumCondition"), width: width, height: height, storageWidth: storageWidth,
                 storageHeight: storageHeight,
