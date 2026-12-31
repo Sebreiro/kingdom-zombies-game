@@ -33,11 +33,12 @@ public sealed record SessionSettings
 
     /// <summary>
     /// Reads the session file alone. A computer that only joins a run needs nothing else. A wrong file is refused with
-    /// an <see cref="InvalidDataException"/> that names the file and the field.
+    /// an <see cref="InvalidDataException"/> that names the file and the field. <paramref name="json"/> is null for a
+    /// file that is missing.
     /// </summary>
-    public static SessionSettings Parse(ReadOnlyMemory<byte> json)
+    public static SessionSettings Parse(byte[]? json)
     {
-        return Read(read: (_, _) => json.ToArray());
+        return Read(read: (_, _) => json);
     }
 
     internal static SessionSettings Read(Func<string, int, byte[]?> read)

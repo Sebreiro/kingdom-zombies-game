@@ -65,6 +65,37 @@ internal static class JoinRegression
     }
 
     /// <summary>
+    /// The keys went from a session to its button, and then the session got full. The reason stands alone in its line,
+    /// comes back after Refresh, and is gone when the list opens without this session.
+    /// </summary>
+    internal static void ReasonOfASession(Control root, FoundationMenu menu, Action<SessionAdvertisement[]> show)
+    {
+        Label detail = root.GetNode<Label>(path: "Browser/Detail");
+        Label feedback = root.GetNode<Label>(path: "Browser/Feedback");
+        root.GetNode<Control>(path: "Browser").Visible = true;
+        show(obj: [FoundationNativeRegression.Advertisement(id: "late", name: "Late", occupied: 1)]);
+        menu.Tick(nowMilliseconds: 14);
+        Row(root: root, session: "late").GrabFocus();
+        Require(value: detail.Visible, message: "BROWSER_ADDRESS_HIDDEN");
+        root.GetNode<Control>(path: "Browser/Footer/JoinSession").GrabFocus();
+        show(obj: [FoundationNativeRegression.Advertisement(id: "late", name: "Late", occupied: 4)]);
+        menu.Tick(nowMilliseconds: 15);
+        string told = feedback.Text;
+        Require(value: told.Length > 0 && !detail.Visible, message: "BROWSER_ADDRESS_OVER_REASON");
+        menu.Refresh();
+        menu.Tick(nowMilliseconds: 16);
+        Require(value: StringComparer.Ordinal.Equals(x: feedback.Text, y: told),
+                message: "BROWSER_REASON_LOST_AFTER_REFRESH");
+        show(obj: []);
+        menu.Tick(nowMilliseconds: 17);
+        menu.Browse();
+        menu.Tick(nowMilliseconds: 18);
+        Require(value: root.GetNode<Label>(path: "Browser/Discovery").Text.StartsWith(
+                value: "No LAN sessions found", comparisonType: StringComparison.Ordinal),
+                message: "BROWSER_TELLS_OF_AN_OLD_SESSION");
+    }
+
+    /// <summary>
     /// After an attempt that failed the keys start in the list, or in the address field when an address was used. A
     /// profile that is still connected only has to press again, so its button keeps them. A session can go during the
     /// attempt, and then no control that is gone or cannot be used has them (B-08).

@@ -166,7 +166,7 @@ internal sealed class SetupFiles
         try
         {
             return SessionSettings.Parse(json: read(arg1: RunDocuments.SessionPath,
-                    arg2: RunDocuments.MaximumDocumentBytes) ?? []).Host;
+                    arg2: RunDocuments.MaximumDocumentBytes)).Host;
         }
         catch (InvalidDataException)
         {

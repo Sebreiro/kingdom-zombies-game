@@ -67,6 +67,7 @@ internal static class FoundationNativeRegression
         JoinRegression.LineAfterAttempt(root: root, menu: menu, services: services,
                 show: list => discovery.Rows = list);
         JoinRegression.FocusAfterAttempt(root: root, menu: menu, show: list => discovery.Rows = list);
+        JoinRegression.ReasonOfASession(root: root, menu: menu, show: list => discovery.Rows = list);
         DetailOfLongNames(root: root, menu: menu, show: list => discovery.Rows = list);
         foreach (Node child in rows.GetChildren()) { rows.RemoveChild(node: child); child.QueueFree(); }
         root.GetNode<Control>(path: "Browser").Visible = false;

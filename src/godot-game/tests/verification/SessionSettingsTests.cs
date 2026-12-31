@@ -120,8 +120,16 @@ public sealed class SessionSettingsTests
             Refuses(field: section, edit: root => root[section] = new JsonArray());
         }
 
-        Should.Throw<InvalidDataException>(actual: () => SessionSettings.Parse(json: default))
-                .Message.ShouldBe(expected: Prefix + "bytes");
+        foreach ((byte[]? json, DefinitionReason reason) in new (byte[]?, DefinitionReason)[]
+        {
+            (null, DefinitionReason.MissingFile), ([], DefinitionReason.EmptyFile),
+        })
+        {
+            InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => SessionSettings.Parse(
+                    json: json));
+            error.Message.ShouldBe(expected: Prefix + "bytes");
+            DefinitionFault.Of(error: error)?.Reason.ShouldBe(expected: reason);
+        }
     }
 
     private const string Triggers = "saves.autosaveTriggers";

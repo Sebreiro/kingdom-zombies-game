@@ -97,7 +97,7 @@ The scripts are outside the repository, in `C:/Users/User/AppData/Local/Temp/cla
 - **[Rule 1 - Bug] A long profile name was cut in the main menu** (`631fd210`, U-126).
 - **[Rule 1 - Bug] Longer texts broke the screens** (`51265299`, U-128). Setup crashed when the default name of a run was longer than 40 characters. Buttons of the menu, Load, run settings and the LAN list were cut or lay over each other, the world hint was cut, the victory card left the view, and Close lay under the load meter. Tests: `LongTextPlanTests`, `PersistenceCopyTests.DefaultName_OfEachCatalog_IsShortEnough`, `OutcomeCardTests`, `ProfileRowPlaceTests`.
 
-Nothing should change with the delivered texts. In the walk no control was shortened with them. Rows of the camp and the inventory end a text without room with an ellipsis and a tooltip; they do not grow.
+With the delivered texts only the heading of the Load screen changes: with a long run name its list starts 37 px lower instead of 28 px (corrected in 09-22). In the walk no control was shortened with them. Rows of the camp and the inventory end a text without room with an ellipsis and a tooltip; they do not grow.
 
 ## Deviations from the plan
 

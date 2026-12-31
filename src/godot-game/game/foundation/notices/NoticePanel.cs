@@ -220,7 +220,10 @@ internal sealed class NoticePanel : IDisposable
         return button;
     }
 
-    /// <summary>Puts one box for each row, below each other in a stack and side by side in a row.</summary>
+    /// <summary>
+    /// Puts one box for each row, below each other in a stack and side by side in a row. Dismiss hides only when no
+    /// row has it, because a button that hides forgets the click that is on it.
+    /// </summary>
     private void Fill(Control layer, NoticePlace place, InventoryModelRect area, ImmutableArray<NoticeRow> rows)
     {
         _context.Gateway.RequireThread();
@@ -229,7 +232,11 @@ internal sealed class NoticePanel : IDisposable
             _boxes.Add(item: AddBox(layer: layer, index: _boxes.Count));
         }
 
-        _dismiss?.Hide();
+        if (!rows.Any(predicate: row => row.Dismiss))
+        {
+            _dismiss?.Hide();
+        }
+
         float top = area.Y;
         for (int index = 0; index < _boxes.Count; index++)
         {

@@ -103,10 +103,18 @@ internal sealed class FoundationMenu
     internal void Browse()
     {
         _gateway.RequireThread();
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
-        _services.Discovery.Refresh();
+        Refresh();
         _root.GetNode<Label>(path: "Browser/Summary").Text = _profilePane.Summary();
         _browserPane.Open();
+    }
+
+    /// <summary>Searches again and forgets what the lines of the list tell.</summary>
+    internal void Refresh()
+    {
+        _gateway.RequireThread();
+        _browserPane.Clear();
+        _services.Browser.Refresh();
+        _services.Discovery.Refresh();
     }
 
     internal void Tick(long nowMilliseconds)
@@ -231,15 +239,6 @@ internal sealed class FoundationMenu
     private void AddressSubmitted(string text)
     {
         Submit(address: text);
-    }
-
-    private void Refresh()
-    {
-        _gateway.RequireThread();
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
-        _services.Browser.Refresh();
-        _services.Discovery.Refresh();
-        _browserPane.HideDetail();
     }
 
     private void Back()

@@ -58,7 +58,7 @@ internal static class RootResources
     internal static SessionSettings Session(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        return SessionSettings.Parse(json: Godot.FileAccess.GetFileAsBytes(path: "res://" + RunDocuments.SessionPath));
+        return SessionSettings.Parse(json: Packaged(path: RunDocuments.SessionPath));
     }
 
     /// <summary>

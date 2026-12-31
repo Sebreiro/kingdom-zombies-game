@@ -96,6 +96,11 @@ internal sealed class MenuBrowserPane
                 ? FoundationBrowser.Refusal(row: chosen, own: _services.Own) : SessionRefusal.None;
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Disabled = _services.Browser.Selected is null
                 || refusal.Reason is not SessionReason.None;
+        if (_services.Browser.Selected is null || refusal.Reason is not SessionReason.None)
+        {
+            HideDetail();
+        }
+
         Tell(text: _services.Explain(refusal: refusal, copy: _copy));
     }
 
@@ -160,6 +165,18 @@ internal sealed class MenuBrowserPane
     {
         _gateway.RequireThread();
         _root.GetNode<Label>(path: "Browser/Detail").Visible = false;
+    }
+
+    /// <summary>
+    /// Empties the line below the list. A reason why the chosen session cannot be joined comes back with the next
+    /// picture of the list.
+    /// </summary>
+    internal void Clear()
+    {
+        _gateway.RequireThread();
+        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
+        _told = "";
+        HideDetail();
     }
 
     private static readonly (string path, string id)[] _titles =
