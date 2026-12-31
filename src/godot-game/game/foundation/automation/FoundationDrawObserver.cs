@@ -183,6 +183,7 @@ internal sealed class FoundationDrawObserver
         {
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
+                            || control is PanelContainer { FocusMode: Control.FocusModeEnum.All }
                             || DrawLayers.Areas.Contains(item: control.Name.ToString())))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());

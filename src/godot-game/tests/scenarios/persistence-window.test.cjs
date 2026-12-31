@@ -12,6 +12,7 @@ const path = require('node:path');
 const network = require('../../tools/lan-checks/network.cjs');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const window = require('./persistence-window.cjs');
+const solo = require('./persistence-solo.cjs');
 
 const {paths, sources, sizes, whole} = window;
 const gameRoot = path.resolve(__dirname, '../../game');
@@ -99,6 +100,132 @@ test('whole takes a complete screen and names what is wrong with a broken one', 
   assert.equal(whole(null, paths.setup), 'Setup does not show');
   assert.equal(broken(of => { delete of('Setup/Title').clipped; }), 'Setup/Title has no clipped');
   assert.equal(broken(of => { delete of(paths.setupBack).bounds; }), 'Setup/Back has no bounds');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The judges of the two rows on normal screens.
+
+const bent = (value, change) => { const copy = structuredClone(value); change(copy); return copy; };
+const {clockWent, escapeStep, sixFacts, threeLooks, looksOf, selectorRows, openOf} = window;
+
+test('clockWent takes a clock that went on and refuses a pause, another run and a half record', () => {
+  const good = {before: {Run: 'one', Real: 10_000, World: 4000}, after: {Run: 'one', Real: 12_100, World: 6050}};
+  assert.equal(clockWent(good), null);
+  assert.equal(clockWent(bent(good, ({after}) => { after.World = 5400; })), 'the clock went on by 1400 ms only');
+  assert.equal(clockWent(bent(good, ({after}) => { after.World = 4000; })), 'the clock went on by 0 ms only');
+  assert.equal(clockWent(bent(good, ({after}) => { after.Real = 11_900; })), 'the surface was open for 1900 ms only');
+  assert.equal(clockWent(bent(good, ({after}) => { after.Run = 'two'; })), 'another run is open');
+  for (const name of ['Run', 'Real', 'World']) {
+    assert.notEqual(clockWent(bent(good, ({after}) => { delete after[name]; })), null, 'a record without ' + name);
+  }
+  assert.notEqual(clockWent({before: good.before}), null);
+});
+
+const world = {persistence: {Screen: 'World', Load: null}, runMenu: {Open: false, Page: 'Main'}, inventoryOpen: false,
+  campWindow: {Open: false, Site: null}, campaign: {Map: {Open: false}, Targets: {Open: false},
+    Outcome: {Card: false, Screen: false}}};
+const playing = change => openOf(bent(world, change));
+test('escapeStep follows the table of the panels', () => {
+  const plain = playing(() => {});
+  const main = playing(row => { row.runMenu.Open = true; });
+  const steps = [
+    ['play opens the menu', plain, main],
+    ['the menu closes', main, plain],
+    ['a page goes back', playing(row => { row.runMenu = {Open: true, Page: 'Sound'}; }), main],
+    ['a running exit save stays', playing(row => { row.runMenu = {Open: true, Page: 'Saving'}; }), null],
+    ['a failed exit returns to play', playing(row => { row.runMenu = {Open: true, Page: 'ExitFailed'}; }), plain],
+    ['the list of targets closes', playing(row => { row.campaign.Targets.Open = true; }), plain],
+    ['the map closes', playing(row => { row.campaign.Map.Open = true; }), plain],
+    ['the inventory closes', playing(row => { row.inventoryOpen = true; }), plain],
+    ['the camp window closes', playing(row => { row.campWindow.Open = true; }), plain],
+    ['a defeat stays', playing(row => { row.campaign.Outcome.Screen = true; }), null],
+    ['the card gives the menu', playing(row => { row.campaign.Outcome.Card = true; }),
+      playing(row => { row.campaign.Outcome.Card = true; row.runMenu.Open = true; })],
+    ['the question of Load closes', playing(row => { row.persistence = {Screen: 'Load', Load: {Question: 'Save'}}; }),
+      playing(row => { row.persistence = {Screen: 'Load', Load: {Question: 'None'}}; })],
+    ['the main menu never quits', playing(row => { row.persistence.Screen = 'Menu'; }), null],
+    ['a page of the settings card goes back', playing(row => { row.persistence.Screen = 'Menu';
+      row.runMenu = {Open: true, Page: 'Picture'}; }), playing(row => { row.persistence.Screen = 'Menu';
+      row.runMenu = {Open: true, Page: 'Settings'}; })],
+  ];
+  for (const [name, before, after] of steps) assert.equal(escapeStep({before, after: after ?? before}), null, name);
+  const inventory = playing(row => { row.inventoryOpen = true; });
+  assert.equal(escapeStep({before: inventory, after: inventory}), 'after Escape Panel is inventory and not none');
+  assert.equal(escapeStep({before: inventory, after: main}), 'after Escape Menu is Main and not none',
+    'Escape on a panel opens no menu');
+  assert.notEqual(escapeStep({before: main, after: bent(plain, open => { delete open.Map; })}), null);
+  assert.notEqual(escapeStep({before: plain}), null);
+});
+
+test('sixFacts needs the kind, the day, the time, the run, the result and the state of a save', () => {
+  const rows = ['Manual save · Day 1 | 2026-12-31 05:34 | Camp · In progress · Compatible',
+    'Autosave · Day 12 | 2026-12-31 05:34 | Camp · night | Victory · Victory · Damaged',
+    'Exit save · Day 3 night | 2026-12-31 05:34 | \u5e9f\u571f · In progress · Incompatible'];
+  assert.deepEqual(rows.map(sixFacts), [null, null, null]);
+  assert.equal(sixFacts(sample('load').input.persistence.Load.Row), null, 'the row of a real save');
+  const [row] = rows;
+  for (const [fact, broken] of [['kind', row.replace('Manual save', 'Save')], ['day', row.replace('Day 1', '')],
+    ['time', row.replace(' 05:34', '')], ['run', row.replace('Camp · ', '')], ['result', row.replace(' In progress ·',
+      '')], ['state', row.replace(' · Compatible', '')]]) {
+    assert.match(sixFacts(broken) ?? 'null', /has not its six facts/, 'a row without its ' + fact);
+  }
+  assert.equal(sixFacts(row.replace('Camp', '  ')), 'the row names no run');
+  assert.equal(sixFacts(undefined), 'there is no row');
+});
+
+test('threeLooks needs the focus, the main button and the selected row at three places', () => {
+  assert.equal(threeLooks(sample('load')), null);
+  assert.equal(threeLooks(sample('setup')), null);
+  assert.deepEqual(Object.keys(looksOf(sample('load'))), ['focus', 'main', 'selected']);
+  const broken = change => {
+    const draw = sample('load');
+    change(draw);
+    return threeLooks(draw);
+  };
+  const focusOn = (draw, name) => {
+    for (const entry of draw.controls) entry.focused = entry.path === name;
+  };
+  assert.equal(broken(draw => focusOn(draw, 'nothing')), 'the screen shows no focus');
+  assert.equal(broken(draw => { control(draw, paths.loadSolo).visible = false; }), 'the screen shows no main');
+  assert.equal(broken(draw => { draw.input.persistence.Load.Row = null; }), 'the screen shows no selected');
+  assert.equal(broken(draw => focusOn(draw, paths.loadSolo)), 'focus has the place of another look');
+  assert.equal(broken(draw => focusOn(draw, paths.loadSaves + '0')), 'focus has the place of another look');
+  assert.equal(threeLooks({controls: []}), 'the screen shows no focus');
+});
+
+test('selectorRows needs the rows of the record in their order beside the survivor', () => {
+  assert.equal(selectorRows(sample('targets')), null);
+  const broken = change => {
+    const draw = sample('targets');
+    change(draw, draw.input.campaign.Targets);
+    return selectorRows(draw);
+  };
+  assert.match(broken((draw, list) => { list.Rows.reverse(); }), /^the list shows /);
+  assert.match(broken((draw, list) => { list.Rows.pop(); }), /^the list shows /);
+  assert.match(broken(draw => { control(draw, paths.targetRows + '1/Text').visible = false; }), /^the list shows /);
+  assert.equal(broken((draw, list) => { list.Open = false; }), 'the record has no open list');
+  assert.equal(broken((draw, list) => { delete list.Rows; }), 'the record has no open list');
+  assert.equal(broken(draw => { draw.actors[0].screenX = 360; }), 'the list covers the own survivor');
+  assert.equal(broken(draw => { draw.actors = []; }), 'the draw has no own survivor');
+});
+
+test('play goes on behind each surface that R20 names', () => {
+  const {surfacesOfPlay, caseAllowanceMs} = solo.helpers;
+  assert.deepEqual([...new Set(surfacesOfPlay.map(({part}) => part))].sort(), ['in-run menu', 'inventory',
+    'running save', 'settings pages', 'victory card']);
+  assert.deepEqual(surfacesOfPlay.map(({name}) => name), ['inventory', 'camp', 'map', 'menu', 'sound', 'controls',
+    'save', 'card']);
+  const known = Object.keys(openOf(world));
+  for (const surface of surfacesOfPlay) {
+    assert.equal(typeof surface.open, 'function', surface.name + ' has no way in');
+    assert(Object.keys(surface.step).length && Object.keys(surface.step).every(name => known.includes(name)),
+      surface.name + ' has no step of Escape');
+    assert(listed('Run').includes(surface.layer), surface.layer + ' is not observed');
+  }
+  assert.deepEqual(Object.keys(solo.cases).sort(), Object.keys(caseAllowanceMs).sort(), 'each row has an allowance');
+  assert.equal(solo.budgetMs(['persistence.solo.screens', 'persistence.solo.play-on']), 880_000);
+  assert.throws(() => solo.budgetMs(['persistence.solo.nothing']), /PERSISTENCE_BUDGET_CASE/);
+  assert.throws(() => solo.budgetMs([]), /PERSISTENCE_BUDGET_SELECTION/);
 });
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -355,4 +355,4 @@ async function run(state) {
     failures: sample.failures, closed: brief(closed), alone: elapsedOf(alone), defeats});
 }
 
-module.exports = {run, allowanceMs, waysOut};
+module.exports = {run, allowanceMs, waysOut, tell, answered, release, withBrokenFolder};

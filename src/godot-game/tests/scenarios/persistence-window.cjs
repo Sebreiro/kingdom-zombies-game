@@ -5,9 +5,13 @@
 // judge returns null or the first violation as text, and it refuses an empty or incomplete record.
 
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const run = require('./survivors-rendered.cjs');
 const campaign = require('./campaign-window.cjs');
+const records = require('./persistence-records.cjs');
+const {pieces: {judge}} = require('./campaign-prohibitions.cjs');
 
 const {visible, found, extent} = campaign;
 
@@ -24,6 +28,23 @@ const paths = Object.freeze({
   menuQuit: 'Menu/Quit',
   menuProfiles: 'Menu/Profiles',
   menuName: 'Menu/Name',
+  load: 'Load',
+  loadRuns: 'Load/Runs/Rows/',
+  loadSaves: 'Load/Saves/Rows/',
+  loadReason: 'Load/Reason',
+  loadSolo: 'Load/Solo',
+  loadHosted: 'Load/Hosted',
+  deleteSave: 'Load/DeleteSave',
+  deleteRun: 'Load/DeleteRun',
+  loadBack: 'Load/Back',
+  question: 'Load/Question',
+  keep: 'Load/Question/Middle/Card/Lines/Answers/Keep',
+  remove: 'Load/Question/Middle/Card/Lines/Answers/Delete',
+  notices: 'Notices',
+  dismiss: 'Notices/Dismiss',
+  runMenu: 'RunMenu',
+  targets: 'TargetSelector',
+  targetRows: 'TargetSelector/Rows/',
   setup: 'Setup',
   setupName: 'Setup/Name',
   setupRows: 'Setup/Rows/List/',
@@ -33,7 +54,24 @@ const paths = Object.freeze({
 });
 
 const scene = name => ['Foundation.tscn', 'name="' + name + '"'];
+const focusNames = (file, names) => Object.fromEntries(names.map(name => [name, [file, name + ',']]));
 const sources = Object.freeze({
+  Load: {
+    Load: ['LoadScreen.cs', 'Name = "Load"'],
+    Rows: ['LoadListPane.cs', 'Name = "Rows"'],
+    Reason: ['LoadScreen.cs', '"Reason"'],
+    Question: ['LoadQuestionPane.cs', 'Name = "Question"'],
+    Middle: ['LoadQuestionPane.cs', 'Name = "Middle"'],
+    Card: ['LoadQuestionPane.cs', 'Name = "Card"'],
+    Lines: ['LoadQuestionPane.cs', 'Name = "Lines"'],
+    Answers: ['LoadQuestionPane.cs', 'Name = "Answers"'],
+    ...focusNames('LoadFocus.cs', ['Runs', 'Saves', 'Solo', 'Hosted', 'DeleteSave', 'DeleteRun', 'Back', 'Keep',
+      'Delete']),
+  },
+  Notices: {Notices: ['NoticePanel.cs', 'Name = "Notices"'], Dismiss: ['NoticePanel.cs', 'Name = "Dismiss"']},
+  RunMenu: {RunMenu: ['RunMenuPanel.cs', 'Name = "RunMenu"']},
+  TargetSelector: {TargetSelector: ['TargetPanel.cs', 'name: "TargetSelector"'],
+    Rows: ['TargetPanel.cs', 'Name = "Rows"']},
   Menu: Object.fromEntries(['Menu', 'Start', 'Host', 'Load', 'Join', 'Settings', 'Quit', 'Profiles', 'Name']
     .map(name => [name, scene(name)])),
   Setup: {
@@ -105,6 +143,133 @@ function whole(draw, layer) {
   return null;
 }
 
+// The clock of the world went on while a surface was open: `Real` counts the time of the PC and `World` the one of the
+// run. A pause, another run and a sample that lacks a number fail.
+const [OpenMs, PlayedMs] = [2000, 1500];
+const clockShape = {Run: 'text', Real: 'number', World: 'number'};
+const clockWent = judge({before: clockShape, after: clockShape}, ({before, after}) => {
+  if (after.Run !== before.Run) return 'another run is open';
+  if (after.Real - before.Real < OpenMs) return 'the surface was open for ' + (after.Real - before.Real) + ' ms only';
+  const played = after.World - before.World;
+  return played < PlayedMs ? 'the clock went on by ' + played + ' ms only' : null;
+});
+const clockOf = row => ({Run: row.persistence?.RunId, Real: row.nowMilliseconds, World: row.survivors?.World?.Elapsed});
+
+// What is open in a record, as the table "Order of panels and Escape" counts it. `none` stands for nothing.
+const openOf = row => ({
+  Screen: row.persistence?.Screen,
+  Question: row.persistence?.Load?.Question ?? 'None',
+  Defeat: row.campaign?.Outcome?.Screen === true,
+  Menu: row.runMenu?.Open === true ? row.runMenu.Page : 'none',
+  Targets: row.campaign?.Targets?.Open === true,
+  Map: row.campaign?.Map?.Open === true,
+  Panel: row.campWindow?.Site ?? (row.campWindow?.Open === true ? 'camp' : row.inventoryOpen === true ? 'inventory'
+    : 'none'),
+  Card: row.campaign?.Outcome?.Card === true,
+});
+const openShape = {Screen: 'text', Question: 'text', Defeat: 'flag', Menu: 'text', Targets: 'flag', Map: 'flag',
+  Panel: 'text', Card: 'flag'};
+// Where Escape leads from each page of the card. The pages of the settings go back to the page that opened them.
+const startScreens = {Menu: 'Menu', Setup: 'Menu', Load: 'Menu', Browser: 'Menu', Joining: 'Browser'};
+function wantedAfter(open) {
+  if (open.Question !== 'None') return {...open, Question: 'None'};
+  if (open.Defeat || open.Menu === 'Saving') return open;
+  if (open.Menu !== 'none') {
+    const first = Object.hasOwn(startScreens, open.Screen) ? 'Settings' : 'Main';
+    return {...open, Menu: [first, 'ExitFailed'].includes(open.Menu) ? 'none' : first};
+  }
+  if (open.Targets) return {...open, Targets: false};
+  if (open.Map) return {...open, Map: false};
+  if (open.Panel !== 'none') return {...open, Panel: 'none'};
+  if (Object.hasOwn(startScreens, open.Screen)) return {...open, Screen: startScreens[open.Screen]};
+  return {...open, Menu: 'Main'};
+}
+
+// Escape did exactly the one step of the table, and everything else stayed as it was.
+const escapeStep = judge({before: openShape, after: openShape}, ({before, after}) => {
+  const wanted = wantedAfter(before);
+  const wrong = Object.keys(openShape).find(name => after[name] !== wanted[name]);
+  return wrong ? 'after Escape ' + wrong + ' is ' + after[wrong] + ' and not ' + wanted[wrong] : null;
+});
+
+// The six facts of a save (D-09) in its row: kind, day, time, name of the run, result and whether it can be loaded.
+const factPattern = new RegExp('^(Manual save|Autosave|Exit save) · Day (\\d+)(?: night)? \\| (\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d) '
+  + '\\| (.+) · (In progress|Victory) · (Compatible|Damaged|Incompatible)$');
+function sixFacts(row) {
+  if (typeof row !== 'string' || !row) return 'there is no row';
+  const facts = factPattern.exec(row);
+  if (!facts) return 'the row has not its six facts: ' + row;
+  return facts[4].trim() ? null : 'the row names no run';
+}
+
+// The three looks of a start screen: where the focus is, its main button, and the row that is selected. The row counts
+// in the lists of Load only. The rectangles are for the eyes in 09-22: this judge proves that all of them are there and
+// that they are three places.
+const mainButtons = {Menu: paths.menuStart, Setup: paths.setupStart, Load: paths.loadSolo};
+function selectedRow(draw) {
+  const text = draw.input.persistence?.Load?.Row;
+  if (!text) return null;
+  return rowsOf(draw, paths.loadSaves).find(entry => rowText(draw, entry.path) === text) ?? null;
+}
+// The rows of a list on the Load screen from the top, without what is scrolled away.
+const rowsOf = (draw, list) => visible(draw).filter(entry => entry.path.startsWith(list) && extent(entry)
+  && /^\d+$/.test(entry.path.slice(list.length))).sort((one, other) => one.y - other.y);
+// The words of one row of a list, as the record of the Load screen writes them.
+const rowText = (draw, row) => ['Top/First', 'Top/Right', 'Second'].map(name =>
+  found(draw, row + '/Lines/' + name)?.text ?? '').join(' | ');
+const place = entry => entry && {path: entry.path, ...boxOf(entry)};
+function looksOf(draw) {
+  const screen = draw?.input?.persistence?.Screen;
+  const looks = {focus: visible(draw).find(entry => entry.focused), main: found(draw, mainButtons[screen]),
+    ...screen === 'Load' ? {selected: selectedRow(draw)} : {}};
+  return Object.fromEntries(Object.entries(looks).map(([name, entry]) => [name, place(entry) ?? null]));
+}
+function threeLooks(draw) {
+  const looks = looksOf(draw);
+  const missing = Object.keys(looks).find(name => !looks[name]);
+  if (missing) return 'the screen shows no ' + missing;
+  const places = Object.entries(looks).map(([name, {path}]) => [path, name]);
+  const twice = places.find(([path], index) => places.slice(index + 1).some(([other]) => other === path));
+  return twice ? twice[1] + ' has the place of another look' : null;
+}
+
+// The list of the targets shows the rows of the record in their order, and the own survivor stands beside it.
+const [BodyWidth, BodyHeight] = [32, 96];
+function selectorRows(draw) {
+  const {Open, Rows} = draw?.input?.campaign?.Targets ?? {};
+  if (Open !== true || !Rows?.length) return 'the record has no open list';
+  const panel = found(draw, paths.targets);
+  if (!panel) return 'the list does not show';
+  const texts = visible(draw).filter(entry => entry.path.startsWith(paths.targetRows) && entry.text && extent(entry))
+    .sort((one, other) => one.y - other.y).map(entry => entry.text);
+  const wrong = Rows.findIndex((row, index) => texts[index] !== row.Text);
+  if (wrong >= 0 || texts.length !== Rows.length) return 'the list shows ' + texts.join(', ');
+  const own = draw.actors?.find(actor => actor.local === true);
+  if (!own) return 'the draw has no own survivor';
+  const body = {left: own.screenX - BodyWidth / 2, right: own.screenX + BodyWidth / 2, top: own.screenY - BodyHeight,
+    bottom: own.screenY};
+  return crossing(body, boxOf(panel)) ? 'the list covers the own survivor' : null;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Prepared saves.
+
+/**
+ * Writes one more save file in the form of a real one: `base` is the content of a save of the game, and `changes` go
+ * into its header. `damaged` cuts the file in its middle, so its check sum no longer fits.
+ */
+function addSave(folder, base, {damaged = false, ...changes}) {
+  const header = {...base.header, ...changes};
+  const bytes = records.writeSave(header, base.body);
+  const name = String(header.sequence).padStart(8, '0') + '-' + header.kind + '.kzsave';
+  const file = path.join(folder, header.runId, name);
+  fs.mkdirSync(path.dirname(file), {recursive: true});
+  fs.writeFileSync(file, damaged ? bytes.subarray(0, Math.floor(bytes.length / 2)) : bytes, {flag: 'wx'});
+  fs.utimesSync(file, header.savedAt, header.savedAt);
+  return {file, header, row: records.saveRow(header, damaged ? 'Damaged' : header.compatibility
+    !== base.header.compatibility ? 'Incompatible' : 'Compatible')};
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Pictures of a screen without a run.
 
@@ -135,4 +300,7 @@ async function screenPicture(state, peer, label, layer, rule = () => null) {
   return {draw, image};
 }
 
-module.exports = {paths, sources, sizes, whole, verdict, screenPicture, boxOf, rootOf, belongs, visible, found, extent};
+const rowOf = header => records.saveRow(header);
+
+module.exports = {rowOf, paths, sources, sizes, whole, verdict, screenPicture, boxOf, rootOf, belongs, visible, found, extent,
+  clockWent, clockOf, OpenMs, escapeStep, openOf, sixFacts, threeLooks, looksOf, rowText, rowsOf, selectorRows, addSave};

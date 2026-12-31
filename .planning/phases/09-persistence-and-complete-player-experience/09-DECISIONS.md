@@ -1126,3 +1126,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** a smaller font; two lines in the list; a wider list for a long name
 - **Chosen:** the last one. The list grows on both sides, up to 1,200 px. A short name keeps the 640 px of the other fields, so the menu looks as before.
 - **Follow-up:** the first window run must show that the wide list looks right. The heading of the inventory still cuts such a name with an ellipsis and a tooltip, as its own rule says
+
+## U-127: The window row dismisses a failed save, not a good one
+
+- **Step:** execute 09-21, task 2
+- **Kind:** contradiction in the plan
+- **Question or problem:** The plan dismisses the notice "saved" with a click. The UI contract and the game give the button Dismiss only to a save that failed. The in-run menu also takes such a notice away when it closes.
+- **Options:** add Dismiss to every notice; leave the click out; make a save fail while the menu is closed
+- **Chosen:** the last one. The row holds the save at the stop `whole`, closes the menu, puts a file in the place of the save folder and lets the save go on. The notice shows with Dismiss, and one click takes it away. The picture of the good save is taken too.
+- **Follow-up:** none
