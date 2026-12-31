@@ -132,7 +132,6 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 // the top and the bottom row. The open map may cover the world, and the victory card may cover the middle of a panel
 // but no button that closes it and no tab. The prompt of a rally does not show with the card, and a cue of the camp in
 // its place is drawn over it. The defeat screen covers everything, so only its own controls are judged.
-const InheritedRows = 112;
 const SlotNeighbours = {left: 24, top: 55, right: 628, bottom: 112};
 // The layer of the ordinary HUD (HudLayers.Hud). Trees, portals and ruins stand below it.
 const HudLayer = 15;
@@ -173,12 +172,10 @@ function uncovered(draw) {
   const behind = kept.find(entry => !(entry.z >= HudLayer));
   if (behind) return behind.path + ' lies behind the things of the world';
   for (const root of mine.filter(entry => !entry.path.includes('/'))) {
-    // The contract lets the open map cover the rows of the roster that reach below y 112.
     // The notice slot belongs to the interface contract. It lies over the lines of stamina, load and speed
     // for two seconds.
     const beside = root.path === paths.rallyNotice ? kept.filter(entry => !(entry.path.startsWith('RunHud/')
-      && within(extent(entry), SlotNeighbours))) : root.path !== paths.map ? kept
-      : kept.filter(entry => !(/^Roster\//.test(entry.path) && extent(entry).bottom > InheritedRows));
+      && within(extent(entry), SlotNeighbours))) : kept;
     const others = root.path === paths.card ? [...kept, ...shown.filter(entry => closers.test(entry.path))]
       : [...beside, ...mine.filter(entry => entry !== root && !entry.path.includes('/') && entry.path !== paths.card)];
     const hit = others.find(entry => crossing(edges(root), extent(entry) ?? edges(root)));

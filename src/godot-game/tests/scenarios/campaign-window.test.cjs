@@ -216,6 +216,8 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
     'the map over the clock': [changed('map', (draw, at) => move(at(paths.map), 0, -70)), /CampaignMap covers RunHud/],
     'the map over the second row of four players': [changed('lanFourMap', (draw, at) => move(at(paths.map), 0, -70)),
       /CampaignMap covers Roster\/Player/],
+    'the map over the lowest row of four players': [changed('lanFourMap', (draw, at) => move(at('Roster/Player4'), 0, 16)),
+      /CampaignMap covers Roster\/Player4/],
     'the victory card over the roster': [changed('lanGuestCard', (draw, at) => move(at(paths.card), 200, -120)),
       /OutcomeCard covers Roster/],
     'the map over the strip': [changed('map', (draw, at) => move(at(paths.map), 0, 65)), /covers/],
