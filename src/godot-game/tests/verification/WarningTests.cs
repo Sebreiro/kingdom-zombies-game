@@ -75,8 +75,8 @@ public sealed class WarningTests
     [Fact]
     public void DestroyedPortal_GivesNoMessage()
     {
-        Enum.GetNames<NoticeKind>().ShouldBe(expected: ["Lost", "HostSilent", "SaveFailed", "Saving", "Saved",
-            "Joined", "Left"]);
+        Enum.GetNames<NoticeKind>().ShouldBe(expected: ["Lost", "HostSilent", "WorldStopped", "SaveFailed",
+            "Saving", "Saved", "Joined", "Left"]);
         FoundationSession session = CampaignRootTests.Authored();
         session.Step(elapsedMilliseconds: 0);
         HudStateClockView before = Clock(session: session);

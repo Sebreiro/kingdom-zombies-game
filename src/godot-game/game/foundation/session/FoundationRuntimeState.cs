@@ -115,16 +115,21 @@ internal sealed class FoundationRuntimeState
         _retired.Clear();
     }
 
-    /// <summary>Does a step of a session and keeps its error, so that everybody else still has their turn.</summary>
-    internal void Guard(FoundationCoordinator session, Action step)
+    /// <summary>
+    /// Does a step of a session and keeps its error, so that everybody else still has their turn. It is false after an
+    /// error.
+    /// </summary>
+    internal bool Guard(FoundationCoordinator session, Action step)
     {
         try
         {
             step();
+            return true;
         }
         catch (Exception error)
         {
             _errors.Add(item: (session, error));
+            return false;
         }
     }
 

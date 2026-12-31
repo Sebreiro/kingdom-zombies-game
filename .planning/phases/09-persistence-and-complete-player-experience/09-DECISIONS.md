@@ -1225,3 +1225,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** a lock file for each run; an age for temporary files. For the scanner: fail at once, or try again
 - **Chosen:** an age of ten minutes, counted from the time of the save. A clock that is wrong in the other direction counts in the same way. The next save of any run removes older ones, and with them the folder of a run that has nothing else. For the scanner ten tries in about one second, only on Windows and only for "in use" and "access denied". The worker waits, never the picture
 - **Follow-up:** none
+
+## U-138: A world whose steps fail for two seconds tells it in a notice
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-20)
+- **Kind:** decision of the orchestrator, a new text
+- **Question or problem:** When each step of the world failed, the picture stood still and no text said why. Save, Leave and Quit worked, but the player had no reason to use them. U-67 said that no text is needed
+- **Options:** leave it as it was; close the run by itself; tell it and let the player choose
+- **Chosen:** the last one. After two seconds without a good step the host reads the notice "The world has stopped. Load an earlier save." It stays until a step works or the run is left. The menu of the run still opens and leads to the main menu. A single failure stays silent, because the next step mostly works. Guests read that the host does not answer, as before. The older saves stay: the exit save of such a run has its own places
+- **Follow-up:** none. `NoticeKind` has one more value, so the list of names in `DestroyedPortal_GivesNoMessage` has it too. The catalog has 1212 rows
+
+## U-139: The list of players shows the limit of the run
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-63 and 1-72)
+- **Kind:** bug of this phase
+- **Question or problem:** The two headings of the list said "/4 players" as fixed text. Since this phase the limit is a setting from 1 to 4
+- **Options:** drop the limit from the text; pass it in
+- **Chosen:** the second one. The rows have the whole number `{limit}`. A guest uses the rules that the host sent
+- **Follow-up:** none. The two rows of `PlayerCopyTable` now have the limits 3 and 2

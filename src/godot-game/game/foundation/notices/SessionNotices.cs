@@ -12,23 +12,18 @@ namespace KingdomZombies.Foundation.Notices;
 internal static class SessionNotices
 {
     /// <summary>
-    /// Follows the session once per frame. The notice of a silent host stands as long as the silence. After a lost run
+    /// Follows the session once per frame. The notice of a silent host stands as long as the silence, and the one
+    /// about a world that stands still (<paramref name="stopped"/>) as long as the world does. After a lost run
     /// (<paramref name="lost"/>) nothing is told any more, and what still comes in is dropped, so it does not show
     /// later either.
     /// </summary>
     internal static void Step(FoundationCoordinator coordinator, NoticeLedger ledger, FoundationCampCopy copy, long now,
-            bool lost)
+            bool lost, bool stopped)
     {
         ImmutableArray<SessionNotice> notices = coordinator.IsHost ? coordinator.Admission.TakeNotices()
                 : coordinator.Replica.TakeNotices();
-        if (coordinator.WaitingForHost && !lost)
-        {
-            ledger.Add(kind: NoticeKind.HostSilent, text: copy.Text(id: "notice.host-silent"), now: now);
-        }
-        else
-        {
-            ledger.Remove(kind: NoticeKind.HostSilent);
-        }
+        Hold(kind: NoticeKind.HostSilent, id: "notice.host-silent", stands: coordinator.WaitingForHost && !lost);
+        Hold(kind: NoticeKind.WorldStopped, id: "notice.world-stopped", stands: stopped && !lost);
 
         if (lost)
         {
@@ -45,6 +40,18 @@ internal static class SessionNotices
                 NoticeKind.Lost => "notice.lost",
                 _ => throw new ArgumentException(message: "NOTICE_KIND", paramName: nameof(coordinator)),
             }, arguments: [CampCopyArgument.Label(name: "name", value: name)]), now: now, brief: name);
+        }
+
+        void Hold(NoticeKind kind, string id, bool stands)
+        {
+            if (stands)
+            {
+                ledger.Add(kind: kind, text: copy.Text(id: id), now: now);
+            }
+            else
+            {
+                ledger.Remove(kind: kind);
+            }
         }
     }
 }

@@ -335,6 +335,7 @@ internal static class PersistenceCopyTable
             ("notice.left", "Nina left", [Label(name: "name", value: "Nina")]),
             ("notice.lost", "Nina lost connection", [Label(name: "name", value: "Nina")]),
             ("notice.host-silent", "The host does not answer. Waiting…", []),
+            ("notice.world-stopped", "The world has stopped. Load an earlier save.", []),
             ("entry.back", "You are back as Survivor 7.", [Label(name: "name", value: "Survivor 7")]),
             ("entry.control", "You now control Survivor 7.", [Label(name: "name", value: "Survivor 7")]),
             ("entry.control-dead", "You now control Survivor 7. Your old survivor is dead.",

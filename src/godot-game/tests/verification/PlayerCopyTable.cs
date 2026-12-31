@@ -173,6 +173,11 @@ internal static class PlayerCopyTable
         ];
     }
 
+    private static CampCopyArgument[] Places(int taken, int limit)
+    {
+        return [Whole(name: "number", value: taken), Whole(name: "limit", value: limit)];
+    }
+
     private static (string Id, string Expected, CampCopyArgument[] Arguments)[] Hud()
     {
         return
@@ -225,8 +230,8 @@ internal static class PlayerCopyTable
             ("hud.blocked.jump.stamina", "Not enough stamina to jump.", []),
             ("hud.blocked.sprint.load", "Too much weight to sprint.", []),
             ("hud.blocked.sprint.stamina", "Not enough stamina to sprint.", []),
-            ("hud.roster.hosting", "Hosting · 3/4 players", [Whole(name: "number", value: 3)]),
-            ("hud.roster.connected", "Connected · 3/4 players", [Whole(name: "number", value: 3)]),
+            ("hud.roster.hosting", "Hosting · 2/3 players", Places(taken: 2, limit: 3)),
+            ("hud.roster.connected", "Connected · 2/2 players", Places(taken: 2, limit: 2)),
             ("hud.you", "P3 (You) · Nina", [Whole(name: "number", value: 3), Label(name: "name", value: "Nina")]),
             ("hud.player", "P3 · Nina", [Whole(name: "number", value: 3), Label(name: "name", value: "Nina")]),
             ("hud.stash.near", "Shared stash in reach.", []),

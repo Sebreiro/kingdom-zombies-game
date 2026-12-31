@@ -76,6 +76,7 @@ internal sealed class RunExitRoom : IDisposable
         }
 
         Room.Time += elapsed;
+        Runtime.NowMilliseconds = Room.Time;
         Turn.Step(coordinator: _current, closing: _closing, run: _current is null ? null : Run,
                 elapsed: broken ? long.MaxValue : elapsed);
         Turn.Raise();

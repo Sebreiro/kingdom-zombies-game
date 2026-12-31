@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
@@ -168,7 +169,8 @@ internal sealed class RootScene : IDisposable
             (string survivorId, long generation, long deathGeneration)? control, bool hosting, float viewportWidth,
             long now)
     {
-        FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId, hosting: hosting,
+        FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId,
+                limit: (coordinator.Rules ?? RunDocuments.Embedded).Session.ParticipantLimit, hosting: hosting,
                 copy: Copy, gateway: _gateway);
         string? local = _spectator.State.CanDrive ? control?.survivorId : null;
         _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,

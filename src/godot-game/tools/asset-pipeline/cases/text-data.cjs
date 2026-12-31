@@ -210,7 +210,7 @@ const PERSISTENCE_COPY={
  'join.closed':'This attempt has ended. Join again.','join.gone':'This session is no longer available. Refresh the list or enter a host address.',
  'join.network':'The LAN connection is not available. Check your network and try again.','join.host-lost':'The connection to the host was lost.',
  'join.host-ended':'The host ended the session.',
- 'notice.joined':'{name} joined','notice.left':'{name} left','notice.lost':'{name} lost connection','notice.host-silent':'The host does not answer. Waiting…',
+ 'notice.joined':'{name} joined','notice.left':'{name} left','notice.lost':'{name} lost connection','notice.host-silent':'The host does not answer. Waiting…','notice.world-stopped':'The world has stopped. Load an earlier save.',
  'entry.back':'You are back as {name}.','entry.control':'You now control {name}.','entry.control-dead':'You now control {name}. Your old survivor is dead.',
  'entry.control-taken':'You now control {name}. Another player has your old survivor.','entry.spectate':'No free survivor. You are spectating.',
  'spectator.waiting':'Waiting for a survivor','spectator.waiting-note':'You get the next free survivor.',
@@ -224,7 +224,7 @@ function persistenceRows(rows,copy=PERSISTENCE_COPY){const taken=new Set(rows.ma
  for(const entry of Object.entries(copy)){need(!taken.has(entry[0]),'TEXT_PERSISTENCE_ID',entry[0]);const row=countedRow(entry,PERSISTENCE_SOURCE,entry[0].startsWith('config.reason.')?PERSISTENCE_REASON_TYPES:PERSISTENCE_TYPES);
   need(Object.values(row.placeholders).every(x=>READER_KINDS.has(x)),'TEXT_PERSISTENCE_PLACEHOLDER',entry[0]);rows.push(row);}}
 // Phase 9: the texts that stood in the code of the game. An entry is a text, or an object with the text and its own singular.
-const PLAYER_TYPES={label:'text',shown:'text',state:'text',button:'text',buttons:'text',action:'text',actions:'text',speed:'text',drain:'text',number:'integer',total:'integer',rest:'integer'};
+const PLAYER_TYPES={label:'text',shown:'text',state:'text',button:'text',buttons:'text',action:'text',actions:'text',speed:'text',drain:'text',number:'integer',limit:'integer',total:'integer',rest:'integer'};
 const PLAYER_COPY={
  // Controls.
  'controls.action.cancel-shot':'Cancel shot','controls.action.food1':'Quick food 1','controls.action.food2':'Quick food 2','controls.action.food3':'Quick food 3',
@@ -274,8 +274,8 @@ const PLAYER_COPY={
  'hud.blocked.attack.cooldown':'Attack cooling down.','hud.blocked.attack.stamina':'Not enough stamina to attack.',
  'hud.blocked.attack.broken':'Weapon broken. Free that hand or change weapons.','hud.blocked.attack.hands':'That hand holds no weapon.','hud.blocked.food.cooldown':'Food cooling down.',
  'hud.blocked.food.stale':'Food stack unavailable. Assign carried food.','hud.blocked.jump.load':'Too much weight to jump.','hud.blocked.jump.stamina':'Not enough stamina to jump.',
- 'hud.blocked.sprint.load':'Too much weight to sprint.','hud.blocked.sprint.stamina':'Not enough stamina to sprint.','hud.roster.hosting':'Hosting · {number}/4 players',
- 'hud.roster.connected':'Connected · {number}/4 players','hud.you':'P{number} (You) · {name}','hud.player':'P{number} · {name}','hud.stash.near':'Shared stash in reach.',
+ 'hud.blocked.sprint.load':'Too much weight to sprint.','hud.blocked.sprint.stamina':'Not enough stamina to sprint.','hud.roster.hosting':'Hosting · {number}/{limit} players',
+ 'hud.roster.connected':'Connected · {number}/{limit} players','hud.you':'P{number} (You) · {name}','hud.player':'P{number} · {name}','hud.stash.near':'Shared stash in reach.',
  'hud.stash.far':'Shared stash out of reach.','hud.rest.enemy':'Rest is unsafe with an enemy nearby.','hud.rest.safe':'Safe to rest.','hud.rest.outside':'Rest is unsafe outside camp.',
  // Spectator card.
  'spectator.title':'Spectating','spectator.respawn':'Respawn','spectator.requesting':'Requesting survivor…','spectator.shortly':'Respawn available shortly',

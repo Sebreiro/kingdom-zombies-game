@@ -293,7 +293,8 @@ internal sealed class RunFlow
         {
             _stage.Show(coordinator: _coordinator);
             SessionNotices.Step(coordinator: _coordinator, ledger: _tools.Scene.Notices, copy: _tools.Scene.Copy,
-                    now: _tools.Runtime.NowMilliseconds, lost: _tools.Runtime.DefeatDay is not null);
+                    now: _tools.Runtime.NowMilliseconds, lost: _tools.Runtime.DefeatDay is not null,
+                    stopped: _turn.Stopped);
         }
 
         Screens.Draw();

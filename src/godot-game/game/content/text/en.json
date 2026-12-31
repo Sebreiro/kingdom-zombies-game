@@ -6422,8 +6422,9 @@
     },
     {
       "id": "hud.roster.connected",
-      "text": "Connected · {number}/4 players",
+      "text": "Connected · {number}/{limit} players",
       "placeholders": {
+        "limit": "integer",
         "number": "integer"
       },
       "sources": [
@@ -6435,8 +6436,9 @@
     },
     {
       "id": "hud.roster.hosting",
-      "text": "Hosting · {number}/4 players",
+      "text": "Hosting · {number}/{limit} players",
       "placeholders": {
+        "limit": "integer",
         "number": "integer"
       },
       "sources": [
@@ -11511,6 +11513,17 @@
       "placeholders": {
         "name": "text"
       },
+      "sources": [
+        {
+          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
+          "path": "Copywriting Contract"
+        }
+      ]
+    },
+    {
+      "id": "notice.world-stopped",
+      "text": "The world has stopped. Load an earlier save.",
+      "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",

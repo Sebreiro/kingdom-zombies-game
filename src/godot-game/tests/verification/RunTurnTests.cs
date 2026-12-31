@@ -60,6 +60,37 @@ public sealed class RunTurnTests
         errors.Count.ShouldBe(expected: 1, customMessage: "the same error is told once and not in each frame");
     }
 
+    /// <summary>
+    /// The world stands still. After two seconds the host reads it, for as long as it lasts, and goes to the menu with
+    /// the good saves still there. A step that fails once, or for less than that, tells nothing.
+    /// </summary>
+    [Fact]
+    public void Step_FailsForTwoSeconds_IsRead()
+    {
+        using var subject = new RunExitRoom();
+        subject.Frame(elapsed: 100);
+        subject.Saves.Service.Save(session: SurvivorsPublicationTests.Session(coordinator: subject.Room.Host),
+                run: subject.Run, kind: Core.Saves.SaveKind.Manual).ShouldBe(expected: SaveAnswer.Started);
+        subject.Frame(elapsed: 100, works: true);
+        for (int round = 0; round < 3; round++)
+        {
+            StandsStill(subject: subject, seconds: 1.9);
+            subject.Turn.Stopped.ShouldBeFalse();
+            subject.Frame(elapsed: 100);
+        }
+
+        StandsStill(subject: subject, seconds: 2.1);
+        subject.Turn.Stopped.ShouldBeTrue();
+        subject.Exit.Ask(target: ExitTarget.Menu, saves: true);
+        _ = Broken(subject: subject, frames: 1);
+        _ = Broken(subject: subject, frames: 1, works: true);
+        subject.Arrived.ShouldBe(expected: [ExitTarget.Menu]);
+        subject.Saves.Names().ShouldBe(expected: ["00000001-manual.kzsave", "00000002-exit.kzsave"],
+                ignoreOrder: true);
+        subject.Frame(elapsed: 100);
+        subject.Turn.Stopped.ShouldBeFalse(customMessage: "the menu has no world");
+    }
+
     /// <summary>The exit save fails too. The player gets the three choices and can leave without saving.</summary>
     [Fact]
     public void Step_FailsAndTheSaveFails_TheChoicesWork()
@@ -227,6 +258,12 @@ public sealed class RunTurnTests
         }
 
         return errors;
+    }
+
+    /// <summary>The clock of the game goes on by 100 ms in each frame although the step of the world fails.</summary>
+    private static void StandsStill(RunExitRoom subject, double seconds)
+    {
+        _ = Broken(subject: subject, frames: (int)Math.Round(a: seconds * 10));
     }
 
     /// <summary>

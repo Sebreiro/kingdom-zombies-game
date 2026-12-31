@@ -37,6 +37,24 @@ public sealed class SessionNoticeTests
     }
 
     /// <summary>
+    /// The world of the host stands still. The host reads it in one row until the world goes on, and nobody reads it
+    /// after a defeat.
+    /// </summary>
+    [Fact]
+    public void Stop_OfTheWorld_IsReadWhileItLasts()
+    {
+        var room = new NoticeRoom { Stopped = true };
+        room.Read().ShouldBe(expected: ["The world has stopped. Load an earlier save."]);
+        room.Room.Time += 60_000;
+        room.Read().ShouldBe(expected: ["The world has stopped. Load an earlier save."]);
+        room.Lost = true;
+        room.Read().ShouldBeEmpty();
+        room.Lost = false;
+        room.Stopped = false;
+        room.Read().ShouldBeEmpty();
+    }
+
+    /// <summary>
     /// A player is ready after a join, so everybody else reads it. The newcomer reads nothing about itself and nothing
     /// that was before it. A second confirmation tells nothing.
     /// </summary>

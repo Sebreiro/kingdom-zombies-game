@@ -27,7 +27,8 @@ internal sealed record NoticeRow
             Kind = entry.Kind,
             Text = text,
             Dismiss = entry.Kind is NoticeKind.SaveFailed,
-            Warning = entry.Kind is NoticeKind.Lost or NoticeKind.HostSilent or NoticeKind.SaveFailed,
+            Warning = entry.Kind is NoticeKind.Lost or NoticeKind.HostSilent or NoticeKind.WorldStopped
+                    or NoticeKind.SaveFailed,
             Left = left,
             Width = width,
         };

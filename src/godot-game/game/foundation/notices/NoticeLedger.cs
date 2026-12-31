@@ -26,12 +26,13 @@ internal sealed class NoticeLedger
     /// <summary>
     /// Opens a notice. The result of a save takes the row of the save that ran: a good one once that row was readable,
     /// a failure at once, also in the place of an older failure. <paramref name="brief"/> is the short text of a failed
-    /// save, and for a notice about a player the name that may be cut. A silent host has one row, however often it is
-    /// asked for.
+    /// save, and for a notice about a player the name that may be cut. A silent host and a world that stands still have
+    /// one row, however often it is asked for.
     /// </summary>
     internal void Add(NoticeKind kind, string text, long now, string? brief = null)
     {
-        if (kind is NoticeKind.HostSilent && _entries.Exists(match: entry => entry.Kind == kind))
+        if (kind is NoticeKind.HostSilent or NoticeKind.WorldStopped
+                && _entries.Exists(match: entry => entry.Kind == kind))
         {
             return;
         }

@@ -2,8 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Core.Session;
+using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Setup;
@@ -45,6 +48,25 @@ internal static class ScreenRegression
         }
 
         panel.Hide();
+    }
+
+    /// <summary>
+    /// Shows two players of a run that takes only two. The list says so, as the list of the LAN games does.
+    /// </summary>
+    internal static void Roster(Control root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        var snapshot = new FoundationSnapshot(sessionId: "session", revision: 1, participants: Enumerable.Range(
+                start: 1, count: 2).Select(selector: slot => new FoundationParticipantState(bindingId:
+                        slot == 1 ? "local" : "binding" + slot,
+                        label: "Player", slot: slot, ready: true, actor: new FoundationActorState(sessionId: "session",
+                                playerId: "player" + slot, actorId: "actor" + slot, positionSubunits: 0, facing: 1,
+                                elapsedMilliseconds: 0))));
+        FoundationHud.Project(root: root, snapshot: snapshot, bindingId: "local", limit: 2, hosting: true,
+                copy: CampCopyLoader.Load(gateway: gateway), gateway: gateway);
+        string text = root.GetNode<Label>(path: "Roster/Header").Text;
+        Require(value: text.EndsWith(value: "2/2 players", comparisonType: StringComparison.Ordinal),
+                message: "ROSTER_LIMIT_" + text);
     }
 
     private static void Open(RunMenuModel menu, RunMenuPage page)

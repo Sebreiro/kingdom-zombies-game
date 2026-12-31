@@ -26,6 +26,9 @@ internal sealed class NoticeRoom
     /// <summary>Gets or sets whether the players see the defeat screen.</summary>
     internal bool Lost { get; set; }
 
+    /// <summary>Gets or sets whether the world of the host stands still.</summary>
+    internal bool Stopped { get; set; }
+
     /// <summary>Opens the connection of a player with a name.</summary>
     internal FoundationCoordinator Knock(int sender, string name, string? player = null)
     {
@@ -95,7 +98,8 @@ internal sealed class NoticeRoom
     {
         NoticeLedger ledger = _ledgers[key: peer];
         FoundationCoordinator coordinator = peer == 1 ? Host : _guests.GetValueOrDefault(key: peer) ?? _gone[key: peer];
-        SessionNotices.Step(coordinator: coordinator, ledger: ledger, copy: _copy, now: Room.Time, lost: Lost);
+        SessionNotices.Step(coordinator: coordinator, ledger: ledger, copy: _copy, now: Room.Time, lost: Lost,
+                stopped: Stopped);
         return [.. ledger.Show(place: NoticePlace.Stack, width: 272, now: Room.Time).Select(selector: row =>
                 row.Text)];
     }

@@ -9,6 +9,9 @@ internal enum NoticeKind
     /// <summary>The host does not answer a guest.</summary>
     HostSilent,
 
+    /// <summary>The world of this player stands still, because each of its steps fails.</summary>
+    WorldStopped,
+
     /// <summary>A save failed and nobody dismissed that yet.</summary>
     SaveFailed,
 
