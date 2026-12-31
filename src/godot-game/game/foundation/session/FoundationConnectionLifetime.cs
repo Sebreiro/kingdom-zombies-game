@@ -45,8 +45,9 @@ internal sealed class FoundationConnectionLifetime
     internal bool HostSilent { get; private set; }
 
     /// <summary>
-    /// Ends what took too long. When the silence of a host begins, this player lets go of everything, because its
-    /// screen forgets it in the same moment.
+    /// Ends what took too long. A guest that loses its connection before it plays goes at once, because a connection
+    /// never comes back and such a guest has nothing to keep. When the silence of a host begins, this player lets go
+    /// of everything, because its screen forgets it in the same moment.
     /// </summary>
     internal void Expire()
     {
@@ -64,12 +65,13 @@ internal sealed class FoundationConnectionLifetime
         {
             foreach ((int sender, FoundationPeerBinding peer) in Link.Peers.ToArray())
             {
+                bool attached = Link.Attached(sender: sender, peer: peer);
                 if (peer.Ready ? now - peer.LastResponse >= LossMilliseconds
-                        : now - peer.StartedAt >= JoinMilliseconds)
+                        : !attached || now - peer.StartedAt >= JoinMilliseconds)
                 {
                     RemovePeer(sender: sender, peer: peer, reason: "response-timeout");
                 }
-                else if (!Link.Attached(sender: sender, peer: peer))
+                else if (!attached)
                 {
                     Session.StopHeldMovement(bindingId: peer.BindingId);
                 }

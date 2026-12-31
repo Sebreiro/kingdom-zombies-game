@@ -333,7 +333,8 @@ internal static class FoundationProtocol
                         || !StringComparer.Ordinal.Equals(x: envelope.SessionId, y: envelope.Snapshot.SessionId)
                         || envelope.Revision != envelope.Snapshot.Revision);
         if (envelope.Kind is "hello" && (string.IsNullOrWhiteSpace(value: envelope.PlayerId)
-                || string.IsNullOrWhiteSpace(value: envelope.Label)) || envelope.Kind is "ack" && !identity
+                || string.IsNullOrWhiteSpace(value: envelope.Label)
+                || !FoundationDisplay.IsLine(value: envelope.Label)) || envelope.Kind is "ack" && !identity
                 || missingRoster)
         {
             throw new InvalidDataException(message: "WIRE_REQUIRED");

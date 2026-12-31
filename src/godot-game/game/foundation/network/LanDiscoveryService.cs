@@ -101,6 +101,9 @@ internal sealed class LanDiscoveryService : IDiscoveryService
         _line = new DiscoveryLine(read: read, open: open, run: run);
     }
 
+    /// <summary>How long a silent session keeps its address, in milliseconds. Adverts come every second.</summary>
+    private const long KeptAddress = 2000;
+
     /// <summary>Asks for sessions. It has no version, so that hosts of every version answer.</summary>
     private static readonly byte[] _question = [.. "KZ?"u8];
     private readonly Dictionary<string, (SessionAdvertisement Advertisement, long Seen)> _sessions
@@ -136,6 +139,18 @@ internal sealed class LanDiscoveryService : IDiscoveryService
         }
     }
 
+    /// <summary>
+    /// Tells whether this is a known session over a second address, as from a host with two adapters. The list keeps
+    /// the address that it has while this one is heard, or its rows would be made again with each advert.
+    /// </summary>
+    private bool OtherWay(SessionAdvertisement advertisement, long now)
+    {
+        return _sessions.TryGetValue(key: advertisement.SessionId,
+                value: out (SessionAdvertisement Advertisement, long Seen) known)
+                && now - known.Seen <= KeptAddress
+                && !StringComparer.Ordinal.Equals(x: known.Advertisement.Address, y: advertisement.Address);
+    }
+
     private void Drain(long now)
     {
         for (int index = 0; index < 32 && _line.Receive(buffer: _receive) is { } message; index++)
@@ -147,7 +162,8 @@ internal sealed class LanDiscoveryService : IDiscoveryService
             else if (message.Count <= DiscoveryLine.MostBytes
                     && DiscoveryCodec.Decode(bytes: _receive.AsMemory(start: 0, length: message.Count),
                             address: message.Address) is SessionAdvertisement advertisement
-                    && (_sessions.Count < 256 || _sessions.ContainsKey(key: advertisement.SessionId)))
+                    && (_sessions.Count < 256 || _sessions.ContainsKey(key: advertisement.SessionId))
+                    && !OtherWay(advertisement: advertisement, now: now))
             {
                 _sessions[key: advertisement.SessionId] = (advertisement, now);
             }

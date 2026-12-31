@@ -40,6 +40,30 @@ public sealed class DiscoveryAdaptersTests
     }
 
     /// <summary>
+    /// A host with a cable and a wireless adapter announces its run through both, so the same run comes from two
+    /// addresses. The list keeps the first one, or its rows would be made again and again. When this address falls
+    /// silent, the other one takes its place.
+    /// </summary>
+    [Fact]
+    public void Address_HostWithTwoAdapters_StandsStill()
+    {
+        using var net = new Net();
+        net.Adapters = [Cable];
+        net.Run(from: 0, until: 20);
+        byte[] advert = DiscoveryCodec.Encode(advertisement: FoundationLanServicesTests.Advertisement(id: "run"));
+        for (int second = 1; second < 9; second++)
+        {
+            string[] addresses = second < 5 ? ["192.168.1.2", "192.168.1.3"] : ["192.168.1.3"];
+            foreach (string address in addresses)
+            {
+                net.Current.Arriving.Enqueue(item: (advert, address));
+                net.Service.Update(nowMilliseconds: (second * 1000) + 20).ShouldHaveSingleItem().Address.ShouldBe(
+                        expected: second < 7 ? "192.168.1.2" : "192.168.1.3");
+            }
+        }
+    }
+
+    /// <summary>
     /// The network comes while a run is open. The others find the run a few seconds later, and nobody pressed anything.
     /// The adapters are read every five seconds and not in each frame.
     /// </summary>
@@ -277,7 +301,13 @@ public sealed class DiscoveryAdaptersTests
 
         public (int Count, string Address)? Receive(byte[] buffer)
         {
-            return null;
+            if (!Arriving.TryDequeue(result: out (byte[] bytes, string address) message))
+            {
+                return null;
+            }
+
+            message.bytes.CopyTo(array: buffer, index: 0);
+            return (message.bytes.Length, message.address);
         }
 
         public void Dispose()
@@ -286,6 +316,7 @@ public sealed class DiscoveryAdaptersTests
         }
 
         internal List<IPAddress> Joined { get; } = [];
+        internal Queue<(byte[] bytes, string address)> Arriving { get; } = [];
         internal Action<IPAddress, byte[]> Sending { get; init; } = (_, _) => { };
     }
 }

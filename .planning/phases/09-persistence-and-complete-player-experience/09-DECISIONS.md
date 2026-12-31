@@ -1297,3 +1297,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** a limit for messages of each guest; only refuse what cannot be true
 - **Chosen:** the second one. A confirmation above the newest revision of the host changes nothing. A flood limit is not part of this phase: the game is for a LAN of people who trust each other, and one update reads at most 64 messages
 - **Follow-up:** none
+
+## U-146: A session that ended stays in the list for up to 3.5 s
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-36, hand-off B-15)
+- **Kind:** limit of this version
+- **Question or problem:** A host that leaves only stops its adverts. The others see its row until nothing was heard for 3.5 s
+- **Options:** a last datagram "gone"; name it as a limit
+- **Chosen:** the second one, in `boundaries.md`. The datagram needs a new word that older games do not know, it can get lost, and then the 3.5 s are needed anyway. Nobody loses anything
+- **Follow-up:** none
+
+## U-147: A goodbye that meets a long frame of the host can get lost
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-43)
+- **Kind:** a finding that the code cannot repair where it was named
+- **Question or problem:** When the goodbye and the end of the connection wait together for a frame of the host, the goodbye is lost, and the survivor waits up to 10 s for its work. The finding said that the connection service throws the packet away
+- **Options:** keep the number of the peer until its last packets were read; a goodbye with an answer; no change
+- **Chosen:** the last one. The first one was built and tried with two real connections: the host read 0 packets, so the network library itself drops what it has not given out when the connection ends. An answer to the goodbye is a new message and a new protocol. The leaving guest already waits 250 ms, and the time limit is the second way
+- **Follow-up:** none

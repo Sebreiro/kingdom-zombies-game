@@ -68,7 +68,8 @@ internal sealed class LocalProfileStorage
                         ordinal: p.GetProperty(propertyName: "ordinal").GetInt32()))];
         string selected = root.GetProperty(propertyName: "selected").GetString() ?? "";
         bool invalid = profiles.Length == 0 || profiles.Any(predicate: p => !Guid.TryParseExact(input: p.PlayerId,
-                format: "N", result: out _) || string.IsNullOrWhiteSpace(value: p.DisplayName) || p.Ordinal < 1);
+                format: "N", result: out _) || string.IsNullOrWhiteSpace(value: FoundationDisplay.Line(
+                        value: p.DisplayName)) || p.Ordinal < 1);
         if (invalid || profiles.Select(selector: p => p.PlayerId).Distinct(comparer: StringComparer.Ordinal).Count()
                 != profiles.Length || profiles.Select(selector: p => p.Ordinal).Distinct().Count() != profiles.Length
                 || !profiles.Any(predicate: p => StringComparer.Ordinal.Equals(x: p.PlayerId, y: selected)))

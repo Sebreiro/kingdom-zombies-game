@@ -131,7 +131,8 @@ internal sealed class SessionRoster
 
     /// <summary>
     /// Takes a player out of the run. The run remembers its survivor in the same step: the living one, else the last
-    /// one that died under this player.
+    /// one that died under this player. A player who gave up before the first moment in the run controlled nobody, so
+    /// the run remembers what it knew before.
     /// </summary>
     internal bool RemoveParticipant(string bindingId)
     {
@@ -153,7 +154,7 @@ internal sealed class SessionRoster
                 return false;
             }
 
-            if (last is not null)
+            if (participant.Ready && last is not null)
             {
                 _owner.Persistence.Links = _owner.Persistence.Links.With(player: participant.Actor.PlayerId,
                         survivor: last);

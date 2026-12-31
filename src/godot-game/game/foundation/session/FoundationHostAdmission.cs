@@ -64,7 +64,8 @@ internal sealed class FoundationHostAdmission
             return;
         }
 
-        if (envelope.Kind is "ack" && peer.Ready && envelope.Revision > peer.BaselineRevision)
+        if (envelope.Kind is "ack" && peer.Ready && envelope.Revision > peer.BaselineRevision
+                && envelope.Revision <= Session.Snapshot.Revision)
         {
             peer.LastResponse = Link.Now();
             peer.StateConfirmedAt = Link.Now();
@@ -256,7 +257,7 @@ internal sealed class FoundationHostAdmission
             if (StringComparer.Ordinal.Equals(x: previous.PlayerId, y: envelope.PlayerId)
                     && StringComparer.Ordinal.Equals(x: previous.Baseline.AttemptId, y: envelope.AttemptId))
             {
-                Deliver(sender: sender, peer: previous);
+                Link.Send(peer: sender, envelope: previous.Baseline);
             }
             else
             {

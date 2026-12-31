@@ -49,7 +49,7 @@ internal sealed class FoundationServices
         }
 
         var coordinator = new FoundationCoordinator(playerId: profile.PlayerId, label: FoundationDisplay.Label(
-                value: profile.DisplayName),
+                value: FoundationDisplay.Line(value: profile.DisplayName)),
                 connection: connected ? _connection() : null, nowMilliseconds: nowMilliseconds, own: Own);
         if (session is not null)
         {
