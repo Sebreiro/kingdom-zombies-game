@@ -661,9 +661,11 @@ const PlaceSlack = 100;
 
 // The step of a zombie between two points of its trail as text, when it is longer than its walk and the pushes of that
 // time explain. A push goes to one side, so it explains no way to the other side. A point without a push stands between
-// two that have one: it can lie before, after or in the middle of the pushes between them.
+// two that have one: it can lie before, after or in the middle of the pushes between them. Of two points after the last
+// audit row only the hits between them count, because the pushes before the first of them moved both.
 function strayed(last, point, speed) {
-  const [least, most] = [point.Least - last.Most, point.Most - last.Least];
+  const later = last.Reach === undefined || point.Reach === undefined ? null : point.Reach - last.Reach;
+  const [least, most] = later === null ? [point.Least - last.Most, point.Most - last.Least] : [0 - later, later];
   const [way, time] = [point.X - last.X, point.Elapsed - last.Elapsed];
   return Math.max(least - way, 0, way - most) <= speed * time + PlaceSlack ? null : ' moved from ' + last.X + ' to '
     + point.X + ' in ' + time + ' ms, pushed ' + (least === most ? least : least + ' to ' + most);
@@ -692,8 +694,9 @@ function pushedTrail(trail, pushMost) {
     const before = trail.slice(0, index).findLast(told);
     const after = trail.slice(index).find(told);
     if (!after) {
-      const reach = Math.max(0, (point.Hits ?? before.Hits) - before.Hits) * pushMost;
-      return {...point, Least: before.Pushed - reach, Most: before.Pushed + reach};
+      const known = trail.slice(trail.indexOf(before), index + 1).map(({Hits}) => Hits ?? before.Hits);
+      const reach = (Math.max(...known) - before.Hits) * pushMost;
+      return {...point, Reach: reach, Least: before.Pushed - reach, Most: before.Pushed + reach};
     }
     const [least, most] = [Math.min(before.Pushed, after.Pushed), Math.max(before.Pushed, after.Pushed)];
     const beyond = pushedBeyond(most - least, after.Hits - before.Hits, pushMost);

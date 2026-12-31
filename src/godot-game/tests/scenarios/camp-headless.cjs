@@ -23,6 +23,7 @@ const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
 // Recalibrated by 07-27 Task 3: 1.4 x the slower of two measured solo runs (3793371a, 92515557), rounded up to
 // 10 000 ms with a 60 000 ms floor. Row 37 of 261223-m4l measured `repairs` again: 66.5 s, the walls take more hits.
+// Plan 09-17 measured `main-tiers` again: 44.1 s with the list of targets.
 const caseAllowanceMs = {
   'camp.headless.clock': 60_000,
   'camp.headless.sales': 60_000,
@@ -33,7 +34,7 @@ const caseAllowanceMs = {
   'camp.headless.hauling': 60_000,
   'camp.headless.walls': 60_000,
   'camp.headless.repairs': 100_000,
-  'camp.headless.main-tiers': 60_000,
+  'camp.headless.main-tiers': 70_000,
   'camp.headless.guards': 60_000,
   'camp.headless.clearing': 200_000,
   // Set by row 37 of 261223-m4l with the same rule, from the slowest of four runs of the whole group (0b81d732,

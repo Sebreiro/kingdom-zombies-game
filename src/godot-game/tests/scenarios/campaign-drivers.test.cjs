@@ -1035,6 +1035,12 @@ test('WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber', () => {
   refuses(judge, met(-47_780, null), /to -47780 in 545 ms, pushed 0$/, 'no hit is known');
   refuses(judge, met(-47_780, 0), /pushed 0$/, 'no hit');
   refuses(judge, met(-47_220, 1), /to -47220 in 545 ms, pushed -2000 to 2000$/, 'farther than a walk and one push');
+  // One hit moves both points after it, so it does not explain a second way between them.
+  const next = (X, Hits) => met(-47_780, 1, [{Elapsed: 1561, X, Pushed: null, Hits}]);
+  assert.equal(judged(judge, next(-47_750, 1)), null, 'a short walk after the push');
+  assert.equal(judged(judge, next(-49_700, 2)), null, 'a second hit from the other side');
+  refuses(judge, next(-49_700, 1), /from -47780 to -49700 in 16 ms, pushed 0$/, 'one hit pushes once');
+  refuses(judge, next(-49_700, null), /pushed 0$/, 'a record without a hit after one with a hit');
   // An audit row behind the point knows all pushes, so the public number changes nothing.
   refuses(judge, met(-47_780, 2, [{Elapsed: 1560, X: -49_300}]), /pushed 0$/, 'the audit tells of no hit');
 });

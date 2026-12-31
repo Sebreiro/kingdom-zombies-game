@@ -14,7 +14,8 @@ const lan = require('../persistence-guests.cjs');
 const {pieces: {judge, first, maybeEmpty}} = require('../campaign-prohibitions.cjs');
 
 const id = 'persistence.headless.lan.compatibility';
-const allowanceMs = 60_000;
+// The slowest pass was 51.4 s, on a busy disk: this row copies the whole project first.
+const allowanceMs = 80_000;
 // The longest name of a run, in letters as wide as they are high.
 const RunName = '\u751f'.repeat(40);
 const ContentText = 'The host has different game content. Use the same game build as the host.';
