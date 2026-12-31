@@ -1189,3 +1189,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** wait a fixed time; let the wait ask for the menu and for the second line
 - **Chosen:** the second one. The limit of the wait and the expected names stay the same. A line that is not whole yet does not count. `PackagedProbe_SecondLeave_NeedsTheMenuAndBothLines` covers it
 - **Follow-up:** none
+
+## U-134: The two text tables may have 4096 rows in the pack reader
+
+- **Step:** execute 09-22, task 2
+- **Kind:** bug of this phase
+- **Question or problem:** The reader of the content pack allows 1024 records in one list. The phase brought the texts from 722 to 1211 rows. So the reader refused `en.json` and `expanded.json`, and with them seven outputs: DT-18, DT-19, DT-24, DT-26, DT-27, TXT-01 and TXT-02. The inspection hub showed 173 of 180, also in an exported build. The players saw all texts, because the game reads them another way. No unit test loaded the delivered pack, so only the content rows found it
+- **Options:** split each table into two files; raise the bound for every list; give the two text tables a higher bound of their own
+- **Chosen:** the last one, 4096 rows. The bound of all other files stays 1024, and the bound of 1 MiB for each file stays too. A split would change the index, the authoring tools and every reader. `DeliveredPackTests` now loads the delivered pack in `basic.pure` and expects all 180 outputs
+- **Follow-up:** none. The larger table has 952,261 of 1,048,576 bytes, so the size is the next bound
