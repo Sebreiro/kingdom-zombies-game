@@ -316,7 +316,7 @@
   },
   "textPackBinding": {
     "path": "content/packs/text-data.json",
-    "sha256": "9b9a54a561456900225aa3552368d737614f6d721f5d1e4d255a1be4ceb2c7bd"
+    "sha256": "4fee5856a05d39692fa452203798c41fb03b64192750bc14fbb690572e0c2051"
   },
   "runtimeInclusion": "The exporter verifies exact indexed runtime bytes alongside Godot's imported resources, the independent register and the packaged inspection guide.",
   "futureExecutableGates": {
