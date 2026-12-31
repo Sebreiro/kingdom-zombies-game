@@ -475,6 +475,7 @@ public sealed class TargetChoiceTests
         TargetLayout.At(y: 0, scroll: scroll, rows: rows).ShouldBe(expected: 2);
         TargetLayout.At(y: 220, scroll: scroll, rows: rows).ShouldBeNull();
         TargetLayout.Shown(rows: [44, 68, 44]).ShouldBe(expected: 156, customMessage: "a wrapped text needs more");
+        TargetLayout.Shown(rows: [124, 124, 44, 44, 44, 124]).ShouldBe(expected: 388, customMessage: "below the HUD");
     }
 
     /// <summary>With several targets the hint counts them and names the key in use; with one it is the hint of it.

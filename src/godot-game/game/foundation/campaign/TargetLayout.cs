@@ -43,7 +43,8 @@ internal static class TargetLayout
     /// <summary>Gets the height of the area that shows the rows: all of them, or as much as five need.</summary>
     internal static int Shown(ImmutableArray<int> rows)
     {
-        return rows.Sum() - (LeastRow * Math.Max(val1: 0, val2: rows.Length - MostRows));
+        return Math.Min(val1: MostShown, val2: rows.Sum() - (LeastRow * Math.Max(val1: 0, val2: rows.Length
+                - MostRows)));
     }
 
     /// <summary>Gets the frame of the list at a left edge, for an area of rows with this height.</summary>
@@ -92,4 +93,7 @@ internal static class TargetLayout
 
     private const int LeastRow = 44;
     private const int MostRows = 5;
+
+    /// <summary>The list ends below the lines of the HUD, also with texts that are much longer than ours.</summary>
+    private const int MostShown = 388;
 }

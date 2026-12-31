@@ -246,7 +246,25 @@ internal sealed class TargetPanel : IDisposable
         _shield?.Size = new Vector2(x: _frame.View.width, y: _frame.View.height);
         _shield?.Show();
         surface.Show();
+        Clear(list: surface.GetRect());
         _context.KeepInFront(surface: surface);
+    }
+
+    /// <summary>
+    /// Hides the prompt of a rally or the victory card for this frame when the open list would cover a part of it. With
+    /// our own texts they stand clear of each other. Both show again when the list closes.
+    /// </summary>
+    private void Clear(Rect2 list)
+    {
+        _context.Gateway.RequireThread();
+        foreach (string name in new[] { "RallyPanel", "OutcomeCard" })
+        {
+            if (_context.Root.GetNodeOrNull<Control>(path: name) is { Visible: true } below
+                    && below.GetRect().Intersects(b: list.Grow(by: -TargetLayout.Padding)))
+            {
+                below.Hide();
+            }
+        }
     }
 
     /// <summary>Gets the place of the own survivor on the screen, or the middle before it is drawn.</summary>
@@ -273,7 +291,9 @@ internal sealed class TargetPanel : IDisposable
         title.Name = "Title";
         title.AddThemeFontSizeOverride(name: "font_size", fontSize: TargetLayout.TitleSize);
         title.AddThemeColorOverride(name: "font_color", color: StylePalette.Text);
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         title.Position = new Vector2(x: TargetLayout.Padding, y: TargetLayout.Padding);
+        title.Size = new Vector2(x: TargetLayout.RowWidth, y: TargetLayout.TitleHeight);
         _rows = new Control { Name = "Rows", ClipContents = true, MouseFilter = Control.MouseFilterEnum.Ignore };
         panel.AddChild(node: _rows);
         return panel;
