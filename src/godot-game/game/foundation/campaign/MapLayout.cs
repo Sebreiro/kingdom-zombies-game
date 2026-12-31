@@ -26,6 +26,9 @@ internal sealed record MapLayout
     /// <summary>The longest name of a player; the rest is cut.</summary>
     internal const int LaneNameWidth = 240;
 
+    /// <summary>The width of the note. It ends before the notices at the lower edge.</summary>
+    internal const int NoteWidth = 552;
+
     /// <summary>The entries of the legend in one row, and the width of an entry and of the space after it.</summary>
     internal const int LegendColumns = 5;
     internal const int LegendWidth = 224;
@@ -72,7 +75,7 @@ internal sealed record MapLayout
                     height: lanes * LaneHeight),
             Legend = new InventoryModelRect(x: Margin, y: legendTop, width: FrameWidth - (2 * Margin),
                     height: legendHeight),
-            Note = new InventoryModelRect(x: Margin, y: noteTop, width: FrameWidth - (2 * Margin), height: noteHeight),
+            Note = new InventoryModelRect(x: Margin, y: noteTop, width: NoteWidth, height: noteHeight),
             Scrolls = noteTop + noteHeight > Bottom,
         };
     }

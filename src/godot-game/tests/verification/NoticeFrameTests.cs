@@ -23,6 +23,19 @@ public sealed class NoticeFrameTests
                         height: height - top)));
     }
 
+    /// <summary>On the map the notices stand right of the note about explored places, however long it is.</summary>
+    [Fact]
+    public void Map_LongNote_EndsBeforeTheNotices()
+    {
+        const int FrameLeft = 24;
+        InventoryModelRect note = MapLayout.Of(names: 24, lanes: 4, legend: 144, note: 96).Note;
+        (FrameLeft + note.X + note.Width).ShouldBeLessThan(expected: new NoticeFrame
+        {
+            View = (1280, 720),
+            Map = true,
+        }.Area.X);
+    }
+
     /// <summary>Beside the panel of a site the stack ends 12 px before it, below the victory card.</summary>
     [Theory]
     [InlineData(1280, 720, null, 528, 184)]
