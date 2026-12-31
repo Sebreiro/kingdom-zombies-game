@@ -553,7 +553,11 @@
           "meaning": "Basic outfit worn by starters and purchased recruits (ordinal entry 0)",
           "unit": "item-reference-list",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -572,7 +576,11 @@
           "meaning": "Basic outfit worn by starters and purchased recruits (ordinal entry 1)",
           "unit": "item-reference-list",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -591,7 +599,11 @@
           "meaning": "Basic outfit worn by starters and purchased recruits (ordinal entry 2)",
           "unit": "item-reference-list",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -965,10 +977,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-01",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-01"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1128,10 +1146,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-04",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1291,10 +1315,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-07",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-07"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1454,10 +1484,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-02",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-02"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1617,10 +1653,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-23",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-23"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1780,10 +1822,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-21",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-21"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1943,10 +1991,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-08",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-08"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2106,10 +2160,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-09",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-09"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2269,10 +2329,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-10",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-10"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2432,10 +2498,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-03",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-03"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2595,10 +2667,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-05",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-05"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2758,10 +2836,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-06",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-06"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2921,10 +3005,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3084,10 +3174,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3247,10 +3343,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-13",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-13"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3410,10 +3512,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-14",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-14"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3573,10 +3681,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-15",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-15"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3736,10 +3850,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-16",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-16"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3899,10 +4019,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4062,10 +4188,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-18",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-18"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4225,10 +4357,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-19",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-19"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4388,10 +4526,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-20",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-20"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4551,10 +4695,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-22",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-22"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4714,10 +4864,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-24",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-24"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4877,11 +5033,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-25",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5041,11 +5203,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-26",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5205,11 +5373,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-27",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-27"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5369,11 +5543,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-28",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-28"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5533,11 +5713,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-29",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-29"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5697,11 +5883,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-30",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-30"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7639,7 +7831,11 @@
           "meaning": "Actual starter item visual definitions (ordinal entry 0)",
           "unit": "item-reference-list",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7658,7 +7854,11 @@
           "meaning": "Actual starter item visual definitions (ordinal entry 1)",
           "unit": "item-reference-list",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7677,7 +7877,11 @@
           "meaning": "Actual starter item visual definitions (ordinal entry 2)",
           "unit": "item-reference-list",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"

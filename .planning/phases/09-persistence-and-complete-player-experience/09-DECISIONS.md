@@ -991,3 +991,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** change `InspectionTheme.tres`; change `project.godot`; add font files for more scripts; set the switch in the game after the theme is loaded
 - **Chosen:** the last one. `StyleFonts.Allow` sets it at the two places of the game that load the theme, and it does nothing while a hub is open (`HubResources.IsOpen`). The theme file and `project.godot` stay as they are, and no font file is added (U-16). A computer without a font for a script still shows boxes.
 - **Follow-up:** the picture on a real screen belongs to plan 22; plan 23 closes issue 51
+
+## U-112: The page of the fields lists the texts that the game takes at one field alone
+
+- **Step:** execute 09-18, extra task B (R11, DATA-02)
+- **Kind:** design
+- **Question or problem:** The page `docs/content/fields.md` named only the shipped text as allowed, or nothing. For most fields this is right, because the game refuses every other text. For 202 text fields any text loads, and for 48 others more than one name loads (without the 21 buttons).
+- **Options:** list all names that could ever stand in a field; list the names that load there while all other fields stay as shipped
+- **Chosen:** the second one, because the readers of the game decide it and a test can prove it. Rows that belong together must change together, and the related fields stand beside the list. Where any text loads, the page says "any text", and it names the only texts with an effect when there are some. The two files of one computer list every button, because a player reads them there; a button that another action has is refused.
+- **Follow-up:** none
+
+## U-113: The picture of an item follows from its ID, not from the name of the icon in the item file
+
+- **Step:** execute 09-18, extra task B
+- **Kind:** bug
+- **Question or problem:** The game loads any text for `appearance.canonicalIcon` in `items.json`. With another text the inventory, the HUD and the food page stopped with the error `INVENTORY_ICON_ID` at the first picture of this item. A save holds the name too, so the check at the load is the wrong place for a refusal (D-06).
+- **Options:** refuse another name at the load; do not compare the name when a picture is drawn
+- **Chosen:** the second one. The table of the pictures has one row for each item ID, so the name decides nothing. The page says that any text loads. The comparison of the shipped files stays in the content row `data.items-combat` and in the inspection hub.
+- **Follow-up:** none
+
+## U-114: The hash chain is a tool of the repository
+
+- **Step:** execute 09-18, extra task B
+- **Kind:** technical
+- **Question or problem:** Every change of a text, a configuration file, a guide or the specification needs a chain of new check sums. Until now it was a set of scratch scripts outside the repository, and plans 19 and 22 need it again.
+- **Options:** describe the scripts once more; make one tool of them
+- **Chosen:** one tool, `tools/asset-pipeline/content-chain.cjs`, with a self-test in `basic.repository`. It writes the pages of the fields too, also those that had no generator. The bindings stay a step of their own, because they want a clean tree and an own commit.
+- **Follow-up:** none

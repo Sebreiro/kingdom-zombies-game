@@ -909,7 +909,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/run.json/initialUncontrolledRole"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -981,7 +982,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/run.json/startingOutfit"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1004,7 +1006,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/run.json/startingOutfit"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1027,7 +1030,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.4",
-            "src/godot-game/content/config/jobs.json/recruitment"
+            "src/godot-game/content/config/jobs.json/recruitment",
+            "src/godot-game/content/config/run.json/startingOutfit"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1537,7 +1541,10 @@
           "default": "deliver",
           "allowed": {
             "choices": [
-              "deliver"
+              "assault",
+              "collect-meat",
+              "deliver",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -1667,7 +1674,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1690,7 +1699,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1757,7 +1768,9 @@
           "default": "collect-meat",
           "allowed": {
             "choices": [
-              "collect-meat"
+              "assault",
+              "collect-meat",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -1780,7 +1793,9 @@
           "default": "deliver",
           "allowed": {
             "choices": [
-              "deliver"
+              "assault",
+              "deliver",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -1915,7 +1930,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1938,7 +1955,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1961,7 +1980,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1984,7 +2005,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2007,7 +2030,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2073,7 +2098,10 @@
           "default": "assault",
           "allowed": {
             "choices": [
-              "assault"
+              "assault",
+              "collect-meat",
+              "deliver",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -2202,7 +2230,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2225,7 +2255,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2291,7 +2323,10 @@
           "default": "assault",
           "allowed": {
             "choices": [
-              "assault"
+              "assault",
+              "collect-meat",
+              "deliver",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -2420,7 +2455,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2661,7 +2698,9 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
-            "src/godot-game/content/config/jobs.json/roles"
+            "src/godot-game/content/config/jobs.json/roles",
+            "src/godot-game/content/config/jobs.json/equipment/meleePreference",
+            "src/godot-game/content/config/jobs.json/equipment/bowPreference"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2727,7 +2766,10 @@
           "default": "deliver",
           "allowed": {
             "choices": [
-              "deliver"
+              "assault",
+              "collect-meat",
+              "deliver",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -2893,7 +2935,10 @@
           "default": "deliver",
           "allowed": {
             "choices": [
-              "deliver"
+              "assault",
+              "collect-meat",
+              "deliver",
+              "idle-hauling"
             ]
           },
           "dependencies": [
@@ -3133,9 +3178,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Waiting for equipment",
           "allowed": {
-            "choices": [
-              "Waiting for equipment"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.1",
@@ -3396,7 +3439,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
+            "src/godot-game/content/config/jobs.json/equipment",
+            "src/godot-game/content/config/jobs.json/roles/*/requiredItems"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3419,7 +3463,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
+            "src/godot-game/content/config/jobs.json/equipment",
+            "src/godot-game/content/config/jobs.json/roles/*/requiredItems"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3442,7 +3487,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
+            "src/godot-game/content/config/jobs.json/equipment",
+            "src/godot-game/content/config/jobs.json/roles/*/requiredItems"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3465,7 +3511,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
+            "src/godot-game/content/config/jobs.json/equipment",
+            "src/godot-game/content/config/jobs.json/roles/*/requiredItems"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3488,7 +3535,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#7.2",
-            "src/godot-game/content/config/jobs.json/equipment"
+            "src/godot-game/content/config/jobs.json/equipment",
+            "src/godot-game/content/config/jobs.json/roles/*/requiredItems"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5241,7 +5289,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.7",
-            "src/godot-game/content/config/jobs.json/army"
+            "src/godot-game/content/config/jobs.json/army",
+            "src/godot-game/content/config/portals-assaults.json/rally/shortage"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5632,9 +5681,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Berries",
           "allowed": {
-            "choices": [
-              "Berries"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5772,9 +5819,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Fruit",
           "allowed": {
-            "choices": [
-              "Fruit"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -5912,9 +5957,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Meat",
           "allowed": {
-            "choices": [
-              "Meat"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -6052,9 +6095,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Potatoes",
           "allowed": {
-            "choices": [
-              "Potatoes"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#6.2",
@@ -6648,7 +6689,10 @@
           "default": "IT-08",
           "allowed": {
             "choices": [
-              "IT-08"
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-28"
             ]
           },
           "dependencies": [
@@ -6741,7 +6785,10 @@
           "default": "IT-09",
           "allowed": {
             "choices": [
-              "IT-09"
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-28"
             ]
           },
           "dependencies": [

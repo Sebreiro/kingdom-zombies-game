@@ -33,7 +33,7 @@ function sourceText(){return content.bytes(ROOT,SPEC).toString('utf8');}
 function fieldsFor(name,data,text){const fields=[];
  function walk(value,p){const key=p.split('/').filter(Boolean).at(-1)??'document',group=p.split('/')[1],sid=SECTIONS[name][group]??Object.values(SECTIONS[name])[0],source=base.evidenceOf(text,name,p,sid),type=value===null?'null':Array.isArray(value)?'array':typeof value;
  const unit=fieldUnit(name,p,key,type);
- const allowed=type==='number'?base.rangeOf(name,p,value):type==='array'?{minItems:value.length,maxItems:value.length}:type==='string'||type==='boolean'?{choices:[value]}:{};
+ const allowed=type==='number'?base.rangeOf(name,p,value):type==='array'?{minItems:value.length,maxItems:value.length}:type==='string'?base.textsOf(name,p,value):type==='boolean'?{choices:[value]}:{};
   fields.push({id:name+':'+(p||'/'),path:p,type,meaning:base.purposeOf(name,p),unit,default:value,allowed,dependencies:[SPEC+'#'+source.section,BASE+'config/'+name+'.json'+(group?'/'+group:''),...base.relatedOf(name,p)],source,referenceKind:typeof value==='string'&&value.startsWith('content/')?'resource':/itemRef|meatItemRef/.test(key)||(p.includes('requiredItems/')||p.includes('outfitRefs/')||p.includes('meleePreference/')||p.includes('bowPreference/'))?'item':'none'});
   if(value&&typeof value==='object')for(const [k,v]of Object.entries(value))walk(v,p+'/'+k);
  }walk(data,'');return {path:BASE+'config/'+name+'.json',fields};

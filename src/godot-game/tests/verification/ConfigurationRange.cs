@@ -67,6 +67,17 @@ internal sealed record ConfigurationRange
         return new ConfigurationRange { Minimum = minimum, Maximum = maximum, Whole = whole, Others = [.. others] };
     }
 
+    /// <summary>
+    /// Gets the field of the refusal and the other field that it names. The arrow is one row of the projectiles.
+    /// </summary>
+    internal static ImmutableArray<string> Named(DefinitionFault fault, string file)
+    {
+        string[] other = (fault.Other ?? "").Replace(oldValue: "projectiles.arrow", newValue: "projectiles",
+                comparisonType: StringComparison.Ordinal).Split(separator: ": ");
+        return [fault.File + " " + Last(path: fault.Field),
+            (other.Length > 1 ? other[0] : fault.File.Length > 0 ? fault.File : file) + " " + Last(path: other[^1])];
+    }
+
     private const string Folder = "content/config/";
     private const decimal Lowest = -1_000_001;
     private const decimal Highest = 1_000_000_001;
@@ -116,17 +127,6 @@ internal sealed record ConfigurationRange
         {
             return DefinitionFault.Of(error: error);
         }
-    }
-
-    /// <summary>
-    /// Gets the field of the refusal and the other field that it names. The arrow is one row of the projectiles.
-    /// </summary>
-    private static ImmutableArray<string> Named(DefinitionFault fault, string file)
-    {
-        string[] other = (fault.Other ?? "").Replace(oldValue: "projectiles.arrow", newValue: "projectiles",
-                comparisonType: StringComparison.Ordinal).Split(separator: ": ");
-        return [fault.File + " " + Last(path: fault.Field),
-            (other.Length > 1 ? other[0] : fault.File.Length > 0 ? fault.File : file) + " " + Last(path: other[^1])];
     }
 
     /// <summary>Gets the last step of a path that is no row.</summary>

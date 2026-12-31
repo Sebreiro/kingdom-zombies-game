@@ -108,9 +108,8 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        return RootResources.Names.ContainsKey(key: definition) && Row(definition: definition) is { } row
-                && row.GetProperty(propertyName: "key").GetString() is { } key
-                ? Icon(definition: definition, icon: key) : null;
+        return RootResources.Names.ContainsKey(key: definition) && Row(definition: definition) is not null
+                ? Icon(definition: definition) : null;
     }
 
     /// <summary>
@@ -121,14 +120,15 @@ internal sealed class FoundationInventoryArt : IDisposable
     {
         _gateway.RequireThread();
         return RootResources.Names.ContainsKey(key: item.Definition)
-                ? Icon(definition: item.Definition, icon: item.Icon) : null;
+                ? Icon(definition: item.Definition) : null;
     }
 
     /// <summary>
-    /// Gets the icon of an item from the generated icon sheet. The sheet is drawn larger than it is shown, so a control
-    /// that shows it filters with mipmaps.
+    /// Gets the icon of an item from the generated icon sheet. The id of the item decides it, and not the name of the
+    /// icon in the item file: a host may change that text, and a save may hold another one. The sheet is drawn larger
+    /// than it is shown, so a control that shows it filters with mipmaps.
     /// </summary>
-    internal Texture2D Icon(string definition, string icon)
+    internal Texture2D Icon(string definition)
     {
         _gateway.RequireThread();
         if (_icons.TryGetValue(key: definition, value: out AtlasTexture? existing))
@@ -136,10 +136,9 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        if (Row(definition: definition) is not { } row || !StringComparer.Ordinal.Equals(
-                x: row.GetProperty(propertyName: "key").GetString(), y: icon))
+        if (Row(definition: definition) is not { } row)
         {
-            throw new InvalidDataException(message: "INVENTORY_ICON_ID " + definition + " " + icon);
+            throw new InvalidDataException(message: "INVENTORY_ICON_ID " + definition);
         }
 
         AtlasTexture texture = Region(sheet: IconTable.GetProperty(propertyName: "sheet")

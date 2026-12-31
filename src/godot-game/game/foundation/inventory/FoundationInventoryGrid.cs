@@ -104,7 +104,7 @@ internal sealed class FoundationInventoryGrid
 
         if (food is not null)
         {
-            AddIcon(button: button, texture: _art.Icon(definition: food.Definition, icon: food.Icon),
+            AddIcon(button: button, texture: _art.Icon(definition: food.Definition),
                     region: InventoryPaneTiles.QuickIcon(size: button.Size));
         }
 

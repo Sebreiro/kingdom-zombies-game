@@ -186,7 +186,7 @@ internal sealed class HudPaneActions
             return;
         }
 
-        tile.Icon.Texture = item is null ? null : _owner.RunArt?.Icon(definition: item.Definition, icon: item.Icon);
+        tile.Icon.Texture = item is null ? null : _owner.RunArt?.Icon(definition: item.Definition);
         string name = item is null ? "" : _owner.RunArt?.Name(definition: item.Definition) ?? item.Definition;
         tile.Value.Position = item is null ? new Vector2(x: 4, y: 23) : new Vector2(x: 34, y: 21);
         tile.Value.Size = new Vector2(x: item is null ? tile.Width - 8 : tile.Width - 39, y: 22);
@@ -285,7 +285,7 @@ internal sealed class HudPaneActions
             return;
         }
 
-        tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02", icon: "IT_02_bundle") : null;
+        tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02") : null;
         tile.Box.SelfModulate = count.HasValue ? Colors.White : Colors.DimGray;
         tile.Name.ThemeTypeVariation = count.HasValue ? "QuietLabel" : "DisabledLabel";
         tile.Value.Text = count?.ToString(provider: CultureInfo.InvariantCulture) ?? "";

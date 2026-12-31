@@ -77,7 +77,9 @@ function referenceSets(){const packs=['items-01-10','items-11-24','items-25-30']
  return {sourceItems:roster(source()),participants:read(BASE+'config/session-save.json').session.participantLimit,items:new Map(packs.flatMap(p=>p.items.map(x=>[x.id,{...x,pack:p}]))),bodies:new Set(bodies.bodies.map(x=>x.id)),obligations:new Set(obligations.map(x=>x.id))};}
 // What each value does and which numbers the game takes. A star stands for a row. An entry with the number of a row
 // adds to the entry with the star, and its numbers replace the ones there. A list as the maximum has one number for each row, "fixed" means that only the
-// present value loads, and "with" names the other fields that have a say in it.
+// present value loads, and "with" names the other fields that have a say in it. A text loads only with its shipped
+// value, unless "choices" lists all texts that load there while the other fields stay, or "text" is "any". Then
+// "known" names the only texts that have an effect.
 const NOTES=require('../field-notes.json');
 function noteOf(name,p){const table=NOTES[name+'.json']??{},rows=p.replace(/\/\d+(?=\/|$)/g,'/*'),last=rows.endsWith('/*')?rows.slice(0,-1)+p.split('/').at(-1):rows;
  const all=[table[rows],table[last],table[p]].filter(Boolean),range=all.findLast(x=>x.fixed||'minimum' in x);return {...Object.assign({},...all),fixed:range?.fixed,minimum:range?.minimum,maximum:range?.maximum,integer:range?.integer,follows:range?.follows};}
@@ -85,10 +87,13 @@ function purposeOf(name,p){const {purpose}=noteOf(name,p);check(typeof purpose==
 function rangeOf(name,p,value){const note=noteOf(name,p),index=Number(/\/(\d+)/.exec(p)?.[1]??0),row=x=>Array.isArray(x)?x[index]:x;
  const [minimum,maximum]=note.fixed?[value,value]:[row(note.minimum),row(note.maximum)];check(Number.isFinite(minimum)&&Number.isFinite(maximum),BASE+'config/'+name+'.json',p,note,'FIELD_RANGE_MISSING');
  return {minimum,maximum,integer:note.integer,...(note.follows?{follows:note.follows}:{})};}
+function textsOf(name,p,value){const note=noteOf(name,p);if(note.text==='any')return {text:'any',...(note.known?{known:note.known}:{})};
+ const choices=note.choices??[value];check(choices.includes(value),BASE+'config/'+name+'.json',p,note,'FIELD_CHOICES');return {choices};}
 function relatedOf(name,p){return (noteOf(name,p).with??[]).map(x=>'src/godot-game/'+x);}
 // A schema that is written by hand has the same ranges and related fields as the notes, and their purposes where they have one.
 function checkNotes(files){for(const file of files){const name=path.basename(file.path,'.json');for(const f of file.fields){const note=noteOf(name,f.path);
  if(f.type==='number')check(equal(f.allowed,rangeOf(name,f.path,f.default)),file.path,f.path,f.allowed,'FIELD_RANGE');
+ if(f.type==='string')check(equal(f.allowed,textsOf(name,f.path,f.default)),file.path,f.path,f.allowed,'FIELD_CHOICES');
  check(relatedOf(name,f.path).every(x=>f.dependencies.includes(x)),file.path,f.path,f.dependencies,'FIELD_RELATED');if(note.purpose)check(f.meaning===note.purpose,file.path,f.path,f.meaning,'FIELD_PURPOSE');}}}
 function describeFields(schema){return schema.files.flatMap(file=>file.fields.map(field=>({file:file.path,...field})));}
 function validateDocument(file,data,definition,refs){
@@ -280,7 +285,7 @@ function inputs(names,schema){const paths=[...names.map(x=>BASE+'config/'+x+'.js
  return {node:process.version,files:paths.map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
 const metadata={group:'data',title:'Complete run time survivor baseline and exhaustive source field inventory',importance:'Critical',rationale:'Invalid shared baseline or silent fallback would prevent a coherent run and lose source identity',needsGameWindow:false,runGroup:'G0-data',order:40,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-03','AC-11','AC-13'],setup:'Pinned committed specification, actual item/body packs, authored separate configs and field inventory; no game window',actions:['Read strict bounded UTF-8 documents with exact ordinal paths','Walk every field and its meaning unit default range dependencies and source','Compare complete numerical source rows and prose-derived relationships','Reject independent malformed documents missing fields references bounds and incoherent relationships','Accept independent designer edits without a hidden fallback'],expected:'Exact baseline/source crosswalk and strict validation pass; actual gameplay and final resource inspection remain pending',reset:'Fresh immutable source invocation; isolated in-memory edits only; no process or window',evidence:['inputs.json','source-spec.md','source-crosswalk.json','fields.json','negative-controls.json','valid-edit.json','result.json'],backstops:[{id:'H24',observation:'authored-units-and-exact-source-baselines',renderedCheckpoint:'data-formatting'},{id:'UI-TEXT-STATUS/error',observation:'file-field-value-reason',renderedCheckpoint:'data-errors'}]};
 runner.registerCase('data.foundation',metadata,foundation);
-module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTIONS,currentSections,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,purposeOf,rangeOf,relatedOf,checkNotes,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata,refuseRetiredFields,retiredControls};
+module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTIONS,currentSections,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,purposeOf,rangeOf,textsOf,relatedOf,checkNotes,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata,refuseRetiredFields,retiredControls};
 
 const ITEMS_COMBAT=['items','combat','inventory'];
 function legalLoadout(left,right,definitions){

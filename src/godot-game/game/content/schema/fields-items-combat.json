@@ -1509,7 +1509,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-01",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-01"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -1529,9 +1533,7 @@
           "unit": "text",
           "default": "Money",
           "allowed": {
-            "choices": [
-              "Money"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -1550,7 +1552,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-01.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -1685,7 +1692,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -1786,7 +1794,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -1804,7 +1814,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-01",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-01"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -1823,7 +1837,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_01_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -1861,7 +1877,8 @@
           "default": null,
           "allowed": {},
           "dependencies": [
-            "Source section 5.3"
+            "Source section 5.3",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1918,7 +1935,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-02",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-02"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -1938,9 +1959,7 @@
           "unit": "text",
           "default": "Arrows",
           "allowed": {
-            "choices": [
-              "Arrows"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -1959,7 +1978,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-02.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2094,7 +2118,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -2199,7 +2224,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2217,7 +2244,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-02",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-02"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -2236,7 +2267,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_02_bundle",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2254,7 +2287,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2272,10 +2307,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-02",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-02"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2332,7 +2372,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-03",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-03"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -2352,9 +2396,7 @@
           "unit": "text",
           "default": "Knife",
           "allowed": {
-            "choices": [
-              "Knife"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -2373,7 +2415,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-03.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2508,7 +2555,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -2617,7 +2665,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2635,7 +2685,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-03",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-03"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -2654,7 +2708,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_03_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2672,7 +2728,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2690,10 +2748,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-03",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-03"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2750,7 +2813,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-04",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -2770,9 +2837,7 @@
           "unit": "text",
           "default": "Wooden club",
           "allowed": {
-            "choices": [
-              "Wooden club"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -2791,7 +2856,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-04.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -2926,7 +2996,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -3035,7 +3106,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3053,7 +3126,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-04",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -3072,7 +3149,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_04_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3090,7 +3169,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3108,10 +3189,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-04",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3168,7 +3254,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-05",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-05"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -3188,9 +3278,7 @@
           "unit": "text",
           "default": "Machete",
           "allowed": {
-            "choices": [
-              "Machete"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -3209,7 +3297,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-05.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3344,7 +3437,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -3453,7 +3547,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3471,7 +3567,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-05",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-05"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -3490,7 +3590,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_05_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3508,7 +3610,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3526,10 +3630,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-05",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-05"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3586,7 +3695,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-06",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-06"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -3606,9 +3719,7 @@
           "unit": "text",
           "default": "Metal bat",
           "allowed": {
-            "choices": [
-              "Metal bat"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -3627,7 +3738,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-06.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3762,7 +3878,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -3871,7 +3988,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3889,7 +4008,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-06",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-06"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -3908,7 +4031,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_06_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3926,7 +4051,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -3944,10 +4071,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-06",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-06"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4004,7 +4136,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-07",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-07"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -4024,9 +4160,7 @@
           "unit": "text",
           "default": "Bow",
           "allowed": {
-            "choices": [
-              "Bow"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -4045,7 +4179,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-07.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4180,7 +4319,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -4289,7 +4429,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4307,7 +4449,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-07",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-07"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -4326,7 +4472,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_07_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4344,7 +4492,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4362,10 +4512,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-07",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-07"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4422,7 +4577,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-08",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-08"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -4442,9 +4601,7 @@
           "unit": "text",
           "default": "Berries",
           "allowed": {
-            "choices": [
-              "Berries"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -4463,7 +4620,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-08.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4598,7 +4760,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -4699,7 +4862,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4717,7 +4882,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-08",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-08"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -4736,7 +4905,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_08_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4754,7 +4925,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -4772,10 +4945,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-08",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-08"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4832,7 +5010,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-09",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-09"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -4852,9 +5034,7 @@
           "unit": "text",
           "default": "Fruit",
           "allowed": {
-            "choices": [
-              "Fruit"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -4873,7 +5053,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-09.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5008,7 +5193,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -5109,7 +5295,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5127,7 +5315,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-09",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-09"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -5146,7 +5338,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_09_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5164,7 +5358,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5182,10 +5378,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-09",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-09"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5242,7 +5443,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-10",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-10"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -5262,9 +5467,7 @@
           "unit": "text",
           "default": "Meat",
           "allowed": {
-            "choices": [
-              "Meat"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -5283,7 +5486,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-10.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5418,7 +5626,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -5519,7 +5728,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-01-10.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5537,7 +5748,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-10",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-10"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -5556,7 +5771,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_10_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5574,7 +5791,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5592,10 +5811,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-10",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-10"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5655,7 +5879,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -5675,9 +5903,7 @@
           "unit": "text",
           "default": "Basic shirt",
           "allowed": {
-            "choices": [
-              "Basic shirt"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -5696,7 +5922,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-11.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -5831,7 +6062,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -5990,7 +6222,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6008,7 +6242,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -6027,7 +6265,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_11_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6045,7 +6285,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6063,10 +6305,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6126,7 +6373,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -6146,9 +6397,7 @@
           "unit": "text",
           "default": "Trousers",
           "allowed": {
-            "choices": [
-              "Trousers"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -6167,7 +6416,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-12.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6302,7 +6556,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -6461,7 +6716,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6479,7 +6736,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -6498,7 +6759,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_12_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6516,7 +6779,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6534,10 +6799,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6597,7 +6867,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-13",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-13"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -6617,9 +6891,7 @@
           "unit": "text",
           "default": "Coat",
           "allowed": {
-            "choices": [
-              "Coat"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -6638,7 +6910,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-13.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6773,7 +7050,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -6932,7 +7210,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6950,7 +7230,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-13",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-13"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -6969,7 +7253,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_13_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -6987,7 +7273,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7005,10 +7293,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-13",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-13"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7065,7 +7358,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-14",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-14"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7085,9 +7382,7 @@
           "unit": "text",
           "default": "Cap",
           "allowed": {
-            "choices": [
-              "Cap"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -7106,7 +7401,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-14.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7241,7 +7541,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -7346,7 +7647,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7364,7 +7667,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-14",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-14"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7383,7 +7690,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_14_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7401,7 +7710,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7419,10 +7730,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-14",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-14"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7479,7 +7795,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-15",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-15"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7499,9 +7819,7 @@
           "unit": "text",
           "default": "Face covering",
           "allowed": {
-            "choices": [
-              "Face covering"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -7520,7 +7838,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-15.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7655,7 +7978,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -7760,7 +8084,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7778,7 +8104,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-15",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-15"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7797,7 +8127,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_15_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7815,7 +8147,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -7833,10 +8167,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-15",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-15"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7893,7 +8232,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-16",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-16"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7913,9 +8256,7 @@
           "unit": "text",
           "default": "Gloves",
           "allowed": {
-            "choices": [
-              "Gloves"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -7934,7 +8275,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-16.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8069,7 +8415,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -8174,7 +8521,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8192,7 +8541,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-16",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-16"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -8211,7 +8564,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_16_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8229,7 +8584,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8247,10 +8604,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-16",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-16"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -8307,7 +8669,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -8327,9 +8693,7 @@
           "unit": "text",
           "default": "Boots",
           "allowed": {
-            "choices": [
-              "Boots"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -8348,7 +8712,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-17.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8483,7 +8852,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -8588,7 +8958,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8606,7 +8978,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -8625,7 +9001,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_17_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8643,7 +9021,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8661,10 +9041,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -8721,7 +9106,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-18",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-18"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -8741,9 +9130,7 @@
           "unit": "text",
           "default": "Protective helmet",
           "allowed": {
-            "choices": [
-              "Protective helmet"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -8762,7 +9149,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-18.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -8897,7 +9289,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -9006,7 +9399,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9024,7 +9419,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-18",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-18"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -9043,7 +9442,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_18_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9061,7 +9462,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9079,10 +9482,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-18",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-18"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -9139,7 +9547,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-19",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-19"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -9159,9 +9571,7 @@
           "unit": "text",
           "default": "Improvised body armor",
           "allowed": {
-            "choices": [
-              "Improvised body armor"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -9180,7 +9590,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-19.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9315,7 +9730,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -9424,7 +9840,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9442,7 +9860,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-19",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-19"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -9461,7 +9883,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_19_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9479,7 +9903,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9497,10 +9923,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-19",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-19"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -9557,7 +9988,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-20",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-20"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -9577,9 +10012,7 @@
           "unit": "text",
           "default": "Plated body armor",
           "allowed": {
-            "choices": [
-              "Plated body armor"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -9598,7 +10031,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-20.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9733,7 +10171,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -9842,7 +10281,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9860,7 +10301,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-20",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-20"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -9879,7 +10324,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_20_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9897,7 +10344,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -9915,10 +10364,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-20",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-20"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -9978,7 +10432,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-21",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-21"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -9998,9 +10456,7 @@
           "unit": "text",
           "default": "Belt with pouches",
           "allowed": {
-            "choices": [
-              "Belt with pouches"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -10019,7 +10475,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-21.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10154,7 +10615,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -10313,7 +10775,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10331,7 +10795,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-21",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-21"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -10350,7 +10818,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_21_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10368,7 +10838,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10386,10 +10858,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-21",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-21"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -10449,7 +10926,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-22",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-22"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -10469,9 +10950,7 @@
           "unit": "text",
           "default": "Small pouch",
           "allowed": {
-            "choices": [
-              "Small pouch"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -10490,7 +10969,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-22.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10625,7 +11109,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -10780,7 +11265,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10798,7 +11285,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-22",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-22"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -10817,7 +11308,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_22_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -10855,7 +11348,8 @@
           "default": null,
           "allowed": {},
           "dependencies": [
-            "Source section 5.3"
+            "Source section 5.3",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -10915,7 +11409,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-23",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-23"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -10935,9 +11433,7 @@
           "unit": "text",
           "default": "Small backpack",
           "allowed": {
-            "choices": [
-              "Small backpack"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -10956,7 +11452,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-23.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11091,7 +11592,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -11250,7 +11752,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11268,7 +11772,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-23",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-23"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -11287,7 +11795,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_23_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11305,7 +11815,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11323,10 +11835,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-23",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-23"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -11386,7 +11903,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-24",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-24"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -11406,9 +11927,7 @@
           "unit": "text",
           "default": "Field backpack",
           "allowed": {
-            "choices": [
-              "Field backpack"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -11427,7 +11946,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-24.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11562,7 +12086,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -11721,7 +12246,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-11-24.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11739,7 +12266,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-24",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-24"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -11758,7 +12289,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_24_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11776,7 +12309,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -11794,10 +12329,15 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-24",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-24"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -11854,7 +12394,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-25",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -11875,9 +12419,7 @@
           "unit": "text",
           "default": "Hammer",
           "allowed": {
-            "choices": [
-              "Hammer"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -11896,7 +12438,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-25.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12031,7 +12578,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -12140,7 +12688,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-25-30.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12158,7 +12708,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-25",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -12178,7 +12732,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_25_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12196,7 +12752,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12214,11 +12772,16 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-25",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -12275,7 +12838,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-26",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -12296,9 +12863,7 @@
           "unit": "text",
           "default": "Axe",
           "allowed": {
-            "choices": [
-              "Axe"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -12317,7 +12882,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-26.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12452,7 +13022,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -12561,7 +13132,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-25-30.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12579,7 +13152,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-26",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -12599,7 +13176,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_26_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12617,7 +13196,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12635,11 +13216,16 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-26",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -12696,7 +13282,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-27",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-27"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -12717,9 +13307,7 @@
           "unit": "text",
           "default": "Wood",
           "allowed": {
-            "choices": [
-              "Wood"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -12738,7 +13326,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-27.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12873,7 +13466,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -12974,7 +13568,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-25-30.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -12992,7 +13588,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-27",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-27"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -13012,7 +13612,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_27_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13050,7 +13652,8 @@
           "default": null,
           "allowed": {},
           "dependencies": [
-            "Source section 5.3"
+            "Source section 5.3",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13107,7 +13710,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-28",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-28"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -13128,9 +13735,7 @@
           "unit": "text",
           "default": "Potatoes",
           "allowed": {
-            "choices": [
-              "Potatoes"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -13149,7 +13754,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-28.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13284,7 +13894,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -13385,7 +13996,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-25-30.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13403,7 +14016,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-28",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-28"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -13423,7 +14040,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_28_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13441,7 +14060,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13459,11 +14080,16 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-28",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-28"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13520,7 +14146,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-29",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-29"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -13541,9 +14171,7 @@
           "unit": "text",
           "default": "Metal scraps",
           "allowed": {
-            "choices": [
-              "Metal scraps"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -13562,7 +14190,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-29.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13697,7 +14330,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -13798,7 +14432,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-25-30.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13816,7 +14452,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-29",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-29"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -13836,7 +14476,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_29_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -13874,7 +14516,8 @@
           "default": null,
           "allowed": {},
           "dependencies": [
-            "Source section 5.3"
+            "Source section 5.3",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -13931,7 +14574,11 @@
           "meaning": "Stable data-domain or item identity",
           "unit": "identity",
           "default": "IT-30",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-30"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -13952,9 +14599,7 @@
           "unit": "text",
           "default": "Cloak",
           "allowed": {
-            "choices": [
-              "Cloak"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "Source section 5.3"
@@ -13973,7 +14618,12 @@
           "meaning": "Existing item-pack description key; final translation catalog owned TXT-01",
           "unit": "text-key",
           "default": "item.IT-30.description",
-          "allowed": {},
+          "allowed": {
+            "text": "any",
+            "known": [
+              "item.<item>.description"
+            ]
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -14108,7 +14758,8 @@
           "default": true,
           "allowed": {
             "choices": [
-              true
+              true,
+              false
             ]
           },
           "dependencies": [
@@ -14213,7 +14864,9 @@
           "meaning": "Existing body production pack relative to Godot project",
           "unit": "resource-path",
           "default": "content/packs/items-25-30.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -14231,7 +14884,11 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-30",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-30"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -14251,7 +14908,9 @@
           "meaning": "One actual item-pack atlas part; condition variants are not inventory icons",
           "unit": "image-part",
           "default": "IT_30_master",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -14269,7 +14928,9 @@
           "meaning": "Existing fitting metadata resource or null for stored-only items",
           "unit": "resource-path",
           "default": "content/animation/fits-a.json",
-          "allowed": {},
+          "allowed": {
+            "text": "any"
+          },
           "dependencies": [
             "Source section 5.3"
           ],
@@ -14287,11 +14948,16 @@
           "meaning": "Actual fitting item identity within fitFile",
           "unit": "item-reference",
           "default": "IT-30",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-30"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/appearance/fitFile"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -14718,7 +15384,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "survivor.fists",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "survivor.fists"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -14920,7 +15590,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.knife",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.knife"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -14938,7 +15612,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-03",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-03"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -15123,7 +15801,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.club",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.club"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -15141,7 +15823,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-04",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -15326,7 +16012,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.machete",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.machete"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -15344,7 +16034,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-05",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-05"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -15529,7 +16223,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.bat",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.bat"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -15547,7 +16245,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-06",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-06"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -15731,7 +16433,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.bow",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.bow"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -15749,7 +16455,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-07",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-07"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -15909,7 +16619,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "spitter.spit",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "spitter.spit"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -16093,7 +16807,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.hammer",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.hammer"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -16111,7 +16829,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-25",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -16297,7 +17019,11 @@
           "meaning": "Stable local attack profile identity",
           "unit": "attack-identity",
           "default": "weapon.axe",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "weapon.axe"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -16315,7 +17041,11 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-26",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
@@ -16642,7 +17372,11 @@
           "meaning": "Stable local projectile profile identity",
           "unit": "projectile-identity",
           "default": "arrow",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "arrow"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -16916,7 +17650,11 @@
           "meaning": "Stable local projectile profile identity",
           "unit": "projectile-identity",
           "default": "spit",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "spit"
+            ]
+          },
           "dependencies": [
             "Source section 4.3"
           ],
@@ -17230,10 +17968,16 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-19",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-19"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/conditionMaximum",
+            "src/godot-game/content/config/combat.json/armor/*/maximumDurability"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -17341,10 +18085,16 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-20",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-20"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/conditionMaximum",
+            "src/godot-game/content/config/combat.json/armor/*/maximumDurability"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -17452,10 +18202,16 @@
           "meaning": "Weapon definition, null for natural attacks",
           "unit": "item-reference",
           "default": "IT-18",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-18"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/conditionMaximum",
+            "src/godot-game/content/config/combat.json/armor/*/maximumDurability"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",

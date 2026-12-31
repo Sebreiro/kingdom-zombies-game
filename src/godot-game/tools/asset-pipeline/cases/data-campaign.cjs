@@ -51,11 +51,8 @@ function limitsOf(name,p,value){const table=LIMITS[name+'.json'];if(!table)retur
  const {fixed,...limit}=table[pattern];return fixed?{minimum:value,maximum:value,...limit}:limit;}
 // Every list keeps its length, except the autosave triggers: an empty list turns the save at dawn off.
 function listOf(name,p,value){return name==='session-save'&&p==='/saves/autosaveTriggers'?{minItems:0,maxItems:1}:name==='local-preferences'&&p.endsWith('/defaults')?{minItems:1,maxItems:2}:{minItems:value.length,maxItems:value.length};}
-// The names of the buttons, as ControlDefaults of the game reads them.
-const BUTTONS=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789','Left','Right','Up','Down','Space','Shift','Ctrl','Alt','MouseLeft','MouseMiddle','MouseRight'];
-function choicesOf(name,p,value){return name==='local-preferences'&&/\/defaults\/\d+$/.test(p)?BUTTONS:p.startsWith('/picture/')?[true,false]:[value];}
 function fieldsFor(name,data,text){const fields=[];function walk(value,p){const group=p.split('/')[1],source=base.evidenceOf(text,name,p,SECTIONS[name][group]??defaultSection(name)),type=Array.isArray(value)?'array':typeof value;
- const allowed=type==='number'?limitsOf(name,p,value)??{minimum:0,maximum:/[sS]calePercent/.test(p)?150:/Percent|(?:variant|weapon)Weights|Share/.test(p)?100:1000000,integer:Number.isInteger(value)}:type==='array'?listOf(name,p,value):['string','boolean'].includes(type)?{choices:choicesOf(name,p,value)}:{};
+ const allowed=type==='number'?limitsOf(name,p,value)??{minimum:0,maximum:/[sS]calePercent/.test(p)?150:/Percent|(?:variant|weapon)Weights|Share/.test(p)?100:1000000,integer:Number.isInteger(value)}:type==='array'?listOf(name,p,value):type==='string'?base.textsOf(name,p,value):type==='boolean'?{choices:p.startsWith('/picture/')?[true,false]:[value]}:{};
  const referenceKind=typeof value!=='string'?'none':/^IT-\d+$/.test(value)?'item':/^CH-\d+$/.test(value)?'body':/^FX-\d+$/.test(value)?'content-obligation':value.startsWith('content/')?'resource':'none';
  const field={id:name+':'+(p||'/'),path:p,type,meaning:base.purposeOf(name,p),unit:unit(p,type,name),default:value,allowed,dependencies:[SPEC+'#'+source.section,BASE+'config/'+name+'.json'+(group?'/'+group:''),...base.relatedOf(name,p)],source,referenceKind};
  fields.push(field);if(value&&typeof value==='object')for(const [k,v]of Object.entries(value))walk(v,p+'/'+k);

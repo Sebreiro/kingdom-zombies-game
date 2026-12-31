@@ -697,7 +697,18 @@
           "default": "IT-02",
           "allowed": {
             "choices": [
-              "IT-02"
+              "IT-01",
+              "IT-02",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -720,7 +731,18 @@
           "default": "IT-03",
           "allowed": {
             "choices": [
-              "IT-03"
+              "IT-01",
+              "IT-03",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -743,7 +765,18 @@
           "default": "IT-04",
           "allowed": {
             "choices": [
-              "IT-04"
+              "IT-01",
+              "IT-04",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -766,7 +799,18 @@
           "default": "IT-05",
           "allowed": {
             "choices": [
-              "IT-05"
+              "IT-01",
+              "IT-05",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -789,7 +833,18 @@
           "default": "IT-06",
           "allowed": {
             "choices": [
-              "IT-06"
+              "IT-01",
+              "IT-06",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -812,7 +867,18 @@
           "default": "IT-07",
           "allowed": {
             "choices": [
-              "IT-07"
+              "IT-01",
+              "IT-07",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -835,7 +901,18 @@
           "default": "IT-11",
           "allowed": {
             "choices": [
-              "IT-11"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -858,7 +935,18 @@
           "default": "IT-12",
           "allowed": {
             "choices": [
-              "IT-12"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-12",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -881,7 +969,18 @@
           "default": "IT-13",
           "allowed": {
             "choices": [
-              "IT-13"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-13",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -904,7 +1003,18 @@
           "default": "IT-14",
           "allowed": {
             "choices": [
-              "IT-14"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-14",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -927,7 +1037,18 @@
           "default": "IT-15",
           "allowed": {
             "choices": [
-              "IT-15"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-15",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -950,7 +1071,18 @@
           "default": "IT-16",
           "allowed": {
             "choices": [
-              "IT-16"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-16",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -973,7 +1105,18 @@
           "default": "IT-17",
           "allowed": {
             "choices": [
-              "IT-17"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-17",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -996,7 +1139,18 @@
           "default": "IT-18",
           "allowed": {
             "choices": [
-              "IT-18"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-18",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -1019,7 +1173,18 @@
           "default": "IT-19",
           "allowed": {
             "choices": [
-              "IT-19"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-19",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -1042,7 +1207,18 @@
           "default": "IT-20",
           "allowed": {
             "choices": [
-              "IT-20"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-20",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -1065,7 +1241,18 @@
           "default": "IT-21",
           "allowed": {
             "choices": [
-              "IT-21"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-21",
+              "IT-22",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -1088,7 +1275,18 @@
           "default": "IT-23",
           "allowed": {
             "choices": [
-              "IT-23"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-23",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -1111,7 +1309,18 @@
           "default": "IT-24",
           "allowed": {
             "choices": [
-              "IT-24"
+              "IT-01",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-22",
+              "IT-24",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -1402,9 +1611,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Shambler",
           "allowed": {
-            "choices": [
-              "Shambler"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -1785,9 +1992,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Runner",
           "allowed": {
-            "choices": [
-              "Runner"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2168,9 +2373,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Brute",
           "allowed": {
-            "choices": [
-              "Brute"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2551,9 +2754,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Armored",
           "allowed": {
-            "choices": [
-              "Armored"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -2934,9 +3135,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Spitter",
           "allowed": {
-            "choices": [
-              "Spitter"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3317,9 +3516,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Zombie archer",
           "allowed": {
-            "choices": [
-              "Zombie archer"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -3700,9 +3897,7 @@
           "unit": "ordinal-policy-or-identity",
           "default": "Acid bloater",
           "allowed": {
-            "choices": [
-              "Acid bloater"
-            ]
+            "text": "any"
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#9.1",
@@ -5437,7 +5632,9 @@
           "default": "IT-04",
           "allowed": {
             "choices": [
-              "IT-04"
+              "IT-04",
+              "IT-25",
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -5460,7 +5657,9 @@
           "default": "IT-03",
           "allowed": {
             "choices": [
-              "IT-03"
+              "IT-03",
+              "IT-25",
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -5483,7 +5682,9 @@
           "default": "IT-05",
           "allowed": {
             "choices": [
-              "IT-05"
+              "IT-05",
+              "IT-25",
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -5506,7 +5707,9 @@
           "default": "IT-06",
           "allowed": {
             "choices": [
-              "IT-06"
+              "IT-06",
+              "IT-25",
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -5529,7 +5732,9 @@
           "default": "IT-07",
           "allowed": {
             "choices": [
-              "IT-07"
+              "IT-07",
+              "IT-25",
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -12551,7 +12756,11 @@
           "default": "Q0",
           "allowed": {
             "choices": [
-              "Q0"
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
             ]
           },
           "dependencies": [
@@ -12961,7 +13170,11 @@
           "default": "Q1",
           "allowed": {
             "choices": [
-              "Q1"
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
             ]
           },
           "dependencies": [
@@ -13371,7 +13584,11 @@
           "default": "Q2",
           "allowed": {
             "choices": [
-              "Q2"
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
             ]
           },
           "dependencies": [
@@ -13781,7 +13998,11 @@
           "default": "Q3",
           "allowed": {
             "choices": [
-              "Q3"
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
+              "Q4"
             ]
           },
           "dependencies": [
@@ -14190,6 +14411,10 @@
           "default": "Q4",
           "allowed": {
             "choices": [
+              "Q0",
+              "Q1",
+              "Q2",
+              "Q3",
               "Q4"
             ]
           },

@@ -161,7 +161,7 @@ internal sealed class CampFoodTab
                 keyComparer: StringComparer.Ordinal);
         for (int index = 0; index < Quote.Foods.Length; index++)
         {
-            (string id, string icon) = Quote.Foods[index];
+            (string id, _) = Quote.Foods[index];
             var row = new Button
             {
                 Name = "Food_" + id,
@@ -183,7 +183,7 @@ internal sealed class CampFoodTab
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 Size = new Vector2(x: 32, y: 32),
-                Texture = Art?.Icon(definition: id, icon: icon),
+                Texture = Art?.Icon(definition: id),
             };
             row.AddChild(node: image);
             Label name = _layout.Caption(parent: row, text: "", height: RowHeight);

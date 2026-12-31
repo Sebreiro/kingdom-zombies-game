@@ -125,6 +125,55 @@ public sealed class ConfigurationFieldTests
         }
     }
 
+    /// <summary>Loads the shipped files with another text for one of them, with the reader of the game.</summary>
+    internal static void Load(string file, string json)
+    {
+        if (IsClient(file: file))
+        {
+            _ = Client(json: json);
+            return;
+        }
+
+        _ = RunDocuments.Read(read: Replaced(file: file, json: json));
+    }
+
+    internal static string Shipped(string file)
+    {
+        if (IsClient(file: file))
+        {
+            return File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: Source + "game/" + Folder
+                    + file));
+        }
+
+        return Encoding.UTF8.GetString(bytes: SurvivorsLoadTests.Resource(path: Folder + file,
+                limit: RunDocuments.MaximumDocumentBytes));
+    }
+
+    /// <summary>Gets the entries of one file from all pages with documentation.</summary>
+    internal static IEnumerable<JsonNode> Entries(string file)
+    {
+        return _documentation.Value.Where(predicate: page => Text(entry: page, name: "path").EndsWith(
+                value: "/" + Folder + file, comparisonType: StringComparison.Ordinal)).SelectMany(selector: page =>
+                        page["fields"].ShouldNotBeNull().AsArray().Select(selector: row => row.ShouldNotBeNull()));
+    }
+
+    /// <summary>Gets the path with a star for each row.</summary>
+    internal static string Place(string path)
+    {
+        return string.Join(separator: '/', values: path.Split(separator: '/').Select(selector: step =>
+                step.Length > 0 && step.All(predicate: char.IsAsciiDigit) ? "*" : step));
+    }
+
+    /// <summary>
+    /// Gets the file and the last name of a relationship like <c>content/config/run.json/initialStash/*/stacks</c>.
+    /// </summary>
+    internal static string Named(string dependency)
+    {
+        string[] steps = dependency.Split(separator: '/');
+        return steps.First(predicate: step => step.EndsWith(value: ".json", comparisonType: StringComparison.Ordinal))
+                + " " + steps.Last(predicate: step => step is not "*" && !step.All(predicate: char.IsAsciiDigit));
+    }
+
     private const string Folder = "content/config/";
     private const string Source = "src/godot-game/";
 
@@ -175,29 +224,12 @@ public sealed class ConfigurationFieldTests
         return right && complete && whole == (range.Whole ?? whole) ? "" : path + " " + range.Text;
     }
 
-    /// <summary>
-    /// Gets the file and the last name of a relationship like <c>content/config/run.json/initialStash/*/stacks</c>.
-    /// </summary>
-    private static string Named(string dependency)
-    {
-        string[] steps = dependency.Split(separator: '/');
-        return steps.First(predicate: step => step.EndsWith(value: ".json", comparisonType: StringComparison.Ordinal))
-                + " " + steps.Last(predicate: step => step is not "*" && !step.All(predicate: char.IsAsciiDigit));
-    }
-
     /// <summary>Lets a player join with a new connection for each load.</summary>
     private static bool Joins(FoundationSession session, string player, int load)
     {
         string binding = FormattableString.Invariant(formattable: $"{player}.{load}");
         return session.AddParticipant(bindingId: binding, playerId: player, actorId: binding + ".actor",
                 label: player);
-    }
-
-    /// <summary>Gets the path with a star for each row.</summary>
-    private static string Place(string path)
-    {
-        return string.Join(separator: '/', values: path.Split(separator: '/').Select(selector: step =>
-                step.Length > 0 && step.All(predicate: char.IsAsciiDigit) ? "*" : step));
     }
 
     /// <summary>Splits the rows of one field by their kind of value. A row without a value needs another row.</summary>
@@ -331,18 +363,6 @@ public sealed class ConfigurationFieldTests
                 : SurvivorsLoadTests.Resource(path: path, limit: limit);
     }
 
-    private static string Shipped(string file)
-    {
-        if (IsClient(file: file))
-        {
-            return File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: Source + "game/" + Folder
-                    + file));
-        }
-
-        return Encoding.UTF8.GetString(bytes: SurvivorsLoadTests.Resource(path: Folder + file,
-                limit: RunDocuments.MaximumDocumentBytes));
-    }
-
     private static JsonNode Node(string json)
     {
         return JsonNode.Parse(json: json).ShouldNotBeNull();
@@ -351,14 +371,6 @@ public sealed class ConfigurationFieldTests
     private static string Text(JsonNode entry, string name)
     {
         return entry[name] is JsonValue value && value.TryGetValue(value: out string? text) ? text : "";
-    }
-
-    /// <summary>Gets the entries of one file from all pages with documentation.</summary>
-    private static IEnumerable<JsonNode> Entries(string file)
-    {
-        return _documentation.Value.Where(predicate: page => Text(entry: page, name: "path").EndsWith(
-                value: "/" + Folder + file, comparisonType: StringComparison.Ordinal)).SelectMany(selector: page =>
-                        page["fields"].ShouldNotBeNull().AsArray().Select(selector: row => row.ShouldNotBeNull()));
     }
 
     private static bool IsComplete(JsonNode entry, JsonNode? value)

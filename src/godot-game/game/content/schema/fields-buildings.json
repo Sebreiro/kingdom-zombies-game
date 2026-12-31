@@ -431,7 +431,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/sites"
+            "src/godot-game/content/config/buildings.json/sites",
+            "src/godot-game/content/config/buildings.json/sites/*/x"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -573,7 +574,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/sites"
+            "src/godot-game/content/config/buildings.json/sites",
+            "src/godot-game/content/config/buildings.json/sites/*/x"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -715,7 +717,8 @@
           },
           "dependencies": [
             "specs/0.1/initial-spec.md#17.9",
-            "src/godot-game/content/config/buildings.json/sites"
+            "src/godot-game/content/config/buildings.json/sites",
+            "src/godot-game/content/config/buildings.json/sites/*/x"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3661,7 +3664,32 @@
           "default": "IT-26",
           "allowed": {
             "choices": [
-              "IT-26"
+              "IT-01",
+              "IT-03",
+              "IT-05",
+              "IT-06",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-26",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -3779,7 +3807,32 @@
           "default": "IT-25",
           "allowed": {
             "choices": [
-              "IT-25"
+              "IT-01",
+              "IT-03",
+              "IT-05",
+              "IT-06",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-25",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -3897,7 +3950,32 @@
           "default": "IT-07",
           "allowed": {
             "choices": [
-              "IT-07"
+              "IT-01",
+              "IT-03",
+              "IT-05",
+              "IT-06",
+              "IT-07",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -4015,7 +4093,32 @@
           "default": "IT-02",
           "allowed": {
             "choices": [
-              "IT-02"
+              "IT-01",
+              "IT-02",
+              "IT-03",
+              "IT-05",
+              "IT-06",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -4133,7 +4236,32 @@
           "default": "IT-04",
           "allowed": {
             "choices": [
-              "IT-04"
+              "IT-01",
+              "IT-03",
+              "IT-04",
+              "IT-05",
+              "IT-06",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-27",
+              "IT-28",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -4324,7 +4452,12 @@
           "default": "IT-04",
           "allowed": {
             "choices": [
-              "IT-04"
+              "IT-03",
+              "IT-04",
+              "IT-05",
+              "IT-06",
+              "IT-25",
+              "IT-26"
             ]
           },
           "dependencies": [
@@ -4608,7 +4741,33 @@
           "default": "IT-28",
           "allowed": {
             "choices": [
-              "IT-28"
+              "IT-01",
+              "IT-03",
+              "IT-04",
+              "IT-05",
+              "IT-06",
+              "IT-07",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-25",
+              "IT-26",
+              "IT-28",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -4727,7 +4886,33 @@
           "default": "IT-02",
           "allowed": {
             "choices": [
-              "IT-02"
+              "IT-01",
+              "IT-02",
+              "IT-03",
+              "IT-04",
+              "IT-05",
+              "IT-06",
+              "IT-07",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-25",
+              "IT-26",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -4846,7 +5031,33 @@
           "default": "IT-29",
           "allowed": {
             "choices": [
-              "IT-29"
+              "IT-01",
+              "IT-03",
+              "IT-04",
+              "IT-05",
+              "IT-06",
+              "IT-07",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-25",
+              "IT-26",
+              "IT-29",
+              "IT-30"
             ]
           },
           "dependencies": [
@@ -4965,7 +5176,33 @@
           "default": "IT-27",
           "allowed": {
             "choices": [
-              "IT-27"
+              "IT-01",
+              "IT-03",
+              "IT-04",
+              "IT-05",
+              "IT-06",
+              "IT-07",
+              "IT-08",
+              "IT-09",
+              "IT-10",
+              "IT-11",
+              "IT-12",
+              "IT-13",
+              "IT-14",
+              "IT-15",
+              "IT-16",
+              "IT-17",
+              "IT-18",
+              "IT-19",
+              "IT-20",
+              "IT-21",
+              "IT-22",
+              "IT-23",
+              "IT-24",
+              "IT-25",
+              "IT-26",
+              "IT-27",
+              "IT-30"
             ]
           },
           "dependencies": [
