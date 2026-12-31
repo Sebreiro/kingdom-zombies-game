@@ -226,6 +226,26 @@ public sealed class SurvivorsUiStateTests
     }
 
     /// <summary>
+    /// Health and stamina are whole numbers, cut down and never up. Only somebody without a rest of a point reads 0.
+    /// </summary>
+    [Theory]
+    [InlineData("0", "0 / 100")]
+    [InlineData("-1", "0 / 100")]
+    [InlineData("0.01", "1 / 100")]
+    [InlineData("0.99", "1 / 100")]
+    [InlineData("1", "1 / 100")]
+    [InlineData("1.99", "1 / 100")]
+    [InlineData("92.5", "92 / 100")]
+    [InlineData("99.6", "99 / 100")]
+    [InlineData("100", "100 / 100")]
+    public void HudPoints_AnyValue_IsAWholeNumber(string value, string text)
+    {
+        FoundationHudState.PointsText(value: Exact(value: value), maximum: 100).ShouldBe(expected: text);
+        FoundationHudState.PointsText(value: 100, maximum: Exact(value: value)).ShouldBe(expected: "100 / "
+                + text.Split(separator: ' ')[0]);
+    }
+
+    /// <summary>
     /// The load counts toward the soft limit while normal and toward the severe one while heavy; overloaded shows a
     /// full bar. Text and fraction use the same limit, and both limits come from the readback.
     /// </summary>

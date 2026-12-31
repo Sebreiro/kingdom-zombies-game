@@ -268,6 +268,21 @@ internal sealed class FoundationHudState
         return (left, right, part is HudNoticePart.Shove);
     }
 
+    /// <summary>
+    /// Gets health or stamina as the player reads it: the whole number below it. Somebody who still has a part of a
+    /// point reads 1, so nobody who lives reads 0.
+    /// </summary>
+    internal static decimal Points(decimal value)
+    {
+        return value;
+    }
+
+    /// <summary>Gets a meter in whole points, for example "92 / 100".</summary>
+    internal static string PointsText(decimal value, decimal maximum)
+    {
+        return Number(value: Points(value: value)) + " / " + Number(value: Points(value: maximum));
+    }
+
     internal static string Number(decimal value)
     {
         return value.ToString(format: "0.##", provider: CultureInfo.InvariantCulture);

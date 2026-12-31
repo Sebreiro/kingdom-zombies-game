@@ -408,7 +408,7 @@ test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
     status: {Header: {MaximumHealth: 100, MaximumStamina: 100}}}}}, controls: [
     text('RunHud/Health/Title', 'Health', 516, 16, 563, 38), text('RunHud/Health/Value', '100 / 100', 593, 16, 660, 38),
     text('RunHud/Stamina/Title', 'Stamina', 678, 16, 737, 38),
-    text('RunHud/Stamina/Value', '84.2 / 100', 764, 16, 836, 38),
+    text('RunHud/Stamina/Value', '84 / 100', 764, 16, 836, 38),
     text('RunHud/Load/Title', 'Load · Normal', 854, 16, 956, 38),
     text('RunHud/Load/Value', '8.02 / 20 kg', 1018, 16, 1102, 38)]});
   const spoiled = (name, change) => {
@@ -425,9 +425,23 @@ test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
       assert.equal(kept(missing), false, name + ' missing');
       assert.equal(kept(spoiled(name, {clipped: true})), false, name + ' clipped');
       assert.equal(kept(spoiled(name, {y: 45})), false, name + ' below the top row');
-      for (const old of ['70 / 100', '84.2 / 120', '100', '', '84.2 / 100 / 100']) {
+      for (const old of ['70 / 100', '84 / 120', '100', '', '84 / 100 / 100', '84.2 / 100', '85 / 100']) {
         assert.equal(kept(spoiled(name, {text: old})), false, name + ' shows ' + old);
       }
+    }
+  });
+  await t.test('health and stamina are whole numbers, cut down, and 1 is the least of the living', () => {
+    const shows = (value, label) => {
+      const draw = spoiled('RunHud/Health/Value', {text: label});
+      draw.input.hud.Health = value;
+      return kept(draw);
+    };
+    for (const [value, label] of [[92.5, '92 / 100'], [0, '0 / 100'], [-1, '0 / 100'], [0.01, '1 / 100'],
+      [0.99, '1 / 100'], [1.99, '1 / 100'], [99.6, '99 / 100'], [100, '100 / 100']]) {
+      assert.equal(shows(value, label), true, value + ' shows ' + label);
+    }
+    for (const [value, label] of [[92.5, '93 / 100'], [92.5, '92.5 / 100'], [0.01, '0 / 100'], [92.5, '92 / 100.0']]) {
+      assert.equal(shows(value, label), false, value + ' shows ' + label);
     }
   });
   await t.test('a title that crosses its numbers is rejected for health, stamina and load', () => {
@@ -449,7 +463,7 @@ test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
   await t.test('the closed inventory shows Open inventory and the vitals at their old place', () => {
     const world = () => ({controls: [text('RunHud/Actions/OpenInventory', 'Open inventory', 660, 648, 830, 696),
       text('RunHud/Health/Value', 'Health 100 / 100', 26, 26, 286, 48),
-      text('RunHud/Stamina/Value', 'Stamina 84.2 / 100', 26, 58, 286, 80)]});
+      text('RunHud/Stamina/Value', 'Stamina 84 / 100', 26, 58, 286, 80)]});
     assert.equal(hudBack(world()), true);
     const changes = [[0, {visible: false}], [0, {clipped: true}], [1, {x: 600, y: 27}], [2, {y: 27}],
       [1, {text: '100 / 100'}], [2, {clipped: true}]];
