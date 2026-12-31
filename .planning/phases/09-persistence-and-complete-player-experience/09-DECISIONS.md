@@ -1072,3 +1072,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** change the picture here; close the issue and open a new one; leave the issue open for this point
 - **Chosen:** leave it open. It is a change of art and not of these screens.
 - **Follow-up:** 09-23 writes a comment that names only point 4
+
+## U-121: The overflow rows of the hub check the end of the long line, not its text
+
+- **Step:** execute 09-20, task 2
+- **Kind:** design
+- **Question or problem:** The plan compares the page of the state `overflow` with 2,048 times `x`. The page puts the documentation of all fields before these letters. With the content of today it has 2,230,063 bytes, and the debugger sends a value of at most 1 MiB. The text cannot be read in the window.
+- **Options:** change the page of the hub; leave the text unchecked; check what only the long line can cause
+- **Chosen:** the last one. The self-test finds the 2,048 letters in the source of the page. In the window, wrapping is off, and Ctrl and End must move the view at least 8,192 pixels to the right (4 for each letter). Only the end of a line of this length does that. The number is kept in the record of the row.
+- **Follow-up:** 09-23 sees the row in a window for the first time
