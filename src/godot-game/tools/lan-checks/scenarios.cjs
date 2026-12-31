@@ -216,9 +216,9 @@ async function g2(state,catalogItem){
     const restartDirectory=path.join(state.context.directory,'restart');fs.mkdirSync(restartDirectory);
     const restarted=net.launch({...state.context,directory:restartDirectory},'browser-restart',state.port,root);
     state.extra.push(browser);state.peers[state.peers.indexOf(browser)]=restarted;state.browser=restarted;
-    state.launches.push({group:'G2',role:'browser-restart',pid:restarted.pid,profile:restarted.profile,reason:'Actual persisted-profile restart requires a distinct process ID',directory:path.relative(state.outer.directory,restarted.directory)});
+    state.launches.push({group:'G2',role:'browser-restart',pid:restarted.pid,profile:restarted.profile,reason:'Actual persisted-profile restart requires a new process after the first one ended',directory:path.relative(state.outer.directory,restarted.directory)});
     await r.until([restarted],()=>latest(restarted)?.input.profile?.PlayerId===original,'actual restart identity');
-    e.requireTrue(restarted.pid!==browser.pid&&latest(restarted).input.profile.DisplayName===unicode,'PROFILE_RESTART');
+    e.requireTrue(e.inTurn([browser,restarted].map(require('./terminal.cjs').span))&&latest(restarted).input.profile.DisplayName===unicode,'PROFILE_RESTART');
     state.input=r.driver(state.context,[state.host,restarted]);await state.input.start();
     state.allDrivers.push(state.input);
     state.host.driver=state.input;restarted.driver=state.input;
@@ -473,7 +473,7 @@ async function run(outer,items){
   }
   const artifact=file=>({path:path.relative(context.directory,file),sha256:e.hash(fs.readFileSync(file))});
   for(const result of results)if(result._state){result.nativeDrivers=result._state.allDrivers.map(input=>artifact(input.file));
-    result.ownedProcesses=[...new Set([...result._state.peers,...result._state.extra])].map(peer=>({role:peer.role,pid:peer.pid,terminal:artifact(path.join(peer.directory,'terminal.json'))}));delete result._state;}
+    result.ownedProcesses=[...new Set([...result._state.peers,...result._state.extra])].map(peer=>({role:peer.role,pid:peer.pid,launchedAt:peer.launchedAt,terminal:artifact(path.join(peer.directory,'terminal.json'))}));delete result._state;}
   for(const result of results)for(const peer of [...result.peers??[],...result.additionalPeers??[]]){peer.launch=artifact(path.join(peer._peer.directory,'launch.json'));peer.log=artifact(path.join(peer._peer.directory,'console.log'));peer.draws=artifact(path.join(peer._peer.directory,'draws.ndjson'));peer.terminal=artifact(path.join(peer._peer.directory,'terminal.json'));delete peer._peer;}
   return {results,launches};
 }

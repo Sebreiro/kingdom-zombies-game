@@ -559,7 +559,7 @@
         "profile-before-restart",
         "profile-after-restart"
       ],
-      "freshProcessReason": "Actual persisted identity restart requires distinct process IDs with one retained storage root.",
+      "freshProcessReason": "Actual persisted identity restart requires a new process after the first one ended, with one retained storage root.",
       "roles": [
         "discovery-host",
         "profile-before-restart",

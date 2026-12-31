@@ -9,6 +9,7 @@ const delivery = require('../../tools/asset-pipeline/export.cjs');
 const content = require('../../tools/asset-pipeline/content.cjs');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
+const {inTurn} = require('../../tools/lan-checks/evidence.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const {LEAVE_STEPS} = require('../../tools/gameplay-checks/run-menu.cjs');
 
@@ -484,10 +485,11 @@ function portableEnvironment(state, role) {
 function portableProcess(state, role, directory) {
   const {env, out, nativeRole, attest} = portableEnvironment(state, role);
   const executable = path.join(directory, 'KingdomZombies.exe');
+  const launchedAt = String(process.hrtime.bigint());
   const child = spawn(executable, ['--headless'], {cwd: directory, env, windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe']});
-  const peer = {role: nativeRole, directory: out, pid: child.pid, child, exit: null, output: '', attest};
-  state.launches.push({role: nativeRole, pid: child.pid});
+  const peer = {role: nativeRole, directory: out, pid: child.pid, launchedAt, child, exit: null, output: '', attest};
+  state.launches.push(peer);
   for (const stream of [child.stdout, child.stderr]) stream.on('data', bytes => { peer.output += bytes; });
   child.once('error', error => { peer.error = error; });
   terminal.track(peer, state);
@@ -516,9 +518,10 @@ function validateLoaded(peer, directory) {
 async function bootUnmodified(state, directory) {
   const role = 'release-boot';
   const {env, out, attest} = portableEnvironment(state, role);
+  const launchedAt = String(process.hrtime.bigint());
   const command = await require('../../tools/asset-pipeline/check.cjs').command(state, role,
     path.join(directory, 'KingdomZombies.exe'), ['--headless', '--quit-after', '60'], {env, cwd: directory});
-  state.launches.push({role, pid: command.pid});
+  state.launches.push({role, pid: command.pid, launchedAt, exit: {observedAt: String(process.hrtime.bigint())}});
   assert(!/ERROR:|SCRIPT ERROR:|Unhandled exception|FATAL/.test(command.stdout + command.stderr));
   const frames = lines(path.join(out, 'frames.ndjson'));
   assert(frames.length >= 8);
@@ -655,7 +658,9 @@ async function packaged(state) {
   const maximum = await launchScenario(state, 'upper', upper.destination);
   const rejected = await launchScenario(state, 'above-upper', outside.destination,
     'Recoverable scene entry: RUN_DEFINITION_INVALID ' + combatPath + ': intervalSeconds');
-  assert.equal(new Set([boot.pid, normal.pid, absent.pid, invalid.pid, maximum.pid, rejected.pid]).size, 6);
+  assert.deepEqual(state.launches.map(launch => launch.pid),
+    [boot, normal, absent, invalid, maximum, rejected].map(result => result.pid), 'six launches');
+  assert(inTurn(state.launches.map(terminal.span)), 'each process ended before the next one began');
   assert.deepEqual(fs.readFileSync(path.join(built.clean, packName)), original);
   delivery.verifyInputs(built);
   const report = write(state, id + '.json', {id, revision: state.revision, nonce: state.nonce,

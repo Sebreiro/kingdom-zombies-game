@@ -113,19 +113,19 @@ function launch(context,role,port,retainedRoot=null){
     '--position',windowPosition(window.slot)]
     :['--headless','--path',context.project??path.join(context.root,'src/godot-game/game')];
   fs.mkdirSync(folders.APPDATA);
-  let attestation,child;
+  let attestation,child,launchedAt;
   try{
-    attestation=context.beforeGame?.(role,directory,engine);
+    attestation=context.beforeGame?.(role,directory,engine);launchedAt=String(process.hrtime.bigint());
     child=(context.startGame??spawn)(engine,args,{cwd:context.root,windowsHide:!context.rendered,
       env:{...(attestation?.env??context.env),...folders,KZ_LAN_NONCE:context.nonce,KZ_LAN_OUTPUT:directory,KZ_LAN_RUN_ROOT:context.runRoot??context.directory,
         KZ_LAN_ROLE:role,KZ_LAN_INPUT_DRIVER:context.rendered?"declared-per-event-external-driver":"synthetic-native-ParseInputEvent",KZ_LAN_PORT:String(port)},stdio:['ignore','pipe','pipe']});
   }catch(error){window?.release();throw error;}
   if(window){child.once('exit',window.release);child.once('error',window.release);}
   context.watchChild?.(child,attestation);
-  const peer={role,directory,profile,profileRoot,child,pid:child.pid,windowSlot:window?.slot??null,windowSize:size,sequence:0,output:'',exit:null,error:null,budget:context.budget};
+  const peer={role,directory,profile,profileRoot,child,pid:child.pid,launchedAt,windowSlot:window?.slot??null,windowSize:size,sequence:0,output:'',exit:null,error:null,budget:context.budget};
   child.stdout.on('data',bytes=>peer.output+=bytes);child.stderr.on('data',bytes=>peer.output+=bytes);
   child.once('error',error=>peer.error=error);require('./terminal.cjs').track(peer,context);
-  fs.writeFileSync(path.join(directory,'launch.json'),JSON.stringify({role,profile,pid:child.pid,port,headless:!context.rendered,
+  fs.writeFileSync(path.join(directory,'launch.json'),JSON.stringify({role,profile,pid:child.pid,launchedAt,port,headless:!context.rendered,
     inputDriver:context.rendered?'declared-per-event-external-driver':'synthetic-native-ParseInputEvent',
     mainScene:'res://foundation/Foundation.tscn',engine,engineVersion:version,nonce:context.nonce,windowSlot:window?.slot??null,windowPosition:window?windowPosition(window.slot):null},null,2));
   return peer;
@@ -282,7 +282,7 @@ async function discoveryProfile(context,item){
     requireTrue(original.exit?.code===0,'RESTART_ORIGINAL_EXIT');original.expectedTermination=true;
     const guest=launch(context,'profile-after-restart',port,profileRoot);peers.push(guest);
     await waitFor(peers,deadline,()=>frames(guest).at(-1)?.profile?.PlayerId===profile,'restarted exact profile');
-    requireTrue(guest.pid!==original.pid&&guest.profile===profile,'ACTUAL_PROFILE_RESTART');
+    requireTrue(require('./evidence.cjs').inTurn([original,guest].map(require('./terminal.cjs').span))&&guest.profile===profile,'ACTUAL_PROFILE_RESTART');
     await activate(guest,context,deadline,'Menu/Join');
     const selected=await waitFor(peers,deadline,()=>{
       const h=frames(host).at(-1),g=frames(guest).at(-1);
@@ -498,6 +498,7 @@ async function observed(context,item){
   const ref=file=>({path:path.relative(context.directory,file),sha256:evidence.hash(fs.readFileSync(file))});
   return {...result,revision:context.revision,osFingerprint:context.osFingerprint,peers:result.peers.map(peer=>({...peer,
     launch:ref(path.join(directory,peer.role,'launch.json')),log:ref(path.join(directory,peer.role,'console.log')),
+    terminal:ref(path.join(directory,peer.role,'terminal.json')),
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
 module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,windowSize,requireSizeAlone,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,

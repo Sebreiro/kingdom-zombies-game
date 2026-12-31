@@ -95,6 +95,38 @@ test('the full reconciler binds every stopped scalar to current release, authori
   const directory=control('stopped-control-');t.after(()=>remove(directory));require('./stopped-fixture.cjs').run(directory);
 });
 
+test('a restarted process may have the number of the one that ended, and only then',t=>{
+  const e=require('./evidence.cjs'),directory=control('restart-control-');t.after(()=>remove(directory));
+  const {context,selected,results}=require('./runner-fixture.cjs').fixture(directory),[first,second]=results[0].peers;
+  const change=(name,delta)=>{const file=path.join(directory,name);fs.writeFileSync(file,JSON.stringify({...e.read(file),...delta}));return e.hash(fs.readFileSync(file));};
+  const judge=(began,ended)=>{
+    const one={role:first.role,pid:first.pid,terminal:first.terminal,launchedAt:'1'},two={role:second.role,pid:first.pid,launchedAt:began};
+    first.launch.sha256=change('host.launch.json',{launchedAt:'1'});
+    first.terminal.sha256=change('host.terminal.json',{exit:{code:0,signal:null,observedAt:ended}});
+    second.launch.sha256=change('guest1.launch.json',{pid:first.pid,launchedAt:began});
+    second.terminal.sha256=change('guest1.terminal.json',{pid:first.pid,exit:{code:0,signal:null,observedAt:'9'},
+      quitAck:{...e.read(path.join(directory,'guest1.terminal.json')).quitAck,pid:first.pid}});
+    second.images[0].stateSha256=change('guest1.json',{pid:first.pid});second.pid=first.pid;
+    e.reconcile(selected,results,context);assert.equal(e.apart([one,two].map(row=>({...row,endedAt:row===one?ended:'9'}))),true);
+  };
+  judge('5','5');
+  for(const [began,ended] of [['4','5'],[undefined,'5'],['soon','5']])assert.throws(()=>judge(began,ended),/PEER_PID/,String(began));
+});
+
+test('one process after another has ended before the next one began, whatever their numbers are',()=>{
+  const {inTurn,apart}=require('./evidence.cjs'),{span}=require('./terminal.cjs');
+  const one=span({pid:7,launchedAt:'100',exit:{code:0,observedAt:'200'}}),two=span({pid:7,launchedAt:'200',exit:null});
+  assert.equal(inTurn([one,two]),true,'Windows gave the same number again and the second one still runs');
+  assert.equal(inTurn([one,{...two,pid:8}]),true);
+  assert.equal(inTurn([one,{...two,endedAt:'300'},{pid:7,launchedAt:'1000'}]),true,'the times are numbers, not texts');
+  for(const [name,rows] of Object.entries({'both at the same time':[one,{...two,launchedAt:'199'}],'the other order':[{...two,endedAt:'300'},one],
+    'the first one still runs':[{...one,endedAt:undefined},two],'no start':[one,{...two,launchedAt:undefined}],
+    'an end before its start':[{...one,launchedAt:'201'},two],'one process twice':[one,one],'one':[one],'none':[]}))assert.equal(inTurn(rows),false,name);
+  assert.equal(apart([one,{pid:8}]),true,'two numbers are two processes');
+  assert.equal(apart([two,{pid:8},one]),true);
+  assert.equal(apart([one,{...two,launchedAt:'199'}]),false);assert.equal(apart([one,{pid:7}]),false);
+});
+
 test('capture waits for atomic JSON publication and brackets the complete PNG read',async t=>{
   const path=require('node:path'),crypto=require('node:crypto'),r=require('./rendered.cjs');
   const directory=path.join(controls,'controls',crypto.randomUUID());fs.mkdirSync(directory,{recursive:true});t.after(()=>remove(directory));

@@ -1423,3 +1423,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** repeat the rule of U-156 at each of these places; one rule for every change of the screen; ignore the mouse for some time after a change
 - **Chosen:** one rule. The screen, the page of the menu and whether a panel covers the world are compared in each frame. When one of them changed after the first press, the second press reaches nothing. A press that the system does not call a second one always counts, so no single click is lost, and there is no clock. This replaces the rule of U-156. The class `ScreenClick` holds it, so `RunExit` lost its own part. The unit test of U-156 moved to `ScreenClickTests` with more cases
 - **Follow-up:** none
+
+## U-160: No check may ask for a new process number after a process has ended
+
+- **Step:** execute 09-22, task 3, round 3
+- **Kind:** a rule that was wrong, decided by the orchestrator. It follows up U-157
+- **Question or problem:** Three more checks took a new process number as the proof of a second process: `survivors-packaged.cjs`, `network.cjs` and `lan-checks/scenarios.cjs` (3-04). Windows may give the number of an ended process again. The check of the evidence behind two of them had the same rule, so a repair of the three places alone would only have moved the failure
+- **Options:** drop the comparisons; compare the time when each process began with the time when the one before ended
+- **Chosen:** the times. Each launch writes the time before it starts, and the end of each process was written already. One after another means that each one ended before the next began. In the evidence, two processes with one number are accepted only when these times prove the same. Processes that run at the same time keep the comparison of their numbers, which is right there
+- **Follow-up:** none

@@ -6,6 +6,8 @@ function track(peer,context){
   peer.child.once('exit',(code,signal)=>peer.exit={code,signal,observedAt:now()});
   peer.closed=new Promise(resolve=>peer.child.once('close',()=>{peer.streamsClosed=true;resolve();}));
 }
+// When a process began and ended, for the rules inTurn and apart.
+const span=peer=>({pid:peer.pid,launchedAt:peer.launchedAt,endedAt:peer.exit?.observedAt});
 function requestQuit(peer){
   e.requireTrue(!peer.exit&&!peer.quitRequested,'QUIT_ALREADY_EXITED_OR_REQUESTED '+peer.role);
   peer.quitRequested={before:now()};
@@ -59,4 +61,4 @@ function invalidate(results,state,error){
     result.status='fail';result.cleanupError=error.message;result.message??=error.message;
   }
 }
-module.exports={track,requestQuit,expect,validate,cleanup,terminateExpected,invalidate};
+module.exports={track,span,requestQuit,expect,validate,cleanup,terminateExpected,invalidate};
