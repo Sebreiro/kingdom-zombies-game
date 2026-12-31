@@ -83,8 +83,8 @@ internal sealed class SaveFolder
     }
 
     /// <summary>
-    /// Removes the folder of each run whose first save stopped in the middle. No list shows such a run, so nobody else
-    /// can remove it.
+    /// Removes the old temporary files of each run, and the folder of a run whose first save stopped in the middle. No
+    /// list shows such a run, so nobody else can remove it.
     /// </summary>
     internal void RemoveForgotten(Func<string, bool> isYoung)
     {
@@ -97,6 +97,8 @@ internal sealed class SaveFolder
                 {
                     RemoveEmpty(runId: runId);
                 }
+
+                RemoveLeftovers(runId: runId, isYoung: isYoung);
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

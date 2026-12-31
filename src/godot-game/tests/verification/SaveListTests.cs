@@ -149,7 +149,8 @@ public sealed class SaveListTests : IDisposable
 
     /// <summary>
     /// A temporary file may belong to another game that is saving now. It stays for ten minutes. Then the next save of
-    /// any run removes it, also from a run whose first save never ended. A file of somebody else stays.
+    /// any run removes it, from a run with a save and from one whose first save never ended. A save and a file of
+    /// somebody else stay.
     /// </summary>
     [Theory]
     [InlineData(-599, true)]
@@ -159,9 +160,12 @@ public sealed class SaveListTests : IDisposable
     public void Leftover_OfAnotherGame_StaysForTenMinutes(int age, bool stays)
     {
         const string Third = "00000000000000000000000000000003";
+        const string Saved = "00000000000000000000000000000004";
+        SaveEntry other = new SaveStore(directory: _folder).Write(header: SaveStoreTests.Facts() with { RunId = Saved },
+                run: SaveStoreTests.Run);
         string leftover = "00000009-manual." + Guid.NewGuid().ToString(format: "N") + ".tmp";
-        string[] left = [.. new[] { First, Second, Third }.Select(selector: run => Path.Combine(path1: _folder,
-                path2: run, path3: leftover))];
+        string[] left = [.. new[] { First, Second, Third, Saved }.Select(selector: run => Path.Combine(
+                path1: _folder, path2: run, path3: leftover))];
         foreach (string path in left)
         {
             _ = Directory.CreateDirectory(path: Path.GetDirectoryName(path: path).ShouldNotBeNull());
@@ -176,6 +180,8 @@ public sealed class SaveListTests : IDisposable
         left.ShouldAllBe(elementPredicate: path => File.Exists(path: path) == stays);
         Directory.Exists(path: Path.Combine(path1: _folder, path2: Second)).ShouldBe(expected: stays);
         File.Exists(path: note).ShouldBeTrue();
+        store.List().Runs.Single(predicate: run => string.Equals(a: run.RunId, b: Saved, comparisonType:
+                StringComparison.Ordinal)).Saves.ShouldHaveSingleItem().Sequence.ShouldBe(expected: other.Sequence);
     }
 
     /// <summary>
