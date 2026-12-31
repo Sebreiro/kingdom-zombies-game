@@ -1036,3 +1036,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** (a) split the text at a space, which breaks in other languages; (b) rename the first row to the value "nothing"; (c) show "Holds nothing" without a value on the right.
 - **Chosen:** (b), and the unused row is gone. The text on the screen is the same as before. The catalog has one row less (839 instead of 840 required rows).
 - **Follow-up:** none
+
+## U-117: The list of players stays below the run menu
+
+- **Step:** execute 09-19, task 2
+- **Kind:** design
+- **Question or problem:** The clock and the sign of the alarm now lie in front of the open run menu. The research of the client wanted the same for the list of players.
+- **Options:** raise the list too; leave it below the cover of the menu
+- **Chosen:** it stays below. In front it would hide a part of the page Controls, and a host that does not answer has a notice above the menu already.
+- **Follow-up:** 09-22 looks at the open menu with a warning clock and the sign of the alarm

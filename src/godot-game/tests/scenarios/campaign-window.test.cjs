@@ -89,7 +89,8 @@ test('MapNumbers_Judge_AreThoseOfTheView', () => {
   const palette = sourceFile('StylePalette.cs');
   assert.match(palette, /Color Text = new\(code: "#e6dcc8"\)/);
   assert.match(palette, /Color Panel = new\(code: "#191613"\)/);
-  assert.match(sourceFile('HudPaneCover.cs'), /const int HudLayer = 15;/);
+  assert.match(sourceFile('HudLayers.cs'), /const int Hud = 15;/);
+  assert.match(sourceFile('HudPaneCover.cs'), /const int HudLayer = HudLayers\.Hud;/);
   for (const name of ['hint', 'roster']) {
     assert(sourceFile('HudRunScene.cs').includes('\n        ' + name + '.ZIndex = HudPaneCover.HudLayer;'), name);
   }
@@ -185,7 +186,7 @@ const cueAtPrompt = z => changed('prompt', (draw, at) => {
 
 test('DrawLayers_PromptAndCues_LieBetweenTheWorldAndTheHud', () => {
   const [prompt, cues] = [layerNumber('RallyLayout.cs', 'PanelLayer'), layerNumber('CampCueStyle.cs', 'Layer')];
-  const above = [layerNumber('FoundationArrowPreview.cs', 'LayerZ'), layerNumber('HudPaneCover.cs', 'HudLayer'),
+  const above = [layerNumber('FoundationArrowPreview.cs', 'LayerZ'), layerNumber('HudLayers.cs', 'Hud'),
     Number(sourceFile('FoundationSpectatorPanel.cs').match(/ZIndex = (\d+),/)[1]),
     layerNumber('InventoryLayers.cs', 'Workspace'), Number(sourceFile('MapWindow.cs').match(/ZIndex = (\d+);/)[1]),
     Number(sourceFile('CampNotice.cs').match(/ZIndex = (\d+);/)[1]), layerNumber('OutcomeLayout.cs', 'CardLayer'),

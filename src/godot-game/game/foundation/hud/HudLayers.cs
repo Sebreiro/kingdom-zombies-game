@@ -20,7 +20,6 @@ internal static class HudLayers
     /// </summary>
     internal static int Plate(bool covered, bool menu)
     {
-        _ = menu;
-        return covered ? Cover : Hud;
+        return menu ? AboveMenu : covered ? Cover : Hud;
     }
 }

@@ -13,7 +13,7 @@ namespace KingdomZombies.Foundation.Hud;
 /// The steady sign of the camp alarm (specification 17.9, Bell): a small dark box with the warning glyph and "Alarm is
 /// on". The flag of the public world alone shows it and hides it, so a player that joins during an alarm sees it, and
 /// so does a player without a survivor. It lies below the meters, above the place of the camp cues, and in a full
-/// screen below the key hints. It takes no mouse and never blinks.
+/// screen below the key hints. It lies above the run menu, takes no mouse and never blinks.
 /// </summary>
 internal sealed class HudPaneAlarm
 {
@@ -56,7 +56,7 @@ internal sealed class HudPaneAlarm
 
         _box ??= Build();
         Vector2 place = _owner.PaneCover.AlarmPlace is { } covered ? new Vector2(x: covered.X, y: covered.Y) : _home;
-        _box.ZIndex = _owner.PaneCover.Covered ? HudPaneCover.CoverLayer : HudPaneCover.HudLayer;
+        _box.ZIndex = _owner.PaneCover.PlateLayer;
         _owner.Place(control: _box, at: new Rect2(position: place, size: _box.Size));
         _box.Visible = true;
     }

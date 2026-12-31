@@ -134,7 +134,7 @@ const closers = /\/(?:Close|CloseCamp|CloseSite|CloseInventory|CampTab_[^/]+|Scr
 // its place is drawn over it. The defeat screen covers everything, so only its own controls are judged.
 const InheritedRows = 112;
 const SlotNeighbours = {left: 24, top: 55, right: 628, bottom: 112};
-// The layer of the ordinary HUD (HudPaneCover.HudLayer). Trees, portals and ruins stand below it.
+// The layer of the ordinary HUD (HudLayers.Hud). Trees, portals and ruins stand below it.
 const HudLayer = 15;
 const [laneName, LaneNameWidth] = [/^CampaignMap\/Body\/Picture\/Player_\d+$/, 240];
 function uncovered(draw) {

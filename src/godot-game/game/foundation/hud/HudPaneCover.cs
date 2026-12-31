@@ -11,15 +11,16 @@ namespace KingdomZombies.Foundation.Hud;
 /// <summary>
 /// The layout of the run HUD while the inventory or the camp window covers the screen: health, stamina, load and the
 /// clock lie above the dark backdrop, everything else is hidden. It moves the controls of the other panes and puts them
-/// back when the screen closes. The construction site panel does not cover the screen.
+/// back when the screen closes. The construction site panel does not cover the screen. Over an open run menu it raises
+/// the clock, so the coming night stays readable; everything else stays below the menu.
 /// </summary>
 internal sealed class HudPaneCover
 {
     /// <summary>The layer of the ordinary HUD.</summary>
-    internal const int HudLayer = 15;
+    internal const int HudLayer = HudLayers.Hud;
 
     /// <summary>The layer above the full-screen layers (50) and below their notices (52).</summary>
-    internal const int CoverLayer = 51;
+    internal const int CoverLayer = HudLayers.Cover;
 
     internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, FoundationCampCopy copy, Control root)
     {
@@ -34,6 +35,9 @@ internal sealed class HudPaneCover
 
     /// <summary>Gets the place of the alarm sign while a full-screen layer is open, else null.</summary>
     internal InventoryModelRect? AlarmPlace => _frames?.AlarmSign;
+
+    /// <summary>Gets the height at which the clock and the sign of the alarm are drawn now.</summary>
+    internal int PlateLayer => HudLayers.Plate(covered: Covered, menu: _menu);
 
     /// <summary>
     /// Adds the parts that only this layout shows and notes where the shared ones lie. Call it once the other panes are
@@ -77,9 +81,14 @@ internal sealed class HudPaneCover
             _frames = frames;
             Arrange();
         }
+
+        Raise();
     }
 
-    /// <summary>Puts every control back to its place in the ordinary HUD.</summary>
+    /// <summary>
+    /// Puts every control back to its place in the ordinary HUD. The clock of a player without a survivor stays above
+    /// the run menu too.
+    /// </summary>
     internal void Restore()
     {
         _gateway.RequireThread();
@@ -88,6 +97,8 @@ internal sealed class HudPaneCover
             _frames = null;
             Arrange();
         }
+
+        Raise();
     }
 
     /// <summary>
@@ -140,6 +151,23 @@ internal sealed class HudPaneCover
     private Rect2 _clockHome;
     private Control? _pulse;
     private Rect2 _pulseHome;
+    /// <summary>Whether the run menu was open at the last look.</summary>
+    private bool _menu;
+
+    /// <summary>
+    /// Looks whether the run menu is open and gives the clock its height. The clock is a child of the HUD, so it gets
+    /// the difference to the HUD. It takes no mouse, so the menu below it works as before.
+    /// </summary>
+    private void Raise()
+    {
+        _gateway.RequireThread();
+        _menu = Shows(layer: "RunMenu");
+        int above = PlateLayer - (Covered ? CoverLayer : HudLayer);
+        if (_clock is not null && _clock.ZIndex != above)
+        {
+            _clock.ZIndex = above;
+        }
+    }
 
     private bool Shows(string layer)
     {
