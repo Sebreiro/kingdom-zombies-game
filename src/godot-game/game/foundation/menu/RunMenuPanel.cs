@@ -297,6 +297,7 @@ internal sealed class RunMenuPanel : IDisposable
             ThemeTypeVariation = variation,
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
@@ -420,6 +421,7 @@ internal sealed class RunMenuPanel : IDisposable
             ThemeTypeVariation = "ControlLabel",
             HorizontalAlignment = alignment,
             VerticalAlignment = VerticalAlignment.Center,
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };

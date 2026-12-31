@@ -340,6 +340,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         {
             Name = name,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextDirection = Control.TextDirection.Ltr,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             VerticalAlignment = VerticalAlignment.Center
         };

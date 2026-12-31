@@ -346,6 +346,7 @@ internal sealed class MenuBrowserPane
         var label = new Label
         {
             Text = text,
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             MaxLinesVisible = 4,

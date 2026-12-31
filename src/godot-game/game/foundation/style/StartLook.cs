@@ -107,6 +107,7 @@ internal static class StartLook
         {
             Name = name,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
         };
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);

@@ -321,6 +321,7 @@ autowrap_mode = 3
 max_lines_visible = 2
 clip_text = true
 text_overrun_behavior = 3
+text_direction = 1
 
 [node name="Load" type="Button" parent="Menu/Recovery"]
 focus_neighbor_top = NodePath("../../Settings")
@@ -487,24 +488,29 @@ theme_override_font_sizes/font_size = 16
 
 [node name="Header" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(320, 24)
+vertical_alignment = 1
 mouse_filter = 2
 
 [node name="Player1" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(320, 24)
+vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player2" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(320, 24)
+vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player3" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(320, 24)
+vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player4" type="Label" parent="Roster"]
 custom_minimum_size = Vector2(320, 24)
+vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2

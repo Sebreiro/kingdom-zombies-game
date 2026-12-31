@@ -325,6 +325,7 @@ internal sealed class NoticePanel : IDisposable
         var text = new Label
         {
             Name = "Text",
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             VerticalAlignment = VerticalAlignment.Center,
         };
