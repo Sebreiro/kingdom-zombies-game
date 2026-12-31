@@ -200,6 +200,12 @@ internal sealed class FoundationCampCopy
         }
     }
 
+    /// <summary>Tells whether the catalog has a row, for an id that comes from another computer.</summary>
+    internal bool Has(string id)
+    {
+        return _rows.ContainsKey(key: id);
+    }
+
     internal string Text(string id)
     {
         CampCopyRow row = Find(id: id);

@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -110,31 +111,31 @@ internal sealed class InventoryPaneStash
         int total = view.Header.GetProperty(propertyName: "PageCount").GetInt32();
         InventoryModelRect row = _owner.PaneScreen.Frames.Pager(stash: true);
         InventoryModelRect start = row with { Width = 0, Height = 0 };
-        Button previous = _layout.ButtonAt(parent: parent, name: "PreviousStashPage", text: "Previous",
-                at: start,
+        Button previous = _layout.ButtonAt(parent: parent, name: "PreviousStashPage",
+                text: _layout.Texts.Text(id: "inventory.page.previous"), at: start,
                 action: () => Browse(text: InventoryPaneTarget.Count(value: page - 1), view: view));
         previous.Disabled = page <= 1 || _external.ExternalPending;
         var input = new LineEdit
         {
             Name = "StashPage",
             Text = InventoryPaneTarget.Count(value: page),
-            PlaceholderText = "Page number",
-            TooltipText = "Page number",
+            PlaceholderText = _layout.Texts.Text(id: "inventory.page.number"),
+            TooltipText = _layout.Texts.Text(id: "inventory.page.number"),
             Editable = !_external.ExternalPending,
             SelectAllOnFocus = true
         };
         input.AddThemeConstantOverride(name: "minimum_character_width", constant: 2);
         parent.AddChild(node: input);
         input.TextSubmitted += text => Browse(text: text, view: view);
-        Label of = _layout.Caption(parent: parent, text: "of " + InventoryPaneTarget.Count(value: total),
-                height: row.Height);
+        Label of = _layout.Caption(parent: parent, text: _layout.Texts.Format(id: "inventory.page.total",
+                arguments: CampCopyArgument.Integer(name: "total", value: total)), height: row.Height);
         of.Name = "StashPageCount";
-        Button go = _layout.ButtonAt(parent: parent, name: "GoToStashPage", text: "Go to page",
-                at: start,
+        Button go = _layout.ButtonAt(parent: parent, name: "GoToStashPage",
+                text: _layout.Texts.Text(id: "inventory.page.go"), at: start,
                 action: () => BrowseEntry(input: input, view: view));
         go.Disabled = _external.ExternalPending;
-        Button next = _layout.ButtonAt(parent: parent, name: "NextStashPage", text: "Next",
-                at: start,
+        Button next = _layout.ButtonAt(parent: parent, name: "NextStashPage",
+                text: _layout.Texts.Text(id: "inventory.page.next"), at: start,
                 action: () => Browse(text: InventoryPaneTarget.Count(value: page + 1), view: view));
         next.Disabled = page >= total || _external.ExternalPending;
         foreach (Button button in new[] { previous, go, next })
@@ -249,7 +250,8 @@ internal sealed class InventoryPaneStash
         else
         {
             _external.NearbyFeedback(text: InventoryInputRules.Number(text: text, maximum: total) == page ? ""
-                    : "Enter a whole page number from 1 to " + InventoryPaneTarget.Count(value: total) + ".");
+                    : _layout.Texts.Format(id: "inventory.page.invalid",
+                            arguments: CampCopyArgument.Integer(name: "total", value: total)));
         }
     }
 }

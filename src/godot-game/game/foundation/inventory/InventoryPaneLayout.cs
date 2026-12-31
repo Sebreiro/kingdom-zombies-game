@@ -14,12 +14,16 @@ internal sealed class InventoryPaneLayout
 {
     internal const int RowGap = FoundationCampLayout.RowGap;
 
-    internal InventoryPaneLayout(FoundationInventoryWorkspace owner, MainThreadGateway gateway)
+    internal InventoryPaneLayout(FoundationInventoryWorkspace owner, MainThreadGateway gateway, InventoryTexts texts)
     {
         _owner = owner;
         _gateway = gateway;
+        Texts = texts;
         _layout = new FoundationCampLayout(gateway: gateway);
     }
+
+    /// <summary>Gets the texts of the inventory. Every pane takes its texts from here.</summary>
+    internal InventoryTexts Texts { get; }
 
     internal Panel Surface(Control parent, string name, InventoryModelRect frame, float opacity)
     {

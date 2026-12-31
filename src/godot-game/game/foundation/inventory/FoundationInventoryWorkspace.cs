@@ -62,14 +62,15 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     }
 
     internal FoundationInventoryWorkspace(Control root, MainThreadGateway gateway,
-            Func<FoundationCoordinator?> coordinator, ControlSettings controls, ControlNames names)
+            Func<FoundationCoordinator?> coordinator, ControlSettings controls, ControlNames names,
+            FoundationCampCopy copy)
     {
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
         Controls = controls;
         PaneHold = new InventoryPaneHold(gateway: gateway);
-        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
+        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway, texts: new InventoryTexts(copy: copy));
         PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
                 layout: PaneLayout, names: names);
         PaneScroll = new InventoryPaneScroll(owner: this, gateway: gateway, layout: PaneLayout);

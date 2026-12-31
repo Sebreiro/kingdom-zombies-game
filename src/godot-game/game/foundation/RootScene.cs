@@ -58,7 +58,7 @@ internal sealed class RootScene : IDisposable
                 strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike,
                 free: () => _hud?.Current?.Fight.HeldUntil);
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
-                controls: input.Controls, names: _names);
+                controls: input.Controls, names: _names, copy: copy);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy, names: _names);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
