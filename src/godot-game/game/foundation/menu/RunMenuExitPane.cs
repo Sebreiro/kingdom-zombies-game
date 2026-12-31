@@ -81,6 +81,7 @@ internal sealed class RunMenuExitPane
         {
             Name = entry.ToString(),
             CustomMinimumSize = new Vector2(x: 0, y: ButtonHeight),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         button.Pressed += () => _use(obj: entry);
         button.MouseEntered += () => _focus(arg1: entry, arg2: true);

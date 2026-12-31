@@ -127,13 +127,14 @@ internal sealed class RunMenuPanel : IDisposable
             rows.Visible = group == Shared(page: page);
         }
 
+        double tallest = MenuCardPane.Put(overlay: _overlay, gateway: _gateway);
         if (page is RunMenuPage.Controls)
         {
-            _controlsPane.Show(page: model.Controls, card: _card);
+            _controlsPane.Show(page: model.Controls, card: _card, tallest: tallest);
         }
         else if (page is RunMenuPage.Main or RunMenuPage.Settings)
         {
-            _mainPane.Show(model: model, role: role, facts: facts, card: _card, now: now);
+            _mainPane.Show(model: model, role: role, facts: facts, frame: (_card, tallest), now: now);
         }
         else if (page is RunMenuPage.Saving or RunMenuPage.ExitFailed)
         {
@@ -340,6 +341,7 @@ internal sealed class RunMenuPanel : IDisposable
         {
             Name = entry.ToString(),
             CustomMinimumSize = new Vector2(x: 0, y: ButtonHeight),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         button.Pressed += () => _use(obj: entry);
         parent.AddChild(node: button);

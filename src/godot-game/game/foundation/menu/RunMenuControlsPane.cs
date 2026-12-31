@@ -57,9 +57,9 @@ internal sealed class RunMenuControlsPane
 
     /// <summary>
     /// Writes the buttons in use and fits the rows into the window. <paramref name="card"/> is the frame that holds the
-    /// whole page, so what it needs beside the rows is known.
+    /// whole page, so what it needs beside the rows is known, and <paramref name="tallest"/> is how high it may be.
     /// </summary>
-    internal void Show(ControlsPageModel page, Control card)
+    internal void Show(ControlsPageModel page, Control card, double tallest)
     {
         _gateway.RequireThread();
         foreach ((ControlsPageSpot spot, Button button) in _controls)
@@ -76,7 +76,7 @@ internal sealed class RunMenuControlsPane
         }
 
         float beside = card.GetCombinedMinimumSize().Y - _scroll.CustomMinimumSize.Y;
-        float room = card.GetViewportRect().Size.Y - 2 * WindowMargin - beside;
+        float room = (float)tallest - beside;
         _scroll.CustomMinimumSize = new Vector2(x: 0, y: Mathf.Floor(s: Math.Max(val1: RowHeight * LeastRows,
                 val2: Math.Min(val1: room, val2: _rows.GetCombinedMinimumSize().Y))));
         Follow(spot: page.Spot);
@@ -90,7 +90,6 @@ internal sealed class RunMenuControlsPane
     private const int FrameRoom = 5;
     private const int RowHeight = FieldHeight + 2 * FrameRoom;
     private const int LeastRows = 3;
-    private const int WindowMargin = 40;
     private const string Waiting = "…";
     private readonly MainThreadGateway _gateway;
     private readonly ControlNames _names;
@@ -139,6 +138,7 @@ internal sealed class RunMenuControlsPane
         {
             Name = "Name",
             Text = _names.Copy.Action(action: action),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             ThemeTypeVariation = "ControlLabel",
             VerticalAlignment = VerticalAlignment.Center,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,

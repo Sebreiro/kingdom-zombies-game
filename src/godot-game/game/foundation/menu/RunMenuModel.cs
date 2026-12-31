@@ -72,9 +72,10 @@ internal sealed class RunMenuModel
     /// Gets the height of the scroll area of a page. The card with everything beside the rows is at most 640 px high,
     /// but three buttons always stay in view.
     /// </summary>
-    internal static double ScrollHeight(double rows, double beside)
+    internal static double ScrollHeight(double rows, double beside, double tallest = TallestCard)
     {
-        return Math.Min(val1: rows, val2: Math.Max(val1: LeastScroll, val2: TallestCard - beside));
+        return Math.Min(val1: rows, val2: Math.Max(val1: LeastScroll, val2: Math.Min(val1: TallestCard, val2: tallest)
+                - beside));
     }
 
     /// <summary>Gets the volume bus of a slider entry, or null for every other entry.</summary>

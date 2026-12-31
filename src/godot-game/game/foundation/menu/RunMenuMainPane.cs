@@ -57,9 +57,11 @@ internal sealed class RunMenuMainPane
 
     /// <summary>
     /// Writes the entries of the shown page and the state of the save, and keeps the card below its limit.
-    /// <paramref name="card"/> is the frame that holds the whole page, so what it needs beside the rows is known.
+    /// <paramref name="frame"/> is the card that holds the whole page, so what it needs beside the rows is known, and
+    /// how high it may be.
     /// </summary>
-    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts, Control card, long now)
+    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts,
+            (Control card, double tallest) frame, long now)
     {
         _gateway.RequireThread();
         if (model.Page is not { } page)
@@ -86,9 +88,9 @@ internal sealed class RunMenuMainPane
             _state.AddThemeColorOverride(name: FontColor, color: StylePalette.WarningTint);
         }
 
-        float beside = card.GetCombinedMinimumSize().Y - _scroll.CustomMinimumSize.Y + 2 * FrameRoom;
+        float beside = frame.card.GetCombinedMinimumSize().Y - _scroll.CustomMinimumSize.Y + 2 * FrameRoom;
         double height = RunMenuModel.ScrollHeight(rows: Mathf.Ceil(s: _rows.GetCombinedMinimumSize().Y),
-                beside: beside);
+                beside: beside, tallest: frame.tallest);
         _scroll.CustomMinimumSize = new Vector2(x: 0, y: Mathf.Floor(s: (float)height) + 2 * FrameRoom);
         Follow(entry: model.Focused);
     }
@@ -106,7 +108,7 @@ internal sealed class RunMenuMainPane
     private readonly VBoxContainer _rows;
     private readonly Label _state;
     private readonly Dictionary<RunMenuEntry, Button> _controls = [];
-    private (RunMenuEntry entry, float height)? _shown;
+    private (RunMenuEntry entry, float height, float rows)? _shown;
 
     private static MarginContainer Margins(string name, int size)
     {
@@ -164,6 +166,7 @@ internal sealed class RunMenuMainPane
         {
             Name = entry.ToString(),
             CustomMinimumSize = new Vector2(x: 0, y: ButtonHeight),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         button.Pressed += () => _use(obj: entry);
         button.MouseEntered += () => _focus(arg1: entry, arg2: true);
@@ -183,11 +186,14 @@ internal sealed class RunMenuMainPane
     private void Follow(RunMenuEntry entry)
     {
         _gateway.RequireThread();
-        (RunMenuEntry entry, float height) shown = (entry, _scroll.Size.Y);
+        Control rows = _scroll.GetChild<Control>(idx: 0);
+        (RunMenuEntry entry, float height, float rows) shown = (entry, _scroll.Size.Y, rows.Size.Y);
         if (_shown != shown)
         {
             _shown = shown;
-            _scroll.EnsureControlVisible(control: _controls[entry]);
+            float top = _controls[entry].GlobalPosition.Y - rows.GlobalPosition.Y;
+            _scroll.ScrollVertical = (int)RunMenuRoom.Scroll(now: _scroll.ScrollVertical, top: top - FrameRoom,
+                    bottom: top + _controls[entry].Size.Y + FrameRoom, visible: _scroll.Size.Y);
         }
     }
 }

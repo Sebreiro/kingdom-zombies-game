@@ -234,6 +234,27 @@ public sealed class RunMenuModelTests
         RunMenuModel.ScrollHeight(rows: rows, beside: beside).ShouldBe(expected: height);
     }
 
+    /// <summary>A clock with one line moves nothing. A clock with three lines stays free above the card.</summary>
+    [Theory]
+    [InlineData(0, 0, 640)]
+    [InlineData(32, 0, 640)]
+    [InlineData(80, 88, 592)]
+    public void CardRoom_HighClock_PushesTheCardDown(double clock, double top, double tallest)
+    {
+        RunMenuRoom.Of(clock: clock, view: 720).ShouldBe(expected: (top, tallest));
+        RunMenuModel.ScrollHeight(rows: 900, beside: 240, tallest: tallest).ShouldBe(expected: tallest - 240);
+    }
+
+    /// <summary>The frame around the chosen entry is whole at both ends of the list.</summary>
+    [Theory]
+    [InlineData(5, 0, 74, 0)]
+    [InlineData(0, 220, 294, 74)]
+    [InlineData(60, 100, 174, 60)]
+    public void Scroll_ChosenEntry_ShowsItsWholeFrame(float now, float top, float bottom, float expected)
+    {
+        RunMenuRoom.Scroll(now: now, top: top, bottom: bottom, visible: 220).ShouldBe(expected: expected);
+    }
+
     /// <summary>
     /// A host reads the name of the run and at most two addresses of its home network, else the first other one. The
     /// port shows only when it is not the usual one.
