@@ -4786,8 +4786,113 @@ Yes, in each place.
 
 Task 4 fills this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
 
+The script is `.local/temp/pictures/pictures.cjs`. `node pictures.cjs <set>` makes a whole set, and names of sessions after it make a part. The window never had the focus.
+
+Faults that the set `small` showed, all repaired and taken again:
+
+| Fault | Repair |
+| --- | --- |
+| The focus ring touched the button and melted into the yellow one. Fields and the profile list had the look of the engine. A chosen LAN row lost its bar under the pointer, and other rows had a white bar | `7b48c274` |
+| A sentence with an Arabic name in front was turned around ("joined" before the name). The rows of the player list had distances of 21 to 27 pixels | `7f6060d4` |
+| The second line of the entry notice touched its frame | `12a7d4ce` |
+
+Each picture was opened again when its row was written.
+
+Not seen in this set: the glide itself. One picture is from before it and the next from after it, and the launcher knows no wide window. The wind-up of a blow is not clear in any picture, and the shove goes away from the enemy. The next set should take these again. A message in the place of the hint comes only with the long texts. Nothing can make the world stop on request, so its notice has no picture.
+
 | File | Part | Set | Screen | Seen | Verdict |
 | --- | --- | --- | --- | --- | --- |
+| small-11-menu.png | 1 | small | Main menu, usual name | No recovery line. The profile list says "Profile 1 · Survivor", its arrow has room at the right. "New solo run" is yellow with a separate yellow ring | good |
+| small-1-recovery.png | 1-recovery | small | Main menu after a crash, 40 Chinese characters | The name stands on two lines in the recovery box, then "did not end normally. Its last save is from day 1.", below it "Load last save" and "Dismiss". The profile list is much wider than the rest, whole and inside the window. The name field cuts the name at its edge | good |
+| small-1-host-lost.png | 1 | small | Main menu after a lost host | The line "The connection to the host was lost." stands below the buttons in the middle, with free room around it | good |
+| small-2-new-hosted.png | 2 | small | New hosted run | All default values. Start has the ring, "Reset to defaults" is grey. At the right "Players on your LAN see this name after Start." | good |
+| small-2-changed.png | 2 | small | New solo run, 29.5 minutes | The day shows 29.5 with "Changed, default 10" in yellow. Both small buttons beside it can be pressed | good |
+| small-2-thirty.png | 2-thirty | small | New solo run, 30 minutes | The day shows 30, and only its plus button is grey | good |
+| small-2-errors-number.png | 2-errors | small | Empty value | The field for the day is empty and dark with a yellow ring. The side says File time.json, Field Day length, no Value, Reason "A value is needed." Start is grey | good |
+| small-2-errors-name-long.png | 2-errors | small | Run name that is too long | The name is pale red in its field. The side says "This name is too long. Use at most 40 characters." on two lines | good |
+| small-2-errors-range.png | 2-errors | small | Value out of range | 90000 is pale red in the field "Day length", its plus button is grey. The side says "Must be a number from 1 to 30." | good |
+| small-2-errors-huge.png | 2-errors | small | Value with eight digits | The field "Zombie start night" shows only seven of the digits. The side shows the whole number 99999999 and "Must be a whole number from 1 to 30." on two lines | good |
+| small-2-errors-missing-file.png | 2-errors | small | Load hosted, session file missing | "The run cannot start", File session-save.json, "The file is missing.", "Correct the file, then press Start again." Start is light yellow under the pointer | good |
+| small-2-locked.png | 2 | small | Load solo, locked values | The values stand without fields and buttons. The long name fills two lines and just stays above "First attack". The side says "Saved values" | good |
+| small-4-one.png | 3 | small | Load game, the row of buttons | "Delete run", "Load solo", "Load hosted", "Delete save" and "Back" each have their whole text with room at both sides | good |
+| small-3-filled.png | 3 | small | Load game, two chosen rows | The run "Second camp" is dark with a bar, its third save is dark with a closed ring. The other rows are lighter. The five button texts are whole | good |
+| small-4-one.png | 4-one | small | Load game, one run with 40 Chinese characters | The name has three lines in the list of runs, two in the heading "Saves of" and one in the save. Nothing is cut. The save has the ring, the run only a bar | good |
+| small-4-empty.png | 4 | small | Load game without saves | "No saved runs" and "A run appears here after its first save." in the middle. Only "Back" can be used | good |
+| small-4-foreign.png | 4 | small | Three runs, save of another release | The chosen save says "Incompatible" in pale red, below the list "This save is from release 1.0.0. This game cannot load it." Both load buttons are grey | good |
+| small-4-damaged.png | 4 | small | Damaged save | The chosen save says "Damaged", below the list "This save is damaged: The file is incomplete." Both load buttons are grey | good |
+| small-4-run.png | 4-run | small | Question about a whole run | "Delete this run?" with the long name on two lines, then "and its 1 save are deleted for good." "Keep" has the ring | good |
+| small-4-question.png | 4 | small | Question about one save | "Delete this save?" with "Manual save · Day 1 of Second camp is deleted for good." The card covers the middle of the lists | good |
+| small-5-saved.png | 5 | small | Menu after a save | "Saved" stands below "Save game", and a notice "Saved" at the top right. All seven buttons are whole | good |
+| small-5-failed.png | 5-failed | small | Menu after a failed save | "Not saved: The file could not be written." stands in pale red below "Save game". The notice with the same words and "Dismiss" stands at the top right, beside the menu | good |
+| small-7-menu-failed.png | 5 | small | Menu of the host after a failed autosave | The name of the camp, two addresses on two lines, a pale red line "Autosave failed: The file could not be written." below "Save game". A scroll bar stands beside the buttons, of "Quit game" only the upper half is visible | good |
+| small-5-controls.png | 5 | small | Page Controls | Seven of the actions with two keys each, the seventh is cut by the scroll area. The scroll bar stands at the right. The clock above the card says "Night is close" | good |
+| small-5-clock.png | 5-clock | small | Menu with clock and alarm | The clock says "! Day 1 · Night is close · Stage 0" in pale red at the top, and "! Alarm is on" stands at the left. Both are bright above the dark cover and free of the menu. The dark alarm message between them runs behind the menu | good |
+| small-5-picture.png | 5 | small | Page Picture in a run | "Blood: On", "Hit pause and camera kick: On" and "Back" | good |
+| small-6-leave.png | 6 | small | Question before leaving | "Leave this run?", "The run is saved first.", "Keep playing" with the ring, "Save and leave". The notice "Saved" of an earlier save still stands at the top right | good |
+| small-6-quit.png | 6-quit | small | Question before the end of the game | "Quit the game?", "The run is saved first.", "Keep playing" with the ring, "Save and quit" | good |
+| small-6-saving.png | 6 | small | Saving at the exit | "Saving the run…" and "The game goes on until the save is done." on a small card without buttons | good |
+| small-6-failed.png | 6 | small | Failed save at the exit | "The run was not saved", "The file could not be written.", "Last good save: Manual save · Day 1", then "Retry save", "Return to play", "Leave without saving" | good |
+| small-7-solo.png | 7 | small | Notice in solo play | "Saved" stands at the top right, right of the clock and free of the rally prompt | good |
+| small-7-solo-saving.png | 7 | small | Notice over the inventory, solo | "Saving…" stands at the lower right below the clock and covers nothing | good |
+| small-7-four.png | 7-four | small | Four players in play | The Arabic name stands before "joined" in a box just below the list of players and right of the rally prompt. None of the three touch | good |
+| small-7-inventory.png | 7 | small | Inventory, a player leaves | One small box with the Arabic name and "left" below the key hints, free of them and of the clock | good |
+| small-7-camp.png | 7-camp | small | Camp window, tab People | Two small boxes, "joined" and "left", side by side below the panel, left of the clock | good |
+| small-7-site.png | 7-site | small | Panel of the barracks | Two boxes stand at the left of the panel, in the sky. The panel covers the end of a long name label in the world | good |
+| small-7-map.png | 7-map | small | Camp map | One box with "left" below the note about explored places. The names in the map are whole or end with dots | good |
+| small-7-menu.png | 7-menu | small | Menu of the host | Two bright boxes at the right of the menu, below the dark list of players | good |
+| small-7-drag.png | 7-drag | small | Boots dragged to the ground | "Drop on the ground" has a green frame. The alarm sign and two notices stand in the row below it. The green shape of the boots follows the pointer. It lies over the end of the second notice and over a part of the words "Drop on the ground", and both can still be read | good |
+| small-7-three.png | 7-three | small | Trousers dragged, three messages | From left to right: "Alarm is on", "Анна lost connection", "Autosave failed: The file could not be written." with "Dismiss". They do not touch each other or the clock. The green shape of the trousers stands between the two notices and covers a part of the words "Drop on the ground" | good |
+| small-7-host-silent.png | 7 | small | Guest, silent host | "The host does not answer. Waiting…" on two lines below the list of players. The bars, the slots, the clock and the own name label are gone in this time | good |
+| small-8-list.png | 8 | small | LAN list, session name with 40 Chinese characters | The name has two lines in its row, and "1/4 players · In progress" and "Can join" stand at the right. The chosen row is dark with a yellow bar | good |
+| small-8-loading.png | 8 | small | Joining | "Joining", the long name on two lines, "Connecting", "This can take up to 30 seconds.", "Cancel" with the ring | good |
+| small-8-full.png | 8-full | small | LAN list, full session | "4/4 players" and "Full" in pale red, below "This session is full." "Join session" is grey. The third row is cut by the scroll area | good |
+| small-8-protocol.png | 8-protocol | small | LAN list, other network version | "Incompatible: host has network version 12" on two lines, below "The host has network version 12, you have 11. Use the same game build as the host." | good |
+| small-8-release.png | 8-release | small | LAN list, other release | "Incompatible: host has release 9.9.9", below "The host has game release 9.9.9, you have 0.1.0." The chosen row has the whole ring | good |
+| small-8-content.png | 8 | small | LAN list, other content | "Incompatible: other game content", below "The host has different game content. Use the same game build as the host." | good |
+| small-8-connected.png | 8-connected | small | LAN list after a refused address | "This profile is still connected to the session. Try again in a few seconds, or choose another profile." Above it the line about a session that vanished before. "Join address" has the ring | good |
+| small-8-ended.png | 8-ended | small | LAN list, fallen camp | "The camp has fallen" in pale red, below "The camp has fallen. Only the host can start a new run." | good |
+| small-8-assigned.png | 8 | small | Entry notice, same survivor | "You are back as Survivor 3." on one line in its box below the hint | good |
+| small-0-glide-2.png | 8 | small | Notice about a new survivor | "You now control Survivor 3." on one line in the same box, after a respawn | good |
+| small-8-taken.png | 8-taken | small | Entry notice, survivor taken | "You now control Survivor 3. Another player has your old survivor." The second line has room, the box is higher and no letter touches its frame | good |
+| - | 8 | small | Entry notice, survivor dead | No picture | not seen, persistence.lan.return |
+| small-8-waiting.png | 8-waiting | small | Guest without a free survivor | "No free survivor. You are spectating." at the top. The card says "Waiting for a survivor" and "You get the next free survivor." It has no button "Respawn" | good |
+| small-9-two.png | 9 | small | List of targets, two rows | "Send squad · 25 money" with its reason in grey, and "Barracks". The own survivor stands free at the right of the list | good |
+| small-9-seven.png | 9-seven | small | List of targets, eight in reach | Five rows are visible, and the hint says "8 things in reach". Nothing in the list shows that more rows follow. The own survivor stands free | good |
+| small-9-seven-end.png | 9 | small | The same list, scrolled | The rows have moved, "Tower 1 (right)" is the last and has the ring | good |
+| small-9-rally.png | 9-rally | small | List of targets beside the rally prompt | The list with "Send squad" and "Workshop" stands at the lower left, the prompt at the top. There is wide room between them | good |
+| small-9-victory.png | 9-victory | small | List of targets with the victory card | The card stands above, the list at the lower left. Both can be read, and the own survivor is free | good |
+| small-9-ends-left.png | 9-ends | small | Left end of the world | "Wall 4 (left)" and "Tower 4 (left)". The own survivor is in the middle and free | good |
+| small-9-ends-right.png | 9-ends | small | Right end of the world | "Tower 4 (right)" and "Wall 4 (right)". The own survivor is in the middle and free | good |
+| small-10-defeat.png | 10 | small | Defeat screen | "The camp has fallen", the day and the reason, "Victory on day 1 stays recorded.", then "New run", "Load save" and "Main menu" side by side | good |
+| small-11-menu.png | 11-looks | small | Main menu | The filled yellow button and the yellow ring around it have four dark pixels between them, so both are clear | good |
+| small-11-setup.png | 11 | small | New solo run | The filled button "Start" has its own ring. The changed value has yellow words and no ring | good |
+| small-11-load.png | 11-looks | small | Load game | Filled "Load solo", ring around "Load hosted", dark rows with a bar at the left. The three signs look different | good |
+| small-8-release.png | 11 | small | LAN sessions | The chosen row with the keys has a closed ring in the place of its border. The other row is lighter and has no border | good |
+| small-12-four.png | 12-four | small | Four players close together | Three labels stand above each other, the own one beside them. The long name ends with dots. No label covers another | good |
+| small-12-guest.png | 12 | small | The same for a guest | "P3 · You" stands above "P2 · Анна", the Chinese name of the host at the left | good |
+| small-4-one.png | 0 | small | Load game, heading with two lines | The heading "Saves of" has two lines, and the list below it starts lower | good |
+| small-0-inventory-chinese.png | 0 | small | Inventory, Chinese name | The name is whole on its paper strip | good |
+| small-0-inventory-cyrillic.png | 0 | small | Inventory, Cyrillic name | "АННА" in capital letters on its strip | good |
+| small-0-inventory-arabic.png | 0 | small | Inventory, Arabic name | The joined Arabic letters on a short strip | good |
+| small-0-inventory-wide.png | 0 | small | Inventory, 40 Chinese characters | The name ends with dots before "Equipment" | good |
+| small-0-run-menu-chinese.png | 0 | small | Page Sound, Chinese name | The name stands between quotation marks in the sentence about the volumes | good |
+| small-0-run-menu-cyrillic.png | 0 | small | Page Sound, Cyrillic name | The sentence ends with "Анна" between quotation marks | good |
+| small-0-run-menu-arabic.png | 0 | small | Page Sound, Arabic name | The Arabic name stands at the end, the full stop after it | good |
+| small-0-run-menu-wide.png | 0 | small | Page Sound, 40 Chinese characters | The sentence has three lines, and the card is higher | good |
+| small-0-page-picture.png | 0 | small | Page Picture from the main menu | The two switches and "Back". The main menu shows very faintly through the card | good |
+| small-0-page-sound-back.png | 0 | small | Page Sound, keys on Back | "Back" has the ring, the four sliders do not | good |
+| small-0-lan-empty.png | 0 | small | Empty LAN list | "No LAN sessions found" and "Refresh to search again, or enter a host address." below the address, which has the ring | good |
+| small-12-four.png | 0 | small | List of players of the host | "Hosting · 4/4 players" and four rows with equal distance | good |
+| small-0-hint-count.png | 0 | small | Hint | "2 things in reach (E). Safe to rest." | good |
+| small-0-hint-rally.png | 0 | small | Hint and rally prompt | The hint keeps its box, and the prompt begins just below it. They do not touch | good |
+| small-0-blow-1.png | 0 | small | The moment of a hit | The own survivor bends forward. The three slots for hands and shove say "Staggered", and the red edge around the picture is strong | good |
+| small-10-victory-card.png | 0 | small | Hint and victory card | The hint stays, and the card begins 28 pixels below it | good |
+| small-0-people.png | 0 | small | Tab People | The jobs with their reasons, the last visible one is cut by the scroll area. The free people stand at the right, the clock below the panel | good |
+| small-0-main-tab.png | 0 | small | Tab Main building | "Ring the bell" with "Calls everyone who is not a guard to defend the camp." | good |
+| small-0-bell.png | 0 | small | After the bell | "Alarm is on" on the grey button, and the alarm sign below the panel. The short message of the alarm covers the title strip "Main building", as the contract of phase 8 says | good |
+| small-0-blow-2.png | 0 | small | A blow | Blood at the chest of the own survivor, who bends away from the enemy. The club is raised between the two. Health 82, a faint red edge around the picture | good |
+| small-0-shove-1.png | 0 | small | A shove | The survivor kicks with one leg, stamina 92, and the slot "Shove" has a bar. He kicks to the right, and the enemy stands at his left, because the script does not turn him | good |
+| small-0-watch.png | 0 | small | After the own death | The body lies on the ground beside the enemy with the red club. The card has "Respawn" in orange and "No living teammates to follow" | good |
 
 ## Verdict
 

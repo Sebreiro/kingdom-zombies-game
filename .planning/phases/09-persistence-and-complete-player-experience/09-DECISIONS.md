@@ -1459,3 +1459,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** let a key press that changes the screen clear the mark; accept it
 - **Chosen:** accept it. It needs two clicks at the same place within the double click time and a key between them, and it costs one click. The next click counts at once. To clear the mark, the game would have to know whether the key or the click before it brought the screen. A wrong answer opens the way to the faults 3-01 and 3-02 again, and those cost more. The comment of `ScreenClick` names the case now
 - **Follow-up:** none
+
+## U-164: English sentences run from left to right, also with an Arabic name in front
+
+- **Step:** execute 09-22, task 4, pictures
+- **Kind:** design
+- **Question or problem:** The engine takes the direction of a line from its first letter. "{name} joined" with an Arabic name showed the words in the wrong order
+- **Options:** put invisible marks around each name; give the texts that can begin with a name a fixed direction; accept it
+- **Chosen:** the second. The game has only English texts. Marks would also stand in the texts that the tests and the picture records read. Fields for typing keep the direction of their text, so an Arabic name is typed as usual
+- **Follow-up:** a translation into a language from right to left would need this again
+
+## U-165: The list of targets shows no sign for more than five rows
+
+- **Step:** execute 09-22, task 4, pictures
+- **Kind:** an accepted case
+- **Question or problem:** With eight things in reach the list shows five rows. Nothing in it says that more follow
+- **Options:** add a scroll bar or a line; leave it
+- **Chosen:** leave it. The UI contract fixes the look and says only that the list scrolls. The hint names the number. For the picture the private copy had a wider reach of the building places than the game
+- **Follow-up:** the creator can ask for a sign when he looks at small-9-seven.png
