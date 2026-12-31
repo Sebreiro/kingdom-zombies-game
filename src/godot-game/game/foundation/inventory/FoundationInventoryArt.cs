@@ -12,8 +12,8 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the item definitions
-/// and the generated icon sheet, owns the survivor figure between the equipment slots, and builds the details text of
-/// an item with the damage and the armor of the combat document.
+/// and the generated icon sheet, owns the survivor figure between the equipment slots, and gives the numbers of the
+/// items by the rules of the present run.
 /// <para>
 /// The inspection hub builds this class for its camp window. So every loaded resource goes through
 /// <see cref="HubResources.Keep"/>, which holds it while a hub is open and does nothing in the game.
@@ -76,29 +76,9 @@ internal sealed class FoundationInventoryArt : IDisposable
         }
     }
 
-    internal string Name(InventoryModelItem item)
-    {
-        return Name(definition: item.Definition);
-    }
-
-    internal string Name(string definition)
-    {
-        _gateway.RequireThread();
-        return RootResources.Names.GetValueOrDefault(key: definition, defaultValue: definition);
-    }
-
     /// <summary>
-    /// Gets the details of an item as text: the full name, then one fact per line, with the damage of a weapon and the
-    /// armor of a protective piece.
-    /// </summary>
-    internal string Details(InventoryModelItem item)
-    {
-        return Facts.Details(name: Name(item: item), item: item);
-    }
-
-    /// <summary>
-    /// Gets the icon of an item by its id alone, or null for an id that the packaged definitions or the icon table do
-    /// not know.
+    /// Gets the icon of an item by its id alone, or null for an id that the icon table does not know: its tile then
+    /// shows the id alone.
     /// </summary>
     internal Texture2D? Picture(string definition)
     {
@@ -108,19 +88,7 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        return RootResources.Names.ContainsKey(key: definition) && Row(definition: definition) is not null
-                ? Icon(definition: definition) : null;
-    }
-
-    /// <summary>
-    /// Gets the icon of an inventory item, or null for an item the packaged definitions do not know: its tile then
-    /// shows the id alone.
-    /// </summary>
-    internal Texture2D? Icon(InventoryModelItem item)
-    {
-        _gateway.RequireThread();
-        return RootResources.Names.ContainsKey(key: item.Definition)
-                ? Icon(definition: item.Definition) : null;
+        return Row(definition: definition) is not null ? Icon(definition: definition) : null;
     }
 
     /// <summary>

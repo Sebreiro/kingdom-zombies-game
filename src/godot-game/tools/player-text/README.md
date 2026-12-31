@@ -31,4 +31,4 @@ The switch is not in the theme file, because the inspection hub uses the same fi
 2. Run `node src/godot-game/tools/asset-pipeline/cases/text-data.cjs --author`. It writes both catalogs. Never edit them by hand.
 3. Use the key with `FoundationCampCopy.Text` or `Format`. Add it to `PlayerCopyIds.All` and to the table of its test.
 
-`allow.json` holds the places that may have texts, each with its reason. An entry that matches nothing is a finding too.
+`allow.json` can hold places that may have texts, each with its reason. It is empty since plan 09-19, and a test keeps it so. An entry that matches nothing is a finding too.

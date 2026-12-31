@@ -34,8 +34,9 @@ While `HeavyBlow` (Ctrl) is held, a fresh press of a hand that strikes asks for 
 
 ## Inventory facts
 
-- [InventoryItemFacts](../foundation/inventory/InventoryItemFacts.cs) writes the details of an item for the detail card and for the HUD tooltip of a held item. It takes the damage, the stamina cost and the armor from `content/config/combat.json` and the health and stamina of food from the food document, so a changed number needs no changed text.
-- [InventoryItemLabels](../foundation/inventory/InventoryItemLabels.cs) holds the short names, the colour groups and the text of the plate on a filled container. [InventoryPaneTiles](../foundation/inventory/InventoryPaneTiles.cs) draws the plate in the lower left corner of the icon. The host sends the count of the items directly inside; a client never counts them.
+- [InventoryItemFacts](../foundation/inventory/InventoryItemFacts.cs) gives the facts of an item for the detail card and for the HUD tooltip of a held item, as kinds and values without a word. It takes the damage, the stamina cost and the armor from `content/config/combat.json` and the health and stamina of food from the food document, so a changed number needs no changed text.
+- [InventoryTexts](../foundation/inventory/InventoryTexts.cs) turns facts into lines and rows and gives every other text of the inventory, item names and short names too. All of it comes from the text catalog. The name in `items.json` shows on no screen of a run.
+- [InventoryItemLabels](../foundation/inventory/InventoryItemLabels.cs) holds the colour groups and the text of the plate on a filled container. [InventoryPaneTiles](../foundation/inventory/InventoryPaneTiles.cs) draws the plate in the lower left corner of the icon. The host sends the count of the items directly inside; a client never counts them.
 - A player reads "Durability". The code, the content files, the saves and the network rows keep the name `Condition`.
 
 ## Inside of the main building

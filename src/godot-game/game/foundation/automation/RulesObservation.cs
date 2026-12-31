@@ -25,8 +25,8 @@ internal sealed record RulesObservation
     internal int Version => _rules.Version;
 
     /// <summary>
-    /// Gets the line with the damage of the club, as the details of the item show it, or null when the file of this
-    /// computer is broken.
+    /// Gets the damage of the club as the details of the item count it, or null when the file of this computer is
+    /// broken.
     /// </summary>
     [JsonInclude]
     internal string? Club
@@ -35,7 +35,8 @@ internal sealed record RulesObservation
         {
             try
             {
-                return _facts().Lines(definition: "IT-04").FirstOrDefault();
+                return _facts().Of(definition: "IT-04").FirstOrDefault() is { } damage ? "Damage " + damage.Value
+                        : null;
             }
             catch (Exception error) when (error is InvalidDataException or JsonException)
             {

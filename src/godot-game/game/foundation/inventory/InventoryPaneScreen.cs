@@ -70,11 +70,11 @@ internal sealed class InventoryPaneScreen
     {
         _gateway.RequireThread();
         InventoryModelRect title = Frames.ScreenTitle;
-        Tape(parent: parent, name: "ScreenTitle", text: "Inventory", left: title.X, top: title.Y,
-                limit: title.X + title.Width);
+        Tape(parent: parent, name: "ScreenTitle", text: _layout.Texts.Text(id: "inventory.title"),
+                left: title.X, top: title.Y, limit: title.X + title.Width);
         InventoryModelRect row = Frames.TopRow;
-        Button close = _layout.ButtonAt(parent: parent, name: "CloseInventory", text: "Close inventory",
-                at: row with { Width = 0 }, action: action);
+        Button close = _layout.ButtonAt(parent: parent, name: "CloseInventory",
+                text: _layout.Texts.Text(id: "inventory.close"), at: row with { Width = 0 }, action: action);
         _layout.Flow(left: row.X + row.Width
                 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
                 top: row.Y, height: row.Height, controls: [close]);
@@ -132,7 +132,7 @@ internal sealed class InventoryPaneScreen
         FoundationParticipantState? local = session?.Snapshot?.Participants.FirstOrDefault(
                 predicate: participant => StringComparer.Ordinal.Equals(x: participant.BindingId,
                         y: session.BindingId));
-        return string.IsNullOrWhiteSpace(value: local?.Label) ? "Survivor"
+        return string.IsNullOrWhiteSpace(value: local?.Label) ? _layout.Texts.Text(id: "inventory.survivor")
                 : local.Label.ReplaceLineEndings(replacementText: " ");
     }
 

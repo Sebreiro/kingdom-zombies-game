@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Frozen;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
@@ -25,14 +24,14 @@ public sealed class RuleSourceTests
     {
         var rules = new RuleSource(packaged: Packaged);
         RuleCache<InventoryItemFacts> facts = Facts(rules: rules);
-        Damage(facts: facts).ShouldBe(expected: "Damage 18");
+        Damage(facts: facts).ShouldBe(expected: "18");
         using var room = new RulesRoom(rules: RunDocuments.Embedded.With(path: Combat, bytes: Club(damage: 40)));
 
         room.Give(messages: [room.Baseline, .. room.Parts()]);
         rules.Use(documents: room.Guest.Rules.ShouldNotBeNull());
-        Damage(facts: facts).ShouldBe(expected: "Damage 40");
+        Damage(facts: facts).ShouldBe(expected: "40");
         rules.Drop();
-        Damage(facts: facts).ShouldBe(expected: "Damage 18");
+        Damage(facts: facts).ShouldBe(expected: "18");
     }
 
     /// <summary>
@@ -72,13 +71,13 @@ public sealed class RuleSourceTests
         room.Give(messages: [room.Baseline, .. room.Parts()]);
         room.Acks().ShouldBe(expected: 1);
         rules.Use(documents: room.Guest.Rules.ShouldNotBeNull());
-        Damage(facts: facts).ShouldBe(expected: "Damage 40");
+        Damage(facts: facts).ShouldBe(expected: "40");
     }
 
     /// <summary>
     /// The same readers, which live as long as the game, show an own run with changed files, then the run of a host
-    /// with other ones, and then the files of the game. The table names the damage of the club, the time of a stain, a
-    /// name, the queue of the workshop and one stroke of the saw.
+    /// with other ones, and then the files of the game. The table names the damage of the club, the time of a stain,
+    /// the queue of the workshop and one stroke of the saw.
     /// </summary>
     [Fact]
     public void Rules_HostThenGuestThenNone_InOneProcess()
@@ -92,23 +91,19 @@ public sealed class RuleSourceTests
         var saw = new RuleCache<(long stroke, long workshop)>(source: rules, build: () =>
                 CampBuildingReader.Presentation(buildings: rules.Read(path: CampBuildingFacts.Path)
                         .ShouldNotBeNull()));
-        var names = new RuleCache<FrozenDictionary<string, string>>(source: rules, build: () =>
-                InventoryRules.Names(rules: rules));
-        (string, double, string, int, long) Seen()
+        (string, double, int, long) Seen()
         {
-            return (Damage(facts: facts), stain.Value.lifetime, names.Value[key: "IT-04"], buildings.Value.QueueLimit,
-                    saw.Value.stroke);
+            return (Damage(facts: facts), stain.Value.lifetime, buildings.Value.QueueLimit, saw.Value.stroke);
         }
 
-        (string, double, string, int, long) shipped = Seen();
-        using var own = new RulesRoom(rules: Changed(damage: 25, factor: 2, name: "Own club"));
+        (string, double, int, long) shipped = Seen();
+        using var own = new RulesRoom(rules: Changed(damage: 25, factor: 2));
         rules.Use(documents: own.Host.Rules.ShouldNotBeNull());
-        Seen().ShouldBe(expected: ("Damage 25", shipped.Item2 * 2, "Own club", shipped.Item4 * 2, shipped.Item5 * 2));
-        using var other = new RulesRoom(rules: Changed(damage: 40, factor: 3, name: "Their club"));
+        Seen().ShouldBe(expected: ("25", shipped.Item2 * 2, shipped.Item3 * 2, shipped.Item4 * 2));
+        using var other = new RulesRoom(rules: Changed(damage: 40, factor: 3));
         other.Give(messages: [other.Baseline, .. other.Parts()]);
         rules.Use(documents: other.Guest.Rules.ShouldNotBeNull());
-        Seen().ShouldBe(expected: ("Damage 40", shipped.Item2 * 3, "Their club", shipped.Item4 * 3,
-                shipped.Item5 * 3));
+        Seen().ShouldBe(expected: ("40", shipped.Item2 * 3, shipped.Item3 * 3, shipped.Item4 * 3));
         rules.Drop();
         Seen().ShouldBe(expected: shipped);
     }
@@ -162,26 +157,20 @@ public sealed class RuleSourceTests
     }
 
     private const string Combat = "content/config/combat.json";
-    private const string Items = "content/config/items.json";
     private const string Zombies = "content/config/zombies.json";
 
     /// <summary>
-    /// Makes the files of a run with this damage and this name of the club. The time of a stain, the queue of the
-    /// workshop and the stroke of the saw are as many times longer as the factor says.
+    /// Makes the files of a run with this damage of the club. The time of a stain, the queue of the workshop and the
+    /// stroke of the saw are as many times longer as the factor says.
     /// </summary>
-    private static RunDocuments Changed(int damage, int factor, string name)
+    private static RunDocuments Changed(int damage, int factor)
     {
-        JsonNode items = Parsed(path: Items);
-        items[propertyName: "definitions"].ShouldNotBeNull().AsArray().Single(predicate: item =>
-                item.ShouldNotBeNull()[propertyName: "id"]?.GetValue<string>() is "IT-04")
-                .ShouldNotBeNull()[propertyName: "name"] = name;
         JsonNode zombies = Parsed(path: Zombies);
         Multiply(parent: zombies[propertyName: "bloater"], name: "lifetimeSeconds", factor: factor);
         JsonNode buildings = Parsed(path: CampBuildingFacts.Path);
         Multiply(parent: buildings[propertyName: "workshop"], name: "queueLimit", factor: factor);
         Multiply(parent: buildings[propertyName: "presentation"], name: "sawCycleMilliseconds", factor: factor);
         return RunDocuments.Embedded.With(path: Combat, bytes: Club(damage: damage))
-                .With(path: Items, bytes: Encoding.UTF8.GetBytes(s: items.ToJsonString()))
                 .With(path: Zombies, bytes: Encoding.UTF8.GetBytes(s: zombies.ToJsonString()))
                 .With(path: CampBuildingFacts.Path, bytes: Encoding.UTF8.GetBytes(s: buildings.ToJsonString()));
     }
@@ -209,6 +198,8 @@ public sealed class RuleSourceTests
 
     private static string Damage(RuleCache<InventoryItemFacts> facts)
     {
-        return facts.Value.Lines(definition: "IT-04")[index: 0];
+        InventoryFact damage = facts.Value.Of(definition: "IT-04")[index: 0];
+        damage.Kind.ShouldBe(expected: InventoryFactKind.Damage);
+        return damage.Value;
     }
 }

@@ -226,6 +226,16 @@ internal sealed class FoundationCampCopy
         return CampCopyFormat.Substitute(template: template, values: values);
     }
 
+    /// <summary>
+    /// Gets how many letters of a row stand in front of its first value, so that a caller can show the words and the
+    /// value apart. A row without a value has all its letters in front.
+    /// </summary>
+    internal int Lead(string id)
+    {
+        string text = Find(id: id).Text;
+        return Reader.NextToken(text: text, start: 0) is (int at, _) ? at : text.Length;
+    }
+
     internal string SurvivorName(long ordinal)
     {
         if (ordinal < 1)

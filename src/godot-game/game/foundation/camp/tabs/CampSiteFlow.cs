@@ -151,7 +151,8 @@ internal sealed class CampSiteFlow : IDisposable
         try
         {
             _sites.Facts = CampBuildingLoader.Load(gateway: _gateway);
-            _sites.ItemLines ??= id => _owner.LoadedArt.Facts.Lines(definition: id);
+            _sites.ItemLines ??= id => new InventoryTexts(copy: _copy).Lines(facts: _owner.LoadedArt.Facts.Of(
+                    definition: id));
             _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
             CampOrderView? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,

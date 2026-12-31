@@ -65,8 +65,8 @@ internal sealed class InventoryPaneStash
         }
         if (items.IsEmpty)
         {
-            _layout.TextLine(parent: rows, text: kind is "Corpse" ? "Empty corpse"
-                    : kind is "Pile" ? "Empty loot pile" : "No items equipped.");
+            _layout.TextLine(parent: rows, text: _layout.Texts.Text(id: kind is "Corpse" ? "inventory.corpse.none"
+                    : kind is "Pile" ? "inventory.pile.none" : "inventory.equipment.none"));
         }
     }
 
@@ -174,7 +174,7 @@ internal sealed class InventoryPaneStash
     private void AddEmptyPage(Control board)
     {
         _gateway.RequireThread();
-        Label empty = _layout.Caption(parent: board, text: "Empty stash page", height: 0);
+        Label empty = _layout.Caption(parent: board, text: _layout.Texts.Text(id: "inventory.page.empty"), height: 0);
         empty.Name = "EmptyStashPage";
         empty.ThemeTypeVariation = "QuietLabel";
         empty.HorizontalAlignment = HorizontalAlignment.Center;
@@ -220,7 +220,7 @@ internal sealed class InventoryPaneStash
         var row = new InventoryPaneItemButton
         {
             Name = "NearbyItem_" + item.Id.ToString(provider: CultureInfo.InvariantCulture),
-            Text = _owner.Art?.Name(item: item) ?? item.Definition,
+            Text = _layout.Texts.Name(definition: item.Definition),
             Size = new Vector2(x: RowWidth, y: RowHeight),
             CustomMinimumSize = new Vector2(x: RowWidth, y: RowHeight),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin,

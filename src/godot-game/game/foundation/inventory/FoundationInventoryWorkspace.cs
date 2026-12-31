@@ -295,7 +295,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
                 or InvalidOperationException)
         {
             Close();
-            PanePopup.ShowNotice(text: "Inventory unavailable. Reopen it to try again.");
+            PanePopup.ShowNotice(text: PaneLayout.Texts.Text(id: "inventory.unavailable"));
         }
     }
 
@@ -308,7 +308,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         _art ??= new FoundationInventoryArt(gateway: _gateway);
-        _grid ??= new FoundationInventoryGrid(gateway: _gateway, art: _art);
+        _grid ??= new FoundationInventoryGrid(gateway: _gateway, art: _art, texts: PaneLayout.Texts);
         _layer = new Control
         {
             Name = "InventoryWorkspace",
@@ -468,7 +468,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         if (_model.Drag is { } drag && !PaneSend.Current(item: drag.Item))
         {
             PanePointer.CancelPreview();
-            PaneSend.ReportAction(text: InventoryPaneSend.Copy(reason: "StaleItem"), nearby: drag.External);
+            PaneSend.ReportResult(reason: "StaleItem", nearby: drag.External);
         }
 
         foreach (InventoryModelWindow bag in _model.Windows.ToArray())

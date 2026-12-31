@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -8,6 +9,8 @@ using KingdomZombies.Core.Inventory;
 using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
+using Fixture = KingdomZombies.Verification.Tests.CampPeopleFixture;
+using Kind = KingdomZombies.Foundation.Inventory.InventoryFactKind;
 
 namespace KingdomZombies.Verification.Tests;
 
@@ -55,11 +58,11 @@ public sealed class InventoryItemFactsTests
                 ];
             }
 
-            facts.Lines(definition: id).ToArray().ShouldBe(expected: expected, customMessage: id);
+            Lines(facts: facts, id: id).ToArray().ShouldBe(expected: expected, customMessage: id);
         }
 
         host.Items.Count.ShouldBe(expected: 30);
-        host.Items.Keys.Count(predicate: id => facts.Lines(definition: id).IsEmpty).ShouldBe(expected: 16);
+        host.Items.Keys.Count(predicate: id => Lines(facts: facts, id: id).IsEmpty).ShouldBe(expected: 16);
     }
 
     /// <summary>The numbers of the approved balance: seven weapons, three armor pieces and four foods.</summary>
@@ -80,7 +83,7 @@ public sealed class InventoryItemFactsTests
     [InlineData("IT-28", "Health +8", "Stamina +15")]
     public void Lines_WeaponArmorOrFood_HasItsNumbers(string id, params string[] lines)
     {
-        Packaged().Lines(definition: id).ShouldBe(expected: lines);
+        Lines(facts: Packaged(), id: id).ShouldBe(expected: lines);
     }
 
     /// <summary>
@@ -165,14 +168,40 @@ public sealed class InventoryItemFactsTests
                 """, food: """
                 {"food":[{"itemRef":"a","health":1.50,"stamina":0},{"itemRef":"f","health":0,"stamina":12.250}]}
                 """);
-        facts.Lines(definition: "a").ShouldBe(expected: ["Damage 7.5", "Stamina 2.5 per strike", "Armor 12.5%",
+        Lines(facts: facts, id: "a").ShouldBe(expected: ["Damage 7.5", "Stamina 2.5 per strike", "Armor 12.5%",
             "Health +1.5", "Stamina +0"]);
-        facts.Lines(definition: "b").ShouldBe(expected: ["Armor 100%"]);
-        facts.Lines(definition: "c").ShouldBe(expected: ["Armor 20%"]);
-        facts.Lines(definition: "d").ShouldBe(expected: ["Armor 0%"]);
-        facts.Lines(definition: "e").ShouldBe(expected: ["Damage 4", "Stamina 0 per shot"]);
-        facts.Lines(definition: "f").ShouldBe(expected: ["Health +0", "Stamina +12.25"]);
-        facts.Lines(definition: "").ShouldBeEmpty();
+        Lines(facts: facts, id: "b").ShouldBe(expected: ["Armor 100%"]);
+        Lines(facts: facts, id: "c").ShouldBe(expected: ["Armor 20%"]);
+        Lines(facts: facts, id: "d").ShouldBe(expected: ["Armor 0%"]);
+        Lines(facts: facts, id: "e").ShouldBe(expected: ["Damage 4", "Stamina 0 per shot"]);
+        Lines(facts: facts, id: "f").ShouldBe(expected: ["Health +0", "Stamina +12.25"]);
+        Lines(facts: facts, id: "").ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// A fact is a kind with its value and no text. An item that has everything has the facts in the order of the
+    /// details. A condition and a stack carry both of their numbers, and only a condition has a colour group.
+    /// </summary>
+    [Fact]
+    public void Of_ItemWithEverything_HasKindsAndValues()
+    {
+        InventoryModelItem item = Item(id: "IT-07", weight: 0.45m, stack: (2, 5), condition: (0, 160),
+                storage: (2, 3), contents: 4);
+        Packaged().Of(item: item).ShouldBe(expected:
+        [
+            new InventoryFact(kind: Kind.Damage, value: "22"), new InventoryFact(kind: Kind.ShotStamina, value: "6"),
+            new InventoryFact(kind: Kind.Weight, value: "0.9"),
+            new InventoryFact(kind: Kind.Quantity, value: "2 / 5", amount: 2, maximum: 5),
+            new InventoryFact(kind: Kind.Condition, value: "0 / 160", amount: 0, maximum: 160),
+            new InventoryFact(kind: Kind.Broken), new InventoryFact(kind: Kind.Storage, value: "2 × 3"),
+            new InventoryFact(kind: Kind.Contents, value: "4", amount: 4),
+        ]);
+        Packaged().Of(definition: "IT-04").ShouldBe(expected: [new InventoryFact(kind: Kind.Damage, value: "18"),
+            new InventoryFact(kind: Kind.StrikeStamina, value: "7")]);
+        Packaged().Of(definition: "IT-19").ShouldBe(expected: [new InventoryFact(kind: Kind.Armor, value: "20")]);
+        Packaged().Of(definition: "IT-10").ShouldBe(expected: [new InventoryFact(kind: Kind.FoodHealth, value: "30"),
+            new InventoryFact(kind: Kind.FoodStamina, value: "40")]);
+        Packaged().Of(definition: "IT-01").ShouldBeEmpty();
     }
 
     /// <summary>A document without one of its tables is refused by the name of the table.</summary>
@@ -255,12 +284,14 @@ public sealed class InventoryItemFactsTests
                 .ShouldBe(expected: "INVENTORY_FACTS armor 0");
         Read(combat: """
                 {"attacks":[{"itemRef":"a","damage":7.9e28,"staminaCost":1,"projectile":null}],"armor":[]}
-                """, food: NoFood).Lines(definition: "a").ShouldBe(expected:
-                        ["Damage 79000000000000000000000000000", "Stamina 1 per strike"]);
+                """, food: NoFood).Of(definition: "a").Select(selector: fact => fact.Value).ShouldBe(expected:
+                        ["79000000000000000000000000000", "1"]);
     }
 
     private const string NoCombat = "{\"attacks\":[],\"armor\":[]}";
     private const string NoFood = "{\"food\":[]}";
+
+    private static readonly InventoryTexts _texts = new(copy: Fixture.English);
 
     private static InventoryItemFacts Packaged()
     {
@@ -297,13 +328,27 @@ public sealed class InventoryItemFactsTests
             (decimal now, decimal most)? condition = null, (int width, int height)? storage = null,
             int? contents = null)
     {
-        return Packaged().Details(name: name, item: new InventoryModelItem(id: 1, stamp: "", definition: id, name: id,
-                icon: "", quantity: stack?.quantity ?? 1, maxStack: stack?.most ?? 1, weight: weight,
-                condition: condition?.now, maximumCondition: condition?.most, width: 1, height: 1,
-                storageWidth: storage?.width, storageHeight: storage?.height, equipmentSlot: "", food: false,
-                rotatable: true, location: new InventoryModelLocation(kind: "container"))
+        return _texts.Details(name: name, facts: Packaged().Of(item: Item(id: id, weight: weight, stack: stack,
+                condition: condition, storage: storage, contents: contents)));
+    }
+
+    private static InventoryModelItem Item(string id, decimal weight, (int quantity, int most)? stack = null,
+            (decimal now, decimal most)? condition = null, (int width, int height)? storage = null,
+            int? contents = null)
+    {
+        return new InventoryModelItem(id: 1, stamp: "", definition: id, name: id, icon: "",
+                quantity: stack?.quantity ?? 1, maxStack: stack?.most ?? 1, weight: weight, condition: condition?.now,
+                maximumCondition: condition?.most, width: 1, height: 1, storageWidth: storage?.width,
+                storageHeight: storage?.height, equipmentSlot: "", food: false, rotatable: true,
+                location: new InventoryModelLocation(kind: "container"))
         {
             Contents = contents,
-        });
+        };
+    }
+
+    /// <summary>Gets the number lines of an item as the player reads them.</summary>
+    private static ImmutableArray<string> Lines(InventoryItemFacts facts, string id)
+    {
+        return _texts.Lines(facts: facts.Of(definition: id));
     }
 }

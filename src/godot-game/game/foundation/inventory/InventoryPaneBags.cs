@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -47,7 +48,7 @@ internal sealed class InventoryPaneBags
                 external: external);
         if (requested.Length >= FoundationProtocol.MaximumWindowSelectors && !requested.Contains(item: item.Id))
         {
-            _send.ReportAction(text: "Close a bag before opening another.", nearby: external);
+            _send.ReportAction(text: _layout.Texts.Text(id: "inventory.bag.limit-open"), nearby: external);
             return;
         }
 
@@ -190,13 +191,19 @@ internal sealed class InventoryPaneBags
                 provider: CultureInfo.InvariantCulture), frame: frame, opacity: 1);
         panel.ZIndex = InventoryLayers.BagWindow;
         _bagPanels[window.Item.Id] = panel;
-        string title = _owner.Art?.Name(item: window.Item) ?? window.Item.Definition;
-        var grip = new Button { Name = "MoveBag", Text = title, TooltipText = "Move " + title };
+        string title = _layout.Texts.Name(definition: window.Item.Definition);
+        var grip = new Button
+        {
+            Name = "MoveBag",
+            Text = title,
+            TooltipText = _layout.Texts.Format(id: "inventory.bag.move",
+                    arguments: CampCopyArgument.Label(name: "name", value: title)),
+        };
         _owner.PaneScreen.TapeButton(button: grip);
         panel.AddChild(node: grip);
         grip.GuiInput += input => Grip(window: window, input: input);
         Button close = _layout.ButtonAt(parent: panel, name: "CloseBag_" + window.Item.Id.ToString(
-                provider: CultureInfo.InvariantCulture), text: "Close bag",
+                provider: CultureInfo.InvariantCulture), text: _layout.Texts.Text(id: "inventory.bag.close"),
                 at: new InventoryModelRect(x: 0, y: HeaderTop, width: 0, height: HeaderHeight),
                 action: () => CloseBag(id: window.Item.Id));
         float closeLeft = frame.Width - 8 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X);
@@ -204,9 +211,10 @@ internal sealed class InventoryPaneBags
         _layout.Flow(left: 8, top: HeaderTop, height: HeaderHeight, controls: [grip]);
         _layout.Flow(left: closeLeft, top: HeaderTop, height: HeaderHeight, controls: [close]);
         ImmutableArray<long> ancestors = Ancestors(window: window);
-        string place = (window.External ? "Nearby" : "Carried") + " / " + title;
-        Label path = _layout.Message(parent: panel, text: place + " · Depth "
-                + ancestors.Length.ToString(provider: CultureInfo.InvariantCulture),
+        Label path = _layout.Message(parent: panel, text: _layout.Texts.Format(
+                id: window.External ? "inventory.bag.nearby" : "inventory.bag.carried",
+                arguments: [CampCopyArgument.Label(name: "name", value: title),
+                    CampCopyArgument.Integer(name: "number", value: ancestors.Length)]),
                 at: new InventoryModelRect(x: 12, y: 46, width: frame.Width - 24, height: 28));
         path.ThemeTypeVariation = "QuietLabel";
         VBoxContainer content = _layout.ScrollFlow(parent: panel, name: "BagStorage",
@@ -218,12 +226,12 @@ internal sealed class InventoryPaneBags
                     clip: content.GetParent() as ScrollContainer);
             if (view.Rows.IsEmpty)
             {
-                _layout.TextLine(parent: content, text: "Empty container");
+                _layout.TextLine(parent: content, text: _layout.Texts.Text(id: "inventory.bag.empty"));
             }
         }
         else
         {
-            _layout.TextLine(parent: content, text: "Opening inventory…");
+            _layout.TextLine(parent: content, text: _layout.Texts.Text(id: "inventory.opening"));
         }
     }
 

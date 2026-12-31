@@ -144,6 +144,7 @@ test('an entry of the list without a match is a finding', () => {
 
 test('no player text stands in code outside the listed places, and each key has its rows', () => {
   const allow = JSON.parse(fs.readFileSync(path.join(__dirname, 'allow.json'), 'utf8'));
+  assert.deepEqual(allow, [], 'no place may have a text of its own any more');
   const result = check({ root: ROOT, allow });
   assert.deepEqual(result.lines, []);
   assert.equal(result.passed, true);

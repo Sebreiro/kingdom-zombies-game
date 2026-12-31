@@ -1,12 +1,10 @@
-using System;
-using System.Collections.Frozen;
 using System.IO;
 using System.Text.Json;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Inventory;
 
-/// <summary>Reads what the rule files say about the items: their names and their numbers.</summary>
+/// <summary>Reads what the rule files say about the numbers of the items.</summary>
 internal static class InventoryRules
 {
     /// <summary>Reads the numbers of the items: the damage, the stamina cost, the armor and the food.</summary>
@@ -14,16 +12,6 @@ internal static class InventoryRules
     {
         return InventoryItemFacts.Read(combat: Read(rules: rules, path: "content/config/combat.json"),
                 food: Read(rules: rules, path: "content/config/food-wildlife.json"));
-    }
-
-    /// <summary>Reads the name of each item.</summary>
-    internal static FrozenDictionary<string, string> Names(RuleSource rules)
-    {
-        return Read(rules: rules, path: "content/config/items.json").GetProperty(propertyName: "definitions")
-                .EnumerateArray().ToFrozenDictionary(keySelector: item =>
-                        item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
-                                item.GetProperty(propertyName: "name").GetString() ?? "",
-                        comparer: StringComparer.Ordinal);
     }
 
     /// <summary>Gets the bytes of a document and refuses one that is missing, empty or too large.</summary>

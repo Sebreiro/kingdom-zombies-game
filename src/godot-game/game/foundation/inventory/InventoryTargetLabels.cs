@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -14,11 +15,16 @@ namespace KingdomZombies.Foundation.Inventory;
 /// </summary>
 internal sealed class InventoryTargetLabels
 {
+    internal InventoryTargetLabels(InventoryTexts texts)
+    {
+        _texts = texts;
+    }
+
     internal string Label((string kind, string id) target, FoundationRunReadback? readback)
     {
         if (target.kind is "Stash")
         {
-            return "Camp stash";
+            return _texts.Text(id: "inventory.target.stash");
         }
 
         if (readback is not null && !StringComparer.Ordinal.Equals(x: readback.Roster.SessionId, y: _session))
@@ -34,8 +40,14 @@ internal sealed class InventoryTargetLabels
             _numbers.Add(key: target, value: number);
         }
 
-        string name = target.kind switch { "Npc" => "Survivor", "Pile" => "Loot pile", _ => target.kind };
-        return name + " " + number.ToString(provider: CultureInfo.InvariantCulture);
+        string name = target.kind switch
+        {
+            "Npc" => _texts.Text(id: "inventory.target.survivor"),
+            "Pile" => _texts.Text(id: "inventory.target.pile"),
+            _ => _texts.Text(id: "inventory.target.corpse"),
+        };
+        return _texts.Format(id: "inventory.target.numbered", arguments: [CampCopyArgument.Label(name: "name",
+                value: name), CampCopyArgument.Integer(name: "number", value: number)]);
     }
 
     /// <summary>
@@ -58,6 +70,7 @@ internal sealed class InventoryTargetLabels
                 provider: CultureInfo.InvariantCulture, result: out long number) && number > 0 ? number : null;
     }
 
+    private readonly InventoryTexts _texts;
     private readonly Dictionary<(string kind, string id), long> _numbers = [];
     private string _session = "";
 

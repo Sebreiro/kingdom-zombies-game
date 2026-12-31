@@ -1529,7 +1529,7 @@
           "id": "items.definitions.0.name",
           "path": "/definitions/0/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Money",
           "allowed": {
@@ -1955,7 +1955,7 @@
           "id": "items.definitions.1.name",
           "path": "/definitions/1/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Arrows",
           "allowed": {
@@ -2392,7 +2392,7 @@
           "id": "items.definitions.2.name",
           "path": "/definitions/2/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Knife",
           "allowed": {
@@ -2833,7 +2833,7 @@
           "id": "items.definitions.3.name",
           "path": "/definitions/3/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Wooden club",
           "allowed": {
@@ -3274,7 +3274,7 @@
           "id": "items.definitions.4.name",
           "path": "/definitions/4/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Machete",
           "allowed": {
@@ -3715,7 +3715,7 @@
           "id": "items.definitions.5.name",
           "path": "/definitions/5/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Metal bat",
           "allowed": {
@@ -4156,7 +4156,7 @@
           "id": "items.definitions.6.name",
           "path": "/definitions/6/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Bow",
           "allowed": {
@@ -4597,7 +4597,7 @@
           "id": "items.definitions.7.name",
           "path": "/definitions/7/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Berries",
           "allowed": {
@@ -5030,7 +5030,7 @@
           "id": "items.definitions.8.name",
           "path": "/definitions/8/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Fruit",
           "allowed": {
@@ -5463,7 +5463,7 @@
           "id": "items.definitions.9.name",
           "path": "/definitions/9/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Meat",
           "allowed": {
@@ -5899,7 +5899,7 @@
           "id": "items.definitions.10.name",
           "path": "/definitions/10/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Basic shirt",
           "allowed": {
@@ -6393,7 +6393,7 @@
           "id": "items.definitions.11.name",
           "path": "/definitions/11/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Trousers",
           "allowed": {
@@ -6887,7 +6887,7 @@
           "id": "items.definitions.12.name",
           "path": "/definitions/12/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Coat",
           "allowed": {
@@ -7378,7 +7378,7 @@
           "id": "items.definitions.13.name",
           "path": "/definitions/13/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Cap",
           "allowed": {
@@ -7815,7 +7815,7 @@
           "id": "items.definitions.14.name",
           "path": "/definitions/14/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Face covering",
           "allowed": {
@@ -8252,7 +8252,7 @@
           "id": "items.definitions.15.name",
           "path": "/definitions/15/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Gloves",
           "allowed": {
@@ -8689,7 +8689,7 @@
           "id": "items.definitions.16.name",
           "path": "/definitions/16/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Boots",
           "allowed": {
@@ -9126,7 +9126,7 @@
           "id": "items.definitions.17.name",
           "path": "/definitions/17/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Protective helmet",
           "allowed": {
@@ -9567,7 +9567,7 @@
           "id": "items.definitions.18.name",
           "path": "/definitions/18/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Improvised body armor",
           "allowed": {
@@ -10008,7 +10008,7 @@
           "id": "items.definitions.19.name",
           "path": "/definitions/19/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Plated body armor",
           "allowed": {
@@ -10452,7 +10452,7 @@
           "id": "items.definitions.20.name",
           "path": "/definitions/20/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Belt with pouches",
           "allowed": {
@@ -10946,7 +10946,7 @@
           "id": "items.definitions.21.name",
           "path": "/definitions/21/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Small pouch",
           "allowed": {
@@ -11429,7 +11429,7 @@
           "id": "items.definitions.22.name",
           "path": "/definitions/22/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Small backpack",
           "allowed": {
@@ -11923,7 +11923,7 @@
           "id": "items.definitions.23.name",
           "path": "/definitions/23/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Field backpack",
           "allowed": {
@@ -12415,7 +12415,7 @@
           "id": "items.definitions.24.name",
           "path": "/definitions/24/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Hammer",
           "allowed": {
@@ -12859,7 +12859,7 @@
           "id": "items.definitions.25.name",
           "path": "/definitions/25/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Axe",
           "allowed": {
@@ -13303,7 +13303,7 @@
           "id": "items.definitions.26.name",
           "path": "/definitions/26/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Wood",
           "allowed": {
@@ -13731,7 +13731,7 @@
           "id": "items.definitions.27.name",
           "path": "/definitions/27/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Potatoes",
           "allowed": {
@@ -14167,7 +14167,7 @@
           "id": "items.definitions.28.name",
           "path": "/definitions/28/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Metal scraps",
           "allowed": {
@@ -14595,7 +14595,7 @@
           "id": "items.definitions.29.name",
           "path": "/definitions/29/name",
           "type": "string",
-          "meaning": "Human-readable English baseline label",
+          "meaning": "English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.",
           "unit": "text",
           "default": "Cloak",
           "allowed": {

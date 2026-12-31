@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
@@ -39,7 +40,7 @@ internal sealed class InventoryPaneStorage
 
         InventoryScreenFrames frames = _owner.PaneScreen.Frames;
         _owner.PaneScreen.Heading(parent: _owner.Content, panel: frames.Equipment, name: "Equipment",
-                title: _owner.PaneScreen.PlayerName(), note: "Equipment");
+                title: _owner.PaneScreen.PlayerName(), note: _layout.Texts.Text(id: "inventory.equipment.title"));
         InventoryModelRect figure = frames.Figure;
         ImmutableArray<InventoryModelItem> equipment = Items(view: _owner.Own);
         _owner.Content.AddChild(node: _owner.Art.Figure.Build(position: new Vector2(x: figure.X, y: figure.Y),
@@ -71,14 +72,14 @@ internal sealed class InventoryPaneStorage
         InventoryModelItem[] storage = [.. Items(view: _owner.Own)
                 .Where(predicate: item => item.StorageWidth.HasValue)];
         _owner.PaneScreen.Heading(parent: _owner.Content, panel: frames.Carried, name: "Carried",
-                title: "Carried storage", note: InventoryPaneTarget.Count(value: storage.Length)
-                        + (storage.Length == 1 ? " storage" : " storages"));
+                title: _layout.Texts.Text(id: "inventory.carried.title"), note: _layout.Texts.Format(
+                        id: "inventory.carried.count",
+                        arguments: CampCopyArgument.Integer(name: "count", value: storage.Length)));
         VBoxContainer content = _owner.PaneScroll.Add(parent: _owner.Content, name: "CarriedStorage",
                 at: frames.CarriedArea, view: "own");
         if (storage.Length == 0)
         {
-            _layout.TextLine(parent: content,
-                    text: "No storage equipped.\nEquip clothing, a belt or a backpack with storage.");
+            _layout.TextLine(parent: content, text: _layout.Texts.Text(id: "inventory.carried.none"));
         }
 
         AddStorages(parent: content, storages: storage, external: false, token: 0);
@@ -92,12 +93,15 @@ internal sealed class InventoryPaneStorage
             long token, InventoryModelRect frame, ScrollContainer? clip = null)
     {
         _gateway.RequireThread();
-        string label = SlotName(slot: slot);
+        string label = _layout.Texts.Slot(slot: slot);
+        string empty = _layout.Texts.Format(id: "inventory.slot.empty",
+                arguments: CampCopyArgument.Label(name: "label", value: label));
         Button button = item is null ? new Button() : new InventoryPaneItemButton { Slot = label };
         button.Name = (token > 0 ? "nearby_" : "") + kind + "_" + slot;
-        button.TooltipText = item is null ? label + " empty" : "";
-        button.AccessibilityName = item is null ? label + " empty"
-                : label + " · " + (_owner.Art?.Name(item: item) ?? item.Definition);
+        button.TooltipText = item is null ? empty : "";
+        button.AccessibilityName = item is null ? empty : _layout.Texts.Format(id: "inventory.slot.filled",
+                arguments: [CampCopyArgument.Label(name: "label", value: label), CampCopyArgument.Label(name: "name",
+                        value: _layout.Texts.Name(definition: item.Definition))]);
         _layout.Put(control: button, frame: frame);
         parent.AddChild(node: button);
         SlotText(slot: button, name: "Label", text: label,
@@ -106,8 +110,9 @@ internal sealed class InventoryPaneStorage
         _owner.Grid?.FillSlot(button: button, item: item);
         if (item is null)
         {
-            SlotText(slot: button, name: "Empty", text: "Empty", at: frame with { X = 0, Y = 0 },
-                    color: StylePalette.TextDisabled, alignment: HorizontalAlignment.Center);
+            SlotText(slot: button, name: "Empty", text: _layout.Texts.Text(id: "inventory.slot.none"),
+                    at: frame with { X = 0, Y = 0 }, color: StylePalette.TextDisabled,
+                    alignment: HorizontalAlignment.Center);
         }
         else
         {
@@ -116,7 +121,7 @@ internal sealed class InventoryPaneStorage
                     token: token, input: input);
             if (item.MaximumCondition > 0 && item.Condition <= 0)
             {
-                SlotText(slot: button, name: "Broken", text: "× Broken",
+                SlotText(slot: button, name: "Broken", text: _layout.Texts.Text(id: "inventory.slot.broken"),
                         at: new InventoryModelRect(x: 4, y: frame.Height - 21, width: frame.Width - 8, height: 14),
                         color: StylePalette.Bad, alignment: HorizontalAlignment.Center);
             }
@@ -227,7 +232,7 @@ internal sealed class InventoryPaneStorage
         };
         block.AddThemeConstantOverride(name: "separation", constant: 4);
         parent.AddChild(node: block);
-        AddStorageTitle(block: block, name: _owner.Art?.Name(item: item) ?? item.Definition,
+        AddStorageTitle(block: block, name: _layout.Texts.Name(definition: item.Definition),
                 used: grid is null ? "" : InventoryItemLabels.Used(grid: grid));
         if (grid is not null)
         {
@@ -239,7 +244,7 @@ internal sealed class InventoryPaneStorage
                 .Contains(item: item.Id);
         Label reason = _layout.TextLine(parent: block, text: "");
         reason.CustomMinimumSize = new Vector2(x: MessageWidth, y: 0);
-        reason.Text = requested ? "Opening inventory…" : "Close a bag to see this inventory.";
+        reason.Text = _layout.Texts.Text(id: requested ? "inventory.opening" : "inventory.bag.limit");
     }
 
     /// <summary>Adds the title row of a storage: its name at the left, the used and all cells at the right.</summary>
@@ -268,7 +273,8 @@ internal sealed class InventoryPaneStorage
             return;
         }
 
-        Label label = _layout.Caption(parent: _owner.Content, text: "Quick", height: 0);
+        Label label = _layout.Caption(parent: _owner.Content, text: _layout.Texts.Text(id: "inventory.quick.title"),
+                height: 0);
         label.Name = "QuickLabel";
         label.ThemeTypeVariation = "QuietLabel";
         _layout.Put(control: label, frame: _owner.PaneScreen.Frames.QuickLabel);
@@ -284,8 +290,9 @@ internal sealed class InventoryPaneStorage
             {
                 Name = "Quick_" + title,
                 AccessibilityName = title,
-                TooltipText = reference.ValueKind == JsonValueKind.Object
-                        ? "Slot " + title + " assigned" : "Slot " + title + " empty. Drag carried food here.",
+                TooltipText = _layout.Texts.Format(id: reference.ValueKind == JsonValueKind.Object
+                        ? "inventory.quick.assigned" : "inventory.quick.empty",
+                        arguments: CampCopyArgument.Integer(name: "number", value: slot)),
             };
             _layout.Put(control: button, frame: _owner.PaneScreen.Frames.QuickSlot(number: slot));
             _owner.Content.AddChild(node: button);
@@ -339,17 +346,5 @@ internal sealed class InventoryPaneStorage
         label.AddThemeConstantOverride(name: "outline_size", constant: 3);
         slot.AddChild(node: label);
         _layout.Put(control: label, frame: at);
-    }
-
-    private static string SlotName(string slot)
-    {
-        return slot switch
-        {
-            "body-armor" => "Body armor",
-            "torso-clothing" => "Torso clothing",
-            "left-hand" => "Left hand",
-            "right-hand" => "Right hand",
-            _ => char.ToUpperInvariant(c: slot[0]) + slot[1..],
-        };
     }
 }

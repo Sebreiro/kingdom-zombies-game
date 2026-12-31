@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
@@ -23,9 +22,6 @@ internal static class RootResources
 
     /// <summary>Gets the numbers of the items by the rules that count now.</summary>
     internal static InventoryItemFacts Facts => _facts.Value;
-
-    /// <summary>Gets the names of the items by the rules that count now.</summary>
-    internal static FrozenDictionary<string, string> Names => _names.Value;
 
     /// <summary>
     /// Reads each file once. A file that cannot be opened or that ends early gives null, an empty one an empty array,
@@ -77,8 +73,6 @@ internal static class RootResources
 
     private static readonly RuleCache<InventoryItemFacts> _facts = new(source: Rules, build: () =>
             InventoryRules.Facts(rules: Rules));
-    private static readonly RuleCache<FrozenDictionary<string, string>> _names = new(source: Rules, build: () =>
-            InventoryRules.Names(rules: Rules));
 
     /// <summary>Reads a whole file of the game. One that is missing or that ends early gives null.</summary>
     private static byte[]? Packaged(string path)

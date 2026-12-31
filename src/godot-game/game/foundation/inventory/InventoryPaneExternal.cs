@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -204,9 +205,8 @@ internal sealed class InventoryPaneExternal
     internal string NearbyStatus()
     {
         return _highlight?.more is > 0 and { } count && _externalFeedback.Length == 0
-                ? InventoryPaneTarget.Count(value: count)
-                        + (count == 1 ? " more page affected." : " more pages affected.")
-                : _externalFeedback;
+                ? _owner.PaneLayout.Texts.Format(id: "inventory.nearby.more",
+                        arguments: CampCopyArgument.Integer(name: "count", value: count)) : _externalFeedback;
     }
 
     private readonly FoundationInventoryWorkspace _owner;

@@ -23,6 +23,7 @@ internal sealed class HudPaneActions
     {
         _owner = owner;
         _copy = copy;
+        _texts = new InventoryTexts(copy: copy);
         _gateway = gateway;
         _names = names;
         _open = open;
@@ -128,6 +129,7 @@ internal sealed class HudPaneActions
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
+    private readonly InventoryTexts _texts;
     private readonly ControlNames _names;
     private readonly Action _open;
     private Control? _row;
@@ -187,7 +189,7 @@ internal sealed class HudPaneActions
         }
 
         tile.Icon.Texture = item is null ? null : _owner.RunArt?.Icon(definition: item.Definition);
-        string name = item is null ? "" : _owner.RunArt?.Name(definition: item.Definition) ?? item.Definition;
+        string name = item is null ? "" : _texts.Name(definition: item.Definition);
         tile.Value.Position = item is null ? new Vector2(x: 4, y: 23) : new Vector2(x: 34, y: 21);
         tile.Value.Size = new Vector2(x: item is null ? tile.Width - 8 : tile.Width - 39, y: 22);
         tile.Value.TextOverrunBehavior = item is null ? TextServer.OverrunBehavior.NoTrimming
@@ -269,8 +271,8 @@ internal sealed class HudPaneActions
     private string Facts(string definition)
     {
         return _owner.RunArt is { } art
-                ? string.Concat(values: art.Facts.Lines(definition: definition).Select(selector: line => "\n" + line))
-                : "";
+                ? string.Concat(values: _texts.Lines(facts: art.Facts.Of(definition: definition)).Select(
+                        selector: line => "\n" + line)) : "";
     }
 
     /// <summary>

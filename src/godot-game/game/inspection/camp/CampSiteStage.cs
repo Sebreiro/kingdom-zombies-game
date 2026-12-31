@@ -150,7 +150,7 @@ internal sealed class CampSiteStage
         var sites = new FoundationCampSites
         {
             Facts = CampBuildingLoader.Load(gateway: _gateway),
-            ItemLines = id => _frame.Art.Facts.Lines(definition: id),
+            ItemLines = id => new InventoryTexts(copy: _frame.Copy).Lines(facts: _frame.Art.Facts.Of(definition: id)),
         };
         CampOrderView view = sites.Build(copy: _frame.Copy, readback: readback, epoch: CampJobWire.Epoch,
                 survivor: sample.Camp.Player, generation: CampJobWire.Epoch, site: sample.Id, result: null,

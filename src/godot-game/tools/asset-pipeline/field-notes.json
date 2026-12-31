@@ -216,7 +216,7 @@
     "/definitions/*/appearance/canonicalIcon": {"text":"any"},
     "/definitions/*/appearance/pack": {"text":"any"},
     "/definitions/*/appearance/fitItem": {"with":["content/config/items.json/definitions/*/appearance/fitFile"]},
-    "/definitions/*/name": {"text":"any"}
+    "/definitions/*/name": {"purpose":"English name of the item for a reader of this file. No screen of a run shows it: the game takes the name item.<item>.name from its text catalog.","text":"any"}
   },
   "jobs.json": {
     "": {"purpose":"The people of the camp: the price of a recruit, the jobs, their tools and work, and the rules for hauling and for squads."},

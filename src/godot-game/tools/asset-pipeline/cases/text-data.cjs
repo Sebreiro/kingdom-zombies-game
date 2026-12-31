@@ -314,7 +314,7 @@ const PLAYER_COPY={
  'inventory.fact.damage':'Damage {shown}','inventory.fact.stamina.strike':'Stamina {shown} per strike','inventory.fact.stamina.shot':'Stamina {shown} per shot',
  'inventory.fact.armor':'Armor {shown}%','inventory.fact.food.health':'Health +{shown}','inventory.fact.food.stamina':'Stamina +{shown}','inventory.fact.weight':'Weight {shown} kg',
  'inventory.fact.quantity':'Quantity {number} / {total}','inventory.fact.condition':'Durability {shown}','inventory.fact.storage':'Storage {shown}','inventory.fact.broken':'Broken',
- 'inventory.fact.holds':'Holds {shown}','inventory.fact.holds.none':'Holds nothing','inventory.value.weight':'{shown} kg','inventory.value.items':{text:'{count} items',one:'{count} item'},
+ 'inventory.fact.holds':'Holds {shown}','inventory.value.nothing':'nothing','inventory.value.items':{text:'{count} items',one:'{count} item'},
  'inventory.short.IT-04':'Club','inventory.short.IT-06':'Bat','inventory.short.IT-11':'Shirt','inventory.short.IT-15':'Mask','inventory.short.IT-18':'Helmet',
  'inventory.short.IT-19':'Light armor','inventory.short.IT-20':'Plated armor','inventory.short.IT-21':'Belt','inventory.short.IT-22':'Pouch','inventory.short.IT-23':'Small pack',
  'inventory.short.IT-24':'Field pack','inventory.short.IT-28':'Potato','inventory.short.IT-29':'Scraps'

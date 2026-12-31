@@ -1018,3 +1018,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** describe the scripts once more; make one tool of them
 - **Chosen:** one tool, `tools/asset-pipeline/content-chain.cjs`, with a self-test in `basic.repository`. It writes the pages of the fields too, also those that had no generator. The bindings stay a step of their own, because they want a clean tree and an own commit.
 - **Follow-up:** none
+
+## U-115: Item names come from the text catalog only
+
+- **Step:** execute 09-19, task 1
+- **Kind:** design
+- **Question or problem:** The inventory took the names of items from the field `name` in `items.json`. The catalog has the same names since 09-18, so one of the two places is no longer shown.
+- **Options:** (a) keep the field as the source and do not translate names; (b) take the catalog and leave the field in the file with an honest note; (c) remove the field from `items.json`.
+- **Chosen:** (b). A name must be translatable. Removing the field would change the format of a file that players edit and that saves carry.
+- **Follow-up:** The field page says that no screen of a run shows this name.
+
+## U-116: "Holds nothing" is a value and not a row of its own
+
+- **Step:** execute 09-19, task 1
+- **Kind:** technical
+- **Question or problem:** The catalog had one row for "Holds nothing" and one for "Holds {shown}". The details show the words left and the value right, and nothing in the first row says where the value begins. The row "{shown} kg" was used by no code, because the row of the weight has the unit itself.
+- **Options:** (a) split the text at a space, which breaks in other languages; (b) rename the first row to the value "nothing"; (c) show "Holds nothing" without a value on the right.
+- **Chosen:** (b), and the unused row is gone. The text on the screen is the same as before. The catalog has one row less (839 instead of 840 required rows).
+- **Follow-up:** none

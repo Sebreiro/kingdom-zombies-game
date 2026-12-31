@@ -7066,17 +7066,6 @@
       ]
     },
     {
-      "id": "inventory.fact.holds.none",
-      "text": "Holds nothing — Extended inspection label: Holds nothing",
-      "placeholders": {},
-      "sources": [
-        {
-          "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
-          "path": "Copywriting Contract"
-        }
-      ]
-    },
-    {
       "id": "inventory.fact.quantity",
       "text": "Quantity {number} / {total} — Extended inspection label: Quantity {number} / {total}",
       "placeholders": {
@@ -8902,11 +8891,9 @@
       }
     },
     {
-      "id": "inventory.value.weight",
-      "text": "{shown} kg — Extended inspection label: {shown} kg",
-      "placeholders": {
-        "shown": "text"
-      },
+      "id": "inventory.value.nothing",
+      "text": "nothing — Extended inspection label: nothing",
+      "placeholders": {},
       "sources": [
         {
           "file": ".planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md",
