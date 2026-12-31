@@ -530,10 +530,13 @@ async function bootUnmodified(state, directory) {
 
 const inMenu = row => row.profile?.PlayerId && !row.ready;
 
-// The exit saves that the probe found after each leave.
+// The exit saves that the probe found after each leave. The last piece is no whole line yet.
 const savesMark = 'PACKAGED_EXIT_SAVES ';
-const exitSaves = output => output.split(/\r?\n/).filter(line => line.startsWith(savesMark))
+const exitSaves = output => output.split(/\r?\n/).slice(0, -1).filter(line => line.startsWith(savesMark))
   .map(line => JSON.parse(line.slice(savesMark.length)));
+// The record shows the menu one frame before the probe looks for the saves, so the end needs both.
+const leftAgain = (peer, continued) => row => row.frame > continued.frame && inMenu(row)
+  && exitSaves(peer.output).length > 1;
 
 // The probe presses Start in its first frame, so a role that plays shows its menu only after the run. Each wait follows
 // the order of the probe and has its own limit; bootUnmodified proves the menu before a run.
@@ -566,7 +569,7 @@ async function launchScenario(state, role, directory, diagnostic) {
         'the exit save loaded without debug code');
       assert(started.persistence.RunId, 'a packaged run has an ID');
       assert.equal(continued.persistence.RunId, started.persistence.RunId, 'the loaded run is the same one');
-      menu = await wait(peer, row => row.frame > continued.frame && inMenu(row), 'menu after the loaded run');
+      menu = await wait(peer, leftAgain(peer, continued), 'menu and exit saves after the loaded run');
       assert.deepEqual(exitSaves(peer.output), [['00000001-exit.kzsave'], ['00000002-exit.kzsave']],
         'one exit save after each leave');
       const marker = peer.output.split(/\r?\n/).find(line => line.startsWith('PACKAGED_GAMEPLAY_RESOURCES '));
@@ -667,5 +670,5 @@ async function packaged(state) {
 }
 
 module.exports = {open, reset() {}, close() {}, cases: {[id]: packaged},
-  helpers: {expectedArt, verifyArt, gameplayProbe, assetPaths, expectedConfig, exitSaves}};
+  helpers: {expectedArt, verifyArt, gameplayProbe, assetPaths, expectedConfig, exitSaves, leftAgain}};
 

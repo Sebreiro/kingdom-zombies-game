@@ -2745,6 +2745,20 @@ test('PackagedProbe_Leave_WaitsForTheMenuAndLoadsTheExitSave', () => {
   assert.deepEqual(exitSaves('x\r\nPACKAGED_EXIT_SAVES ["a"]\nPACKAGED_EXIT_SAVES []\n'), [['a'], []]);
 });
 
+// The record can show the menu before the output of the probe has the line of the second leave.
+test('PackagedProbe_SecondLeave_NeedsTheMenuAndBothLines', () => {
+  const {exitSaves, leftAgain} = require('./survivors-packaged.cjs').helpers;
+  const row = {frame: 9, profile: {PlayerId: 'p'}, ready: false};
+  const first = 'PACKAGED_EXIT_SAVES ["1"]\n', second = 'PACKAGED_EXIT_SAVES ["2"]';
+  const ends = (output, change = {}) => leftAgain({output}, {frame: 8})({...row, ...change});
+  assert.equal(ends(first), false);
+  assert.equal(ends(first + second), false, 'half a line is no answer');
+  assert.deepEqual(exitSaves(first + second), [['1']]);
+  assert.equal(ends(first + second + '\n'), true);
+  assert.equal(ends(first + second + '\n', {ready: true}), false);
+  assert.equal(ends(first + second + '\n', {frame: 8}), false);
+});
+
 // A failed start stays on the settings of the run. The probe leaves them with Back, and only then the main menu can
 // take the Quit of the driver. A load shows the locked settings before its world.
 test('PackagedProbe_FailedStartAndLoad_GoThroughTheSettings', () => {

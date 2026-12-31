@@ -1180,3 +1180,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** another name for the driver, or another one for the helpers. For the label: only its place, or also its text
 - **Chosen:** the helpers are now `persistence-guests.cjs`. The record of an actor has the new value `nameText`. The row compares the seven entries by their names. In the form for four players `guest-2` is the guest whose process is killed. In `persistence.lan.loss` the two hits come one after the other, each behind the inventory of the player who is hit, because one stand-in cannot hit the player who stands behind the other. Both kills have the case ID `persistence.lan.loss`
 - **Follow-up:** none
+
+## U-133: The packaged row waits for the output of its probe
+
+- **Step:** execute 09-22, task 2
+- **Kind:** failure, a test was wrong
+- **Question or problem:** The first real run of `survivors.packaged` was red with "one exit save after each leave". Run `72453a52-f796-4ff1-bfd6-8807ebf7c399` has the proof that the game was right: `normal/console.log` has both lines, `["00000001-exit.kzsave"]` and `["00000002-exit.kzsave"]`, and the second save lies in the folder of the run. The driver waited only for the frame record of the menu. The probe looks for the saves one frame later, so its second line came after the comparison
+- **Options:** wait a fixed time; let the wait ask for the menu and for the second line
+- **Chosen:** the second one. The limit of the wait and the expected names stay the same. A line that is not whole yet does not count. `PackagedProbe_SecondLeave_NeedsTheMenuAndBothLines` covers it
+- **Follow-up:** none
