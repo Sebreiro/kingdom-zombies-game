@@ -96,7 +96,7 @@ public sealed partial class FoundationRoot : Control
                     echo: received.Echo);
         }
 
-        bool handled = _flow?.HoldsInput == true && @event is not InputEventMouseMotion
+        bool handled = _flow is { } flow && Holds(flow: flow, input: @event)
                 || _flow?.Screens.Route(input: @event) == true || _scene.Route(input: @event);
         if (handled)
         {
@@ -230,6 +230,14 @@ public sealed partial class FoundationRoot : Control
                 modified: RootPlaces.Modified), release: RootPlaces.Release(),
                 unixSeconds: () => (long)Time.GetUnixTimeFromSystem(),
                 log: text => GD.Print(what: "Saves: " + text));
+    }
+
+    /// <summary>Gets whether an input is lost, because the player is or was just now on the way out of a run.</summary>
+    private static bool Holds(RunFlow flow, InputEvent input)
+    {
+        return flow.HoldsInput && input is not InputEventMouseMotion
+                || input is InputEventMouseButton { Pressed: true } press
+                        && flow.IsOldClick(second: press.DoubleClick);
     }
 
     /// <summary>Presses the button with the focus for a key that no part of a run took.</summary>

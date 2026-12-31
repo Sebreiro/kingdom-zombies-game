@@ -39,9 +39,13 @@ internal sealed class LocalProfileService : IIdentityService
         return Execute(operation: "select", value: playerId);
     }
 
+    /// <summary>
+    /// Gives the present profile a name. A name of which nothing shows is refused like an empty one, because the file
+    /// of the profiles is refused with such a name in it.
+    /// </summary>
     public bool Rename(string displayName)
     {
-        if (string.IsNullOrWhiteSpace(value: displayName))
+        if (string.IsNullOrWhiteSpace(value: FoundationDisplay.Line(value: displayName)))
         {
             FailureReason = "menu.profile.name-needed";
             return false;

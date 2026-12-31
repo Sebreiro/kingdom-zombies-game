@@ -85,6 +85,12 @@ internal sealed class RunFlow
     /// <summary>Gets whether the player is on the way out, so that no click and no key may reach anything.</summary>
     internal bool HoldsInput => _exit.HoldsInput;
 
+    /// <summary>Gets whether a press of the mouse still belongs to the button that ended the run.</summary>
+    internal bool IsOldClick(bool second)
+    {
+        return _exit.IsOldClick(second: second);
+    }
+
     /// <summary>Opens the settings of a new run. Start there begins it.</summary>
     internal void NewRun(bool hosted)
     {

@@ -1387,3 +1387,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** compare the time of the world before and after each update too; show it to the host only and keep the judgement
 - **Chosen:** the second. After such an error the screens and the guests get nothing new, so the advice is right for a host in both cases. A guest reads that the host does not answer when it does not. This replaces the word "step" of U-138, and the sentence "No new text is needed" of U-67 ended with U-138. The UI contract has the notice now, between the silent host and a failed save
 - **Follow-up:** none
+
+## U-156: The second press of a double click that ended a run reaches nothing in the main menu
+
+- **Step:** execute 09-22, task 3, round 2
+- **Kind:** design
+- **Question or problem:** The main menu shows at once after Leave, and its Quit can lie below the button of the page Leave. A double click then closed the game (2-04)
+- **Options:** ignore the mouse for 500 ms after the arrival; ignore only a press that the system calls the second one of a double click; leave it
+- **Chosen:** the second. It needs no clock and no rule in a screen: the engine marks such a press. The first press that is no second one ends the rule, so no later double click is lost. The run is saved in both cases
+- **Follow-up:** none

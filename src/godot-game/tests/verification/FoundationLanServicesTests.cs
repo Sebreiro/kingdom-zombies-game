@@ -66,8 +66,12 @@ public sealed class FoundationLanServicesTests
         restarted.Selected.ShouldNotBeNull().PlayerId.ShouldNotBe(expected: first, comparer: StringComparer.Ordinal);
         restarted.Choose(playerId: first.ToUpperInvariant()).ShouldBeFalse();
         restarted.Choose(playerId: first).ShouldBeTrue();
-        restarted.Rename(displayName: " \t").ShouldBeFalse();
-        Told(service: restarted).ShouldBe(expected: "Enter a display name to continue.");
+        foreach (string empty in new[] { "", " \t", "\u007F", "\u0080 \u0001" })
+        {
+            restarted.Rename(displayName: empty).ShouldBeFalse();
+            Told(service: restarted).ShouldBe(expected: "Enter a display name to continue.");
+        }
+
         restarted.Rename(displayName: "Élodie 生存者").ShouldBeTrue();
         CheckProfileFailures(directory: directory, first: first);
         ProofProtocol.Record(id: "adapters.profiles", diagnostic: "SCHEMA1_ATOMIC_LOCKED_EXACT_RESTART_RECOVERY");
