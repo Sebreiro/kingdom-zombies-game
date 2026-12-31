@@ -105,7 +105,7 @@ public sealed class CampWireTests
         session.Snapshot.Revision.ShouldBe(expected: dead);
     }
 
-    /// <summary>Every camp kind decodes as an action, an unknown kind rejects and version 8 is incompatible.</summary>
+    /// <summary>Every camp kind decodes as an action, an unknown kind rejects, as the version before does.</summary>
     [Fact]
     public void CampEnvelope_EachCampKind_DecodesAndUnknownKindRejects()
     {
@@ -124,7 +124,8 @@ public sealed class CampWireTests
                 kind: "hello", playerId: "peer", label: "Guest")));
         hello.ShouldStartWith(expected: "{\"ProtocolVersion\":11,");
         byte[] old = Encoding.UTF8.GetBytes(s: hello.Replace(oldValue: "\"ProtocolVersion\":11",
-                newValue: "\"ProtocolVersion\":10", comparisonType: StringComparison.Ordinal));
+                newValue: "\"ProtocolVersion\":" + (FoundationProtocol.Version - 1),
+                comparisonType: StringComparison.Ordinal));
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: old)).Message
                 .ShouldBe(expected: "WIRE_INCOMPATIBLE");
     }
@@ -627,7 +628,7 @@ public sealed class CampWireTests
         int mark = room.History.Count;
         room.Exchange(sender: 2, guest: guest, elapsed: 1000);
         guest.LocalRunControl.ShouldNotBeNull().generation.ShouldBe(expected: 0);
-        guest.ReadRunRender()?.Views.ContainsKey(key: "camp").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "camp").ShouldBe(expected: false);
         CampFrames(room: room, peer: 2, from: mark).ShouldBeEmpty();
         guest.RequestRunCamp(open: true).ShouldBeFalse();
         var stale = new FoundationEnvelope(kind: "action", sessionId: sent.SessionId, playerId: sent.PlayerId,

@@ -118,24 +118,28 @@ public sealed class DocumentPartsTests
                 .ShouldBe(expected: players);
     }
 
-    /// <summary>A wrong part ends the join with the message of an ended attempt.</summary>
+    /// <summary>
+    /// A wrong part ends the join with the message of an ended attempt. The event names the check that refused it, so
+    /// no case passes because a later check finds something else. The large part holds a whole and right file, which
+    /// only the limit of a part refuses.
+    /// </summary>
     [Theory]
-    [InlineData("unknown name")]
-    [InlineData("session file")]
-    [InlineData("file twice")]
-    [InlineData("wrong order")]
-    [InlineData("index at count")]
-    [InlineData("count 0")]
-    [InlineData("count 6")]
-    [InlineData("other count later")]
-    [InlineData("broken base64")]
-    [InlineData("broken gzip")]
-    [InlineData("large part")]
-    [InlineData("one byte too large")]
-    [InlineData("unpacks to 5 MB")]
-    [InlineData("extra field")]
-    [InlineData("rows")]
-    public void Parts_Wrong_EndTheJoin(string fault)
+    [InlineData("unknown name", "DOCUMENT_ORDER")]
+    [InlineData("session file", "DOCUMENT_ORDER")]
+    [InlineData("file twice", "DOCUMENT_ORDER")]
+    [InlineData("wrong order", "DOCUMENT_ORDER")]
+    [InlineData("index at count", "DOCUMENT_PART")]
+    [InlineData("count 0", "DOCUMENT_PART")]
+    [InlineData("count 6", "DOCUMENT_PART")]
+    [InlineData("other count later", "DOCUMENT_ORDER")]
+    [InlineData("broken base64", "DOCUMENT_PART")]
+    [InlineData("broken gzip", "The archive entry was compressed")]
+    [InlineData("large part", "DOCUMENT_PART")]
+    [InlineData("one byte too large", "DOCUMENT_SIZE")]
+    [InlineData("unpacks to 5 MB", "DOCUMENT_SIZE")]
+    [InlineData("extra field", "WIRE_")]
+    [InlineData("rows", "DOCUMENT_FRAME")]
+    public void Parts_Wrong_EndTheJoin(string fault, string message)
     {
         using var room = new RulesRoom(rules: RunDocuments.Embedded);
         ImmutableArray<FoundationEnvelope> parts = room.Parts();
@@ -155,7 +159,7 @@ public sealed class DocumentPartsTests
                 Part(like: next, file: second, data: packed[10..], index: 1, count: 3)],
             "broken base64" => [Part(like: next, file: second, data: packed, text: "*not base64*")],
             "broken gzip" => [Part(like: next, file: second, data: [1, 2, 3, 4])],
-            "large part" => [Part(like: next, file: second, data: new byte[16001])],
+            "large part" => [Part(like: next, file: second, data: Loose(path: second))],
             "one byte too large" => Cut(like: next, file: second, packed: Pack(bytes: new byte[65537])),
             "unpacks to 5 MB" => Cut(like: next, file: second, packed: Pack(bytes: new byte[5_000_000])),
             "extra field" => [Part(like: next, file: second, data: packed, extra: true)],
@@ -163,6 +167,8 @@ public sealed class DocumentPartsTests
         };
 
         room.Give(messages: [room.Baseline, parts[index: 0], .. wrong]);
+        room.Guest.Events.Single(predicate: row => row.StartsWith(value: "rules-refused:",
+                comparisonType: StringComparison.Ordinal)).ShouldStartWith(expected: "rules-refused:" + message);
         room.Guest.End.Reason.ShouldBe(expected: SessionReason.Closed);
         room.Guest.Rules.ShouldBeNull();
         room.Acks().ShouldBe(expected: 0);
@@ -188,8 +194,15 @@ public sealed class DocumentPartsTests
                 parts.Offer(frame: message.Game.ShouldNotBeNull()).ShouldBeNull();
             }
         });
-        (error as InvalidDataException)?.Message.ShouldBe(expected: "DOCUMENT_SIZE");
-        (error is null).ShouldBe(expected: size <= RunDocuments.MaximumDocumentBytes);
+        if (size > RunDocuments.MaximumDocumentBytes)
+        {
+            error.ShouldBeOfType<InvalidDataException>().Message.ShouldBe(expected: "DOCUMENT_SIZE");
+        }
+        else
+        {
+            error.ShouldBeNull();
+        }
+
         parts.MostUnpacked.ShouldBe(expected: unpacked);
     }
 
@@ -256,6 +269,23 @@ public sealed class DocumentPartsTests
     }
 
     private const string Combat = "content/config/combat.json";
+
+    /// <summary>
+    /// Packs a right file with many spaces behind it and without making it smaller. The result unpacks to a file that
+    /// the game takes, and is larger than one part may be.
+    /// </summary>
+    private static byte[] Loose(string path)
+    {
+        using var target = new MemoryStream();
+        using (var gzip = new GZipStream(stream: target, compressionLevel: CompressionLevel.NoCompression))
+        {
+            gzip.Write(buffer: [.. Shipped(path: path), .. Enumerable.Repeat(element: (byte)' ', count: 16_001)]);
+        }
+
+        byte[] packed = target.ToArray();
+        packed.Length.ShouldBeInRange(from: 16_001, to: 24_000);
+        return packed;
+    }
 
     private static JsonElement Field(FoundationEnvelope part, string name)
     {

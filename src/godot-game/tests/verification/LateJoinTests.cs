@@ -180,7 +180,7 @@ public sealed class LateJoinTests
         string? recruit = free ? LateJoinBench.Recruit(session: session) : null;
         FoundationCoordinator back = room.Enter(sender: 5, player: "guest2");
         back.Entry.ShouldBe(expected: free ? EntryKind.AssignedTaken : EntryKind.Waiting);
-        session.Population.FindLivingControl(bindingId: back.BindingId)?.SurvivorId.ShouldBe(expected: recruit);
+        (session.Population.FindLivingControl(bindingId: back.BindingId)?.SurvivorId).ShouldBe(expected: recruit);
         session.Publication.Succession.Waiting.Length.ShouldBe(expected: free ? 0 : 1);
     }
 
@@ -440,8 +440,11 @@ public sealed class LateJoinTests
         room.Exchange(sender: 3, guest: watcher, elapsed: 500);
         LateJoinBench.Pulse(room: room, senders: 3);
 
+        // The rule files are for everybody, so the search leaves their packed parts out.
         string sent = string.Join(separator: '\n', values: room.History.Where(predicate: packet => packet.Peer == 3)
-                .Select(selector: packet => Encoding.UTF8.GetString(bytes: packet.Payload)).Append(
+                .Select(selector: packet => Encoding.UTF8.GetString(bytes: packet.Payload)).Where(predicate: text =>
+                        !text.Contains(value: "\"Kind\":\"document-part\"", comparisonType: StringComparison.Ordinal))
+                .Append(
                         element: watcher.ReadRunRender().ShouldNotBeNull().World.ShouldNotBeNull().GetRawText()));
         sent.ShouldContain(expected: "\"Explored\"");
         string known = Encoding.UTF8.GetString(bytes: session.CaptureRunSnapshot());

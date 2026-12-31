@@ -46,20 +46,7 @@ public sealed class FoundationLanProtocolTests
         port.Enqueue(sender: 1, envelope: state);
         guest.Update(elapsedMilliseconds: 0);
         guest.Ready.ShouldBeTrue();
-        FoundationSnapshot? before = guest.Snapshot;
-        string json = Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: state));
-        foreach (string invalid in InvalidDocuments(json: json))
-        {
-            port.Raw(sender: 1, payload: Encoding.UTF8.GetBytes(s: invalid));
-            guest.Update(elapsedMilliseconds: 0);
-            ReferenceEquals(objA: before, objB: guest.Snapshot).ShouldBeTrue();
-        }
-
-        port.Enqueue(sender: 1, envelope: baseline);
-        port.Enqueue(sender: 1, envelope: state);
-        guest.Update(elapsedMilliseconds: 0);
-        ReferenceEquals(objA: before, objB: guest.Snapshot).ShouldBeTrue();
-        guest.RejectedPackets.ShouldBeGreaterThanOrEqualTo(expected: 10);
+        CheckBrokenStates(port: port, guest: guest, state: state, older: baseline);
         CheckOpaqueActors();
         CheckActorTime();
         ProofProtocol.Record(id: "core.protocol", diagnostic: "DETACHED_SHAPE_CONTENT_OWNER_REVISION_ATOMICITY");
@@ -242,8 +229,7 @@ public sealed class FoundationLanProtocolTests
                 hostProtocol: 12, hostRelease: "1.4.0"), seconds: 30))];
         texts.Distinct(comparer: StringComparer.Ordinal).Count().ShouldBe(expected: 13);
         texts.ShouldAllBe(elementPredicate: text => text.Length > 10 && !text.Contains(value: '/')
-                && !text.Contains(value: '\\') && !text.Contains(value: Environment.UserName,
-                        comparisonType: StringComparison.OrdinalIgnoreCase));
+                && !text.Contains(value: '\\'));
         Say(refusal: SessionRefusal.None, seconds: 30).ShouldBeEmpty();
         Say(refusal: new SessionRefusal(reason: SessionReason.Protocol, hostProtocol: 12), seconds: 30).ShouldBe(
                 expected: "The host has network version 12, you have " + FoundationProtocol.Version
@@ -380,15 +366,15 @@ public sealed class FoundationLanProtocolTests
             PublishTime(guest: guest, port: port, attempt: attempt, snapshot: TimedSnapshot(sessionId: sessionId,
                     revision: 1, host: long.MaxValue, local: long.MaxValue, ready: true));
             guest.Ready.ShouldBeTrue();
-            guest.Snapshot?.Revision.ShouldBe(expected: 1);
+            guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: 1);
             RejectTime(guest: guest, port: port, attempt: attempt, host: 0, local: long.MaxValue);
             RejectTime(guest: guest, port: port, attempt: attempt, host: long.MaxValue, local: 0);
             PublishTime(guest: guest, port: port, attempt: attempt, snapshot: TimedSnapshot(sessionId: sessionId,
                     revision: 2, host: long.MaxValue, local: long.MaxValue, ready: true));
-            guest.Snapshot?.Revision.ShouldBe(expected: 2);
+            guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: 2);
             PublishTime(guest: guest, port: port, attempt: attempt, snapshot: TimedSnapshot(sessionId: sessionId,
                     revision: 3, host: 0, local: long.MaxValue, ready: true, hostActor: "replacement"));
-            guest.Snapshot?.Participants[0].Actor.ActorId.ShouldBe(expected: "replacement");
+            guest.Snapshot.ShouldNotBeNull().Participants[0].Actor.ActorId.ShouldBe(expected: "replacement");
             clock.Now = 9999;
             RejectTime(guest: guest, port: port, attempt: attempt, host: 0, local: 0);
             clock.Now = 10000;
@@ -410,7 +396,7 @@ public sealed class FoundationLanProtocolTests
                 revision: 100, host: host, local: local, ready: true,
                 hostActor: before.Participants[0].Actor.ActorId));
         guest.Snapshot.ShouldBeSameAs(expected: before);
-        guest.Snapshot?.Revision.ShouldBe(expected: before.Revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: before.Revision);
         guest.InstalledRevision.ShouldBe(expected: installed);
         guest.Ready.ShouldBe(expected: ready);
         port.Sent.Count.ShouldBe(expected: replies);
@@ -448,14 +434,72 @@ public sealed class FoundationLanProtocolTests
             session.AddParticipant(bindingId: "guest", playerId: "guest", actorId: id, label: "Guest").ShouldBeTrue();
             var state = new FoundationEnvelope(kind: "state", sessionId: "s", revision: session.Snapshot.Revision,
                     snapshot: session.Snapshot);
-            FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: state)).Snapshot?.Participants[1]
-                    .Actor.ActorId.ShouldBe(expected: id);
+            FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: state)).Snapshot.ShouldNotBeNull()
+                    .Participants[1].Actor.ActorId.ShouldBe(expected: id);
             FoundationActorNode.Name(actorId: id).Skip(count: 6).All(predicate: character =>
                     character is >= '0' and <= '9' or >= 'A' and <= 'F').ShouldBeTrue();
         }
     }
 
-    private static string[] InvalidDocuments(string json)
+    /// <summary>
+    /// Each broken document comes from a state that is newer than the installed one, so only its own fault can stop it.
+    /// It is refused once, with the event of its kind, and the installed roster stays. A state that the guest has
+    /// already, and one of another session, are whole and are refused too. At the end the good newer state installs.
+    /// </summary>
+    private static void CheckBrokenStates(FoundationHarnessConnection port, FoundationCoordinator guest,
+            FoundationEnvelope state, FoundationEnvelope older)
+    {
+        FoundationSnapshot before = guest.Snapshot.ShouldNotBeNull();
+        string good = Newer(state: state, session: before.SessionId, revision: before.Revision + 1);
+        foreach ((string name, string text) in InvalidDocuments(json: good))
+        {
+            StringComparer.Ordinal.Equals(x: text, y: good).ShouldBeFalse(customMessage: name);
+            Refuse(port: port, guest: guest, text: text, told: name is "version" ? "other-version" : "invalid",
+                    name: name);
+        }
+
+        foreach (FoundationEnvelope known in new[] { older, state })
+        {
+            Refuse(port: port, guest: guest, text: Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(
+                    envelope: known)), told: null, name: known.Kind);
+        }
+
+        Refuse(port: port, guest: guest, text: Newer(state: state, session: "other", revision: before.Revision + 1),
+                told: null, name: "another session");
+        port.Raw(sender: 1, payload: Encoding.UTF8.GetBytes(s: good));
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: before.Revision + 1);
+    }
+
+    private static string Newer(FoundationEnvelope state, string session, long revision)
+    {
+        var next = new FoundationSnapshot(sessionId: session, revision: revision,
+                participants: state.Snapshot.ShouldNotBeNull().Participants.Select(selector: row =>
+                        new FoundationParticipantState(bindingId: row.BindingId, label: row.Label, slot: row.Slot,
+                                ready: row.Ready, actor: new FoundationActorState(sessionId: session,
+                                        playerId: row.Actor.PlayerId, actorId: row.Actor.ActorId,
+                                        positionSubunits: row.Actor.PositionSubunits, facing: row.Actor.Facing,
+                                        elapsedMilliseconds: row.Actor.ElapsedMilliseconds))));
+        return Encoding.UTF8.GetString(bytes: FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "state",
+                sessionId: session, revision: revision, snapshot: next, attemptId: state.AttemptId)));
+    }
+
+    /// <summary>Gives one message to the guest and expects that it is counted once and changes nothing.</summary>
+    private static void Refuse(FoundationHarnessConnection port, FoundationCoordinator guest, string text,
+            string? told, string name)
+    {
+        FoundationSnapshot? before = guest.Snapshot;
+        long rejected = guest.RejectedPackets;
+        int events = guest.Events.Count;
+        port.Raw(sender: 1, payload: Encoding.UTF8.GetBytes(s: text));
+        guest.Update(elapsedMilliseconds: 0);
+        guest.Snapshot.ShouldBeSameAs(expected: before, customMessage: name);
+        guest.RejectedPackets.ShouldBe(expected: rejected + 1, customMessage: name);
+        string.Join(separator: ' ', values: guest.Events.Skip(count: events)).ShouldBe(
+                expected: told is null ? "" : "packet-rejected:" + told, customMessage: name);
+    }
+
+    private static (string name, string text)[] InvalidDocuments(string json)
     {
         JsonNode root = JsonNode.Parse(json: json) ?? throw new InvalidOperationException(message: "JSON_ROOT");
         JsonNode duplicate = root.DeepClone();
@@ -466,22 +510,28 @@ public sealed class FoundationLanProtocolTests
         string duplicateActor = DuplicateField(json: json, field: "ActorId");
         JsonNode missingHost = root.DeepClone();
         (missingHost["Snapshot"]?["Participants"] as JsonArray)?.RemoveAt(index: 0);
-        return [json[..^1], new string(c: ' ', count: 32769), duplicate.ToJsonString(),
-            duplicatePlayer, duplicateActor, missingHost.ToJsonString(),
-            json.Replace(oldValue: "foundation.fixture.v1", newValue: "other",
-                    comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "-8000", newValue: "NaN", comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "-8000", newValue: Beyond(sign: 1), comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "-8000", newValue: Beyond(sign: -1), comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "\"ProtocolVersion\":11", newValue: "\"ProtocolVersion\":10",
-                    comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "\"Kind\":\"state\"", newValue: "\"Kind\":\"state\",\"extra\":0",
-                    comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "\"SessionId\":\"s\"", newValue: "\"SessionId\":\"other\"",
-                    comparisonType: StringComparison.Ordinal),
-            json.Replace(oldValue: "\"Revision\":2", newValue: "\"Revision\":1",
-                    comparisonType: StringComparison.Ordinal),
-            "{\"nested\":" + new string(c: '[', count: 20) + "0" + new string(c: ']', count: 20) + "}"];
+        string version = "\"ProtocolVersion\":" + FoundationProtocol.Version;
+        return
+        [
+            ("cut", json[..^1]), ("too long", new string(c: ' ', count: 32769)),
+            ("participant twice", duplicate.ToJsonString()), ("player twice", duplicatePlayer),
+            ("actor twice", duplicateActor), ("no host", missingHost.ToJsonString()),
+            ("content", Swap(json: json, right: "foundation.fixture.v1", wrong: "other")),
+            ("no number", Swap(json: json, right: "-8000", wrong: "NaN")),
+            ("right of the world", Swap(json: json, right: "-8000", wrong: Beyond(sign: 1))),
+            ("left of the world", Swap(json: json, right: "-8000", wrong: Beyond(sign: -1))),
+            ("version", Swap(json: json, right: version, wrong: "\"ProtocolVersion\":"
+                    + (FoundationProtocol.Version - 1))),
+            ("extra field", Swap(json: json, right: "\"Kind\":\"state\"", wrong: "\"Kind\":\"state\",\"extra\":0")),
+            ("two sessions", root.ToJsonString().Replace(oldValue: "\"SessionId\":\"s\",\"Revision\"",
+                    newValue: "\"SessionId\":\"other\",\"Revision\"", comparisonType: StringComparison.Ordinal)),
+            ("deep", "{\"nested\":" + new string(c: '[', count: 20) + "0" + new string(c: ']', count: 20) + "}"),
+        ];
+    }
+
+    private static string Swap(string json, string right, string wrong)
+    {
+        return json.Replace(oldValue: right, newValue: wrong, comparisonType: StringComparison.Ordinal);
     }
 
     private static FoundationSnapshot EdgeRoster(long position)

@@ -312,7 +312,7 @@ public sealed class HostileRowsTests
                 kind: "hello", playerId: "peer", label: "Guest"))).ShouldNotBeNull();
         FoundationProtocol.Decode(bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello)).Kind.ShouldBe(
                 expected: "hello");
-        hello["ProtocolVersion"] = 9;
+        hello["ProtocolVersion"] = FoundationProtocol.Version - 1;
         Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(
                 bytes: JsonSerializer.SerializeToUtf8Bytes(value: hello))).Message.ShouldBe(
                         expected: "WIRE_INCOMPATIBLE");

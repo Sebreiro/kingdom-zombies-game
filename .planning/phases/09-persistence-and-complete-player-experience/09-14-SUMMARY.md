@@ -84,7 +84,7 @@ coverage:
         status: pass
     human_judgment: false
   - id: D5
-    description: "Everybody knows the same ground, and a watcher gets nothing hidden (E-43, E-44)"
+    description: "Everybody knows the same ground, and a watcher gets nothing hidden of the run (E-43, E-44). It gets the rule files like every player, and they are packed, so the search leaves them out"
     verification:
       - kind: unit
         ref: "LateJoinTests, Phase09_E043, Phase09_E044 and Watcher_JoiningAtNight_ChangesAndLearnsNothing"
