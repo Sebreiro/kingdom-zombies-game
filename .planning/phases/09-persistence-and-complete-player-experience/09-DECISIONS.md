@@ -1108,3 +1108,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** give all of them the tier 1; give each its place by what it does
 - **Chosen:** the second one. 36 methods open no socket and start no process, so `basic.pure` runs them. The four that build a copied project are cases of the verification group `rules`. The list of the hub rows names the two methods. Tests that a row already ran stay as they are.
 - **Follow-up:** `basic.repository` fails with `TEST_WITHOUT_ROW` and the names when a new test has no row. The floor of the group `rules` is 369 now
+
+## U-125: Six runs of the map IDs instead of thirty-six
+
+- **Step:** execute 09-20, extra task B
+- **Kind:** test time
+- **Question or problem:** `basic.pure` came near its limit of 360 s. `MapIdTests` was the slowest class with 23.8 s. It played one run for each pair of six places and six names. The task also names the eight tests of `DocumentationProjectTests`, but none of them has a tier. `basic.pure` does not run them, and the verification runner starts a process for each, so one shared evaluation saves nothing there.
+- **Options:** play fewer pairs; give one run six pairs; share the start of a run between tests
+- **Chosen:** the second one. Each run renames all six places, and over six runs each place gets each name, so all 36 pairs are still played and loaded. The class takes 7.4 s. Preparing a run takes 4 to 30 ms, so a shared start saves little. The other nine slowest classes spend their time on the play or on the measurement itself and stay as they are.
+- **Follow-up:** none

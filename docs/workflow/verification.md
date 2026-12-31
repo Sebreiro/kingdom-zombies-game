@@ -24,11 +24,12 @@ Discovery reads one unfiltered listing of the assembly and fails before any case
 
 - `DISCOVERY_GROUP`: a test has a `Case` trait and no `Group` trait.
 - `DISCOVERY_CASE`: a test of a `Group` class has no `Case` trait. A test that carries a `Check` or a `Tier` trait is exempt, because a basic check (`basic.repository` or `basic.pure`) runs it.
-- `TEST_WITHOUT_ROW`: `basic.repository` names each test method that no active catalog row runs. Give a test without sockets and processes `Trait("Tier", "1")`, so `basic.pure` runs it. Give any other test a verification `Group` and `Case`, or name it in a row.
 - `DISCOVERY_CATALOG`: a group name has no catalog row, or a catalog group has no case.
 - `DISCOVERY_FLOOR`: a group holds fewer cases than its floor.
 
 The seven floors, one for each of the six groups and one for `control`, are the constant `FLOORS` in the runner. Lower a floor only in the change that removes cases, and raise it when cases are added. A test with neither trait is not a runner case, and only the floor of its group notices a case that lost both traits. The runner compares group names with the keys of `FLOORS`. The shared [catalog](../../src/godot-game/tools/game-tests/catalog.cjs) fails to load with `CATALOG_VERIFICATION_GROUPS` when its six `verification.<group>` rows, those keys and the `Group` traits in the test sources name different groups.
+
+`basic.repository` fails with `TEST_WITHOUT_ROW` and names each test method that no active catalog row runs. Give a test without sockets and processes `Trait("Tier", "1")`, so `basic.pure` runs it. Give any other test a verification `Group` and `Case`, or name it in a row.
 
 | Need | Command |
 | --- | --- |
