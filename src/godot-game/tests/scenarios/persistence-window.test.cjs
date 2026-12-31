@@ -393,8 +393,12 @@ test('only the panels of the camp and the bags may end a long text with an ellip
   for (const entry of draw.controls) entry.path = entry.path.replace(/^Load(?=\/|$)/, 'CampWindow');
   assert.equal(whole(draw, 'CampWindow'), null);
   const long = heading.text;
-  heading.text = delivered;
-  assert.equal(whole(draw, 'CampWindow'), 'CampWindow/SavesTitle is cut', 'a delivered text');
+  heading.text = long.toUpperCase();
+  assert.equal(whole(draw, 'CampWindow'), null, 'a tab of the camp has its text in capitals');
+  for (const text of [delivered, delivered.toUpperCase()]) {
+    heading.text = text;
+    assert.equal(whole(draw, 'CampWindow'), 'CampWindow/SavesTitle is cut', 'a delivered text: ' + text);
+  }
   heading.text = long;
   heading.shortened = false;
   assert.equal(whole(draw, 'CampWindow'), 'CampWindow/SavesTitle is cut');

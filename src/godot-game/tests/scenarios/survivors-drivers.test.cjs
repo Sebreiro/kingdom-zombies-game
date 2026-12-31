@@ -366,9 +366,12 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
       control(name, long, {x: 900, y: 400, clipped: true, shortened: true, ...more})]});
     for (const name of ['RunHud/More/Title', 'InventoryWorkspace/Header', 'CampWindow/Panel/Title', 'SitePanel/Title']) {
       assert.equal(run.settledView(cut(name)), true, name);
+      assert.equal(run.settledView(cut(name, {text: long.toUpperCase()})), true, name + ' in capitals');
       assert.equal(run.settledView(cut(name, {shortened: false})), false, name + ' without an ellipsis');
       assert.equal(run.settledView(cut(name, {shortened: undefined})), false, name + ' that says nothing');
-      assert.equal(run.settledView(cut(name, {text: 'Health'})), false, name + ' with a delivered text');
+      for (const text of ['Health', 'HEALTH']) {
+        assert.equal(run.settledView(cut(name, {text})), false, name + ' with the delivered text ' + text);
+      }
     }
     for (const name of ['Hint', 'RunMenu/Title', 'OutcomeCard/Title', 'ControlTransferred', 'CampaignMap/Title']) {
       assert.equal(run.settledView(cut(name)), false, name);

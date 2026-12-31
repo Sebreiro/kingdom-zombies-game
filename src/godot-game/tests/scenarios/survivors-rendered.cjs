@@ -238,9 +238,10 @@ const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every
 });
 
 // The panels of the camp and of the inventory and the HUD end a text that is too long with an ellipsis, as decision U-129
-// allows. Only the long texts of expanded.json may need it: each of them has these words. A delivered text that ends with
-// an ellipsis, a text that is cut without one, and a text of any other panel stay a fault.
-const endsOnPurpose = entry => entry.shortened === true && /Extended inspection label/.test(entry.text ?? '')
+// allows. Only the long texts of expanded.json may need it: each of them has these words, and a camp tab and the target
+// button show them in capitals. A delivered text that ends with an ellipsis, a text that is cut without one, and a text of
+// any other panel stay a fault.
+const endsOnPurpose = entry => entry.shortened === true && /Extended inspection label/i.test(entry.text ?? '')
   && /^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//.test(entry.path);
 
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
