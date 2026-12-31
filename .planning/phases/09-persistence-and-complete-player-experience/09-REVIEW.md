@@ -4788,15 +4788,21 @@ Task 4 fills this table. `seen` is the answer to "what does the picture show", a
 
 The script is `.local/temp/pictures/pictures.cjs`. `node pictures.cjs <set>` makes a whole set, and names of sessions after it make a part. The window never had the focus.
 
-Faults that the set `small` showed, all repaired and taken again:
+Faults that the pictures showed, all repaired and taken again:
 
 | Fault | Repair |
 | --- | --- |
 | The focus ring touched the button and melted into the yellow one. Fields and the profile list had the look of the engine. A chosen LAN row lost its bar under the pointer, and other rows had a white bar | `7b48c274` |
 | A sentence with an Arabic name in front was turned around ("joined" before the name). The rows of the player list had distances of 21 to 27 pixels | `7f6060d4` |
 | The second line of the entry notice touched its frame | `12a7d4ce` |
+| The menu of a run had a wide pale green box as scroll bar | `c55dab79` |
+| The texts of the hint and of the player list stood 4 pixels from their frames, and the list touched the top edge of the window | `c55dab79` |
 
 Each picture was opened again when its row was written.
+
+After `c55dab79` these pictures of `small` were taken and looked at again: 7-four, 12-four, 7-menu, 7-menu-failed, 7-three, 5-controls, 8-taken, 9-two, 9-rally, 0-hint-count and 0-hint-rally. In the other pictures of `small` with a hint or a player list the texts still stand 4 pixels from the frame.
+
+The empty line below "Save game" stays. The contract keeps the room of one line, so no button moves when the state of a save appears.
 
 Not seen in this set: the glide itself. One picture is from before it and the next from after it, and the launcher knows no wide window. The wind-up of a blow is not clear in any picture, and the shove goes away from the enemy. The next set should take these again. A message in the place of the hint comes only with the long texts. Nothing can make the world stop on request, so its notice has no picture.
 
@@ -4824,8 +4830,8 @@ Not seen in this set: the glide itself. One picture is from before it and the ne
 | small-4-question.png | 4 | small | Question about one save | "Delete this save?" with "Manual save · Day 1 of Second camp is deleted for good." The card covers the middle of the lists | good |
 | small-5-saved.png | 5 | small | Menu after a save | "Saved" stands below "Save game", and a notice "Saved" at the top right. All seven buttons are whole | good |
 | small-5-failed.png | 5-failed | small | Menu after a failed save | "Not saved: The file could not be written." stands in pale red below "Save game". The notice with the same words and "Dismiss" stands at the top right, beside the menu | good |
-| small-7-menu-failed.png | 5 | small | Menu of the host after a failed autosave | The name of the camp, two addresses on two lines, a pale red line "Autosave failed: The file could not be written." below "Save game". A scroll bar stands beside the buttons, of "Quit game" only the upper half is visible | good |
-| small-5-controls.png | 5 | small | Page Controls | Seven of the actions with two keys each, the seventh is cut by the scroll area. The scroll bar stands at the right. The clock above the card says "Night is close" | good |
+| small-7-menu-failed.png | 5 | small | Menu of the host after a failed autosave | The name of the camp, two addresses on two lines, and in the room below "Save game" the pale red line "Autosave failed: The file could not be written." The slim brown bar stands beside the buttons, and of "Quit game" only the upper edge is visible. At the right "Анна lost connection" and the failed autosave with "Dismiss" | good |
+| small-5-controls.png | 5 | small | Page Controls | Six actions with two keys each, and the upper part of the seventh, "Heavy blow (hold + hand)". The slim brown handle covers the upper third of its dark track at the right, clear of the fields. The clock above the card says "Day 1 · Daylight · Stage 0" | good |
 | small-5-clock.png | 5-clock | small | Menu with clock and alarm | The clock says "! Day 1 · Night is close · Stage 0" in pale red at the top, and "! Alarm is on" stands at the left. Both are bright above the dark cover and free of the menu. The dark alarm message between them runs behind the menu | good |
 | small-5-picture.png | 5 | small | Page Picture in a run | "Blood: On", "Hit pause and camera kick: On" and "Back" | good |
 | small-6-leave.png | 6 | small | Question before leaving | "Leave this run?", "The run is saved first.", "Keep playing" with the ring, "Save and leave". The notice "Saved" of an earlier save still stands at the top right | good |
@@ -4834,14 +4840,14 @@ Not seen in this set: the glide itself. One picture is from before it and the ne
 | small-6-failed.png | 6 | small | Failed save at the exit | "The run was not saved", "The file could not be written.", "Last good save: Manual save · Day 1", then "Retry save", "Return to play", "Leave without saving" | good |
 | small-7-solo.png | 7 | small | Notice in solo play | "Saved" stands at the top right, right of the clock and free of the rally prompt | good |
 | small-7-solo-saving.png | 7 | small | Notice over the inventory, solo | "Saving…" stands at the lower right below the clock and covers nothing | good |
-| small-7-four.png | 7-four | small | Four players in play | The Arabic name stands before "joined" in a box just below the list of players and right of the rally prompt. None of the three touch | good |
+| small-7-four.png | 7-four | small | Four players in play | The box with the four players begins as high as the clock and ends as far from the right edge as the notice below it. Its texts and those of the hint keep 8 pixels to the frame. The Arabic name stands before "joined", and the rally prompt has its place free | good |
 | small-7-inventory.png | 7 | small | Inventory, a player leaves | One small box with the Arabic name and "left" below the key hints, free of them and of the clock | good |
 | small-7-camp.png | 7-camp | small | Camp window, tab People | Two small boxes, "joined" and "left", side by side below the panel, left of the clock | good |
 | small-7-site.png | 7-site | small | Panel of the barracks | Two boxes stand at the left of the panel, in the sky. The panel covers the end of a long name label in the world | good |
 | small-7-map.png | 7-map | small | Camp map | One box with "left" below the note about explored places. The names in the map are whole or end with dots | good |
-| small-7-menu.png | 7-menu | small | Menu of the host | Two bright boxes at the right of the menu, below the dark list of players | good |
+| small-7-menu.png | 7-menu | small | Menu of the host | A slim bar of light brown wood on a dark track stands right of the buttons and leaves room beside the yellow ring. Of "Quit game" only the upper edge is visible, and below "Save game" the empty line for the save keeps its room. One bright box with the Arabic name and "left" stands at the right, below the dark list of three players | good |
 | small-7-drag.png | 7-drag | small | Boots dragged to the ground | "Drop on the ground" has a green frame. The alarm sign and two notices stand in the row below it. The green shape of the boots follows the pointer. It lies over the end of the second notice and over a part of the words "Drop on the ground", and both can still be read | good |
-| small-7-three.png | 7-three | small | Trousers dragged, three messages | From left to right: "Alarm is on", "Анна lost connection", "Autosave failed: The file could not be written." with "Dismiss". They do not touch each other or the clock. The green shape of the trousers stands between the two notices and covers a part of the words "Drop on the ground" | good |
+| small-7-three.png | 7-three | small | Trousers dragged, three messages | From left to right: "! Alarm is on", "Анна lost connection", "Autosave failed: The file could not be written." with "Dismiss". They do not touch each other or the clock, which says "Day 2". The green shape of the trousers stands between the two notices and covers a part of the words "Drop on the ground" | good |
 | small-7-host-silent.png | 7 | small | Guest, silent host | "The host does not answer. Waiting…" on two lines below the list of players. The bars, the slots, the clock and the own name label are gone in this time | good |
 | small-8-list.png | 8 | small | LAN list, session name with 40 Chinese characters | The name has two lines in its row, and "1/4 players · In progress" and "Can join" stand at the right. The chosen row is dark with a yellow bar | good |
 | small-8-loading.png | 8 | small | Joining | "Joining", the long name on two lines, "Connecting", "This can take up to 30 seconds.", "Cancel" with the ring | good |
@@ -4853,13 +4859,13 @@ Not seen in this set: the glide itself. One picture is from before it and the ne
 | small-8-ended.png | 8-ended | small | LAN list, fallen camp | "The camp has fallen" in pale red, below "The camp has fallen. Only the host can start a new run." | good |
 | small-8-assigned.png | 8 | small | Entry notice, same survivor | "You are back as Survivor 3." on one line in its box below the hint | good |
 | small-0-glide-2.png | 8 | small | Notice about a new survivor | "You now control Survivor 3." on one line in the same box, after a respawn | good |
-| small-8-taken.png | 8-taken | small | Entry notice, survivor taken | "You now control Survivor 3. Another player has your old survivor." The second line has room, the box is higher and no letter touches its frame | good |
+| small-8-taken.png | 8-taken | small | Entry notice, survivor taken | "You now control Survivor 3. Another player has your old survivor." stands on two lines in a box 9 pixels below the hint, and no letter touches its frame. The hint and the list of three players keep 8 pixels to their frames and begin on the lines of the clock | good |
 | - | 8 | small | Entry notice, survivor dead | No picture | not seen, persistence.lan.return |
 | small-8-waiting.png | 8-waiting | small | Guest without a free survivor | "No free survivor. You are spectating." at the top. The card says "Waiting for a survivor" and "You get the next free survivor." It has no button "Respawn" | good |
-| small-9-two.png | 9 | small | List of targets, two rows | "Send squad · 25 money" with its reason in grey, and "Barracks". The own survivor stands free at the right of the list | good |
+| small-9-two.png | 9 | small | List of targets, two rows | "Send squad · 25 money" with "No known portal on this side." in grey under the orange ring, and "Barracks". The own survivor stands free at the right of the list | good |
 | small-9-seven.png | 9-seven | small | List of targets, eight in reach | Five rows are visible, and the hint says "8 things in reach". Nothing in the list shows that more rows follow. The own survivor stands free | good |
 | small-9-seven-end.png | 9 | small | The same list, scrolled | The rows have moved, "Tower 1 (right)" is the last and has the ring | good |
-| small-9-rally.png | 9-rally | small | List of targets beside the rally prompt | The list with "Send squad" and "Workshop" stands at the lower left, the prompt at the top. There is wide room between them | good |
+| small-9-rally.png | 9-rally | small | List of targets beside the rally prompt | The list with "Send squad" in grey and "Workshop" stands at the lower left, the prompt "Rally point (right)" at the top. There is wide room between them, and the own survivor stands free at the right of the list | good |
 | small-9-victory.png | 9-victory | small | List of targets with the victory card | The card stands above, the list at the lower left. Both can be read, and the own survivor is free | good |
 | small-9-ends-left.png | 9-ends | small | Left end of the world | "Wall 4 (left)" and "Tower 4 (left)". The own survivor is in the middle and free | good |
 | small-9-ends-right.png | 9-ends | small | Right end of the world | "Tower 4 (right)" and "Wall 4 (right)". The own survivor is in the middle and free | good |
@@ -4882,9 +4888,9 @@ Not seen in this set: the glide itself. One picture is from before it and the ne
 | small-0-page-picture.png | 0 | small | Page Picture from the main menu | The two switches and "Back". The main menu shows very faintly through the card | good |
 | small-0-page-sound-back.png | 0 | small | Page Sound, keys on Back | "Back" has the ring, the four sliders do not | good |
 | small-0-lan-empty.png | 0 | small | Empty LAN list | "No LAN sessions found" and "Refresh to search again, or enter a host address." below the address, which has the ring | good |
-| small-12-four.png | 0 | small | List of players of the host | "Hosting · 4/4 players" and four rows with equal distance | good |
-| small-0-hint-count.png | 0 | small | Hint | "2 things in reach (E). Safe to rest." | good |
-| small-0-hint-rally.png | 0 | small | Hint and rally prompt | The hint keeps its box, and the prompt begins just below it. They do not touch | good |
+| small-12-four.png | 0 | small | List of players of the host | "Hosting · 4/4 players" and four rows with equal distance, in a box as high above as the clock beside it. The texts keep room to the frame at the left | good |
+| small-0-hint-count.png | 0 | small | Hint | "2 things in reach (E). Safe to rest." is the third line in the box, with free room for a fourth | good |
+| small-0-hint-rally.png | 0 | small | Hint and rally prompt | The three lines of the hint keep 8 pixels to its frame. The prompt "Rally point (right)" begins 7 pixels below the box, and they do not touch | good |
 | small-0-blow-1.png | 0 | small | The moment of a hit | The own survivor bends forward. The three slots for hands and shove say "Staggered", and the red edge around the picture is strong | good |
 | small-10-victory-card.png | 0 | small | Hint and victory card | The hint stays, and the card begins 28 pixels below it | good |
 | small-0-people.png | 0 | small | Tab People | The jobs with their reasons, the last visible one is cut by the scroll area. The free people stand at the right, the clock below the panel | good |
