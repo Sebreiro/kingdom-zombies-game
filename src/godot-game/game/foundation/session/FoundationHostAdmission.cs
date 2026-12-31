@@ -384,12 +384,12 @@ internal sealed class FoundationHostAdmission
 
     /// <summary>
     /// Sends the first message of a visit and behind it the rule files of the run, which the guest must have before it
-    /// plays. A guest that already plays has them.
+    /// plays. A second greeting gets only the first message, because everything of this answer arrives.
     /// </summary>
     private void Deliver(int sender, FoundationPeerBinding peer)
     {
         Link.Send(peer: sender, envelope: peer.Baseline);
-        if (peer.Ready || Session is not { } session)
+        if (Session is not { } session)
         {
             return;
         }

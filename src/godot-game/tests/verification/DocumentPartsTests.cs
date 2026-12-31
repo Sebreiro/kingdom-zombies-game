@@ -77,7 +77,10 @@ public sealed class DocumentPartsTests
         room.Guest.End.Reason.ShouldBe(expected: SessionReason.None);
     }
 
-    /// <summary>The host may answer a second greeting with everything again, also in the middle of the files.</summary>
+    /// <summary>
+    /// A guest starts over with the first part of the first file, also in the middle of the files. Our host sends them
+    /// only once for each visit, see <see cref="LanGuardTests.Greeting_SentAgain_BringsNoFilesAgain"/>.
+    /// </summary>
     [Fact]
     public void Guest_FilesFromTheStart_AreTakenAgain()
     {
@@ -134,11 +137,11 @@ public sealed class DocumentPartsTests
     [InlineData("other count later", "DOCUMENT_ORDER")]
     [InlineData("part twice", "DOCUMENT_ORDER")]
     [InlineData("broken base64", "DOCUMENT_PART")]
-    [InlineData("broken gzip", "The archive entry was compressed")]
+    [InlineData("broken gzip", "DOCUMENT_PACKED")]
     [InlineData("large part", "DOCUMENT_PART")]
     [InlineData("one byte too large", "DOCUMENT_SIZE")]
     [InlineData("unpacks to 5 MB", "DOCUMENT_SIZE")]
-    [InlineData("extra field", "WIRE_")]
+    [InlineData("extra field", "WIRE_SHAPE")]
     [InlineData("rows", "DOCUMENT_FRAME")]
     public void Parts_Wrong_EndTheJoin(string fault, string message)
     {

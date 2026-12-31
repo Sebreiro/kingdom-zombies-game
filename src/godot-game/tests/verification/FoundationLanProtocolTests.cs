@@ -510,6 +510,8 @@ public sealed class FoundationLanProtocolTests
         string duplicateActor = DuplicateField(json: json, field: "ActorId");
         JsonNode missingHost = root.DeepClone();
         (missingHost["Snapshot"]?["Participants"] as JsonArray)?.RemoveAt(index: 0);
+        JsonNode outer = root.DeepClone();
+        outer["Revision"] = root["Revision"].ShouldNotBeNull().GetValue<long>() + 1;
         string version = "\"ProtocolVersion\":" + FoundationProtocol.Version;
         return
         [
@@ -525,6 +527,7 @@ public sealed class FoundationLanProtocolTests
             ("extra field", Swap(json: json, right: "\"Kind\":\"state\"", wrong: "\"Kind\":\"state\",\"extra\":0")),
             ("two sessions", root.ToJsonString().Replace(oldValue: "\"SessionId\":\"s\",\"Revision\"",
                     newValue: "\"SessionId\":\"other\",\"Revision\"", comparisonType: StringComparison.Ordinal)),
+            ("two revisions", outer.ToJsonString()),
             ("deep", "{\"nested\":" + new string(c: '[', count: 20) + "0" + new string(c: ']', count: 20) + "}"),
         ];
     }

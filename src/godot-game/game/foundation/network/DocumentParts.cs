@@ -62,8 +62,8 @@ internal sealed class DocumentParts
 
     /// <summary>
     /// Takes the next part. With the last one it gives all files, before that null. The first part of the first file
-    /// starts over, because a host may send everything again. Every other part must be the next one; anything else is
-    /// refused with an <see cref="InvalidDataException"/>.
+    /// starts over, whatever came before it. Our host sends the files only once for each visit. Every other part must
+    /// be the next one; anything else is refused with an <see cref="InvalidDataException"/>.
     /// </summary>
     internal ImmutableDictionary<string, byte[]>? Offer(FoundationRunFrame frame)
     {
@@ -144,13 +144,20 @@ internal sealed class DocumentParts
         using (var packed = new MemoryStream(buffer: [.. _packed]))
         using (var gzip = new GZipStream(stream: packed, mode: CompressionMode.Decompress))
         {
-            int read;
-            do
+            try
             {
-                read = gzip.Read(buffer: bytes, offset: length, count: bytes.Length - length);
-                length += read;
+                int read;
+                do
+                {
+                    read = gzip.Read(buffer: bytes, offset: length, count: bytes.Length - length);
+                    length += read;
+                }
+                while (read > 0);
             }
-            while (read > 0);
+            catch (InvalidDataException error)
+            {
+                throw new InvalidDataException(message: "DOCUMENT_PACKED", innerException: error);
+            }
         }
 
         MostUnpacked = Math.Max(val1: MostUnpacked, val2: length);
