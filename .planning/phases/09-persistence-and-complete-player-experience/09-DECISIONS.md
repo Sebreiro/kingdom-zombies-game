@@ -1522,3 +1522,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep the rule and name an exception in the contract; let the card stay and draw the list above it
 - **Chosen:** the second, as in the contract. The list lies over a part of the card until it closes. The rally prompt still gives way, which only texts much longer than ours bring about
 - **Follow-up:** none
+
+## U-171: Two looks with texts of double length stay
+
+- **Step:** execute 09-22, task 4, the sets `small-long` and `large-long`
+- **Kind:** design
+- **Question or problem:** With the artificial long texts two looks remain. In the camp window the short notice about the alarm covers the paper strip with the name of the tab and a part of the heading below it. In the LAN list the row of a session with another network version is higher than the list
+- **Options:** give the notice another place and the row a limit; accept both
+- **Chosen:** accept both. No word that a player needs is lost: the notice goes away by itself and the tab button above names the tab, the list scrolls, and the reason stands whole below the address field too. No text of this length is in the game
+- **Follow-up:** none
