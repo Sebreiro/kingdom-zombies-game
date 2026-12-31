@@ -147,11 +147,11 @@ public sealed class ViewPlacesTests
 
     /// <summary>
     /// The message about the control begins 8 px below the hint. When the hint gives its place away, the message does
-    /// not keep the surface below it down: it stands where the hint stood.
+    /// not keep the surface below it down: it stands where the hint stood, but below the values at the top left.
     /// </summary>
     [Theory]
     [InlineData(false, 173)]
-    [InlineData(true, 68)]
+    [InlineData(true, 106)]
     public void Message_BelowTheHint_TakesItsPlaceWhenItGivesWay(bool gone, float expected)
     {
         ViewPlaces.BelowHint(top: 68, bottom: 165, gone: gone).ShouldBe(expected: expected);

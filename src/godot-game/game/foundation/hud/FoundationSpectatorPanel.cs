@@ -96,6 +96,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Draw();
     }
 
+    /// <summary>The room beside the message about the control.</summary>
+    private const int MessageMargin = 12;
+
     /// <summary>Living teammates a spectator can follow: up to four players, one of them spectating.</summary>
     private const int MaximumTeammates = 3;
     private readonly Control _root;
@@ -163,7 +166,11 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _transfer.Theme = _art.Theme;
         _transfer.ZIndex = 53;
         _transfer.HorizontalAlignment = HorizontalAlignment.Center;
-        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty());
+        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty
+        {
+            ContentMarginLeft = MessageMargin,
+            ContentMarginRight = MessageMargin,
+        });
         Back(decor: decor, control: _transfer);
         Arrange(card: _card, heading: heading, respawn: _respawn, status: _status, previous: _previous, next: _next,
                 following: _following, choices: choices);
@@ -270,7 +277,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     {
         _gateway.RequireThread();
         Label shown = _root.GetNode<Label>(path: "Hint");
-        Rect2 hint = shown.Visible ? shown.GetRect()
+        Rect2 hint = !State.Visible ? shown.GetRect()
                 : HudPaneVitals.HintFrame(top: (int)shown.Position.Y);
         Place(control: notice, at: new Rect2(x: notice.Position.X, y: ViewPlaces.BelowHint(top: hint.Position.Y,
                 bottom: hint.End.Y, gone: HintGone), width: 432, height: ViewPlaces.MessageHeight(

@@ -29,6 +29,11 @@ internal sealed class HintSpace
         double? edge = hint.Visible ? hint.GetRect().End.Y
                 : Taken ? hint.Position.Y + hint.GetCombinedMinimumSize().Y : null;
         Taken = ViewPlaces.HintGivesWay(hint: edge, height: height, floor: floor);
+        if (Taken)
+        {
+            Lift(top: hint.Position.Y);
+        }
+
         return Taken ? null : edge;
     }
 
@@ -39,4 +44,17 @@ internal sealed class HintSpace
     }
 
     private readonly SurfaceContext _context;
+
+    /// <summary>
+    /// Moves the message about the control into the place of the hint in the same frame. Else the surface would stand
+    /// below the old place of the message for a moment. The name of the node is the link to the message.
+    /// </summary>
+    private void Lift(float top)
+    {
+        _context.Gateway.RequireThread();
+        if (_context.Root.GetNodeOrNull<Control>(path: "ControlTransferred") is { } message)
+        {
+            message.Position = message.Position with { Y = ViewPlaces.BelowHint(top: top, bottom: top, gone: true) };
+        }
+    }
 }

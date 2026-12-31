@@ -60,11 +60,11 @@ internal static class ViewPlaces
 
     /// <summary>
     /// Gets where the message about the control begins: 8 px below the hint, or at its upper edge while the hint gives
-    /// its place to a surface.
+    /// its place to a surface. The message is wider than the hint, so it never begins above the end of the values.
     /// </summary>
     internal static float BelowHint(float top, float bottom, bool gone)
     {
-        return gone ? top : bottom + 8;
+        return gone ? Math.Max(val1: top, val2: ValuesBottom) : bottom + 8;
     }
 
     /// <summary>
@@ -139,4 +139,7 @@ internal static class ViewPlaces
 
     /// <summary>The space between the hint and a surface below it.</summary>
     private const int HintClearance = 8;
+
+    /// <summary>The lower edge of the values at the top left, with one pixel below it.</summary>
+    private const int ValuesBottom = 106;
 }
