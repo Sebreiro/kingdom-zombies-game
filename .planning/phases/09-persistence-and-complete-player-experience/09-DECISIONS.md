@@ -1486,3 +1486,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** move the map and the panel down; make the lines of the list smaller; hide the head line while a map or a panel is open and the names would not fit; accept it
 - **Chosen:** the third. The map and the panel have no free room, and smaller lines would be hard to read. The head line holds only the connection and the number of players, and it comes back when the map or the panel closes. With up to three players nothing changes
 - **Follow-up:** none
+
+## U-167: The rally prompt and the victory card give way to the open list of targets
+
+- **Step:** execute 09-22, task 4, pictures
+- **Kind:** design
+- **Question or problem:** With long texts the list of targets grew over the values at the top left, and the rally prompt or the victory card lay under it
+- **Options:** make the list narrower; move the prompt; limit the height of the list and hide what it would cover; accept it
+- **Chosen:** the third. The list is at most 388 pixels high and scrolls. The prompt and the card hide only while the open list would cover them, and they come back when it closes
+- **Follow-up:** none
+
+## U-168: Texts that are too long for a fixed box end with an ellipsis
+
+- **Step:** execute 09-22, task 4, pictures
+- **Kind:** design
+- **Question or problem:** The longer texts left their boxes in the HUD, the inventory, the camp window and on small buttons
+- **Options:** make the boxes grow; use smaller letters; wrap where there is room and end the text with an ellipsis elsewhere
+- **Chosen:** the third. The buttons of the run menu wrap. The values of the HUD, the headings of the inventory, the tabs of the camp and the signs on small buttons are cut. The limits are meant for longer texts only. Whether each English text looks as before is still to be compared in the sets small and large
+- **Follow-up:** a translation with longer words must be looked at in these places
+
+## U-169: The note of the map is narrower, and a very long hint is cut above the slots
+
+- **Step:** execute 09-22, task 4, pictures
+- **Kind:** design
+- **Question or problem:** The note of the map reached under the notices. A hint with a long name of a target ran behind the slots and out of the window
+- **Options:** move the notices and the slots; give the note and the hint a limit; accept it
+- **Chosen:** the second. The note is 552 pixels wide. The hint shows as many whole lines as fit above the slots, then an ellipsis
+- **Follow-up:** none

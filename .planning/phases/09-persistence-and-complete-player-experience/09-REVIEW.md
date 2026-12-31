@@ -4797,6 +4797,17 @@ Faults that the pictures showed, all repaired and taken again:
 - `c55dab79`: The texts of the hint and of the player list stood 4 pixels from their frames, and the list touched the top edge of the window.
 - `140f1ee7`: With four players the map and the panel of a building covered the fourth name.
 
+The longer texts of `small-long` showed these faults, all repaired and taken again:
+
+- `7327f84f`: Texts on the start screens left their boxes or were cut.
+- `17ad19c6`: The card of the run menu reached under a high clock, and its list cut the frame of the focus.
+- `9b15cfd3`: Texts of the HUD, the notices and the inventory left their boxes.
+- `740d33db`: The list of targets reached over the values at the top left, and the rally prompt lay under it.
+- `bc644d70`: Texts of the camp window and of the site panel left their places.
+- `71647e6e`: The note of the map reached under the notices.
+- `d6b5c408`: While the hint gave way, the message about the control hung far below and pushed the rally prompt over the slots and out of the window.
+- `5aaf5ee0`: A very long hint ran behind the slots and out of the window.
+
 Each picture was opened again when its row was written.
 
 After `c55dab79` these pictures of `small` were taken and looked at again: 7-four, 12-four, 7-menu, 7-menu-failed, 7-three, 5-controls, 8-taken, 9-two, 9-rally, 0-hint-count and 0-hint-rally. In the other pictures of `small` with a hint or a player list the texts still stand 4 pixels from the frame.
@@ -4807,13 +4818,16 @@ The set `large` shows what `small` could not: the glide itself, a clear wind-up 
 
 The pictures 7-map-four and 7-site-four of `large` are from after `140f1ee7`. The set `small` has no picture with four players and an open map or panel.
 
-Still without a picture: the notice of a stopped world, because nothing can make the world stop on request, and a wide view, because the launcher knows no wide window. A message in the place of the hint comes only with the long texts.
+Still without a picture: the notice of a stopped world, because nothing can make the world stop on request, and a wide view, because the launcher knows no wide window. A message in the place of the hint comes only with the long texts, see small-long-0-glide-5.png.
 
 Looks that stay, because the contract or an older phase fixes them:
 - The dark boxes of two name labels, one above the other, overlap by 4 pixels. The step is 28 pixels and a box is 32 pixels high. No letter is covered.
 - The LAN list has the round grey scroll bar of the engine and no gaps between its rows, unlike the other lists.
 - The message of the bell lies for two seconds over the lower edge of the stamina bar and the line with the move speed, or over the title strip of an open tab. The contract of phase 8 gives it this place.
 - The LAN screen keeps the line "This session is no longer available" above a newer reason.
+- With the longer texts a row of the LAN list can be higher than the list. Its end is seen by scrolling, and the reason stands whole below the address field.
+- With the longer texts the hint and the message about the control can cover a part of a name label, and name labels shine faintly through the rally prompt and the site panel.
+- The notice of the camp covers a part of the heading of an open tab while it shows. The contract gives it this place.
 
 | File | Part | Set | Screen | Seen | Verdict |
 | --- | --- | --- | --- | --- | --- |
