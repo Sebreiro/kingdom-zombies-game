@@ -10,6 +10,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>Loads the pack that the game ships, with the reader of the inspection hub.</summary>
+[Trait("Tier", "1")]
 public sealed class DeliveredPackTests
 {
     /// <summary>
