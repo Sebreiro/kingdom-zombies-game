@@ -61,8 +61,9 @@ public sealed class RunTurnTests
     }
 
     /// <summary>
-    /// The world stands still. After two seconds the host reads it, for as long as it lasts, and goes to the menu with
-    /// the good saves still there. A step that fails once, or for less than that, tells nothing.
+    /// The world stands still. After two seconds the host reads it, for as long as it lasts: the first good step takes
+    /// it away, and the next failures start their own two seconds. The host goes to the menu with the good saves still
+    /// there. A step that fails once, or for less than that, tells nothing.
     /// </summary>
     [Fact]
     public void Step_FailsForTwoSeconds_IsRead()
@@ -80,6 +81,12 @@ public sealed class RunTurnTests
         }
 
         StandsStill(subject: subject, seconds: 2.1);
+        subject.Turn.Stopped.ShouldBeTrue();
+        subject.Frame(elapsed: 100);
+        subject.Turn.Stopped.ShouldBeFalse(customMessage: "the world goes on");
+        StandsStill(subject: subject, seconds: 1.9);
+        subject.Turn.Stopped.ShouldBeFalse();
+        StandsStill(subject: subject, seconds: 0.2);
         subject.Turn.Stopped.ShouldBeTrue();
         subject.Exit.Ask(target: ExitTarget.Menu, saves: true);
         _ = Broken(subject: subject, frames: 1);

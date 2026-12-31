@@ -1378,3 +1378,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** write the link again for each guest that leaves; write it at the replacement and take only guests who play into a save
 - **Chosen:** the second. One rule holds in the live run and in a save: a player who never came into the run controlled nobody. The link of a player who played is written in the step that moves its survivor. The form of the save does not change
 - **Follow-up:** none
+
+## U-155: Only the host reads that the world has stopped, and it is judged by the whole update of the run
+
+- **Step:** execute 09-22, task 3, round 2
+- **Kind:** design
+- **Question or problem:** A guest whose own update fails in each frame read "Load an earlier save.", but it has no save (2-06, 2-18). On a host the notice also shows when the world goes on and only the work after it fails in each frame. U-138 speaks of the steps of the world
+- **Options:** compare the time of the world before and after each update too; show it to the host only and keep the judgement
+- **Chosen:** the second. After such an error the screens and the guests get nothing new, so the advice is right for a host in both cases. A guest reads that the host does not answer when it does not. This replaces the word "step" of U-138, and the sentence "No new text is needed" of U-67 ended with U-138. The UI contract has the notice now, between the silent host and a failed save
+- **Follow-up:** none

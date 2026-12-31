@@ -313,36 +313,47 @@ public sealed class NoticeLedgerTests
         Stack(ledger: ledger, now: 701).ShouldBeEmpty();
     }
 
-    /// <summary>All seven kinds are open at once. Each place shows what fits, the most important first.</summary>
-    [Fact]
-    public void AllKinds_EachPlace_ShowsWhatFits()
+    /// <summary>
+    /// All kinds that one player can have are open at once: a guest can have a silent host, and a host can have a world
+    /// that stands still. Each place shows what fits, the most important first. The text about the world is longer, so
+    /// the failed save beside it waits, and shorter notices take the room.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AllKinds_EachPlace_ShowsWhatFits(bool hosting)
     {
+        NoticeKind still = hosting ? NoticeKind.WorldStopped : NoticeKind.HostSilent;
+        NoticeRow row = hosting ? Row(kind: still, text: Stopped, left: 192, width: 376)
+                : Row(kind: still, text: Silent, left: 192, width: 296);
         foreach (NoticePlace place in new[] { NoticePlace.Stack, NoticePlace.SitePanel })
         {
-            NoticeLedger stack = All();
-            Kinds(rows: stack.Show(place: place, width: 272, now: 600)).ShouldBe(expected: [NoticeKind.Lost,
-                NoticeKind.HostSilent, NoticeKind.SaveFailed, NoticeKind.Saved]);
+            NoticeLedger stack = All(hosting: hosting);
+            ImmutableArray<NoticeRow> rows = stack.Show(place: place, width: 272, now: 600);
+            Kinds(rows: rows).ShouldBe(expected: [NoticeKind.Lost, still, NoticeKind.SaveFailed, NoticeKind.Saved]);
+            rows[index: 1].Warning.ShouldBeTrue();
             stack.Shown.place.ShouldBe(expected: place);
         }
 
-        Band(ledger: All(), now: 600).ShouldBe(expected:
+        NoticeRow lost = Row(kind: NoticeKind.Lost, text: "Ann lost connection", left: 0, width: 176);
+        NoticeRow[] rest = hosting ? [Row(kind: NoticeKind.Saved, text: "Autosaved", left: 704, width: 96),
+            Row(kind: NoticeKind.Saving, text: "Saving\u2026", left: 608, width: 80)]
+                : [Row(kind: NoticeKind.SaveFailed, text: Brief, left: 568, width: 232)];
+        Band(ledger: All(hosting: hosting), now: 600).ShouldBe(expected:
         [
-            Row(kind: NoticeKind.Lost, text: "Ann lost connection", left: 0, width: 176),
-            Row(kind: NoticeKind.HostSilent, text: Silent, left: 192, width: 296),
-            Row(kind: NoticeKind.SaveFailed, text: Brief, left: 568, width: 232),
+            lost,
+            row,
+            .. rest,
         ]);
-        All().Show(place: NoticePlace.Map, width: 632, now: 600).ShouldBe(expected:
-        [
-            Row(kind: NoticeKind.Lost, text: "Ann lost connection", left: 0, width: 176),
-            Row(kind: NoticeKind.HostSilent, text: Silent, left: 192, width: 296),
-            Row(kind: NoticeKind.Saved, text: "Autosaved", left: 536, width: 96),
-        ]);
-        All().Show(place: NoticePlace.Hidden, width: 0, now: 600).ShouldBeEmpty();
+        All(hosting: hosting).Show(place: NoticePlace.Map, width: 632, now: 600).ShouldBe(expected: hosting
+                ? [lost, row] : [lost, row, Row(kind: NoticeKind.Saved, text: "Autosaved", left: 536, width: 96)]);
+        All(hosting: hosting).Show(place: NoticePlace.Hidden, width: 0, now: 600).ShouldBeEmpty();
     }
 
     private const string Failed = "Autosave failed: The disk is full.";
     private const string Brief = "Autosave failed";
     private const string Silent = "The host does not answer. Waiting\u2026";
+    private const string Stopped = "The world has stopped. Load an earlier save.";
     private const string LongName = " with a name that is long";
 
     private static NoticeLedger Ledger()
@@ -362,7 +373,7 @@ public sealed class NoticeLedgerTests
         return ledger;
     }
 
-    private static NoticeLedger All()
+    private static NoticeLedger All(bool hosting = false)
     {
         NoticeLedger ledger = Ledger();
         ledger.Add(kind: NoticeKind.Joined, text: "Bob joined", now: 0, brief: "Bob");
@@ -372,7 +383,8 @@ public sealed class NoticeLedgerTests
         ledger.Add(kind: NoticeKind.Saving, text: "Saving\u2026", now: 600);
         ledger.Add(kind: NoticeKind.SaveFailed, text: Failed, now: 600, brief: Brief);
         ledger.Add(kind: NoticeKind.Saving, text: "Saving\u2026", now: 600);
-        ledger.Add(kind: NoticeKind.HostSilent, text: Silent, now: 600);
+        ledger.Add(kind: hosting ? NoticeKind.WorldStopped : NoticeKind.HostSilent, text: hosting ? Stopped : Silent,
+                now: 600);
         ledger.Add(kind: NoticeKind.Lost, text: "Ann lost connection", now: 600, brief: "Ann");
         return ledger;
     }
@@ -394,7 +406,8 @@ public sealed class NoticeLedgerTests
             Kind = kind,
             Text = text,
             Dismiss = kind is NoticeKind.SaveFailed,
-            Warning = kind is NoticeKind.Lost or NoticeKind.HostSilent or NoticeKind.SaveFailed,
+            Warning = kind is NoticeKind.Lost or NoticeKind.HostSilent or NoticeKind.WorldStopped
+                    or NoticeKind.SaveFailed,
             Left = left,
             Width = width,
         };

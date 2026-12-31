@@ -401,6 +401,7 @@ All other texts of the in-run menu move into the catalog unchanged, under `menu.
 | `notice.left` | {name} left |
 | `notice.lost` | {name} lost connection |
 | `notice.host-silent` | The host does not answer. Waiting… |
+| `notice.world-stopped` (U-138) | The world has stopped. Load an earlier save. |
 | `entry.back` | You are back as {name}. |
 | `entry.control` | You now control {name}. |
 | `entry.control-dead` | You now control {name}. Your old survivor is dead. |
@@ -867,9 +868,10 @@ No place covers the vitals, the clock, the roster, the alarm sign, the drop fiel
 
 1. "… lost connection"
 2. "The host does not answer. Waiting…"
-3. A failed save
-4. "Saving…", "Saved", "Autosaved"
-5. "… joined", "… left"
+3. "The world has stopped. Load an earlier save."
+4. A failed save
+5. "Saving…", "Saved", "Autosaved"
+6. "… joined", "… left"
 
 - **"… lost connection" always gets a place first**, in every row of the table above. No other notice can keep it away or remove it.
 - Its 6 s count only while it is on the screen. When the text is so long that not all of them fit, they take turns, and each has its full time.
@@ -888,6 +890,7 @@ No place covers the vitals, the clock, the roster, the alarm sign, the drop fiel
 | "… joined", "… left" | Everyone in the session except the player it names | 4 s | Accent |
 | "… lost connection" | Everyone except the player it names | 6 s on the screen | Warning |
 | "The host does not answer. Waiting…" | Guest | While the host is silent | Warning |
+| "The world has stopped. Load an earlier save." | Host, also in a solo run | From two seconds without a good step of the run until the next good one | Warning |
 
 - A failure has a **Dismiss** button, 16 px: 96×36 below its text in a stack, 80×36 at the right end on the map, 80×24 in the lower band. Only this button takes the mouse. The rest of every notice lets clicks through.
 - With the keyboard the host opens the in-run menu. It shows the same failure under Save game. Closing the menu dismisses the notice.

@@ -38,12 +38,16 @@ public sealed class SessionNoticeTests
 
     /// <summary>
     /// The world of the host stands still. The host reads it in one row until the world goes on, and nobody reads it
-    /// after a defeat.
+    /// after a defeat. A guest has no world and no save of this run, so a guest whose own steps fail does not read it.
     /// </summary>
     [Fact]
     public void Stop_OfTheWorld_IsReadWhileItLasts()
     {
-        var room = new NoticeRoom { Stopped = true };
+        var room = new NoticeRoom();
+        _ = room.Enter(sender: 2, name: "Ann");
+        room.Pass();
+        room.Stopped = true;
+        room.Read(peer: 2).ShouldBeEmpty();
         room.Read().ShouldBe(expected: ["The world has stopped. Load an earlier save."]);
         room.Room.Time += 60_000;
         room.Read().ShouldBe(expected: ["The world has stopped. Load an earlier save."]);

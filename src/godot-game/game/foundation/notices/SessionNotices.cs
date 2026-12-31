@@ -13,9 +13,9 @@ internal static class SessionNotices
 {
     /// <summary>
     /// Follows the session once per frame. The notice of a silent host stands as long as the silence, and the one
-    /// about a world that stands still (<paramref name="stopped"/>) as long as the world does. After a lost run
-    /// (<paramref name="lost"/>) nothing is told any more, and what still comes in is dropped, so it does not show
-    /// later either.
+    /// about a world that stands still (<paramref name="stopped"/>) as long as the world does. Only the host reads that
+    /// one, because it alone has the world and its saves. After a lost run (<paramref name="lost"/>) nothing is told
+    /// any more, and what still comes in is dropped, so it does not show later either.
     /// </summary>
     internal static void Step(FoundationCoordinator coordinator, NoticeLedger ledger, FoundationCampCopy copy, long now,
             bool lost, bool stopped)
@@ -23,7 +23,8 @@ internal static class SessionNotices
         ImmutableArray<SessionNotice> notices = coordinator.IsHost ? coordinator.Admission.TakeNotices()
                 : coordinator.Replica.TakeNotices();
         Hold(kind: NoticeKind.HostSilent, id: "notice.host-silent", stands: coordinator.WaitingForHost && !lost);
-        Hold(kind: NoticeKind.WorldStopped, id: "notice.world-stopped", stands: stopped && !lost);
+        Hold(kind: NoticeKind.WorldStopped, id: "notice.world-stopped",
+                stands: stopped && coordinator.IsHost && !lost);
 
         if (lost)
         {
