@@ -673,6 +673,7 @@ async function inventory(state) {
   assert(bag?.StorageWidth > 0);
   const windows = own => inject(state, peer, {action: 'survivors-workspace', own, external: []});
   const clicks = await openByDoubleClick(state, peer, bag);
+  const byButton = await openByButton(state, peer, bag);
   await windows([bag.Id]);
   const carried = await observe(state, peer, row => item(row, 'own.1', 'IT-22'), 'carried bag contents');
   const pouch = item(carried, 'own.1', 'IT-22');
@@ -697,7 +698,7 @@ async function inventory(state) {
     'one real berry spent');
   const stale = await action(state, peer, 'assign', {Item: reference(berries), Slot: 2}, 'StaleItem');
   assert(!own(stale).Header.Quick.some(entry => entry.Slot === 2));
-  return evidence(state, 'survivors.headless.inventory', [peer], {first, shown, browsing, clicks, carried, nesting,
+  return evidence(state, 'survivors.headless.inventory', [peer], {first, shown, browsing, clicks, byButton, carried, nesting,
     assigned, consumed, cooldown, changed, stale});
 }
 
@@ -725,6 +726,32 @@ async function openByDoubleClick(state, peer, bag) {
   await tap(state, peer, key.inventory);
   const closed = await observe(state, peer, row => row.inventoryOpen && !isOpen(row), 'the backpack window closed');
   return {single, stray, double, closed};
+}
+
+// The button of the HUD opens the inventory over the world. The second press of a double click on it lies on whatever
+// stands there now, so it reaches no item. The next click does.
+async function openByButton(state, peer, bag) {
+  await tap(state, peer, key.inventory);
+  await observe(state, peer, row => !row.inventoryOpen, 'the inventory closed before the button');
+  const press = async (action, place, twice = false) => {
+    for (const pressed of [true, false]) {
+      await inject(state, peer, {action, ...place, pressed, double: twice && pressed});
+    }
+  };
+  const backpack = {x: 336, y: 264};
+  await press('click-control', {control: 'RunHud/Actions/OpenInventory'});
+  const opened = await observe(state, peer, row => row.inventoryOpen && item(row, 'own', 'IT-23')?.Id === bag.Id,
+    'the button opens the inventory');
+  const before = opened.survivors.ItemPress?.Sequence ?? 0;
+  await press('click-world', backpack, true);
+  const {frame} = current(peer);
+  const still = await observe(state, peer, row => row.frame > frame + 5, 'frames after the second press');
+  assert.deepEqual([still.inventoryOpen, still.survivors.ItemPress?.Sequence ?? 0], [true, before],
+    'the second press of a double click on the button reached the backpack');
+  await press('click-world', backpack);
+  const single = await observe(state, peer, row => row.survivors.ItemPress?.Sequence > before
+    && row.survivors.ItemPress.Item === bag.Id, 'the next click reaches the backpack');
+  return {opened, still, single};
 }
 
 // The workspace captures the jump key (D-08, D-37): every committed frame after a Space tap keeps it open and grounded.
