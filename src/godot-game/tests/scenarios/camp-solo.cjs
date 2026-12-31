@@ -76,7 +76,7 @@ function actionRowUncovered(draw) {
     return !shown.some(entry => entry.path.startsWith('RunHud/Actions/')) && run.vitalsKept(draw) && run.bandsKept(draw);
   }
   const row = shown.filter(entry => entry.path.startsWith('RunHud/Actions/'));
-  if (!row.length || row.some(entry => entry.clipped !== false || !inside(entry, ActionRow))) return false;
+  if (!row.length || row.some(entry => entry.clipped !== false && !run.endsOnPurpose(entry) || !inside(entry, ActionRow))) return false;
   return !shown.some(entry => panelLayers.test(entry.path) && drawnBox(entry) && crosses(drawnBox(entry), ActionRow));
 }
 

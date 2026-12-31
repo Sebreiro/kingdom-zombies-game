@@ -34,6 +34,9 @@ const codes = {...session.keys, up: 4194320, right: 4194321};
 const record = 'open-run.json';
 const elapsedOf = row => row.survivors.World.Elapsed;
 
+/** The lines of a file that are complete. A game that was killed can leave half of a line at the end. */
+const wholeLines = text => text.split('\n').slice(0, -1).filter(Boolean);
+
 /** Null when every file of before is there and unchanged, else the first one that is not. More files may be there. */
 function kept({before, after}) {
   if (!before || !after || !Object.keys(before).length) return 'no file to judge';
@@ -354,7 +357,7 @@ async function run(state) {
     for (const file of fs.readdirSync(state.directory).filter(name => name.startsWith('restart-'))) {
       const frames = path.join(state.directory, file, role, 'frames.ndjson');
       if (!fs.existsSync(frames)) continue;
-      for (const row of fs.readFileSync(frames, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line))) {
+      for (const row of wholeLines(fs.readFileSync(frames, 'utf8')).map(line => JSON.parse(line))) {
         const {Message, Recovery} = row.persistence ?? {};
         const text = JSON.stringify([Message, Recovery]);
         if ((Message || Recovery) && !texts.includes(text)) texts.push(text);
@@ -368,4 +371,4 @@ async function run(state) {
   });
 }
 
-module.exports = {run, allowanceMs, kept, listedRun, offered};
+module.exports = {wholeLines, run, allowanceMs, kept, listedRun, offered};

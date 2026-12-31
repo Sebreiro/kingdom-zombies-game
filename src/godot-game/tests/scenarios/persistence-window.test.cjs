@@ -15,6 +15,7 @@ const window = require('./persistence-window.cjs');
 const solo = require('./persistence-solo.cjs');
 const surfaces = require('./persistence-surfaces.cjs');
 const lan = require('./persistence-lan.cjs');
+const dgram = require('node:dgram');
 
 const {paths, sources, sizes, whole} = window;
 const gameRoot = path.resolve(__dirname, '../../game');
@@ -99,6 +100,9 @@ test('whole takes a complete screen and names what is wrong with a broken one', 
   }), null, 'the red edge of a hit covers nothing');
   assert.equal(whole(sample('setup'), 'Load'), 'Load does not show');
   assert.equal(whole({controls: []}, paths.setup), 'Setup does not show');
+  const undrawn = sample('setup');
+  for (const entry of undrawn.controls) entry.drawn = null;
+  assert.equal(whole(undrawn, paths.setup), 'Setup draws nothing');
   assert.equal(whole(null, paths.setup), 'Setup does not show');
   assert.equal(broken(of => { delete of('Setup/Title').clipped; }), 'Setup/Title has no clipped');
   assert.equal(broken(of => { delete of(paths.setupBack).bounds; }), 'Setup/Back has no bounds');
@@ -606,4 +610,42 @@ test('a player without a window has a folder of its own and stays in the count o
   await window.dismissQuiet(state);
   assert.deepEqual([state.launches, state.quiet.peers, state.quiet.launches], [['guest'], [], []]);
   await window.dismissQuiet({directory});
+});
+
+// A socket of the silent run that fails must close both sockets, and a later fault must not end the runner.
+test('SilentRun_SocketFails_ClosesBothAndTellsIt', async t => {
+  const {silentRun} = lan.helpers;
+  const places = [];
+  const open = async address => {
+    const place = await require('./persistence-surfaces.cjs').silentPlace(address);
+    places.push(place);
+    return place;
+  };
+  const closed = place => assert.throws(() => place.socket.address(), /EBADF|not running/i);
+  await t.test('a good one closes without a word', async () => {
+    const run = await silentRun(1, open);
+    assert.equal(run.port, places.at(-1).port);
+    await run.close();
+    closed(places.at(-1));
+  });
+  await t.test('later faults are told at the end', async () => {
+    const run = await silentRun(1, open);
+    run.ear.emit('error', new Error('first'));
+    run.ear.emit('error', new Error('second'));
+    await assert.rejects(run.close(), /^Error: SILENT_RUN first$/);
+    closed(places.at(-1));
+  });
+  await t.test('a start that fails leaves no socket open', async () => {
+    const {addMembership} = dgram.Socket.prototype;
+    dgram.Socket.prototype.addMembership = () => { throw new Error('no such network'); };
+    try { await assert.rejects(silentRun(1, open), /^Error: SILENT_RUN no such network$/); }
+    finally { dgram.Socket.prototype.addMembership = addMembership; }
+    closed(places.at(-1));
+  });
+});
+
+test('PanelFor_EachKind_NamesWhatOpens', () => {
+  const {panelFor} = solo.helpers;
+  assert.deepEqual(['Camp', 'Site', 'Nearby', 'Rally'].map(Kind => panelFor({Kind, Id: 'left.wall.1'})),
+    ['camp', 'left.wall.1', 'inventory', 'none']);
 });

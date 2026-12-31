@@ -229,8 +229,9 @@ async function night(state, id) {
 
 // The road between a guest and the host. While it is held, everything of the guest arrives and nothing of the host
 // does, so the guest looks at an old offer for as long as the row needs it. Without this only the speed of the network
-// could decide whether a guest presses at an old offer. The host has the state of the run, so his offer is never old.
-const HoldMs = 6000;
+// could decide whether a guest presses at an old offer. The host has the state of the run, so his offer is never old. A
+// guest that hears nothing for 2 s counts as cut off, and then E does nothing. So the hold is shorter than that.
+const HoldMs = 1900;
 async function openRoad(port, limitMs = HoldMs, clock = Date.now) {
   const front = dgram.createSocket('udp4');
   const guests = new Map();
@@ -285,26 +286,31 @@ function notCured(rally) {
 
 // E at the rally, by a player whose own focused draw shows an offer that he can use. The tower beside the rally is in
 // reach too, so the row of the rally is chosen. The offer must be the one that the case means, or no key is sent.
-// Returns the answer of the host.
+// Returns the answer of the host. With `opened` the list of targets shows already, and only its row is chosen.
 const offered = {[SendKind]: 'None', [RecallKind]: 'Out'};
-async function pressOffer(state, peer, kind) {
+async function pressOffer(state, peer, kind, opened = false) {
   await run.focus(state, peer);
-  const usable = await after(peer, (row, draw) => draw.focused && takesKey(draw), 'an offer that takes the key', 0);
+  const usable = await after(peer, (row, draw) => draw.focused && (opened || takesKey(draw)),
+    'an offer that takes the key', 0);
   const before = {offer: usable.input.campaign.Rally, purse: purse(peer), drawFrame: usable.drawFrame};
   if (before.offer?.State !== offered[kind]) {
     throw new Error('CAMPAIGN_CONTEST ' + peer.role + ' sees ' + before.offer?.State + ' before ' + kind);
   }
-  await run.useTarget(state, peer, 'Rally', Rally);
+  await (opened ? run.takeTarget : run.useTarget)(state, peer, 'Rally', Rally);
   return {...before, role: peer.role, answer: native.receipt(state, peer, kind, usable.input, peer.role + ' ' + kind)};
 }
 
 // Two players and one squad, in a fixed order. Both see an offer to send. The host presses and wins. The guest presses
-// after the draws of the host show the squad, while his own window still shows the old offer.
+// after the draws of the host show the squad, while his own window still shows the old offer. His list opens before the
+// road is held, because the hold must be short. A window in the back keeps its list.
 async function contestedSend(state, host, guest, road) {
   await window.present(guest);
-  await turn(state, guest, () => after(guest, (row, draw) => draw.focused && takesKey(draw), 'the offer of the guest', 0));
+  await turn(state, guest, async () => {
+    await after(guest, (row, draw) => draw.focused && takesKey(draw), 'the offer of the guest', 0);
+    await run.openTargets(state, guest);
+  });
   const mark = drawMark(guest);
-  await after(guest, (row, draw) => takesKey(draw), 'the last offer before the race');
+  await after(guest, () => offer(guest)?.State === 'None', 'the last offer before the race');
   let won, lost;
   native.silenceExpected(guest);
   road.hold();
@@ -313,7 +319,7 @@ async function contestedSend(state, host, guest, road) {
     won.status = (await won.answer).runAction.status;
     if (won.status !== 'Accepted') throw new Error('CAMPAIGN_CONTEST host ' + won.status);
     won.shown = (await after(host, () => offer(host)?.State === 'Out', 'the squad of the host', 0)).drawFrame;
-    lost = await pressOffer(state, guest, SendKind);
+    lost = await pressOffer(state, guest, SendKind, true);
   } finally {
     won && (won.heldMs = road.release());
     road.release();
@@ -566,10 +572,11 @@ async function outcomes(state, id) {
   const screens = lan.watchAll(state, peers, screenOf);
   const arrows = await window.shootMain(state, host);
   const lost = await screens.read();
-  const choices = peer => peer === host ? [paths.defeatNew, paths.defeatMenu] : [paths.defeatMenu];
+  const choices = peer => peer === host ? [paths.defeatNew, paths.defeatLoad, paths.defeatMenu] : [paths.defeatMenu];
   const defeat = await allShots(state, 'campaign-lan-defeat', (row, draw, peer) => {
     if (!screenOf(row)) return false;
-    if (peer !== host && found(draw, paths.defeatNew)) return 'the guest has a New run button';
+    const forbidden = peer === host ? null : [paths.defeatNew, paths.defeatLoad].find(name => found(draw, name));
+    if (forbidden) return 'the guest has the button ' + forbidden;
     return textFits(draw, [paths.defeatTitle, paths.defeatText]) ?? window.reachable(draw, choices(peer));
   });
   const facts = defeat.map(({draw}) => { const {Day, Causes, EarlierVictoryDay} = draw.input.campaign.Outcome;

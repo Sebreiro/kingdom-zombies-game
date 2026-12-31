@@ -320,18 +320,33 @@ async function firstSilence(peer, from, to) {
 
 // A row that stops the host or its messages on purpose says so before, for each guest that will read of it.
 function silenceExpected(peer) {
-  peer.silentFrom = written(peer);
+  (peer.silences ??= []).push({from: written(peer), to: Infinity});
 }
+
+// The host is there for this guest again. From here on a silence fails the row as before.
+function silenceOver(peer) {
+  const last = peer.silences?.at(-1);
+  assert(last?.to === Infinity, 'HOST_SILENT nobody expected a silence of ' + peer.role);
+  last.to = written(peer);
+}
+
+// Every guest of a group: the running ones, those that ended or were killed, and those without a window.
+const guestsOf = state => [...new Set([...state.peers ?? [], ...state.launches ?? [], ...state.quiet?.peers ?? [],
+  ...state.quiet?.launches ?? []])].filter(({role, directory}) => /^guest/.test(role ?? '') && directory);
 
 // A guest that reads that its host does not answer lets go of everything, and its player must press again. When nobody
 // stopped the host, this is a fault of the connection. The answer names every such guest, or is empty.
 function silences(state) {
-  const start = new Map((state.peers ?? []).map(peer => [peer, written(peer)]));
-  for (const peer of start.keys()) delete peer.silentFrom;
+  const start = new Map(guestsOf(state).map(peer => [peer, written(peer)]));
+  for (const peer of start.keys()) delete peer.silences;
   return async () => {
     const found = [];
-    for (const peer of (state.peers ?? []).filter(({role}) => /^guest/.test(role ?? ''))) {
-      const row = await firstSilence(peer, start.get(peer) ?? 0, peer.silentFrom ?? written(peer));
+    for (const peer of guestsOf(state)) {
+      let from = start.get(peer) ?? 0, row = null;
+      for (const expected of [...peer.silences ?? [], {from: written(peer), to: Infinity}]) {
+        row ??= await firstSilence(peer, from, expected.from);
+        from = expected.to;
+      }
       if (row) found.push('HOST_SILENT ' + peer.role + ' frame ' + row.frame);
     }
     return found.join(', ');
@@ -1040,9 +1055,14 @@ async function peopleAndItems(state, watcher) {
   for (const kind of ['Npc', 'Pile']) {
     await inject(state, watcher, {action: 'focus', control: line(offered.find(entry => entry.Kind === kind))});
   }
-  // The game answers a request for a node only when the node is there. The next request takes the place of this one.
+  // The game answers a request for a node only when the node is there. It looks at the request in each frame until the
+  // next one takes its place, so it gets some frames for it, however slow it is.
+  const asked = current(watcher).frame;
   await assert.rejects(network.input(watcher, state, Date.now() + 500, {action: 'focus', control: line({Kind: 'Stash'})}),
     /input ack/, 'the list has no line for the stash');
+  await observe(state, watcher, row => row.frame > asked + 30, 'frames after the request for the line of the stash');
+  assert.notEqual(Number.parseInt(fs.readFileSync(path.join(watcher.directory, 'input.ack'), 'utf8'), 10),
+    watcher.sequence, 'the game found no line for the stash later either');
   await tap(state, watcher, key.escape);
   const closed = await observe(state, watcher, row => !row.inventoryOpen && row.frame > open.frame,
     'Escape closes the list with its window');
@@ -1164,5 +1184,5 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   observe, activate, startRun, startGame, launch, seed, enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
   useTarget, aimTarget, closeTargets,
   profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, tracked,
-  silenceExpected}};
+  silenceExpected, silenceOver}};
 

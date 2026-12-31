@@ -34,12 +34,21 @@ const setupOpen = (record, locked) => screenOf(record) === 'Setup' && setupOf(re
 /** A place of this computer that never answers a player who joins. */
 async function silentPlace(address = '127.0.0.1') {
   const socket = dgram.createSocket('udp4');
-  await new Promise((resolve, reject) => {
-    socket.once('error', reject);
+  const faults = [];
+  await new Promise(resolve => {
+    socket.on('error', error => {
+      faults.push(error);
+      resolve();
+    });
     socket.bind(0, address, resolve);
   });
+  const close = async () => {
+    await new Promise(resolve => socket.close(resolve));
+    if (faults.length) throw new Error('SILENT_PLACE ' + faults[0].message, {cause: faults[0]});
+  };
+  if (faults.length) await close();
   const {port} = socket.address();
-  return {port, address: '127.0.0.1:' + port, close: () => new Promise(resolve => socket.close(resolve))};
+  return {port, address: '127.0.0.1:' + port, socket, close};
 }
 
 /** A run with all that the views need. The others wait beside the main building, out of the way of the arrows. */
@@ -128,14 +137,17 @@ const views = [
     await escape(state, peer, 'leaves the settings of a hosted run');
   }},
 
-  {surface: 'HUD', name: 'play', layer: ['RunHud', campaign.paths.hint], running: true, open: enterRun, buttons: [],
-    texts: [
+  // A run starts at a rally point. With the long texts its prompt needs the place of the hint.
+  {surface: 'HUD', name: 'play', layer: ['RunHud', campaign.paths.hint], running: true, async open(state, peer, walk) {
+    await enterRun(state, peer, walk);
+    await campaign.walk(state, peer, -3000, 'away from the rally point');
+  }, buttons: [], texts: [
       'camp.clock.day', 'hud.health.value', 'hud.stamina.value', 'hud.rest.resting', 'hud.money', 'hud.weight',
       'hud.speed', 'hud.slot.left-hand', 'hud.slot.right-hand', 'hud.slot.none', 'controls.open-inventory'
     ]},
   {surface: 'Target selector', name: 'targets', layer: paths.targets, running: true, async open(state, peer) {
-    await campaign.walk(state, peer, 0, 'two targets in reach', {done: ({row: record}) =>
-      record.campaign.Targets.Count >= 2});
+    await campaign.walk(state, peer, -6700, 'the barracks');
+    await after(peer, record => record.campaign.Targets.Count >= 2, 'two targets in reach', 0);
     await run.openTargets(state, peer);
   }, rule: (record, draw) => window.selectorRows(draw), buttons: [], texts: [
       'target.title', 'camp.structure.barracks'

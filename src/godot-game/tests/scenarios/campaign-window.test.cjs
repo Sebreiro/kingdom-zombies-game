@@ -1223,6 +1223,15 @@ function contestWorld({leaks = false, hostStatus = 'Accepted', guestStatus = 'Sq
       world.calls.push('press ' + peer.role + ' at ' + shows(peer.role) + ', host ' + shows('host'));
       world.pressed[peer.role] = true;
       if (peer.role === 'host' && hostStatus === 'Accepted') world.orderedAt = world.frame;
+    },
+    async openTargets(state, peer) {
+      assert.equal(world.front, peer.role, 'only the window in front takes a key');
+      world.calls.push('list of ' + peer.role);
+      world.listed = peer.role;
+    },
+    async takeTarget(state, peer, kind, id) {
+      assert.equal(world.listed, peer.role, 'only an open list has a row');
+      return stub.useTarget(state, peer, kind, id);
     }};
   const headless = require('./survivors-headless.cjs');
   const receipt = async (state, {role}) => {
@@ -1251,7 +1260,7 @@ test('ContestedSend_TwoPlayers_PressInAFixedOrder', async t => {
   await t.test('the guest presses after the draws of the host show the squad, at his own old offer', async () => {
     const {world, contest} = contestWorld();
     const {won, lost} = await contest();
-    assert.deepEqual(world.calls.filter(call => !call.startsWith('focus')), ['hold', 'press host at None, host None',
+    assert.deepEqual(world.calls.filter(call => !call.startsWith('focus')), ['list of guest-1', 'hold', 'press host at None, host None',
       'press guest-1 at None, host Out', 'release', 'release']);
     assert.deepEqual([won.status, lost.status, won.heldMs], ['Accepted', 'SquadOut', 400]);
     assert(won.shown > won.drawFrame && lost.drawFrame > won.shown, 'the draws are in this order too');
@@ -1332,6 +1341,14 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
   await t.test('a guest who does not move', () => assert.rejects(visit({stays: true}), /the guest leaves the rally/));
   await t.test('a request that does not go', () => assert.rejects(visit({blind: true}), /is on its way/));
   await t.test('an accepted recall', () => assert.rejects(visit({status: 'Accepted'}), /CAMPAIGN_CONTEST guest Accepted/));
+});
+
+// A guest that hears nothing for this time counts as cut off. The hold must end before.
+test('HoldMs_IsShorterThanTheSilence', () => {
+  const source = fs.readFileSync(path.join(repository, 'src/godot-game/game/foundation/session',
+    'FoundationConnectionLifetime.cs'), 'utf8');
+  const silent = Number(/SilentMilliseconds\s*=\s*([\d_]+)/.exec(source)[1].replaceAll('_', ''));
+  assert(lan.helpers.HoldMs < silent, lan.helpers.HoldMs + ' ms against ' + silent);
 });
 
 test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {

@@ -105,24 +105,30 @@ const lanGroup = Object.freeze({address: '239.255.77.77', port: 47777});
  * Repeats what the host at a port tells the network, for a place that never answers. A join on this computer is over
  * before a player can press Cancel, and this one waits. The run in the list has the same name.
  */
-async function silentRun(port) {
-  const place = await silentPlace('0.0.0.0');
+async function silentRun(port, open = silentPlace) {
+  const place = await open('0.0.0.0');
   const ear = dgram.createSocket({type: 'udp4', reuseAddr: true});
+  const faults = [];
+  const close = async () => {
+    try { await new Promise(resolve => ear.close(resolve)); } finally { await place.close(); }
+    if (faults.length) throw new Error('SILENT_RUN ' + faults[0].message, {cause: faults[0]});
+  };
   ear.on('message', bytes => {
     let told;
     try { told = JSON.parse(bytes.toString('utf8')); } catch { return; }
     if (told.port !== port) return;
     ear.send(JSON.stringify({...told, id: 'f'.repeat(32), port: place.port}), lanGroup.port, lanGroup.address);
   });
-  await new Promise((resolve, reject) => {
-    ear.once('error', reject);
+  await new Promise(resolve => {
+    ear.on('error', error => {
+      faults.push(error);
+      resolve();
+    });
     ear.bind(lanGroup.port, resolve);
   });
-  ear.addMembership(lanGroup.address);
-  return {port: place.port, async close() {
-    await new Promise(resolve => ear.close(resolve));
-    await place.close();
-  }};
+  try { if (!faults.length) ear.addMembership(lanGroup.address); } catch (error) { faults.push(error); }
+  if (faults.length) await close();
+  return {port: place.port, ear, close};
 }
 
 /** Selects the run at a port in the list with the mouse. */
@@ -355,6 +361,8 @@ async function hostGone(state, host, guests, texts) {
   guests.forEach(native.silenceExpected);
   await session.lose(state, host, lossId, 'A host whose game breaks off while its guest reads its inventory');
   return everyone(guests, async (guest, index) => {
+    // The guest gives up 10 s after the last word of the host, so the picture alone would have too little time.
+    await after(guest, inMenu, 'the main menu after the lost host', 0, 20_000);
     const picture = await screenPicture(state, guest, 'loss-menu', 'Menu', (record, draw) => inMenu(record)
       && says(draw, 'Menu', 'join.host-lost', texts));
     const looks = drawsSince(guest, marks[index], draw => ({screen: screenOf(draw.input),
@@ -444,5 +452,5 @@ module.exports = {
   endFiles: run.endFiles,
   cases: native.tracked(campaign.limitedRows(Object.fromEntries(Object.keys(caseAllowanceMs).map(id =>
     [id, state => bodies[id.split('.')[2]](state, id)])), caseAllowanceMs)),
-  helpers: {rolesFor, lanGroup, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs},
+  helpers: {silentRun, rolesFor, lanGroup, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs},
 };

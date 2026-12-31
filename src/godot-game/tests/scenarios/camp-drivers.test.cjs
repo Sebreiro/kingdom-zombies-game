@@ -1016,6 +1016,11 @@ test('ActionRow_CoveredOrClipped_Rejected', async t => {
     Object.assign(outside.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value'), {y: 620});
     assert.equal(actionRowUncovered(clipped), false);
     assert.equal(actionRowUncovered(outside), false);
+    Object.assign(clipped.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value'), {shortened: true});
+    assert.equal(actionRowUncovered(clipped), false, 'a delivered text has room');
+    Object.assign(clipped.controls.find(entry => entry.path === 'RunHud/Actions/Slot1/Value'),
+      {text: 'Slot — Extended inspection label: Slot'});
+    assert.equal(actionRowUncovered(clipped), true, 'only a long text of the inspection may end with an ellipsis');
   });
   await t.test('a camp window, site panel, workspace or cue control over y 648-696 is rejected', () => {
     for (const layer of [campFamily + 'CampContent/Low', 'SitePanel/SitePanels/Low', stashFamily + 'Low',

@@ -308,6 +308,7 @@ async function play(state, files) {
     returns.push({had: had[index], has: await timed(state, guests[index].role, times, lan.joinAgain)});
   }
   together.push(...clubs([next, ...guests], 'after the load'));
+  guests.forEach(native.silenceOver);
 
   const atLeave = watch(guests);
   await native.endRun(state, next);

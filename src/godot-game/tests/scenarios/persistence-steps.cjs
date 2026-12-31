@@ -117,7 +117,7 @@ async function saveByMenu(state, peer) {
   return number;
 }
 const saved = (peer, number) => after(peer, record => record.persistence.Save.Number > number
-  && record.persistence.Save.Progress === 'Done', 'the end of the save', 0);
+  && record.persistence.Save.Progress === 'Done' && record.persistence.Save.Type === 'Manual', 'the end of the save', 0);
 
 /** Goes to the question before leaving and says yes. It does not wait for the end of the run. */
 async function askToLeave(state, peer) {

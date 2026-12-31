@@ -132,13 +132,13 @@ async function heldDawn(state, peer, dawn) {
   await openMenu(state, peer);
   await session.press(state, peer, down);
   const request = path.join(peer.directory, 'save.hold');
-  fs.writeFileSync(request + '.new', 'half');
-  fs.renameSync(request + '.new', request);
   const read = native.recordsAfter(peer, session.newest(peer));
-  await session.press(state, peer, enter);
-  await session.seen(state, peer, () => fs.existsSync(answer), 'the held save');
-  const pressed = elapsedOf(session.newest(peer));
   try {
+    fs.writeFileSync(request + '.new', 'half');
+    fs.renameSync(request + '.new', request);
+    await session.press(state, peer, enter);
+    await session.seen(state, peer, () => fs.existsSync(answer), 'the held save');
+    const pressed = elapsedOf(session.newest(peer));
     await camp.step(state, peer, HeldForMs, 'while the save is held');
     await session.press(state, peer, enter);
     const {runMenu} = session.newest(peer);
@@ -159,7 +159,8 @@ async function heldDawn(state, peer, dawn) {
     return {hold: {pressed, released, busy: runMenu.SaveLine, order: added.map(nameOf)}, manual: added[0],
       dawn: told(dawn, read(), added[1])};
   } finally {
-    // The worker of a failed row must not wait for a minute.
+    // The worker of a failed row must not wait for a minute, and no later save may take a request without an answer.
+    fs.rmSync(request, {force: true});
     if (fs.existsSync(answer)) fs.writeFileSync(path.join(peer.directory, 'save.go'), '');
   }
 }

@@ -110,7 +110,12 @@ function tell(peer, name, text = '') {
   fs.renameSync(file + '.new', file);
 }
 const answered = peer => fs.existsSync(path.join(peer.directory, 'save.held'));
-const release = peer => { if (!peer.exit && answered(peer)) tell(peer, 'save.go'); };
+// Lets a held save go on. A request that the game has not answered yet is taken back, or the next save of this process
+// would wait for it, and a good row after a failed one would fail too.
+function release(peer) {
+  fs.rmSync(path.join(peer.directory, 'save.hold'), {force: true});
+  if (!peer.exit && answered(peer)) tell(peer, 'save.go');
+}
 
 // Walks through the menu to the question and says yes. It does not wait for the end of the run.
 async function ask(state, peer) {
@@ -296,10 +301,11 @@ async function pressMainMenu(state, peer) {
 async function fallDuringTheSave(state, folder) {
   const peer = await nearlyLost(state);
   const {RunId: runId} = session.newest(peer).persistence;
-  tell(peer, 'save.hold', 'half');
-  await ask(state, peer);
-  await session.seen(state, peer, row => exitIs('Saving')(row) && answered(peer), 'the held exit save before the fall');
   try {
+    tell(peer, 'save.hold', 'half');
+    await ask(state, peer);
+    await session.seen(state, peer, row => exitIs('Saving')(row) && answered(peer),
+      'the held exit save before the fall');
     await fall(state, peer);
     const closed = await pressMainMenu(state, peer);
     assert.deepEqual([closed.persistence.Screen, closed.persistence.Save.Progress, exitNames(folder, runId).length,

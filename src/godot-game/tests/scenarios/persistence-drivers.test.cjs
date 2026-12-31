@@ -1079,3 +1079,29 @@ test('Navigation_WithRecovery', async () => {
   await assert.rejects(walk(true), /TAB_FOCUS Profiles/);
   await assert.rejects(walk(false, {recovery: true}), /TAB_FOCUS Load/);
 });
+
+test('Release_AnyRequest_LeavesNothingForTheNextSave', t => {
+  const {release, tell} = require('./persistence/exit.cjs');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'kz-hold-'));
+  t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
+  const names = () => fs.readdirSync(directory).sort();
+  const peer = {directory};
+  release(peer);
+  assert.deepEqual(names(), []);
+  tell(peer, 'save.hold', 'half');
+  release(peer);
+  assert.deepEqual(names(), [], 'the game has not answered yet, so the request goes');
+  tell(peer, 'save.held');
+  release(peer);
+  assert.deepEqual(names(), ['save.go', 'save.held']);
+  fs.rmSync(path.join(directory, 'save.go'));
+  release({...peer, exit: {code: 1}});
+  assert.deepEqual(names(), ['save.held'], 'an ended game reads nothing');
+});
+
+test('WholeLines_AfterAKill_LeaveOutTheHalfLine', () => {
+  const {wholeLines} = require('./persistence/killed.cjs');
+  assert.deepEqual(wholeLines('{"a":1}\n\n{"b":2}\n{"c'), ['{"a":1}', '{"b":2}']);
+  assert.deepEqual(wholeLines('{"a":1}\n'), ['{"a":1}']);
+  assert.deepEqual(wholeLines('{"a'), []);
+});

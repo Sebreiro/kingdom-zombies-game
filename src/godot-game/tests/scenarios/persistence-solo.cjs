@@ -177,7 +177,7 @@ async function dismissFailure(state, peer) {
 async function saveAndLeave(state, peer) {
   await saved(peer, await saveByMenu(state, peer));
   await escape(state, peer, 'closes the in-run menu');
-  const notice = await shot(state, peer, 'screens-saved', (record, draw) => record.persistence.Notices.length > 0
+  const notice = await shot(state, peer, 'screens-saved', (record, draw) => record.persistence.Notices.some(({Type}) => Type === 'Saved')
     && shows(draw, paths.notices));
   const failed = await dismissFailure(state, peer);
   await saved(peer, await saveByMenu(state, peer));
@@ -416,6 +416,9 @@ async function readyRun(state, peer) {
   return first.drawFrame;
 }
 
+// What opens for a row of the list, as `openOf` names it. A rally opens nothing and sends its offer.
+const panelFor = ({Kind, Id}) => ({Camp: 'camp', Site: Id, Nearby: 'inventory'})[Kind] ?? 'none';
+
 // Two targets are in reach: E shows the list and does nothing else.
 async function chooseTarget(state, peer) {
   const facts = () => ({...ownFacts(row(peer)), Panel: openOf(row(peer)).Panel});
@@ -432,9 +435,10 @@ async function chooseTarget(state, peer) {
   await escape(state, peer, 'closes only the list');
   const again = await run.openTargets(state, peer);
   const chosen = again.input.campaign.Targets.Rows[1];
-  await run.click(state, peer, await run.control(peer, entry => entry.path === paths.targetRows + '1/Text'));
-  const used = await after(peer, record => !record.campaign.Targets.Open && (openOf(record).Panel !== 'none'
-    || record.runAction?.sequence > (before.Request ?? 0)), 'the second row is used', 0);
+  const panel = panelFor(chosen);
+  await run.takeTarget(state, peer, chosen.Kind, chosen.Id);
+  const used = await after(peer, record => !record.campaign.Targets.Open && openOf(record).Panel === panel
+    && (panel !== 'none' || record.runAction?.sequence > (before.Request ?? 0)), 'the second row is used', 0);
   return {rows: again.input.campaign.Targets.Rows, chosen, panel: openOf(used.input).Panel, list};
 }
 
@@ -548,6 +552,6 @@ module.exports = {
     [surfacesId]: surfacesCase(surfacesId),
     [largeId]: surfacesCase(largeId),
   }, caseAllowanceMs)),
-  helpers: {...window, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, surfacesOfPlay, preparation, sameUnits,
+  helpers: {panelFor, ...window, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, surfacesOfPlay, preparation, sameUnits,
     surfacesId, largeId, walkSizes},
 };

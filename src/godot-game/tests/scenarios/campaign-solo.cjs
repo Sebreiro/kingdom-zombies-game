@@ -986,9 +986,12 @@ async function expandedCase(state) {
   await base.gather(state, peer);
   const long = draw => /Extended inspection label/.test(textOf(draw, paths.clock) ?? '')
     || 'the texts are not the long ones';
+  // The hint puts names into names, so the label of the inspection stands in it up to eight times and fills the screen.
+  // In this place nothing is in reach, and the hint is more than twice as long as a real one. The prompt of a rally
+  // point has its own picture below.
+  await walk(state, peer, 37_000, 'the place between the wall and the trees');
   const play = await outcome(state, peer, 'expanded-play', (row, draw) => long(draw) === true
     ? textFits(draw, [paths.clock, paths.hint]) : long(draw));
-
   await walk(state, peer, 77_000, 'the place in front of the right portal');
   await openMap(state, peer);
   const map = await outcome(state, peer, 'expanded-map', (row, draw) => mapOpen(draw)

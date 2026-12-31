@@ -360,6 +360,21 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     }
   });
 
+  await t.test('only a long text of a panel of U-129 may end with an ellipsis', () => {
+    const long = 'Health — Extended inspection label: Health';
+    const cut = (name, more) => ({input: {inventoryOpen: false}, controls: [...hud(),
+      control(name, long, {x: 900, y: 400, clipped: true, shortened: true, ...more})]});
+    for (const name of ['RunHud/More/Title', 'InventoryWorkspace/Header', 'CampWindow/Panel/Title', 'SitePanel/Title']) {
+      assert.equal(run.settledView(cut(name)), true, name);
+      assert.equal(run.settledView(cut(name, {shortened: false})), false, name + ' without an ellipsis');
+      assert.equal(run.settledView(cut(name, {shortened: undefined})), false, name + ' that says nothing');
+      assert.equal(run.settledView(cut(name, {text: 'Health'})), false, name + ' with a delivered text');
+    }
+    for (const name of ['Hint', 'RunMenu/Title', 'OutcomeCard/Title', 'ControlTransferred', 'CampaignMap/Title']) {
+      assert.equal(run.settledView(cut(name)), false, name);
+    }
+  });
+
   await t.test('a clipped sign of the camp alarm is rejected', () => {
     const alarm = clipped => ({input: {inventoryOpen: false}, controls: [...hud(), control('AlarmSign/Warning', '!',
       {x: 30, y: 400}), control('AlarmSign/Text', 'Alarm is on', {x: 90, y: 400, clipped})]});
@@ -2818,6 +2833,26 @@ test('RenderedMenu_FailedStart_StaysOnTheSettingsWithTheFocusOnStart', () => {
   }
 });
 
+// One failed scenario must not take the later ones with it, wherever it stopped.
+test('BackToMenu_FromEachPlace_EndsAtTheMenu', async () => {
+  const {backToMenu} = require('../../tools/gameplay-checks/rendered.cjs');
+  const menu = {actors: 0, menuVisible: true}, settings = {actors: 0, menuVisible: false};
+  const play = {actors: 1, menuVisible: false, focusedControl: 'None'}, page = {...play, focusedControl: 'ControlsRow'};
+  const walk = async (states, leaves = true) => {
+    const steps = [];
+    let at = 0;
+    const next = name => async () => { steps.push(name); at = Math.min(at + 1, states.length - 1); };
+    await backToMenu({see: async () => states[at], escape: next('escape'), leaveRun: leaves ? next('leave') : async () => {}});
+    return steps;
+  };
+  assert.deepEqual(await walk([menu]), []);
+  assert.deepEqual(await walk([play, menu]), ['leave']);
+  assert.deepEqual(await walk([settings, menu]), ['escape'], 'a start that failed');
+  assert.deepEqual(await walk([settings, settings, menu]), ['escape', 'escape'], 'the first one ends the typing');
+  await assert.rejects(walk([settings]), /RESET_MENU/);
+  await assert.rejects(walk([page], false), /RESET_MENU/);
+});
+
 // A guest that reads "The host does not answer" is a fault of the connection, unless the row stopped the host.
 test('HostSilent_NobodyStoppedTheHost_FailsTheRow', async t => {
   const silent = {Notices: [{Type: 'HostSilent', Text: 'x', Place: 'x'}]};
@@ -2843,6 +2878,24 @@ test('HostSilent_NobodyStoppedTheHost_FailsTheRow', async t => {
   assert.equal(await row(peer => { native.silenceExpected(peer); write(peer, 3, silent); return 'stopped'; }), 'stopped');
   assert.equal(await row(peer => { write(peer, 3, silent); write(peer, 4); native.silenceExpected(peer); }),
     'HOST_SILENT guest-1 frame 3', 'a silence before the stop');
+  const stopped = (peer, last) => { native.silenceExpected(peer); write(peer, 3, silent); write(peer, 4);
+    native.silenceOver(peer); write(peer, 5, last); write(peer, 6); };
+  assert.equal(await row(peer => { stopped(peer); return 'back'; }), 'back', 'the host is there again');
+  assert.equal(await row(peer => stopped(peer, silent)), 'HOST_SILENT guest-1 frame 5', 'a silence after the return');
+  assert.equal(await row(peer => { stopped(peer); stopped(peer); return 'twice'; }), 'twice', 'the host stops twice');
+  const kept = {role: 'guest-1', directory: scratch(t)};
+  write(kept, 1);
+  const rows = native.tracked({stopped: () => { native.silenceExpected(kept); write(kept, 2, silent); }, next: () => write(kept, 3, silent)});
+  await rows.stopped({peers: [kept]});
+  await assert.rejects(rows.next({peers: [kept]}), /^Error: HOST_SILENT guest-1 frame 3$/, 'the next row expects none');
+  assert.match(await row(peer => native.silenceOver(peer)), /nobody expected a silence of guest-1/);
+  for (const place of ['launches', 'quiet']) {
+    const away = {role: 'guest-2', directory: scratch(t)};
+    const state = {peers: [], ...place === 'quiet' ? {quiet: {peers: [away]}} : {launches: [away]}};
+    write(away, 1, silent);
+    const cases = native.tracked({row: () => write(away, 2, silent)});
+    await assert.rejects(cases.row(state), /^Error: HOST_SILENT guest-2 frame 2$/, place);
+  }
   const half = JSON.stringify({frame: 3, persistence: silent});
   const cut = async rest => {
     const peer = {role: 'guest-1', directory: scratch(t)}, file = path.join(peer.directory, 'frames.ndjson');

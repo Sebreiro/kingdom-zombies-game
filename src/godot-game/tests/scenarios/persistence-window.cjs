@@ -134,6 +134,7 @@ function whole(draw, layer) {
     if (field) return entry.path + ' has no ' + field;
   }
   const drawn = mine.filter(entry => entry.drawn !== null);
+  if (!drawn.length) return layer + ' draws nothing';
   const cut = drawn.find(entry => entry.text && entry.clipped && !(entry.shortened === true
     && olderPanels.test(entry.path)));
   if (cut) return cut.path + ' is cut';

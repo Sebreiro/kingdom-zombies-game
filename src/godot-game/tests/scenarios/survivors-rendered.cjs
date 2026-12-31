@@ -237,6 +237,12 @@ const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every
   return !!value && value.clipped === false && insideBand(edges(value), topRow);
 });
 
+// The panels of the camp and of the inventory and the HUD end a text that is too long with an ellipsis, as decision U-129
+// allows. Only the long texts of expanded.json may need it: each of them has these words. A delivered text that ends with
+// an ellipsis, a text that is cut without one, and a text of any other panel stay a fault.
+const endsOnPurpose = entry => entry.shortened === true && /Extended inspection label/.test(entry.text ?? '')
+  && /^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//.test(entry.path);
+
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
 // reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of
 // one parent, no interactive control outside its panel or the screen, no text of the spectator card under a button and
@@ -248,7 +254,7 @@ function settledView(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible);
   if (shown.some(entry => pendingCopy.has(entry.text))) return false;
   if (shown.some(entry => textLayers.test(entry.path)
-    && (entry.clipped !== false || typeof entry.interactive !== 'boolean'
+    && (entry.clipped !== false && !endsOnPurpose(entry) || typeof entry.interactive !== 'boolean'
       || (entry.interactive && !boundsReported(entry))))) return false;
   if (overlapping(shown) || escaping(shown, draw) || !noticesKept(shown) || !builtAppearance(draw)) return false;
   const row = draw?.input;
@@ -407,7 +413,11 @@ const listOpen = draw => draw.input.campaign?.Targets?.Open === true;
 // reach. What the target opens or sends is for the caller to await.
 async function useTarget(state, peer, kind, id) {
   await tap(state, peer, key.interact);
-  if (!listOpen(last(peer))) return [];
+  return listOpen(last(peer)) ? takeTarget(state, peer, kind, id) : [];
+}
+
+// Chooses a target in the open list with the mouse.
+async function takeTarget(state, peer, kind, id) {
   const label = 'the row of ' + kind + ' ' + id;
   const usable = await after(peer, draw => {
     const row = draw.input.campaign.Targets.Rows.find(entry => entry.Kind === kind && entry.Id === id);
@@ -647,9 +657,9 @@ async function drag(state, peer, from, to, held = async () => null) {
 }
 
 module.exports = {open, close, reset, endFiles, enter, join, menu, key, last, after, committed, focus, send, press, tap,
-  useTarget, openTargets, reachHint, pointer, look, click, choose, control, named, title, within, actor, own, nearby,
+  useTarget, takeTarget, openTargets, reachHint, pointer, look, click, choose, control, named, title, within, actor, own, nearby,
   item, external, moveUntil, picture,
-  finish, stash, bagWindow, drag, requireSize, textLayers, drawnExtent, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
+  finish, stash, bagWindow, drag, requireSize, textLayers, drawnExtent, settledView, endsOnPurpose, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
   explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
   checkBackward: native.checkBackward, profileNames: native.profileNames};
 
