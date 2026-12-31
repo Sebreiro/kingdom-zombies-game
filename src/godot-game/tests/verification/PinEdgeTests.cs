@@ -77,10 +77,10 @@ public sealed class PinEdgeTests
         JsonNode first = fixture.Summary();
         fixture.Run().Exit.ShouldBe(expected: 0);
         JsonNode second = fixture.Summary();
-        first["nonce"].ShouldNotBeNull().GetValue<string>().ShouldNotBe(expected: second["nonce"]?.GetValue<string>(),
-                comparer: StringComparer.Ordinal);
-        first["input"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: second["input"]?.GetValue<string>(),
-                comparer: StringComparer.Ordinal);
+        first["nonce"].ShouldNotBeNull().GetValue<string>().ShouldNotBe(expected: second["nonce"].ShouldNotBeNull()
+                .GetValue<string>(), comparer: StringComparer.Ordinal);
+        first["input"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: second["input"].ShouldNotBeNull()
+                .GetValue<string>(), comparer: StringComparer.Ordinal);
         first["status"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "pass");
         second["status"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "pass");
         RunnerProcessFixture.Hash(file: path).ShouldBe(expected: hash);

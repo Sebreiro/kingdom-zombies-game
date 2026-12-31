@@ -28,7 +28,8 @@ public sealed class SaveSizeTests
     /// <summary>
     /// Four times as many rows need about four times as long, and never close to sixteen times. This holds on every
     /// computer, where the fixed limit of the other tests only fits a slow one. A computer that works beside the test
-    /// can stretch one measurement, so the best of three pairs counts.
+    /// can stretch one measurement, so the shortest of three times counts for each file. A slow round of the small file
+    /// alone then hides nothing.
     /// </summary>
     [Theory]
     [InlineData("piles")]
@@ -45,21 +46,20 @@ public sealed class SaveSizeTests
         byte[][] files = [.. new[] { Few, 4 * Few }.Select(selector: count => SaveFileTests.Rerun(
                 edit: run => add(arg1: run, arg2: count)))];
         _ = SaveContainer.Read(file: files[0]);
-        double best = double.MaxValue;
-        for (int round = 0; round < 3 && best > MostGrowth; round++)
+        double[] best = [double.MaxValue, double.MaxValue];
+        for (int round = 0; round < 3; round++)
         {
-            double[] times = [.. files.Select(selector: file =>
+            for (int size = 0; size < files.Length; size++)
             {
                 var watch = Stopwatch.StartNew();
-                _ = SaveContainer.Read(file: file);
-                return watch.Elapsed.TotalMilliseconds;
-            })];
-            best = Math.Min(val1: best, val2: times[1] / times[0]);
-            _output.WriteLine(message: string.Create(provider: CultureInfo.InvariantCulture,
-                    handler: $"{rows}: {times[0]:0} ms and {times[1]:0} ms"));
+                _ = SaveContainer.Read(file: files[size]);
+                best[size] = Math.Min(val1: best[size], val2: watch.Elapsed.TotalMilliseconds);
+            }
         }
 
-        best.ShouldBeLessThanOrEqualTo(expected: MostGrowth);
+        _output.WriteLine(message: string.Create(provider: CultureInfo.InvariantCulture,
+                handler: $"{rows}: {best[0]:0} ms and {best[1]:0} ms"));
+        (best[1] / best[0]).ShouldBeLessThanOrEqualTo(expected: MostGrowth);
     }
 
     /// <summary>

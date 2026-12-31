@@ -189,6 +189,9 @@ public sealed class ConfigurationFieldTests
             {
                 ["items.json/definitions/*/descriptionKey"] = ("game/inspection/inventory/InventoryScenes.cs",
                     "descriptionKey"),
+                ["zombies.json/bloater/lifetimeSeconds"] = ("game/foundation/campaign/EffectLedger.cs",
+                    "lifetimeSeconds"),
+                ["zombies.json/bloater/radiusUnits"] = ("game/foundation/campaign/EffectLedger.cs", "radiusUnits"),
             });
     private static readonly Lazy<ImmutableArray<string>> _loaded = new(valueFactory: () =>
             ConfigurationMutation.Show(definitions: RunDefinitions.Default));
@@ -331,19 +334,21 @@ public sealed class ConfigurationFieldTests
     }
 
     /// <summary>
-    /// Gets other values of the same kind, written as JSON. A number gets two: the other end of its documented range
-    /// and the first whole step behind the range, because a field with one allowed value has no other end.
+    /// Gets other values of the same kind, written as JSON. A number gets the other end of its documented range. Only a
+    /// field with one allowed value has no other end and gets the next whole step behind it, which the game must
+    /// refuse. For every other number a refusal would prove only that the reader checks the range.
     /// </summary>
     private static string[] Others(string file, string path, JsonNode? value)
     {
         string first = Other(file: file, path: path, value: value);
-        if (value is not JsonValue plain || !plain.TryGetValue(value: out decimal number))
+        if (value is not JsonValue plain || !plain.TryGetValue(value: out decimal number)
+                || Allowed(file: file, path: path) is not { } allowed
+                || allowed["minimum"]?.GetValue<decimal>() != allowed["maximum"]?.GetValue<decimal>())
         {
             return [first];
         }
 
-        decimal maximum = Allowed(file: file, path: path)?["maximum"]?.GetValue<decimal>() ?? number;
-        return [first, (Math.Max(val1: maximum, val2: number) + 1).ToString(provider: CultureInfo.InvariantCulture)];
+        return [first, (number + 1).ToString(provider: CultureInfo.InvariantCulture)];
     }
 
     private static JsonNode? Allowed(string file, string path)

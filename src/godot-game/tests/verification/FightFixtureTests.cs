@@ -43,6 +43,7 @@ public sealed class FightFixtureTests
         var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
                 secret: "combat", read: edited.Bytes, fixture: FightFixture.Brute);
         RunSettings.From(documents: session.Documents).DaySeconds.ShouldBe(expected: 61);
+        session.Definitions.Camp.Time.DaylightMilliseconds.ShouldBe(expected: 61_000m);
     }
 
     /// <summary>In reach of its hands a zombie of a fight strikes by the rules: it winds up and then lands.</summary>

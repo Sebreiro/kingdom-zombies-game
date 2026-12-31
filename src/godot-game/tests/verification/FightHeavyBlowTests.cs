@@ -602,8 +602,9 @@ public sealed class FightHeavyBlowTests
     }
 
     /// <summary>
-    /// The heavy blow of a player in the air is not saved, because a load ends the control of the survivor: the file is
-    /// that of the same run without it, and in the loaded run nobody is hit. The paid stamina and the wait stay.
+    /// The heavy blow of a player in the air is not saved, because nobody holds the button any more after a load: the
+    /// file is that of the same run without it, and in the loaded run nobody is hit. The paid stamina and the wait
+    /// stay.
     /// </summary>
     [Fact]
     public void Save_BlowInTheAir_IsNotInTheFile()

@@ -80,7 +80,7 @@ public sealed class OldLayoutTests
     /// A camp with every job goes on for a day and a night in a game where the goods are larger, the stacks lower, and
     /// the stash and the containers smaller. No step throws, all gear and all money are still there, and a worker has
     /// stored goods. In this day workers bring in food, but nobody eats and nothing is built. So food and wood never go
-    /// down, and a loss in any step is seen.
+    /// down, and a loss is seen in each step that brings in less than is lost.
     /// </summary>
     [Fact]
     public void OldLayout_OneCampDay_NeverStops()

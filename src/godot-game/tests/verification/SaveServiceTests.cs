@@ -477,8 +477,10 @@ public sealed class SaveServiceTests
     }
 
     /// <summary>
-    /// N-01: a real host with a guest who joined saves its run. The addresses that the menu of a host shows, and the
-    /// place of its guest, are in no part of the file. The rule is the one of <see cref="SaveFileTests.Address"/>.
+    /// N-01: a real host with a guest who joined saves its run. No part of the file has an address of this computer, as
+    /// the menu of a host shows it, another text with the form of an address, or a field that is named like one. The
+    /// guest comes over the connection of the tests, which has no address, so this test has none of a guest to look
+    /// for. The rule is the one of <see cref="SaveFileTests.Address"/>.
     /// </summary>
     [Fact]
     public void Save_HostWithAGuest_HoldsNoAddress()

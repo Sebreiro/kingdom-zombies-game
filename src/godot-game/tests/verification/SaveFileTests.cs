@@ -70,9 +70,12 @@ public sealed class SaveFileTests
         Refused(file: (byte[])[.. file, 0], message: "SAVE_BODY_LONG", shown: true);
     }
 
-    /// <summary>A file of 32 MB is still read, and one byte more is not.</summary>
+    /// <summary>
+    /// A file of 32 MB is still read, and one byte more is not. This file has no whole header, so it is damaged. With
+    /// one it is from another release, see <see cref="Check_AboveALimit_IsAnotherRelease"/>.
+    /// </summary>
     [Fact]
-    public void Check_AboveTheLargestSize_IsChanged()
+    public void Check_AboveTheLargestSizeWithoutAHeader_IsChanged()
     {
         byte[] file = new byte[SaveContainer.MaximumFileBytes + 1];
         "KZSAVE01"u8.CopyTo(destination: file);
@@ -112,7 +115,10 @@ public sealed class SaveFileTests
         Refused(file: Flipped(file: file, index: 20), message: "SAVE_");
     }
 
-    /// <summary>A header length outside 1 to 65,536 is refused before anything is read behind it.</summary>
+    /// <summary>
+    /// A header length outside 1 to 65,536 without a whole header of this length behind it is damaged. A longer header
+    /// that is whole is from another release, see <see cref="Check_AboveALimit_IsAnotherRelease"/>.
+    /// </summary>
     [Theory]
     [InlineData(0u)]
     [InlineData(65_537u)]
