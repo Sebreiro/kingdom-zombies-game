@@ -1432,3 +1432,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** drop the comparisons; compare the time when each process began with the time when the one before ended
 - **Chosen:** the times. Each launch writes the time before it starts, and the end of each process was written already. One after another means that each one ended before the next began. In the evidence, two processes with one number are accepted only when these times prove the same. Processes that run at the same time keep the comparison of their numbers, which is right there
 - **Follow-up:** none
+
+## U-161: The unused check of a portable receipt is removed
+
+- **Step:** execute 09-22, task 3, round 3
+- **Kind:** dead code
+- **Question or problem:** Nothing calls `validatePortableReceipt` in `export.cjs` (3-05). A check could have got lost
+- **Options:** call it again; remove it
+- **Chosen:** remove it. No check got lost. Commit `c993ea07` of the quick task 261218-h68 removed its callers on purpose, together with the asset runner that was tied to one commit, and left this function behind. No test used it. `export.portability` makes and checks the two launches itself, with `launchedApart`. U-157 names "the check of the receipt". That was this function, so that sentence has no object any more
+- **Follow-up:** none
