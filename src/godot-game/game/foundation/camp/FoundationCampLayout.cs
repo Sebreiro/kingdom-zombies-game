@@ -166,10 +166,13 @@ internal sealed class FoundationCampLayout
         return flow;
     }
 
+    /// <summary>
+    /// Adds a button. It has no tooltip: a caller sets one when it says more than the text or when the text can be cut.
+    /// </summary>
     internal Button ButtonAt(Control parent, string name, string text, InventoryModelRect at, Action action)
     {
         _gateway.RequireThread();
-        var button = new Button { Name = name, Text = text, TooltipText = text };
+        var button = new Button { Name = name, Text = text };
         Put(control: button, frame: at);
         parent.AddChild(node: button);
         button.Pressed += action;

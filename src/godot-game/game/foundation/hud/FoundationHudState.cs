@@ -274,7 +274,7 @@ internal sealed class FoundationHudState
     /// </summary>
     internal static decimal Points(decimal value)
     {
-        return value;
+        return value <= 0 ? 0 : Math.Max(val1: 1, val2: Math.Floor(d: value));
     }
 
     /// <summary>Gets a meter in whole points, for example "92 / 100".</summary>

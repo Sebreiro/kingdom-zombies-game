@@ -1014,7 +1014,7 @@ test('Menu_OpenTargetList_ClosesFirst', async t => {
   assert.deepEqual(await run.menu(state, peer), ['close target list', 'leave through the in-run menu']);
 });
 
-// The tooltip of a hovered menu option repeats its text, in the coordinates of its own popup window. Only the option
+// The tooltip of a hovered choice can repeat its text, in the coordinates of its own popup window. Only the option
 // itself is pressed.
 test('Control_HoveredOptionTooltip_IsNoCandidate', async t => {
   const peer = fakePeer(scratch(t), 'solo', 4302);

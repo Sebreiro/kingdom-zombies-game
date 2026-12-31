@@ -169,8 +169,10 @@ internal sealed class InventoryPaneNearby
         for (int index = 0; index < targets.Length; index++)
         {
             (string kind, string id) target = targets[index];
-            Button choice = _popup.Option(parent: rows, text: _owner.PaneTarget.TargetLabel(target: target),
+            string label = _owner.PaneTarget.TargetLabel(target: target);
+            Button choice = _popup.Option(parent: rows, text: label,
                     action: () => _external.SelectNearby(target: target));
+            choice.TooltipText = label;
             choice.Name = InventoryPaneTarget.TargetControl(target: target);
             choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
             choice.CustomMinimumSize = new Vector2(x: 0, y: ChoiceHeight);

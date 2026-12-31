@@ -1045,3 +1045,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** raise the list too; leave it below the cover of the menu
 - **Chosen:** it stays below. In front it would hide a part of the page Controls, and a host that does not answer has a notice above the menu already.
 - **Follow-up:** 09-22 looks at the open menu with a warning clock and the sign of the alarm
+
+## U-118: Health and stamina are cut down to whole points
+
+- **Step:** execute 09-19, task 3
+- **Kind:** design
+- **Question or problem:** Point 3 of issue 53 wants whole numbers and no 0 for somebody who still lives. A number can be rounded or cut.
+- **Options:** round to the nearest; round up; cut down with 1 as the least of the living
+- **Chosen:** cut down, and a rest below one point shows 1. Then 100 always means full, and 0 always means dead or empty. The bar keeps the exact share. The health of buildings keeps its decimals, because work repairs it in parts of a point.
+- **Follow-up:** none
+
+## U-119: The buttons of the camp window lose the tooltip that repeats them
+
+- **Step:** execute 09-19, task 3
+- **Kind:** bug
+- **Question or problem:** Point 6 of issue 53 names a price that the player cannot pay in the camp window. The plan listed the common button, but these order buttons set a tooltip of their own: the text of the button and the reason below it. Without them the point would stay open.
+- **Options:** change only the places of the plan; change the order buttons too; remove every tooltip of the camp window
+- **Chosen:** the second one. The orders of the main building and of a site, the bell, Recruit, Sell, the tabs and the food rows have no tooltip any more. The reason stands below the button, and a screen reader gets it as the description. The bench, the jobs, the people and the amounts of food keep theirs.
+- **Follow-up:** 09-22 looks at a disabled price in the camp window
+
+## U-120: Issue 53 stays open with point 4 only
+
+- **Step:** execute 09-19, task 3
+- **Kind:** scope
+- **Question or problem:** Five of the six points are done with 09-18 and 09-19. Point 4 is the deer with a partly transparent body in the picture `deer_look_0`.
+- **Options:** change the picture here; close the issue and open a new one; leave the issue open for this point
+- **Chosen:** leave it open. It is a change of art and not of these screens.
+- **Follow-up:** 09-23 writes a comment that names only point 4

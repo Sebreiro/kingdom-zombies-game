@@ -340,7 +340,6 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
             {
                 Name = "CampTab_" + tab.ToString(),
                 Text = text.ToUpperInvariant(),
-                TooltipText = text,
                 AccessibilityName = text,
                 ToggleMode = true,
                 ButtonGroup = group,

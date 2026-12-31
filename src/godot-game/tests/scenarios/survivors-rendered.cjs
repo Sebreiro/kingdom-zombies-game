@@ -335,8 +335,8 @@ function committed(peer, predicate, label, before = 0, milliseconds = undefined)
   return after(peer, frame => frame.input.survivors?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
-// The one enabled control a selector names. The tooltip of a hovered button repeats its text (`title`), so tooltip labels
-// are no candidates: their place is not a place on the screen (inTooltip).
+// The one enabled control a selector names. The tooltip of a hovered button can repeat its text (`title`), so tooltip
+// labels are no candidates: their place is not a place on the screen (inTooltip).
 function control(peer, selector) {
   const usable = entry => selector(entry) && entry.visible && !entry.disabled && !inTooltip(entry);
   return after(peer, frame => frame.controls.some(usable), 'visible native control').then(frame => {

@@ -315,7 +315,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Button AddButton(Control parent, string name, string text, Action action, Rect2 at)
     {
         _gateway.RequireThread();
-        var button = new Button { Name = name, Text = text, TooltipText = text };
+        var button = new Button { Name = name, Text = text };
         Place(control: button, at: at);
         parent.AddChild(node: button);
         button.Pressed += action;

@@ -226,7 +226,7 @@ internal sealed class CampMainTab
             _layout.Put(control: row.Button, frame: In(column: orders, y: top, height: 48));
             _layout.Put(control: row.Note, frame: In(column: orders, y: top + NoteOffset, height: 48));
             row.Button.Text = block.Text;
-            row.Button.TooltipText = block.Note is null ? block.Text : block.Text + "\n" + block.Note;
+            row.Button.AccessibilityDescription = block.Note ?? "";
             row.Button.Disabled = !block.Enabled;
             row.Note.Text = block.Note ?? "";
             row.Note.ThemeTypeVariation = block.Enabled ? "QuietLabel" : "";

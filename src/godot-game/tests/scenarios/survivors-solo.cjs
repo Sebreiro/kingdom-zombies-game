@@ -12,12 +12,10 @@ const saved = (state, name, peer, start, observations, pictures) =>
 const at = state => state.peers[0];
 const drawn = (draw, path) => draw.controls.find(entry => entry.visible && entry.path === path);
 // Spec 17.6: with the inventory open (the camp Stash tab is that same screen), the top row keeps health and stamina
-// with the current numbers of the HUD state, to its two decimals, and every control stays in its band.
-const told = (draw, path, value, maximum) => {
-  const [current, most, ...rest] = String(drawn(draw, path)?.text).split(' / ');
-  return !rest.length && !!current && !!most && Math.abs(Number(current) - value) <= 0.0051
-    && Math.abs(Number(most) - maximum) <= 0.0051;
-};
+// with the current numbers of the HUD state, and every control stays in its band. The numbers are whole points as in
+// FoundationHudState.Points: cut down, and 1 is the least of somebody who lives.
+const points = value => value <= 0 ? 0 : Math.max(1, Math.floor(value));
+const told = (draw, path, value, maximum) => drawn(draw, path)?.text === points(value) + ' / ' + points(maximum);
 function screenKept(row, draw) {
   if (!row.inventoryOpen) return true;
   const {MaximumHealth, MaximumStamina} = row.survivors.Views.status.Header;

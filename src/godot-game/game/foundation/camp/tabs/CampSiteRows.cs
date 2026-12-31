@@ -90,8 +90,11 @@ internal sealed class CampSiteRows
         return track;
     }
 
-    /// <summary>Gets or creates a full-width button (48 px at least, growing with wrapped text).</summary>
-    internal Button Button(string name, string text, string tooltip, bool enabled, Action press)
+    /// <summary>
+    /// Gets or creates a full-width button (48 px at least, growing with wrapped text). A screen reader also reads the
+    /// description, which a line below the button shows.
+    /// </summary>
+    internal Button Button(string name, string text, string description, bool enabled, Action press)
     {
         _gateway.RequireThread();
         if (Find(name: name) is not Button button)
@@ -110,7 +113,7 @@ internal sealed class CampSiteRows
         }
 
         button.Text = text;
-        button.TooltipText = tooltip;
+        button.AccessibilityDescription = description;
         button.Disabled = !enabled;
         return button;
     }

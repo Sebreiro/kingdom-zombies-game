@@ -240,6 +240,7 @@ internal sealed class FoundationSitePanel : IDisposable
             {
                 Button choice = _layout.ButtonAt(parent: rows, name: "SiteChoice_" + id, text: text,
                         at: new Rect(x: 0, y: 0, width: 0, height: 48), action: () => _choose(obj: id));
+                choice.TooltipText = text;
                 choice.CustomMinimumSize = new Vector2(x: 0, y: 48);
                 choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 choice.ThemeTypeVariation = StringComparer.Ordinal.Equals(x: id, y: site) ? "CurrentButton" : "";
@@ -293,8 +294,7 @@ internal sealed class FoundationSitePanel : IDisposable
         {
             string kind = block.Kind;
             order.Add(item: controls.Rows.Button(name: "Order_" + kind, text: block.Text,
-                    tooltip: block.Note is null ? block.Text : block.Text + "\n" + block.Note,
-                    enabled: block.Enabled, press: () => _order(obj: kind)));
+                    description: block.Note ?? "", enabled: block.Enabled, press: () => _order(obj: kind)));
             if (block.Note is { } note)
             {
                 order.Add(item: controls.Rows.Line(name: "OrderNote_" + block.Kind, text: note, size: 16,

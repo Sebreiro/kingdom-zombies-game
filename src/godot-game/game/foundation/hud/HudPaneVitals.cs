@@ -166,6 +166,7 @@ internal sealed class HudPaneVitals
         return new Meter(fill: foreground, label: label, width: inner.Size.X);
     }
 
+    /// <summary>Writes a meter in whole points. Its bar keeps the exact share.</summary>
     private void UpdateMeter(Meter? meter, string id, decimal value, decimal maximum)
     {
         _gateway.RequireThread();
@@ -175,7 +176,7 @@ internal sealed class HudPaneVitals
         }
 
         meter.Fill.Size = new Vector2(x: meter.Width * (float)(value / maximum), y: meter.Fill.Size.Y);
-        string shown = HudState.Number(value: value) + " / " + HudState.Number(value: maximum);
+        string shown = HudState.PointsText(value: value, maximum: maximum);
         meter.Label.Text = _owner.PaneCover.Covered ? shown : HudCopy.Shown(id: id, shown: shown, copy: _copy);
     }
 

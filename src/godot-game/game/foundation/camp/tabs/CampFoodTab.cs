@@ -241,7 +241,7 @@ internal sealed class CampFoodTab
         {
             FoodRow row = food.Rows[line.Food];
             row.Button.SetPressedNoSignal(pressed: StringComparer.Ordinal.Equals(x: line.Food, y: _quote.Food));
-            row.Button.TooltipText = line.Name;
+            row.Button.AccessibilityName = line.Name;
             row.Name.Text = line.Name;
             row.Detail.Text = line.Detail;
             row.Name.Size = new Vector2(x: 0, y: RowHeight);
@@ -282,7 +282,6 @@ internal sealed class CampFoodTab
         food.Proceeds.Text = view.Proceeds;
         food.After.Text = view.After;
         food.Sell.Text = view.Sell;
-        food.Sell.TooltipText = view.Sell;
         food.Sell.Disabled = !view.SellEnabled;
         food.Sell.Size = new Vector2(x: 0, y: RowHeight);
         _layout.Flow(left: QuoteLeft, top: SellTop, height: RowHeight, controls: [food.Sell]);

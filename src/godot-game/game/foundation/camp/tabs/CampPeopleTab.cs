@@ -142,16 +142,14 @@ internal sealed class CampPeopleTab
 
     /// <summary>
     /// Writes the header row and its reason line. The reason line keeps its frame, so it never moves the lists. A
-    /// recruit button that is off says the reason in its tooltip.
+    /// recruit button has no tooltip, because one would cover that line.
     /// </summary>
     private void ApplyHeader(HeaderControls controls, CampRosterView view)
     {
         _gateway.RequireThread();
         CampRosterHeader header = view.Header;
-        string recruit = header.RecruitEnabled ? header.Recruit : header.Reason;
         controls.Recruit.Text = header.Recruit;
-        controls.Recruit.TooltipText = recruit;
-        controls.Recruit.AccessibilityDescription = recruit;
+        controls.Recruit.AccessibilityDescription = header.Reason;
         CampJobList.Allow(button: controls.Recruit, on: header.RecruitEnabled);
         controls.Population.Text = header.Population;
         controls.Unemployed.Text = view.Board.Rows.FirstOrDefault(predicate: row => Reader.Same(left: row.Id,

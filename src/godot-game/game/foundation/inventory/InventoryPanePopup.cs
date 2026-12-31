@@ -30,7 +30,6 @@ internal sealed class InventoryPanePopup
         var button = new Button
         {
             Text = text,
-            TooltipText = text,
             CustomMinimumSize = new Vector2(x: 0, y: 36),
             Alignment = HorizontalAlignment.Left,
         };
