@@ -42,6 +42,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     /// </summary>
     internal bool Covered { get; set; }
 
+    /// <summary>Gets or sets whether the hint of the scene gave its place to a surface below it.</summary>
+    internal bool HintGone { get; set; }
+
     /// <summary>
     /// Gets whether the card gets the keys of a menu: it shows, and no control outside it has the focus. When nobody
     /// has the focus, a key can come before the card takes it with the next frame.
@@ -59,14 +62,17 @@ internal sealed class FoundationSpectatorPanel : IDisposable
 
     /// <summary>
     /// Shows the state of this frame. The view keeps its place while the host is silent, so the place is read back as
-    /// <see cref="WorldCamera.Offset"/> writes it, which does not know how wide the view is.
+    /// <see cref="WorldCamera.Offset"/> writes it, which does not know how wide the view is. What the player has seen
+    /// lies around the real middle of the screen, see <see cref="Remember"/>.
     /// </summary>
     internal void Observe(Node2D world, FoundationRunReadback? readback, FoundationCoordinator coordinator, long now)
     {
         _gateway.RequireThread();
+        double width = _root.GetViewportRect().Size.X;
+        double center = WorldCamera.At(worldOffsetX: world.Position.X);
+        State.Aside = WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: width) - center;
         State.Observe(readback: coordinator.WaitingForHost ? null : readback, binding: coordinator.BindingId,
-                now: now, center: WorldCamera.At(worldOffsetX: world.Position.X),
-                span: _root.GetViewportRect().Size.X / WorldCamera.Zoom, entry: coordinator.Entry);
+                now: now, center: center, span: width / WorldCamera.Zoom, entry: coordinator.Entry);
         if (State.Visible || State.TransferNotice.Length > 0)
         {
             Build();
@@ -255,15 +261,15 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     }
 
     /// <summary>
-    /// Lays the message about the control under the hint, whose box can grow with its text. The message grows down with
-    /// a second line and goes back to one line with the next text.
+    /// Lays the message about the control under the hint, whose box can grow with its text, or in its place when the
+    /// hint gave way. The message grows down with a second line and goes back to one line with the next text.
     /// </summary>
     private void PlaceTransfer(Label notice)
     {
         _gateway.RequireThread();
-        const float Gap = 8;
-        Place(control: notice, at: new Rect2(x: notice.Position.X,
-                y: _root.GetNode<Label>(path: "Hint").GetRect().End.Y + Gap, width: 432, height: 42));
+        Rect2 hint = _root.GetNode<Label>(path: "Hint").GetRect();
+        Place(control: notice, at: new Rect2(x: notice.Position.X, y: ViewPlaces.BelowHint(top: hint.Position.Y,
+                bottom: hint.End.Y, gone: HintGone), width: 432, height: 42));
     }
 
     private string FollowingText()

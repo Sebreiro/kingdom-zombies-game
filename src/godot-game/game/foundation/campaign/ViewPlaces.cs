@@ -31,6 +31,15 @@ internal static class ViewPlaces
     }
 
     /// <summary>
+    /// Gets where the message about the control begins: 8 px below the hint, or at its upper edge while the hint gives
+    /// its place to a surface.
+    /// </summary>
+    internal static float BelowHint(float top, float bottom, bool gone)
+    {
+        return gone ? top : bottom + 8;
+    }
+
+    /// <summary>
     /// Gets the place of the map strip: in the middle and below the action row, 4 px above the lower edge.
     /// </summary>
     internal static InventoryModelRect Strip((int width, int height) view)

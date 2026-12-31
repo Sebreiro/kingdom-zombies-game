@@ -70,6 +70,12 @@ internal sealed class FoundationSpectator
                 _ => "",
             };
     internal long DeathEpoch => _deathEpoch;
+
+    /// <summary>
+    /// Gets or sets how far the middle of the screen lies right of the camera position, in world pixels. It is above
+    /// zero in a view wider than 16:9.
+    /// </summary>
+    internal double Aside { get; set; }
     internal double? Camera { get; private set; }
     internal bool Smoothing => _handover.HasValue;
     internal ImmutableArray<SpectatorTeammate> Teammates { get; private set; } = [];
@@ -334,8 +340,8 @@ internal sealed class FoundationSpectator
     {
         double from = Clamp(value: center);
         double to = Clamp(value: target);
-        double left = Math.Min(val1: from, val2: to) - span / 2;
-        double right = Math.Max(val1: from, val2: to) + span / 2;
+        double left = Math.Min(val1: from, val2: to) + Aside - span / 2;
+        double right = Math.Max(val1: from, val2: to) + Aside + span / 2;
         bool nearby = Math.Abs(value: target - from) <= span / 4;
         if (nearby && _known.Any(predicate: range => range.left <= left && range.right >= right) && from != to)
         {

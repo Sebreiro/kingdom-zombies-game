@@ -199,6 +199,7 @@ internal sealed class RootScene : IDisposable
             long now)
     {
         _spectator.Covered = _campaign.Workspace.Covers;
+        _spectator.HintGone = _campaign.HintGivesWay;
         _spectator.Observe(world: world, readback: readback, coordinator: coordinator, now: now);
         CampaignViewFrame view = _campaign.Before(coordinator: coordinator, readback: readback, control: control,
                 spectator: _spectator.State.Visible, now: now);

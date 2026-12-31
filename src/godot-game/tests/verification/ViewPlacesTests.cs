@@ -126,6 +126,18 @@ public sealed class ViewPlacesTests
         ViewPlaces.HintGivesWay(hint: hint, height: height, floor: floor).ShouldBe(expected: expected);
     }
 
+    /// <summary>
+    /// The message about the control begins 8 px below the hint. When the hint gives its place away, the message does
+    /// not keep the surface below it down: it stands where the hint stood.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 173)]
+    [InlineData(true, 68)]
+    public void Message_BelowTheHint_TakesItsPlaceWhenItGivesWay(bool gone, float expected)
+    {
+        ViewPlaces.BelowHint(top: 68, bottom: 165, gone: gone).ShouldBe(expected: expected);
+    }
+
     private static void Inside(string name, InventoryModelRect at, (int width, int height) view,
             InventoryModelRect actions)
     {

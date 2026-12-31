@@ -382,19 +382,25 @@ public sealed class SurvivorsUiStateTests
         state.TransferNotice.ShouldBe(expected: Control(survivor: teammate.Survivor));
     }
 
-    /// <summary>Only a nearby handover through previously shown bounds uses the quarter-second tween.</summary>
+    /// <summary>
+    /// Only a nearby handover through previously shown bounds uses the quarter-second tween. In a view wider than 16:9
+    /// the middle of the screen lies right of the camera position (<paramref name="aside"/>), and what was shown lies
+    /// around it. The same rule holds there.
+    /// </summary>
     [Theory]
-    [InlineData(2000, true, true)]
-    [InlineData(2000, false, false)]
-    [InlineData(20000, true, false)]
-    public void SpectatorCamera_UnknownOrDistantView_Cuts(int elapsed, bool known, bool smooth)
+    [InlineData(2000, true, true, 0)]
+    [InlineData(2000, false, false, 0)]
+    [InlineData(20000, true, false, 0)]
+    [InlineData(2000, true, true, 300)]
+    [InlineData(2000, false, false, 300)]
+    public void SpectatorCamera_UnknownOrDistantView_Cuts(int elapsed, bool known, bool smooth, int aside)
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator(copy: CampClockTests.Copy());
+        var state = new FoundationSpectator(copy: CampClockTests.Copy()) { Aside = aside };
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         if (known)
         {
-            state.RememberVisible(center: -128, span: 1280);
+            state.RememberVisible(center: -128 + aside, span: 1280);
         }
 
         (bool accepted, _) = session.TryAcceptMotion(controller: SurvivorsMeleeTests.Control(), sequence: 1,
@@ -404,7 +410,7 @@ public sealed class SurvivorsUiStateTests
         KillPlayer(session: session);
         state.Observe(readback: Readback(session: session), binding: "local", now: 1, center: -128, span: 1280);
         double from = state.Camera.ShouldNotBeNull();
-        state.RememberVisible(center: from, span: 1280);
+        state.RememberVisible(center: from + aside, span: 1280);
         session.Step(elapsedMilliseconds: 1000);
         state.Observe(readback: Readback(session: session), binding: "local", now: 2, center: from, span: 1280);
         state.BeginRequest(epoch: 1, sequence: 1).ShouldBeTrue();
