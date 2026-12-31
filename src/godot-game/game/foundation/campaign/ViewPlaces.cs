@@ -40,6 +40,17 @@ internal static class ViewPlaces
     }
 
     /// <summary>
+    /// Gets the height of the message about the control. One line has the delivered 42 px, and more lines keep 9 px
+    /// above and below them.
+    /// </summary>
+    /// <param name="lines">The lines of the text.</param>
+    /// <param name="line">The height of one line.</param>
+    internal static float MessageHeight(int lines, float line)
+    {
+        return Math.Max(val1: 42, val2: (lines * line) + 18);
+    }
+
+    /// <summary>
     /// Gets the place of the map strip: in the middle and below the action row, 4 px above the lower edge.
     /// </summary>
     internal static InventoryModelRect Strip((int width, int height) view)

@@ -269,7 +269,8 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _gateway.RequireThread();
         Rect2 hint = _root.GetNode<Label>(path: "Hint").GetRect();
         Place(control: notice, at: new Rect2(x: notice.Position.X, y: ViewPlaces.BelowHint(top: hint.Position.Y,
-                bottom: hint.End.Y, gone: HintGone), width: 432, height: 42));
+                bottom: hint.End.Y, gone: HintGone), width: 432, height: ViewPlaces.MessageHeight(
+                        lines: notice.GetLineCount(), line: notice.GetLineHeight())));
     }
 
     private string FollowingText()

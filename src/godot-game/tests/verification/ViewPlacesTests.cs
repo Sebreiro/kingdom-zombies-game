@@ -138,6 +138,17 @@ public sealed class ViewPlacesTests
         ViewPlaces.BelowHint(top: 68, bottom: 165, gone: gone).ShouldBe(expected: expected);
     }
 
+    /// <summary>One line has the delivered box. A second line makes the box higher, so no text touches the frame.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 42)]
+    [InlineData(2, 64)]
+    [InlineData(3, 87)]
+    public void Message_MoreLines_GrowsDown(int lines, float expected)
+    {
+        ViewPlaces.MessageHeight(lines: lines, line: 23).ShouldBe(expected: expected);
+    }
+
     private static void Inside(string name, InventoryModelRect at, (int width, int height) view,
             InventoryModelRect actions)
     {
