@@ -83,13 +83,7 @@ internal sealed class MenuBrowserPane
             }
 
             row.SetMeta(name: "selected", value: selected);
-            var style = (StyleBoxFlat)row.GetThemeStylebox(name: "normal").Duplicate();
-            style.BorderColor = selected ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
-                    : new Color(r: 0.957f, g: 0.949f, b: 0.91f);
-            style.BorderWidthTop = 0;
-            style.BorderWidthBottom = 0;
-            style.BorderWidthRight = 0;
-            row.AddThemeStyleboxOverride(name: "normal", stylebox: style);
+            StartLook.Rows(row: row, selected: selected, gateway: _gateway);
         }
 
         SessionRefusal refusal = _services.Browser.Selected is { } chosen

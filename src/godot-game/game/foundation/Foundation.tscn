@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://foundation/FoundationRoot.cs" id="1"]
 
@@ -17,10 +17,10 @@ border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
 border_color = Color(0.941, 0.769, 0.416, 1)
-expand_margin_left = 4.0
-expand_margin_top = 4.0
-expand_margin_right = 4.0
-expand_margin_bottom = 4.0
+expand_margin_left = 8.0
+expand_margin_top = 8.0
+expand_margin_right = 8.0
+expand_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="Hover"]
 bg_color = Color(0.267, 0.333, 0.31, 1)
@@ -46,6 +46,62 @@ border_width_right = 4
 border_width_bottom = 4
 border_color = Color(0.55, 0.57, 0.54, 1)
 
+[sub_resource type="StyleBoxFlat" id="List"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+bg_color = Color(0.208, 0.263, 0.247, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.957, 0.949, 0.91, 1)
+
+[sub_resource type="StyleBoxFlat" id="ListHover"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+bg_color = Color(0.267, 0.333, 0.31, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.957, 0.949, 0.91, 1)
+
+[sub_resource type="StyleBoxFlat" id="ListPressed"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+bg_color = Color(0.145, 0.184, 0.173, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.957, 0.949, 0.91, 1)
+
+[sub_resource type="StyleBoxFlat" id="ListDisabled"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+bg_color = Color(0.184, 0.2, 0.192, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.55, 0.57, 0.54, 1)
+
+[sub_resource type="StyleBoxFlat" id="Field"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.208, 0.263, 0.247, 1)
+
+[sub_resource type="StyleBoxFlat" id="FieldFocus"]
+bg_color = Color(0.208, 0.263, 0.247, 0)
+draw_center = false
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.941, 0.769, 0.416, 1)
+
 [sub_resource type="StyleBoxFlat" id="DetailBacking"]
 bg_color = Color(0.094, 0.145, 0.169, 1)
 content_margin_left = 4.0
@@ -63,6 +119,18 @@ Button/styles/hover = SubResource("Hover")
 Button/styles/pressed = SubResource("Pressed")
 Button/styles/disabled = SubResource("Disabled")
 Button/styles/hover_pressed = SubResource("Pressed")
+LineEdit/colors/caret_color = Color(0.957, 0.949, 0.91, 1)
+LineEdit/colors/font_color = Color(0.957, 0.949, 0.91, 1)
+LineEdit/colors/font_placeholder_color = Color(0.722, 0.741, 0.698, 1)
+LineEdit/styles/focus = SubResource("FieldFocus")
+LineEdit/styles/normal = SubResource("Field")
+OptionButton/constants/arrow_margin = 12
+OptionButton/styles/disabled = SubResource("ListDisabled")
+OptionButton/styles/focus = SubResource("Focus")
+OptionButton/styles/hover = SubResource("ListHover")
+OptionButton/styles/hover_pressed = SubResource("ListPressed")
+OptionButton/styles/normal = SubResource("List")
+OptionButton/styles/pressed = SubResource("ListPressed")
 
 [node name="Foundation" type="Control"]
 layout_mode = 3

@@ -54,6 +54,26 @@ internal static class StartLook
         return box;
     }
 
+    /// <summary>
+    /// Gives a button the look of a list row in each of its states. Its focus is drawn over that look, so it is only
+    /// the ring.
+    /// </summary>
+    internal static void Rows(Button row, bool selected, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        foreach ((string state, bool chosen, bool hovered) in new[] { ("normal", selected, false),
+            ("disabled", selected, false), ("hover", selected, true), ("pressed", true, false),
+            ("hover_pressed", true, true) })
+        {
+            row.AddThemeStyleboxOverride(name: state, stylebox: Row(selected: chosen, focused: false,
+                    hovered: hovered));
+        }
+
+        StyleBoxFlat ring = Row(selected: selected, focused: true, hovered: false);
+        ring.DrawCenter = false;
+        row.AddThemeStyleboxOverride(name: "focus", stylebox: ring);
+    }
+
     /// <summary>Gives a field the border of a wrong value, or its usual look again.</summary>
     internal static void Mark(LineEdit field, bool wrong, MainThreadGateway gateway)
     {

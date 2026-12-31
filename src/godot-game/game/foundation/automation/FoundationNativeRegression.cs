@@ -53,6 +53,7 @@ internal static class FoundationNativeRegression
         menu.Tick(nowMilliseconds: 3);
         Require(value: rows.GetChild(idx: 1).GetInstanceId() == instance && selected.HasFocus(),
                 message: "BROWSER_REBUILT_WITHOUT_CHANGE");
+        ScreenRegression.RowLook(chosen: selected, other: (Control)rows.GetChild(idx: 0));
         menu.JoinSelected();
         Require(value: menu.RequestedSessionId.Length == 0, message: "SELECTED_REQUEST_NOT_CLEARED");
         root.GetNode<Control>(path: "Browser").Visible = false;

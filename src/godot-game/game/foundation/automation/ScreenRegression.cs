@@ -13,6 +13,7 @@ using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Automation;
@@ -50,6 +51,23 @@ internal static class ScreenRegression
         }
 
         panel.Hide();
+    }
+
+    /// <summary>
+    /// The chosen row of the LAN list is dark with a bar at its left, also under the pointer. Another row has no bar.
+    /// </summary>
+    internal static void RowLook(Control chosen, Control other)
+    {
+        foreach (string state in new[] { "normal", "hover" })
+        {
+            var dark = (StyleBoxFlat)chosen.GetThemeStylebox(name: state);
+            Require(value: dark.BgColor == StylePalette.StartRowSelected && dark.BorderColor == StylePalette.StartAccent
+                    && dark is { BorderWidthLeft: 4, BorderWidthTop: 0 }, message: "ROW_CHOSEN_" + state);
+            var plain = (StyleBoxFlat)other.GetThemeStylebox(name: state);
+            Require(value: plain is { BorderWidthLeft: 0, BorderWidthTop: 0 } && plain.BgColor
+                    == (state is "hover" ? StylePalette.StartRowHover : StylePalette.StartRow),
+                    message: "ROW_OTHER_" + state);
+        }
     }
 
     /// <summary>
