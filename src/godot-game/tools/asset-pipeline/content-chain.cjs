@@ -31,21 +31,38 @@ function sectionOf(text, id) {
   return text.slice(start).split(/\n(?=###? )/)[0];
 }
 
+// Gets the data script that makes the page of a file, or null for a page that is written by hand.
+function makerOf(name, camp, campaign) {
+  return name in camp.SECTIONS || camp.WORLD_FILES.includes(name) ? camp : name in campaign.SECTIONS ? campaign : null;
+}
+
 // Gives each field its purpose, its allowed values and its relationships of now. The pages of the first three data
 // scripts are written by hand, so only these three parts change there.
 function fieldsOf(file, documents) {
   const { base, camp, campaign, spec } = documents;
   const name = path.basename(file.path, '.json');
-  const maker = name in camp.SECTIONS || camp.WORLD_FILES.includes(name) ? camp : name in campaign.SECTIONS ? campaign : null;
+  const maker = makerOf(name, camp, campaign);
   if (maker) return maker.fieldsFor(name, documents.config(file.path), spec).fields;
   return file.fields.map(field => {
     const related = base.relatedOf(name, field.path).filter(other => !field.dependencies.includes(other));
     const allowed = field.type === 'number' ? base.rangeOf(name, field.path, field.default)
       : field.type === 'string' ? base.textsOf(name, field.path, field.default) : field.allowed;
     let meaning = field.meaning;
-    try { meaning = base.purposeOf(name, field.path); } catch { /* The page itself has the purpose. */ }
+    try { meaning = base.purposeOf(name, field.path); } catch (error) {
+      // The page itself has the purpose. Every other error is a fault of the notes.
+      if (!/FIELD_PURPOSE_MISSING/.test(error.message)) throw error;
+    }
     return { ...field, meaning, allowed, dependencies: [...field.dependencies, ...related] };
   });
+}
+
+// Names the related fields of a page that is written by hand which the notes do not name. Nothing takes them away, so
+// a relationship that ended in the notes stays on the page until somebody deletes it there.
+function unnamedOf(file, base) {
+  const name = path.basename(file.path, '.json');
+  return file.fields.flatMap(field => field.dependencies.filter(other => /^src\/godot-game\/content\//.test(other)
+    && !other.startsWith(file.path) && !base.relatedOf(name, field.path).includes(other))
+    .map(other => file.path + field.path + ' has the related field ' + other + ', and the notes do not name it'));
 }
 
 // Writes a page in the layout that it has: two spaces, or one line for each field.
@@ -66,8 +83,7 @@ function layout(raw, before, after) {
 }
 
 // Gets each page whose content is not the one of now, with its new text.
-function stalePages(root) {
-  const load = name => require(path.join(root, CASES, name + '.cjs'));
+function stalePages(root, load = name => require(path.join(root, CASES, name + '.cjs'))) {
   const spec = fs.readFileSync(path.join(root, SPEC), 'utf8');
   const config = file => JSON.parse(fs.readFileSync(path.join(root, file.replace(GAME, GAME + 'game/')), 'utf8'));
   const documents = { base: load('data-foundation'), camp: load('data-camp'), campaign: load('data-campaign'), spec, config };
@@ -82,7 +98,12 @@ function stalePages(root) {
       section.text = sectionOf(spec, section.id);
       section.sha256 = hash(section.text);
     }
-    for (const page of after.files) page.fields = fieldsOf(page, documents);
+    for (const page of after.files) {
+      page.fields = fieldsOf(page, documents);
+      if (!makerOf(path.basename(page.path, '.json'), documents.camp, documents.campaign)) {
+        for (const line of unnamedOf(page, documents.base)) console.log(line);
+      }
+    }
     let text = raw;
     if (JSON.stringify(after) !== JSON.stringify(before)) {
       if (JSON.stringify(before, null, 2) + '\n' !== raw) {
@@ -149,6 +170,9 @@ function renewHashes(root, bases, known) {
     }
   }
 
+  // An unchanged file can have the bytes that a changed one had. Then the old hash in a pack names either of them.
+  const twinOf = (old, size) => [...tracked].find(file => !known[file] && own(file) && !file.endsWith('/pack-index.json')
+    && fs.statSync(path.join(root, file)).size === size && hash(read(file)) === old);
   const texts = new Map([...tracked].filter(file => /\.(json|md|cjs|cs)$/.test(file) && own(file)
     && !file.endsWith('/pack-index.json')).map(file => [file, read(file).toString('utf8')]).filter(([, text]) => /[0-9a-f]{64}/.test(text)));
   const written = new Set();
@@ -171,7 +195,9 @@ function renewHashes(root, bases, known) {
       if (stale.length === 0) continue;
       let renewed = text;
       for (const old of stale) {
-        const { size, now, bytes } = next.get(old);
+        const { file, size, now, bytes } = next.get(old);
+        const twin = twinOf(old, size);
+        if (twin) throw new Error('CHAIN_AMBIGUOUS ' + file + ' ' + twin + ' in ' + target);
         renewed = renewed.replace(/\{[^{}]*\}/g, row => !row.includes(old) ? row
           : row.replace(new RegExp('("bytes"\\s*:\\s*)' + size + '\\b'), (_, key) => key + bytes)).split(old).join(now);
       }
@@ -194,21 +220,34 @@ function run(root, bases) {
   for (let round = 1; ; round++) {
     if (round > MOST_ROUNDS) throw new Error('CHAIN_ENDLESS');
     let changes = write(root, stalePins(root)) + write(root, stalePages(root)) + write(root, staleGuides(root));
-    const hashes = renewHashes(root, commits, known);
+    let hashes;
+    // What it wrote must be known to the next run, also when this one ends with an error.
+    try { hashes = renewHashes(root, commits, known); } finally {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, JSON.stringify({ commits, known }));
+    }
     for (const target of hashes) console.log('hashes ' + target);
     const before = git(root, 'diff').toString();
     execFileSync(process.execPath, [CASES + 'text-data.cjs', '--author'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
     changes += hashes.length + (git(root, 'diff').toString() === before ? 0 : 1);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ commits, known }));
     console.log('round ' + round + ' changes ' + changes);
     if (changes === 0) return;
   }
 }
 
-module.exports = { layout, renewHashes, staleGuides, stalePages, stalePins };
+// Gets the base commits of a command line. Any other option is refused, because a wrong one would end with "changes 0".
+function basesOf(options) {
+  if (options.length === 0) return ['HEAD'];
+  const commits = options.length === 2 && options[0] === '--base' ? options[1].split(',') : [];
+  if (commits.length === 0 || commits.some(commit => !/^[^-\s]\S*$/.test(commit))) {
+    throw new Error('CHAIN_OPTIONS use nothing or --base <commit>[,<commit>]');
+  }
+  return commits;
+}
+
+module.exports = { basesOf, fieldsOf, layout, renewHashes, run, staleGuides, stalePages, stalePins, unnamedOf };
 if (require.main === module) {
-  const base = process.argv.indexOf('--base');
-  run(git(process.cwd(), 'rev-parse', '--show-toplevel').toString().trim(), base < 0 ? ['HEAD'] : process.argv[base + 1].split(','));
+  const bases = basesOf(process.argv.slice(2));
+  run(git(process.cwd(), 'rev-parse', '--show-toplevel').toString().trim(), bases);
   console.log('Commit the changes, then run asset-bindings.cjs --write, commit its two files alone, and run it with --check.');
 }

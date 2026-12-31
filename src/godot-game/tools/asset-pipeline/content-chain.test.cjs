@@ -8,7 +8,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const { layout, renewHashes, staleGuides } = require('./content-chain.cjs');
+const { basesOf, fieldsOf, layout, renewHashes, run, staleGuides, stalePins, unnamedOf } = require('./content-chain.cjs');
 
 const hash = text => createHash('sha256').update(text).digest('hex');
 const entry = text => ({ sha256: hash(text), bytes: Buffer.byteLength(text) });
@@ -62,6 +62,70 @@ test('Two changed files that had the same bytes are refused, because their hash 
   write('a.txt', 'first');
   write('b.txt', 'second');
   assert.throws(() => renewHashes(root, ['HEAD'], {}), /CHAIN_AMBIGUOUS/);
+});
+
+test('A changed file whose old bytes another file still has is refused, when a pack has their hash', context => {
+  const files = { 'a.txt': 'same', 'b.txt': 'same', 'pack.json': JSON.stringify(entry('same')) };
+  const { root, write, read } = repository(context, files);
+  write('a.txt', 'first');
+  assert.throws(() => renewHashes(root, ['HEAD'], {}), /CHAIN_AMBIGUOUS a\.txt b\.txt in pack\.json/);
+  assert.equal(read('pack.json'), files['pack.json']);
+  write('pack.json', '{}');
+  assert.deepEqual(renewHashes(root, ['HEAD'], {}), [], 'no pack has the hash');
+});
+
+test('A run that ends with an error remembers the hash that it wrote', context => {
+  const cases = 'src/godot-game/tools/asset-pipeline/cases/', content = 'src/godot-game/game/content/';
+  const pins = 'const SOURCE_PINS={};\nmodule.exports={SECTIONS:{},WORLD_FILES:[]};\n';
+  const { root, write, read } = repository(context, { 'text.txt': 'one', 'pack.json': JSON.stringify(entry('one')),
+    'specs/0.1/initial-spec.md': 'x', [content + 'schema/note.txt']: 'x', [content + 'packs/delivery.json']: '{\n  "guides": []\n}\n',
+    [cases + 'data-camp.cjs']: pins, [cases + 'data-campaign.cjs']: pins, [cases + 'data-foundation.cjs']: '',
+    [cases + 'text-data.cjs']: 'process.exit(require("node:fs").existsSync("wrong") ? 1 : 0);\n' });
+  write('text.txt', 'two');
+  write('wrong', '');
+  assert.throws(() => run(root, ['HEAD']));
+  assert.deepEqual(JSON.parse(read('pack.json')), entry('two'));
+  write('text.txt', 'three');
+  fs.rmSync(path.join(root, 'wrong'));
+  run(root, ['HEAD']);
+  assert.deepEqual(JSON.parse(read('pack.json')), entry('three'));
+});
+
+test('A changed section renews its pin in both data scripts, and each script has one list of pins', context => {
+  const cases = 'src/godot-game/tools/asset-pipeline/cases/', spec = 'specs/0.1/initial-spec.md';
+  const real = name => fs.readFileSync(path.join(__dirname, 'cases', name), 'utf8');
+  const text = fs.readFileSync(path.join(__dirname, '../../../..', spec), 'utf8');
+  const { root, write } = repository(context, { [spec]: text, [cases + 'data-camp.cjs']: real('data-camp.cjs'),
+    [cases + 'data-campaign.cjs']: real('data-campaign.cjs') });
+  assert.deepEqual(stalePins(root), []);
+  for (const [id, name] of [['3.4', 'data-camp.cjs'], ['17.7', 'data-camp.cjs'], ['6.1', 'data-camp.cjs'], ['9.1', 'data-campaign.cjs']]) {
+    const heading = '### ' + id + ' ';
+    assert(text.includes(heading), id);
+    write(spec, text.replace(heading, heading + 'New '));
+    assert(stalePins(root).some(stale => stale.file === cases + name), id);
+  }
+  for (const name of ['data-camp.cjs', 'data-campaign.cjs']) assert.doesNotMatch(real(name), /Object\.assign\(SOURCE_PINS/);
+});
+
+test('A related field that the notes do not name is told, and only a missing purpose is accepted', () => {
+  const own = 'src/godot-game/content/config/a.json', other = 'src/godot-game/content/config/b.json/x';
+  const field = { path: '/x', type: 'object', allowed: 'any', meaning: 'of the page', dependencies: ['Source section 2.1', own + '/x', other] };
+  const page = { path: own, fields: [field] };
+  const base = named => ({ relatedOf: () => named, purposeOf: () => { throw new Error('FIELD_PURPOSE_MISSING a.json/x'); } });
+  assert.deepEqual(unnamedOf(page, base([other])), []);
+  assert.deepEqual(unnamedOf(page, base([])), [own + '/x has the related field ' + other + ', and the notes do not name it']);
+  const documents = { camp: { SECTIONS: {}, WORLD_FILES: [] }, campaign: { SECTIONS: {} } };
+  assert.equal(fieldsOf(page, { ...documents, base: base([other]) })[0].meaning, 'of the page');
+  const broken = { ...base([other]), purposeOf: () => { throw new Error('NOTES_BROKEN'); } };
+  assert.throws(() => fieldsOf(page, { ...documents, base: broken }), /NOTES_BROKEN/);
+});
+
+test('A wrong option is refused', () => {
+  assert.deepEqual(basesOf([]), ['HEAD']);
+  assert.deepEqual(basesOf(['--base', 'one,two']), ['one', 'two']);
+  for (const options of [['--base'], ['--bas', 'one'], ['one'], ['--base', 'one', 'two'], ['--base', 'one,'], ['--base', '--base']]) {
+    assert.throws(() => basesOf(options), /CHAIN_OPTIONS/, options.join(' '));
+  }
 });
 
 test('A page keeps its layout, and another number of fields is refused in a page with one line for each field', () => {
