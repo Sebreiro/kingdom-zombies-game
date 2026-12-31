@@ -27,15 +27,15 @@ internal sealed class HudPaneVitals
                 fill: StylePalette.Health);
         _stamina = AddMeter(parent: parent, name: "Stamina", at: new Rect2(x: 24, y: 56, width: 264, height: 26),
                 fill: StylePalette.Stamina);
-        _rest = _owner.OpenText(parent: parent, name: "RestState",
+        _rest = Line(parent: parent, name: "RestState",
                 at: new Rect2(x: 304, y: 24, width: 138, height: 26));
-        _money = _owner.OpenText(parent: parent, name: "CarriedMoney",
+        _money = Line(parent: parent, name: "CarriedMoney",
                 at: new Rect2(x: 452, y: 24, width: 176, height: 26));
-        _load = _owner.OpenText(parent: parent, name: "CarriedLoad",
+        _load = Line(parent: parent, name: "CarriedLoad",
                 at: new Rect2(x: 304, y: 55, width: 324, height: 25));
-        _speed = _owner.OpenText(parent: parent, name: "LoadModifiers",
+        _speed = Line(parent: parent, name: "LoadModifiers",
                 at: new Rect2(x: 304, y: 81, width: 324, height: 24));
-        _movementNotice = _owner.OpenText(parent: parent, name: "MovementNotice",
+        _movementNotice = Line(parent: parent, name: "MovementNotice",
                 at: new Rect2(x: 24, y: 84, width: 274, height: 26));
         _clockBackplate = _owner.Box(parent: parent, name: "ClockBackplate",
                 at: new Rect2(x: 636, y: 8, width: 290, height: 24));
@@ -150,6 +150,15 @@ internal sealed class HudPaneVitals
     private Meter? _health;
     private Meter? _stamina;
 
+    /// <summary>Adds a text that ends with an ellipsis where the place of the next one begins.</summary>
+    private Label Line(Control parent, string name, Rect2 at)
+    {
+        _gateway.RequireThread();
+        Label label = _owner.OpenText(parent: parent, name: name, at: at);
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        return label;
+    }
+
     /// <summary>
     /// Adds a bar with its text on it. The fill has half of the brightness of its colour, because the light text stands
     /// on it.
@@ -163,6 +172,7 @@ internal sealed class HudPaneVitals
                 color: fill.Darkened(amount: 0.5f));
         Label label = _owner.Text(parent: backing, name: "Value", at: inner);
         label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         return new Meter(fill: foreground, label: label, width: inner.Size.X);
     }
 

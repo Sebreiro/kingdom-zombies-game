@@ -208,6 +208,9 @@ internal sealed class InventoryPaneStorage
     /// <summary>The least width of a storage block whose cells are not shown yet, for the line that says why.</summary>
     private const int MessageWidth = 160;
 
+    /// <summary>The part of a scroll area that its bar needs.</summary>
+    private const int BarRoom = 12;
+
     private readonly FoundationInventoryWorkspace _owner;
     private readonly MainThreadGateway _gateway;
     private readonly InventoryPaneLayout _layout;
@@ -233,7 +236,7 @@ internal sealed class InventoryPaneStorage
         block.AddThemeConstantOverride(name: "separation", constant: 4);
         parent.AddChild(node: block);
         AddStorageTitle(block: block, name: _layout.Texts.Name(definition: item.Definition),
-                used: grid is null ? "" : InventoryItemLabels.Used(grid: grid));
+                used: grid is null ? "" : InventoryItemLabels.Used(grid: grid), room: clip?.Size.X ?? 0);
         if (grid is not null)
         {
             _ = AddBoard(parent: block, grid: grid, external: external, clip: clip);
@@ -247,8 +250,11 @@ internal sealed class InventoryPaneStorage
         reason.Text = _layout.Texts.Text(id: requested ? "inventory.opening" : "inventory.bag.limit");
     }
 
-    /// <summary>Adds the title row of a storage: its name at the left, the used and all cells at the right.</summary>
-    private void AddStorageTitle(VBoxContainer block, string name, string used)
+    /// <summary>
+    /// Adds the title row of a storage: its name at the left, the used and all cells at the right. A name that is
+    /// longer than the scroll area ends with an ellipsis.
+    /// </summary>
+    private void AddStorageTitle(VBoxContainer block, string name, string used, float room)
     {
         _gateway.RequireThread();
         const int Height = 20;
@@ -262,6 +268,14 @@ internal sealed class InventoryPaneStorage
             Label cells = _layout.Caption(parent: row, text: used, height: Height);
             cells.Name = "Used";
             cells.ThemeTypeVariation = "QuietLabel";
+        }
+
+        float most = room - BarRoom;
+        float beside = row.GetCombinedMinimumSize().X - title.GetCombinedMinimumSize().X;
+        if (room > 0 && row.GetCombinedMinimumSize().X > most)
+        {
+            title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            title.CustomMinimumSize = new Vector2(x: Math.Max(val1: 0, val2: most - beside), y: Height);
         }
     }
 

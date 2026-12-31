@@ -230,8 +230,6 @@ internal sealed class HudPaneCover
         meter.Box.SelfModulate = covered ? Colors.Transparent : Colors.White;
         meter.Title.Visible = covered;
         meter.Bar.Visible = covered;
-        meter.Value.TextOverrunBehavior = covered ? TextServer.OverrunBehavior.TrimEllipsis
-                : TextServer.OverrunBehavior.NoTrimming;
         _owner.Place(control: meter.Bar, at: new Rect2(x: 0, y: BarTop, width: meter.Box.Size.X, height: BarHeight));
         if (meter.Box.GetNodeOrNull<Control>(path: "Fill") is { } fill)
         {
@@ -256,6 +254,7 @@ internal sealed class HudPaneCover
         var bar = new Control { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         box.AddChild(node: bar);
         Label value = box.GetNode<Label>(path: "Value");
+        value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         var meter = new CoverMeter
         {
             Box = box,

@@ -161,11 +161,12 @@ public sealed class ViewPlacesTests
     /// </summary>
     [Theory]
     [InlineData(1, 42)]
-    [InlineData(2, 64)]
-    [InlineData(3, 87)]
+    [InlineData(2, 56)]
+    [InlineData(3, 80)]
+    [InlineData(5, 128)]
     public void Message_MoreLines_GrowsDown(int lines, float expected)
     {
-        ViewPlaces.MessageHeight(lines: lines, line: 23).ShouldBe(expected: expected);
+        ViewPlaces.MessageHeight(lines: lines, line: 19, gap: 5).ShouldBe(expected: expected);
     }
 
     private static void Inside(string name, InventoryModelRect at, (int width, int height) view,

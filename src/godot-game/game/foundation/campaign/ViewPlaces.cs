@@ -68,14 +68,15 @@ internal static class ViewPlaces
     }
 
     /// <summary>
-    /// Gets the height of the message about the control. One line has the delivered 42 px, and more lines keep 9 px
-    /// above and below them.
+    /// Gets the height of the message about the control. One line has the delivered 42 px, and more lines keep
+    /// some room above and below them.
     /// </summary>
     /// <param name="lines">The lines of the text.</param>
     /// <param name="line">The height of one line.</param>
-    internal static float MessageHeight(int lines, float line)
+    /// <param name="gap">The room between two lines.</param>
+    internal static float MessageHeight(int lines, float line, float gap)
     {
-        return Math.Max(val1: 42, val2: (lines * line) + 18);
+        return Math.Max(val1: 42, val2: (lines * line) + ((lines - 1) * gap) + 13);
     }
 
     /// <summary>

@@ -286,15 +286,27 @@ internal sealed class NoticePanel : IDisposable
         }
     }
 
-    /// <summary>Puts the text of a box into one line, for a row.</summary>
+    /// <summary>
+    /// Puts the text of a box into one line, for a row. Words that are longer than the box end with an ellipsis; ours
+    /// always fit.
+    /// </summary>
     private void Line(Panel box, Label text, Vector2 size)
     {
         _context.Gateway.RequireThread();
         float margin = (NoticeBand.BoxMargin - StyleDecor.NoticeBar) / 2;
         text.AutowrapMode = TextServer.AutowrapMode.Off;
         text.Position = new Vector2(x: StyleDecor.NoticeBar + margin, y: 0);
+        text.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
         text.UpdateMinimumSize();
-        text.Size = new Vector2(x: text.GetMinimumSize().X, y: size.Y);
+        float whole = text.GetMinimumSize().X;
+        float room = size.X - text.Position.X - margin;
+        if (whole > room)
+        {
+            text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            text.UpdateMinimumSize();
+        }
+
+        text.Size = new Vector2(x: Math.Min(val1: whole, val2: room), y: size.Y);
         box.Size = size;
     }
 
@@ -303,6 +315,7 @@ internal sealed class NoticePanel : IDisposable
     {
         _context.Gateway.RequireThread();
         text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        text.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
         text.Position = new Vector2(x: StyleDecor.NoticeBar + StyleDecor.NoticeMargin, y: TextMargin);
         text.UpdateMinimumSize();
         text.Size = new Vector2(x: width - text.Position.X - StyleDecor.NoticeMargin, y: 0);

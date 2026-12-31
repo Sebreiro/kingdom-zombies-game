@@ -200,7 +200,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         float followTop = Top + row + 4;
         float height = followTop + FollowHeight + choicesHeight + 8;
         card.Size = new Vector2(x: width, y: height);
-        heading.Size = new Vector2(x: width - 30, y: heading.Size.Y);
+        heading.Size = new Vector2(x: width - 30, y: 0);
+        heading.UpdateMinimumSize();
+        heading.Size = new Vector2(x: width - 30, y: 40);
         Place(control: status, at: new Rect2(x: again + 28, y: 54, width: width - again - 44, height: 46));
         Place(control: following, at: new Rect2(x: 14, y: followTop, width: width - 30, height: FollowHeight));
         Place(control: choices, at: new Rect2(x: 14, y: followTop + FollowHeight, width: width - 30,
@@ -267,10 +269,13 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private void PlaceTransfer(Label notice)
     {
         _gateway.RequireThread();
-        Rect2 hint = _root.GetNode<Label>(path: "Hint").GetRect();
+        Label shown = _root.GetNode<Label>(path: "Hint");
+        Rect2 hint = shown.Visible ? shown.GetRect()
+                : HudPaneVitals.HintFrame(top: (int)shown.Position.Y);
         Place(control: notice, at: new Rect2(x: notice.Position.X, y: ViewPlaces.BelowHint(top: hint.Position.Y,
                 bottom: hint.End.Y, gone: HintGone), width: 432, height: ViewPlaces.MessageHeight(
-                        lines: notice.GetLineCount(), line: notice.GetLineHeight())));
+                        lines: notice.GetLineCount(), line: notice.GetLineHeight(),
+                        gap: notice.GetThemeConstant(name: "line_spacing"))));
     }
 
     private string FollowingText()
