@@ -583,6 +583,30 @@ These five changes had no entry in [09-DECISIONS](09-DECISIONS.md). Round 1 judg
 | `survivors-headless.cjs`, `survivors-rendered.cjs`, `camp-solo.cjs`, the drivers `persistence-*.cjs` and `persistence/*.cjs`, and their self-tests | See 1-116 to 1-129 | Stricter, except the ellipsis of 1-116 (U-148) |
 | `gameplay-checks/rendered.cjs`, `lan-checks/scenarios.cjs`, `lan-checks/evidence.cjs`, `headless.cjs`, `selected-tests.cjs`, `scan.cjs` | See 1-130 to 1-138 | Stricter |
 
+### Changed in round 2
+
+No check became weaker. The new cases were seen red once, before the repair or with the rule broken. Not tried in this way: the comparisons in `NoticeLedgerTests`, `DocumentationTests`, `PinEdgeTests` and `FightFixtureTests`, and the drivers that need a window.
+
+| File | What changed | Why |
+| --- | --- | --- |
+| `LanGuardTests.cs` | Two new tests with 8 cases | 2-01, 2-02, 2-11, 2-12 |
+| `RunTurnTests.cs`, `SessionNoticeTests.cs`, `NoticeLedgerTests.cs` | The notice of a stopped world goes away and comes back, only the host reads it, and all kinds are tried for a host and for a guest | 2-05, 2-06, 2-18, stricter. The guest no longer expects this notice (U-155) |
+| `RunExitTests.cs` | One new test for the second press of a double click | 2-04 |
+| `FoundationLanServicesTests.cs` | Two names of only control characters are refused | 2-07, 2-13, stricter |
+| `ViewPlacesTests.cs`, `SurvivorsUiStateTests.cs` | One new test, and two cases of a wide view | 2-09, 2-10 |
+| `FoundationLanProtocolTests.cs`, `DocumentPartsTests.cs` | The case "two revisions" is back. Two expected values are the ones that the condition names | 2-14, 2-16. The game has its own fault now for a file that does not unpack |
+| `DocumentationTests.cs`, `PinEdgeTests.cs` | A missing value fails | 2-24, 2-31, stricter |
+| `ConfigurationFieldTests.cs` | Only a field with one allowed value may pass by a refusal. Two fields of the bloater name the file that uses them | 2-25, stricter |
+| `SaveSizeTests.cs` | Always three rounds, and the shortest time of each file | 2-26, stricter |
+| `SaveFileTests.cs`, `SaveServiceTests.cs`, `OldLayoutTests.cs`, `FightHeavyBlowTests.cs` | Comments and one name | 2-27 to 2-30, text only |
+| `FightFixtureTests.cs` | One more comparison | 2-32, stricter |
+| `SaveListTests.cs` | A run with a save has a temporary file too | 2-03, stricter |
+| `scan.test.cjs`, `content-chain.test.cjs` | Two cases and two tests | 2-19, 2-20, 2-22 |
+| `cases/export-portability.cjs`, `export.cjs`, `export-guards.test.cjs` | Two launches are told apart by their times and no longer by their process numbers | 2-17. The old rule was wrong: run `e92c2435` failed with a good package (U-157) |
+| `campaign-lan.cjs` | Two contests no longer expect a silent host | 2-23, stricter |
+| `persistence-window.cjs`, `persistence-window.test.cjs` | Only a long test text may end with an ellipsis in a panel | A suggestion of R2-Drivers, as U-148 says, stricter |
+| `basic.cjs`, `catalog.json` | `export-guards.test.cjs` runs in every pull request | Nothing ran it before, and a change to it stopped the selection of the phase end |
+
 ### Closing steps
 
 Before the phase ends, these two commands must print `texts=0` and `open=0`:
@@ -597,14 +621,35 @@ No finding of round 1 is open. The last commit with code is `d23b95b2`. It chang
 
 | Check | Result |
 | --- | --- |
-| `check.cjs --pr` | **Not passed as a whole.** Three runs reached the limit of 360 s of `basic.pure`. Another program used the PC in each of them. In run `7f98f8fc` on `d23b95b2` the other three rows passed and no test failed. The same tests took about 1.9 times as long while the other program ran, and 1.0 to 1.2 times as long after it. It must pass once on a quiet PC |
+| `check.cjs --pr` | **Not passed as a whole.** Three runs reached the limit of 360 s of `basic.pure`. Another program used the PC in each of them. In run `7f98f8fc` on `d23b95b2` the other three rows passed and no test failed. The same tests took about 1.9 times as long while the other program ran, and 1.0 to 1.2 times as long after it. Later, on a quiet PC and on `085f70cf`, it passed 4 of 4 in run `47576660`: 7.8 minutes, `basic.pure` 311.9 s |
 | The pure tests without the limit, on `d23b95b2` | All 5,980 passed: 4,736 in run `7f98f8fc`, the others in a second run |
 | 11 rows `persistence.headless.*` | Passed, run `8b0305df` |
 | 9 rows of basic, survivors and camp | 8 passed in run `f27a0ad7`. `survivors.headless.lan-fight` had a time-out while the PC was full, and passed in run `5480088e` on `d23b95b2` |
 | 4 campaign rows | Passed, run `82d148ab` |
+| `camp.headless.places` and `camp.headless.jobs`, on `085f70cf` | Passed in 11.0 s and 12.4 s, run `81585da9` |
 | 24 asset rows | 23 passed in run `e92c2435`. `export.portability` failed because Windows gave both starts the same process number, and passed in run `60b2a263` |
 | 28 files of driver tests | Passed |
 | Rows with a window | Not run. The dry runs of part B are no evidence from a window |
+
+### State of the checks after round 2
+
+No finding of round 2 is open. The last commit with code is `665d2189`.
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --pr` | Passed 4 of 4, run `511797f1`, 7.1 minutes |
+| 11 rows `persistence.headless.*` | Passed, run `894aa68f` |
+| 12 rows `survivors.headless.*` and `survivors.packaged` | Passed, run `f562c9f2`. `survivors.headless.lan-fight` is one of them |
+| 14 asset rows that the changes reach | Passed, run `3c82d2bc`. `export.portability` is one of them |
+| 27 rows `verification`, `gameplay-checks` and `lan-checks` without a window | Passed, run `b05909ab`. `network.discovery-profile` with the engine checks is one of them |
+| 18 rows `campaign.headless.*` | Passed, run `6ec19ab4` |
+| 23 rows `camp.headless.*` | Passed, run `b4f074a2` |
+| Driver tests of Node, 27 files | Passed |
+| The two commands of "Closing steps" | `texts=0` and `open=0` |
+| `asset-bindings.cjs --check` | `valid=180` |
+| Rows with a window | Not run |
+
+Not proven: everything that only a window shows. That is the mark of the engine on the second press of a double click, the message in the place of the hint, and the glide in a wide view. Plan 09-23 runs the rows with a window.
 
 ## Review brief
 
@@ -3290,38 +3335,38 @@ Main answer: I found no way for the runner, the guard or the kill rules to give 
 
 | ID | Lane | Own number | Severity | Finding | Answer |
 | --- | --- | --- | --- | --- | --- |
-| 2-01 | R2-Saves | R2-Saves-1 | P2 | A guest that reconnects and drops again before it plays loses its survivor from the memory of the run | open |
-| 2-02 | R2-Saves | R2-Saves-2 | P3 | A save that is made while a guest still loads remembers the survivor that the guest never played | open |
-| 2-03 | R2-Saves | R2-Saves-3 | P3 | A temporary file in a run that has saves does not go with "the next save of any run" | open |
-| 2-04 | R2-Menu | R2-Menu-01 | P3 | The second click of a double click on "Leave" can press Quit in the main menu | open |
-| 2-05 | R2-Menu | R2-Menu-02 | P3 | No test proves that the notice of a stopped world goes away when the world goes on | open |
-| 2-06 | R2-Menu | R2-Menu-03 | P3 | "The world has stopped. Load an earlier save." is judged by the whole update, also for a guest | open |
-| 2-07 | R2-Menu | R2-Menu-04 | P3 | The profile page accepts a name that the next read refuses, and then no profile works | open |
-| 2-08 | R2-Menu | R2-Menu-05 | P3 | The UI contract does not know the new notice, but the catalog names it as the source | open |
-| 2-09 | R2-Screens | R2-Screens-01 | P3 | The transfer message still lies below a hint that gave way | open |
-| 2-10 | R2-Screens | R2-Screens-02 | P3 | In a wide view the glide to a new survivor compares two different centres | open |
-| 2-11 | R2-LAN | R2-LAN-1 | P2 | A returning player is forgotten when its replacement does not finish loading | open |
-| 2-12 | R2-LAN | R2-LAN-2 | P3 | A save during a join keeps a survivor that the player never controlled | open |
-| 2-13 | R2-LAN | R2-LAN-3 | P3 | A profile name of only control characters is saved, and then nothing works with it | open |
-| 2-14 | R2-LAN | R2-LAN-4 | P3 | One old case of the protocol test is gone | open |
-| 2-15 | R2-LAN | R2-LAN-5 | P3 | Comments and one branch still describe the old answer to a second greeting | open |
-| 2-16 | R2-LAN | R2-LAN-6 | P3 | Two expected values in `DocumentPartsTests` do not fit their purpose | open |
-| 2-17 | R2-Content | R2-Content-01 | P3 | the same pid rule stands a second time | open |
-| 2-18 | R2-Content | R2-Content-02 | P3 | a guest can read "Load an earlier save" | open |
-| 2-19 | R2-Content | R2-Content-03 | P3 | the text scan does not see a wrong first part in many calls | open |
-| 2-20 | R2-Content | R2-Content-04 | P3 | the chain can give a pack the hash of the wrong file without a word | open |
-| 2-21 | R2-Content | R2-Content-05 | P3 | the settings writer does not keep all letters as they are | open |
-| 2-22 | R2-Content | R2-Content-06 | P3 | the test for "the chain remembers after an error" covers one of two errors | open |
-| 2-23 | R2-Drivers | R2-Drivers-01 | P3 | the row campaign.lan.rally ignores every silence of the host from its first contest on | open |
-| 2-24 | R2-TestsA | R2-TestsA-01 | P3 | a missing section of the planning settings still passes | open |
-| 2-25 | R2-TestsA | R2-TestsA-02 | P3 | for a number, "each field has an effect" proves only that the reader checks it (1-81) | open |
-| 2-26 | R2-TestsA | R2-TestsA-03 | P3 | one slow measurement of the small file can hide a square | open |
-| 2-27 | R2-TestsA | R2-TestsA-04 | P3 | two comments and one name in `SaveFileTests.cs` tell the rule from before U-136 | open |
-| 2-28 | R2-TestsA | R2-TestsA-05 | P3 | the N-01 test speaks of the place of a guest that has none | open |
-| 2-29 | R2-TestsA | R2-TestsA-06 | P3 | "a loss in any step is seen" is too strong | open |
-| 2-30 | R2-TestsB | R2-TestsB-01 | P3 | One comment, the specification and its copy still say that a load ends the control | open |
-| 2-31 | R2-TestsB | R2-TestsB-02 | P3 | The check for a new nonce passes when the second nonce is missing | open |
-| 2-32 | R2-TestsB | R2-TestsB-03 | P3 | A summary promises more than its test checks | open |
+| 2-01 | R2-Saves | R2-Saves-1 | P2 | A guest that reconnects and drops again before it plays loses its survivor from the memory of the run | Repaired in `771a32da` (U-154): the step that moves the survivor to the new connection also writes the link. Test `Return_EndsBeforeItPlays_KeepsTheSurvivor` for a broken connection, Cancel and a join that takes too long, each with and without a save and a load. All six were red before. |
+| 2-02 | R2-Saves | R2-Saves-2 | P3 | A save that is made while a guest still loads remembers the survivor that the guest never played | Repaired in `771a32da` (U-154), together with 2-01: a save remembers only guests who play. Test `Save_WhileAGuestLoads_SaysWhatTheRunKnows` was red before in both of its cases. |
+| 2-03 | R2-Saves | R2-Saves-3 | P3 | A temporary file in a run that has saves does not go with "the next save of any run" | Repaired in `368a904d`: the next save of any run removes the old temporary files of every run, as U-137 says. `Leftover_OfAnotherGame_StaysForTenMinutes` has a run with a save too, and was red before. |
+| 2-04 | R2-Menu | R2-Menu-01 | P3 | The second click of a double click on "Leave" can press Quit in the main menu | Repaired in `2863ddb9` (U-156): the second press of the double click that ended a run reaches nothing in the main menu. No timer. Test `DoubleClick_OnTheWayToTheMenu_CountsOnce` for the rule. That the engine marks the press is not tried in a window. |
+| 2-05 | R2-Menu | R2-Menu-02 | P3 | No test proves that the notice of a stopped world goes away when the world goes on | Repaired in `8ce03a8a`: `Step_FailsForTwoSeconds_IsRead` has a good step after a stop, and a second stop with its own two seconds. Seen red when `Stopped` stays true. `AllKinds_EachPlace_ShowsWhatFits` has the case of a host with the new kind, its order and its warning bar. The line in `RunFlow` still has no test of its own, because only the engine runs it. |
+| 2-06 | R2-Menu | R2-Menu-03 | P3 | "The world has stopped. Load an earlier save." is judged by the whole update, also for a guest | Repaired in `8ce03a8a` (U-155): only the host reads it. `Stop_OfTheWorld_IsReadWhileItLasts` asks a guest too and was red before. A host whose world goes on while the work after it fails in each frame still reads the notice, on purpose: its screens and its guests get nothing new. |
+| 2-07 | R2-Menu | R2-Menu-04 | P3 | The profile page accepts a name that the next read refuses, and then no profile works | Repaired in `2863ddb9`: `Rename` refuses a name of which nothing shows, like an empty one. `Profiles_PersistedValues_AreAtomicAndExact` tries U+007F and U+0080 and was red before. |
+| 2-08 | R2-Menu | R2-Menu-05 | P3 | The UI contract does not know the new notice, but the catalog names it as the source | Repaired in `8ce03a8a`: the text, its rank and its row in the table stand in `09-UI-SPEC.md`. U-67 stays as it was written, because entries of the record are not rewritten; U-138 and U-155 name it. |
+| 2-09 | R2-Screens | R2-Screens-01 | P3 | The transfer message still lies below a hint that gave way | Repaired in `669de49f`: while the hint gives way, the message stands where the hint stood. Test `Message_BelowTheHint_TakesItsPlaceWhenItGivesWay` for the place. Not seen in a window: only the long test texts reach it. |
+| 2-10 | R2-Screens | R2-Screens-02 | P3 | In a wide view the glide to a new survivor compares two different centres | Repaired in `669de49f`: the way of the glide is compared around the real middle of the screen. `SpectatorCamera_UnknownOrDistantView_Cuts` has two cases of a wide view. Seen red without the shift. |
+| 2-11 | R2-LAN | R2-LAN-1 | P2 | A returning player is forgotten when its replacement does not finish loading | Repaired in `771a32da` (U-154): the step that moves the survivor to the new connection also writes the link. Test `Return_EndsBeforeItPlays_KeepsTheSurvivor` for a broken connection, Cancel and a join that takes too long, each with and without a save and a load. All six were red before. |
+| 2-12 | R2-LAN | R2-LAN-2 | P3 | A save during a join keeps a survivor that the player never controlled | Repaired in `771a32da` (U-154), together with 2-01: a save remembers only guests who play. Test `Save_WhileAGuestLoads_SaysWhatTheRunKnows` was red before in both of its cases. |
+| 2-13 | R2-LAN | R2-LAN-3 | P3 | A profile name of only control characters is saved, and then nothing works with it | Repaired in `2863ddb9`: `Rename` refuses a name of which nothing shows, like an empty one. `Profiles_PersistedValues_AreAtomicAndExact` tries U+007F and U+0080 and was red before. |
+| 2-14 | R2-LAN | R2-LAN-4 | P3 | One old case of the protocol test is gone | Repaired in `4049b2bf`: the case "two revisions" has a newer number outside only. Seen red without the check. |
+| 2-15 | R2-LAN | R2-LAN-5 | P3 | Comments and one branch still describe the old answer to a second greeting | Repaired in `4049b2bf`: both comments and the summary of `Deliver` are right, and the branch that nothing reached is gone. |
+| 2-16 | R2-LAN | R2-LAN-6 | P3 | Two expected values in `DocumentPartsTests` do not fit their purpose | Repaired in `4049b2bf`: the game says `DOCUMENT_PACKED` for a file that does not unpack, and the extra field is `WIRE_SHAPE`. |
+| 2-17 | R2-Content | R2-Content-01 | P3 | the same pid rule stands a second time | Repaired in `71d58226` (U-157): both places compare the times of the launches and no process number. Test "two launches are apart…" in `export-guards.test.cjs` has the same number twice. Seen red with the old rule. |
+| 2-18 | R2-Content | R2-Content-02 | P3 | a guest can read "Load an earlier save" | Repaired in `8ce03a8a` (U-155): only the host reads it. `Stop_OfTheWorld_IsReadWhileItLasts` asks a guest too and was red before. A host whose world goes on while the work after it fails in each frame still reads the notice, on purpose: its screens and its guests get nothing new. |
+| 2-19 | R2-Content | R2-Content-03 | P3 | the text scan does not see a wrong first part in many calls | Repaired in `7e4dfe36`: each argument `id:` in the form of a key counts as a key. Only `Row`, `Find` and `FieldFrom` are left out, because their ids name pictures, attacks and items. Seen red before. No key of the game is wrong. |
+| 2-20 | R2-Content | R2-Content-04 | P3 | the chain can give a pack the hash of the wrong file without a word | Repaired in `7e4dfe36`: only the changed file itself is left out of the search. Test "A file that changed and was put back still owns its old bytes", red before. |
+| 2-21 | R2-Content | R2-Content-05 | P3 | the settings writer does not keep all letters as they are | Repaired in `7e4dfe36`: the comment names the characters that are still written as numbers. The growth itself stays, because it needs thousands of such characters in a file near the limit. |
+| 2-22 | R2-Content | R2-Content-06 | P3 | the test for "the chain remembers after an error" covers one of two errors | Repaired in `7e4dfe36`: test "A run that stops at an unclear hash remembers what it wrote before". Seen red without the `finally`; the older test stayed green then. |
+| 2-23 | R2-Drivers | R2-Drivers-01 | P3 | the row campaign.lan.rally ignores every silence of the host from its first contest on | Repaired in `7c0d0fa2`: both calls are gone. The holds of 1.9 s are shorter than the time after which a guest reads of a silence (U-150), so a silence in this row is a fault again. The row itself needs a window and did not run. |
+| 2-24 | R2-TestsA | R2-TestsA-01 | P3 | a missing section of the planning settings still passes | Repaired in `61373519`: the section and the setting must both be there. |
+| 2-25 | R2-TestsA | R2-TestsA-02 | P3 | for a number, "each field has an effect" proves only that the reader checks it (1-81) | Repaired in `61373519`: only a field with one allowed value may pass by a refusal. This made two fields of the bloater red, `lifetimeSeconds` and `radiusUnits`. Both act only in the picture, so the list names the file that uses them. |
+| 2-26 | R2-TestsA | R2-TestsA-03 | P3 | one slow measurement of the small file can hide a square | Repaired in `61373519`: three rounds always, and the shortest time of each file counts. Seen red with a loop over the square of the file, 11.7 times instead of at most 8. |
+| 2-27 | R2-TestsA | R2-TestsA-04 | P3 | two comments and one name in `SaveFileTests.cs` tell the rule from before U-136 | Repaired in `61373519`: both comments tell the rule of U-136, and the test is `Check_AboveTheLargestSizeWithoutAHeader_IsChanged`. |
+| 2-28 | R2-TestsA | R2-TestsA-05 | P3 | the N-01 test speaks of the place of a guest that has none | Repaired in `61373519`: the comment says that the guest of this test has no address. |
+| 2-29 | R2-TestsA | R2-TestsA-06 | P3 | "a loss in any step is seen" is too strong | Repaired in `61373519`: the comment says which losses the test sees. |
+| 2-30 | R2-TestsB | R2-TestsB-01 | P3 | One comment, the specification and its copy still say that a load ends the control | Repaired in `61373519` (comment) and `aabff445` (specification and its copy, U-158). Only the reason changed, no rule. The stored checksums are renewed. |
+| 2-31 | R2-TestsB | R2-TestsB-02 | P3 | The check for a new nonce passes when the second nonce is missing | Repaired in `61373519`: both values of the second record must be there. |
+| 2-32 | R2-TestsB | R2-TestsB-03 | P3 | A summary promises more than its test checks | Repaired in `61373519`: the test asks the opened session for its daylight too. |
 
 #### Full texts of round 2
 

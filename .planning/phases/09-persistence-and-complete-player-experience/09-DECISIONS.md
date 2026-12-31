@@ -1405,3 +1405,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** run the row again; compare the time when each process began; compare the times that the tool writes for each launch
 - **Chosen:** the last one. The first launch must have ended before the second one began, so they are two processes. The same rule stands in the check of the receipt, which now has both times of each launch. A receipt that names one launch twice is still refused. The unit test has the same process number twice, and it was seen red with the old rule
 - **Follow-up:** none
+
+## U-158: The specification gives the right reason for a lost heavy blow
+
+- **Step:** execute 09-22, task 3, round 2
+- **Kind:** a correction of a text, decided by the orchestrator
+- **Question or problem:** Section 17.16 said that a load loses a heavy blow in the air "because the load ends the control of the player". The game does not do that: the survivor stays in the control of its player (2-30)
+- **Options:** leave the sentence; correct the reason; let a heavy blow go on after a load
+- **Chosen:** correct the reason: nobody holds the button any more after a load. The rule is the same, so no test of a rule changes. The copy in `fields-session.json` and all stored checksums are renewed
+- **Follow-up:** none
