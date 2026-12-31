@@ -59,6 +59,15 @@ internal sealed class RunExit
     }
 
     /// <summary>
+    /// Says whether the way out may arrive. Every session is closed, and the end of the game also waits for a save that
+    /// is still being written, whoever asked for it. Every other target lets it go on behind the next screen.
+    /// </summary>
+    internal static bool Ended(bool settled, ExitTarget? target, bool saving)
+    {
+        return settled && (target is not ExitTarget.Quit || !saving);
+    }
+
+    /// <summary>
     /// Leaves the run. A second request while one is on its way changes nothing, with one exception: a player who ends
     /// the game while the run is saved or its session closes needs no other save, so the game ends after it. The three
     /// choices after a failed save keep their target. <paramref name="saves"/> is false for a guest and after a defeat:

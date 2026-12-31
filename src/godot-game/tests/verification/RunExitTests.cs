@@ -555,6 +555,34 @@ public sealed class RunExitTests
         subject.Closed.Count.ShouldBe(expected: 1);
     }
 
+    /// <summary>
+    /// Another save of the run is still being written when the player leaves without one. Only the end of the game
+    /// waits for it.
+    /// </summary>
+    [Theory]
+    [InlineData(ExitTarget.NewRun)]
+    [InlineData(ExitTarget.Load)]
+    [InlineData(ExitTarget.Quit)]
+    public void Leave_AnotherSaveStillRuns_OnlyTheEndOfTheGameWaits(object target)
+    {
+        bool waits = target is ExitTarget.Quit;
+        using var subject = new RunExitRoom();
+        subject.Frame(elapsed: 100);
+        subject.Saves.Service.Save(session: subject.Saves.Session, run: subject.Run, kind: SaveKind.Dawn)
+                .ShouldBe(expected: SaveAnswer.Started);
+        subject.Exit.Ask(target: (ExitTarget)target, saves: false);
+        for (int frame = 0; frame < 20; frame++)
+        {
+            subject.Frame(elapsed: 100);
+        }
+
+        subject.Settled.ShouldBeTrue();
+        subject.Arrived.Count.ShouldBe(expected: waits ? 0 : 1);
+        subject.Frame(elapsed: 100, works: true);
+        subject.Arrived.ShouldBe(expected: [(ExitTarget)target]);
+        subject.Saves.Names().ShouldBe(expected: ["00000001-dawn.kzsave"]);
+    }
+
     /// <summary>Without a session or without an own run nothing is asked, and the answer says so.</summary>
     [Theory]
     [InlineData(true)]

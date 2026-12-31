@@ -30,7 +30,8 @@ internal sealed class RunExitRoom : IDisposable
                     Closed.Add(item: Room.Time);
                     Recovery?.Ended();
                     Runtime.Retire(current: ref _current, closing: ref _closing);
-                }, closed: () => Runtime.Settled(closing: _closing) && !Saves.Service.Saving, arrive: Arrived.Add);
+                }, closed: () => RunExit.Ended(settled: Runtime.Settled(closing: _closing), target: Exit?.Target,
+                        saving: Saves.Service.Saving), arrive: Arrived.Add);
         Turn = new RunTurn(runtime: Runtime, saves: Saves.Service, exit: Exit,
                 lost: () => Recovery?.Ended());
     }

@@ -58,8 +58,9 @@ internal sealed class RunFlow
         ]);
         _stage = new RunStage(tools: tools);
         _exit = new RunExit(save: RunExit.Through(saves: saves, session: () => _coordinator?.Session,
-                run: () => Current), close: Depart, closed: () => tools.Runtime.Settled(closing: _closing)
-                        && (_exit?.Target is not ExitTarget.Quit || !saves.Saving), arrive: Arrive);
+                run: () => Current), close: Depart, closed: () => RunExit.Ended(
+                        settled: tools.Runtime.Settled(closing: _closing), target: _exit?.Target,
+                        saving: saves.Saving), arrive: Arrive);
         _turn = new RunTurn(runtime: tools.Runtime, saves: saves, exit: _exit, lost: Screens.Lost);
     }
 
