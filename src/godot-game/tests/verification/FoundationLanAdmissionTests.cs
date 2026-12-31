@@ -165,22 +165,22 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "hello", playerId: "p2", label: "Guest"));
         host.Update(elapsedMilliseconds: 1000);
         FoundationEnvelope baseline = port.Sent.First(predicate: p => p.Envelope.Kind is "baseline").Envelope;
-        host.LocalActor?.PositionSubunits.ShouldBe(expected: -5000);
+        host.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: -5000);
         var ack = new FoundationEnvelope(kind: "ack", sessionId: baseline.SessionId, playerId: baseline.PlayerId,
                 bindingId: baseline.BindingId, actorId: baseline.ActorId, revision: baseline.Revision);
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "ack", sessionId: baseline.SessionId,
                 playerId: baseline.PlayerId, bindingId: baseline.BindingId, actorId: baseline.ActorId,
                 revision: baseline.Revision + 1));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants[1].Ready.ShouldBeFalse();
+        host.Snapshot.ShouldNotBeNull().Participants[1].Ready.ShouldBeFalse();
         port.Enqueue(sender: 2, envelope: ack);
         host.Update(elapsedMilliseconds: 0);
         FoundationEnvelope ready = port.Sent.Last(predicate: p => p.Envelope.Kind is "state").Envelope;
-        ready.Snapshot?.Participants[0].Actor.PositionSubunits.ShouldBe(expected: -5000);
-        ready.Snapshot?.Participants[1].Ready.ShouldBeTrue();
+        ready.Snapshot.ShouldNotBeNull().Participants[0].Actor.PositionSubunits.ShouldBe(expected: -5000);
+        ready.Snapshot.ShouldNotBeNull().Participants[1].Ready.ShouldBeTrue();
         port.Enqueue(sender: 2, envelope: ack);
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
         FoundationSnapshot detached = baseline.Snapshot ?? throw new InvalidOperationException(message: "BASELINE");
         detached.Participants[0].Actor.PositionSubunits.ShouldBe(expected: -8000);
         detached.Participants[1].Ready.ShouldBeFalse();
@@ -227,7 +227,7 @@ public sealed class FoundationLanAdmissionTests
 
         guest.Close();
         Exchange(host: host, port: port, guest: guest, guestPort: guestPort);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
     }
 
     private static void Exchange(FoundationCoordinator host, FoundationHarnessConnection port,
@@ -269,7 +269,7 @@ public sealed class FoundationLanAdmissionTests
         guestPort.Sent.Any(predicate: row => row.Envelope.Kind is "ack").ShouldBeFalse();
         guestPort.CloseCount.ShouldBe(expected: 1);
         Exchange(host: host, port: port, guest: guest, guestPort: guestPort);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         CheckStaleSelection(host: host, port: port, baseline: baseline, hello: hello);
     }
 
@@ -318,7 +318,7 @@ public sealed class FoundationLanAdmissionTests
         }
 
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 4);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 4);
         FoundationEnvelope baseline = port.Sent.Last(predicate: row => row.Peer == 4
                 && row.Envelope.Kind is "baseline").Envelope;
         for (int attempt = 0; attempt < 160; attempt++)
@@ -333,7 +333,8 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 11, envelope: new FoundationEnvelope(kind: "hello", playerId: "legitimate",
                 label: "Guest", attemptId: "legitimate"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Any(predicate: p => p.Actor.PlayerId is "legitimate").ShouldBeTrue();
+        host.Snapshot.ShouldNotBeNull()
+                .Participants.Any(predicate: p => p.Actor.PlayerId is "legitimate").ShouldBeTrue();
         port.Enqueue(sender: 4, envelope: new FoundationEnvelope(kind: "hello", playerId: baseline.PlayerId,
                 label: "Guest", attemptId: baseline.AttemptId));
         host.Update(elapsedMilliseconds: 0);
@@ -352,11 +353,11 @@ public sealed class FoundationLanAdmissionTests
             port.Enqueue(sender: sender, envelope: new FoundationEnvelope(kind: "hello", playerId: "p" + sender,
                     label: "Guest", attemptId: "join" + sender));
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
             port.PeerGenerations[key: sender] = "";
             clock.Now += 30000;
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
             host.AdmissionHistoryCount.ShouldBe(expected: 0);
         }
     }
@@ -376,14 +377,14 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 9, envelope: new FoundationEnvelope(kind: "hello", playerId: "new",
                 label: "Guest", attemptId: "new"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         port.Enqueue(sender: 9, envelope: refused);
         port.PeerGenerations[key: 9] = "reconnected";
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         port.Enqueue(sender: 9, envelope: new FoundationEnvelope(kind: "hello", playerId: "new",
                 label: "Guest", attemptId: "new"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
     }
 }

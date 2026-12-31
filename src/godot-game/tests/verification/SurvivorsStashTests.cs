@@ -156,7 +156,7 @@ public sealed class SurvivorsStashTests
         InventoryItem moved = session.Inventory.Find(itemId: first.Item.Id).ShouldNotBeNull();
         moved.Quantity.ShouldBe(expected: 2);
         moved.Location.ShouldBe(expected: Pocket(session: session, id: "IT-02", rotated: true));
-        session.Inventory.Find(itemId: carried.Item.Id)?.Quantity.ShouldBe(expected: 30);
+        session.Inventory.Find(itemId: carried.Item.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 30);
         session.Inventory.Find(itemId: hand.Item.Id).ShouldBeSameAs(expected: hand.Item);
         FoundationSnapshot snapshot = session.Snapshot;
         Quick(session: session, source: second, sequence: 2, direction: QuickTransferDirection.Withdraw)
@@ -184,8 +184,8 @@ public sealed class SurvivorsStashTests
         result.Status.ShouldBe(expected: ItemActionStatus.Applied);
         result.View.ShouldNotBeNull().StashPageNumber.ShouldBe(expected: 1);
         session.Inventory.Find(itemId: source.Item.Id).ShouldBeNull();
-        session.Inventory.Find(itemId: first.Item.Id)?.Quantity.ShouldBe(expected: 500);
-        session.Inventory.Find(itemId: second.Item.Id)?.Quantity.ShouldBe(expected: 499);
+        session.Inventory.Find(itemId: first.Item.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 500);
+        session.Inventory.Find(itemId: second.Item.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 499);
         StashPageEffect effect = result.StashEffect.ShouldNotBeNull();
         effect.PageNumber.ShouldBe(expected: 1);
         effect.ChangedCells.AsEnumerable().ShouldBe(expected: [(1, 0)]);
@@ -227,7 +227,7 @@ public sealed class SurvivorsStashTests
                 destination: destination, token: token, amount: 1)).Status
                 .ShouldBe(expected: ItemActionStatus.Applied);
         session.Inventory.StashPageCount.ShouldBe(expected: int.MaxValue);
-        session.Inventory.Find(itemId: source.Item.Id)?.Quantity.ShouldBe(expected: 2);
+        session.Inventory.Find(itemId: source.Item.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
         session.Inventory.Items.Single(predicate: item => item.Location == destination).Quantity
                 .ShouldBe(expected: 1);
     }
@@ -264,7 +264,8 @@ public sealed class SurvivorsStashTests
         first.ShouldBe(expected: ItemActionStatus.Applied);
         (long stored, ItemActionStatus second) = Take(session: session, id: id, sequence: 3);
         second.ShouldBe(expected: ItemActionStatus.Applied);
-        session.Inventory.Equipped(survivorId: "survivor-01", slot: "backpack")?.Id.ShouldBe(expected: worn);
+        session.Inventory.Equipped(survivorId: "survivor-01", slot: "backpack").ShouldNotBeNull()
+                .Id.ShouldBe(expected: worn);
         session.Inventory.Find(itemId: stored).ShouldNotBeNull().Location.ShouldBeOfType<ContainerCell>()
                 .ContainerId.ShouldBe(expected: worn);
     }
@@ -281,8 +282,10 @@ public sealed class SurvivorsStashTests
         second.ShouldBe(expected: ItemActionStatus.Applied);
         (long refused, ItemActionStatus third) = Take(session: session, id: "IT-06", sequence: 4);
         third.ShouldBe(expected: ItemActionStatus.Capacity);
-        session.Inventory.Equipped(survivorId: "survivor-01", slot: "right-hand")?.Id.ShouldBe(expected: right);
-        session.Inventory.Equipped(survivorId: "survivor-01", slot: "left-hand")?.Id.ShouldBe(expected: left);
+        session.Inventory.Equipped(survivorId: "survivor-01", slot: "right-hand").ShouldNotBeNull()
+                .Id.ShouldBe(expected: right);
+        session.Inventory.Equipped(survivorId: "survivor-01", slot: "left-hand").ShouldNotBeNull()
+                .Id.ShouldBe(expected: left);
         session.Inventory.Find(itemId: refused).ShouldNotBeNull().Location
                 .ShouldBe(expected: Stash(session: session, id: "IT-06"));
     }

@@ -128,7 +128,7 @@ public sealed class SessionSettingsTests
             InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => SessionSettings.Parse(
                     json: json));
             error.Message.ShouldBe(expected: Prefix + "bytes");
-            DefinitionFault.Of(error: error)?.Reason.ShouldBe(expected: reason);
+            DefinitionFault.Of(error: error).ShouldNotBeNull().Reason.ShouldBe(expected: reason);
         }
     }
 

@@ -206,7 +206,7 @@ public sealed class FightHeavyBlowTests
 
         session.Step(elapsedMilliseconds: change is "back" ? 300 : 400);
         Body(session: session, id: Enemy).Health.ShouldBe(expected: health);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: change is "broken" ? 0
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: change is "broken" ? 0
                 : club.Condition - (health < 100 ? 1 : 0));
         Body(session: session).LandsAt.ShouldBeNull();
     }

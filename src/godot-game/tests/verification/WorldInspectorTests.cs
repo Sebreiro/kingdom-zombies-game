@@ -85,7 +85,7 @@ public sealed class WorldInspectorTests
                 .ShouldBe(expected: "inspection/ItemsWeaponsPreview.tscn");
         TargetInvocationException error = Should.Throw<TargetInvocationException>(actual: () =>
                 Call(name: "InspectorResourcePath", arguments: ["inspection/./ItemsWeaponsPreview.tscn"]));
-        error.InnerException?.Message.ShouldBe(expected:
+        error.InnerException.ShouldNotBeNull().Message.ShouldBe(expected:
                 "WORLD_INSPECTOR_SCENE_PATH inspection/./ItemsWeaponsPreview.tscn");
     }
 

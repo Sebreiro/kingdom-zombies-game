@@ -49,11 +49,11 @@ public sealed class SurvivorsDeathTests
         ItemActionView corpse = Open(session: session, controller: guest, id: death.CorpseId);
         corpse.External.Select(selector: item => item.Id).ShouldBe(expected: owned);
         session.Inventory.Items.Select(selector: item => item.Id).ShouldBe(expected: union);
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
-        session.Inventory.Find(itemId: ammo.Id)?.Quantity.ShouldBe(expected: 2);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 159);
+        session.Inventory.Find(itemId: ammo.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
         session.Inventory.Find(itemId: money.Id).ShouldBeSameAs(expected: money);
         session.Inventory.Find(itemId: berries.Id).ShouldBeSameAs(expected: berries);
-        session.Inventory.PathTo(itemId: money.Id)?.Root.ShouldBe(expected:
+        session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull().Root.ShouldBe(expected:
                 new CorpseEquipment(corpseId: death.CorpseId, slot: "backpack"));
     }
 

@@ -100,7 +100,7 @@ public sealed class SurvivorsLoadTests
         long position = session.Actor.PositionSubunits;
         (position is -6350 or -5000).ShouldBeTrue();
         Load(session: session).Weight.ShouldBe(expected: 1.7m);
-        session.Inventory.PathTo(itemId: bag.Id)?.Root.ShouldBe(expected:
+        session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull().Root.ShouldBe(expected:
                 new Ground(pileId: "load-test"));
     }
 

@@ -267,10 +267,10 @@ public sealed class FoundationLanAuthorityTests
         long revision = guest.Snapshot?.Revision ?? throw new InvalidOperationException(message: "READY_SNAPSHOT");
         host.Update(elapsedMilliseconds: 15);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBe(expected: revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: revision);
         host.Update(elapsedMilliseconds: 1);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBeGreaterThan(expected: revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBeGreaterThan(expected: revision);
         foreach (bool local in new[] { true, false })
         {
             foreach (int direction in new[] { 1, -1, 0 })
@@ -338,10 +338,10 @@ public sealed class FoundationLanAuthorityTests
         FoundationEnvelope latest = hostPort.Sent.Last().Envelope;
         guestPort.Enqueue(sender: 1, envelope: latest);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBe(expected: latest.Revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: latest.Revision);
         guestPort.Enqueue(sender: 1, envelope: dropped);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBe(expected: latest.Revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: latest.Revision);
         guest.Submit(direction: 1).ShouldBeTrue();
         guest.RequestClose();
         host.RequestClose();

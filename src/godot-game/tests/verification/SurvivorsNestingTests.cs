@@ -123,8 +123,9 @@ public sealed class SurvivorsNestingTests
                 expected: expected, pileId: ground.PileId), change: out ItemTransferChange? change).ShouldBeTrue();
         change.ShouldNotBeNull();
         change.Before.ShouldBeSameAs(expected: root);
-        change.After.PathTo(itemId: food.Id)?.Root.ShouldBe(expected: ground);
-        change.Before.PathTo(itemId: food.Id)?.IsCarriedBy(survivorId: Survivor).ShouldBe(expected: true);
+        change.After.PathTo(itemId: food.Id).ShouldNotBeNull().Root.ShouldBe(expected: ground);
+        change.Before.PathTo(itemId: food.Id).ShouldNotBeNull()
+                .IsCarriedBy(survivorId: Survivor).ShouldBe(expected: true);
         change.ChangedCells().IsEmpty.ShouldBeTrue();
         Find(session: session, id: food.Id).ShouldBeSameAs(expected: food);
         Find(session: session, id: club.Id).ShouldBeSameAs(expected: club);
@@ -208,8 +209,8 @@ public sealed class SurvivorsNestingTests
         InventoryItem moved = Find(session: session, id: food.Id);
         Split(session: session, source: moved, quantity: 3,
                 target: In(session: session, item: moved, container: trousers, x: 1)).ShouldBeTrue();
-        Resolve(session: session, slot: 1)?.Item.ShouldBe(expected: moved with { Quantity = 7 });
-        Resolve(session: session, slot: 4)?.Item.Id.ShouldBe(expected: food.Id);
+        Resolve(session: session, slot: 1).ShouldNotBeNull().Item.ShouldBe(expected: moved with { Quantity = 7 });
+        Resolve(session: session, slot: 4).ShouldNotBeNull().Item.Id.ShouldBe(expected: food.Id);
         Find(session: session, id: extracted).Quantity.ShouldBe(expected: 3);
     }
 
@@ -223,7 +224,7 @@ public sealed class SurvivorsNestingTests
         for (int slot = 1; slot <= 4; slot++)
         {
             Assign(session: session, slot: slot, itemId: food.Id).ShouldBeTrue();
-            Resolve(session: session, slot: slot)?.Item.ShouldBeSameAs(expected: food);
+            Resolve(session: session, slot: slot).ShouldNotBeNull().Item.ShouldBeSameAs(expected: food);
         }
 
         foreach (int slot in new[] { int.MinValue, 0, 5, int.MaxValue })
@@ -252,8 +253,8 @@ public sealed class SurvivorsNestingTests
         int committed = Race(first: () => Spend(session: session, expected: first),
                 second: () => Spend(session: session, expected: second));
         committed.ShouldBe(expected: 1);
-        Resolve(session: session, slot: 1)?.Item.Quantity.ShouldBe(expected: 1);
-        Resolve(session: session, slot: 2)?.Item.Id.ShouldBe(expected: food.Id);
+        Resolve(session: session, slot: 1).ShouldNotBeNull().Item.Quantity.ShouldBe(expected: 1);
+        Resolve(session: session, slot: 2).ShouldNotBeNull().Item.Id.ShouldBe(expected: food.Id);
         Spend(session: session, expected: Resolve(session: session, slot: 2)).ShouldBeTrue();
         session.Inventory.QuickReferences.IsEmpty.ShouldBeTrue();
     }
@@ -311,13 +312,13 @@ public sealed class SurvivorsNestingTests
         Assign(session: session, slot: 1, itemId: second.Id).ShouldBeTrue();
         Assign(session: session, slot: 2, itemId: first.Id).ShouldBeTrue();
         Reverse(session: session);
-        Resolve(session: session, slot: 1)?.Item.ShouldBeSameAs(expected: second);
-        Resolve(session: session, slot: 4)?.Item.ShouldBeSameAs(expected: first);
+        Resolve(session: session, slot: 1).ShouldNotBeNull().Item.ShouldBeSameAs(expected: second);
+        Resolve(session: session, slot: 4).ShouldNotBeNull().Item.ShouldBeSameAs(expected: first);
         Move(session: session, source: first, target: In(session: session, item: first, container: secondShirt))
                 .ShouldBeTrue();
         Resolve(session: session, slot: 4).ShouldBeNull();
         Resolve(session: session, slot: 2).ShouldBeNull();
-        Resolve(session: session, slot: 1)?.Item.ShouldBeSameAs(expected: second);
+        Resolve(session: session, slot: 1).ShouldNotBeNull().Item.ShouldBeSameAs(expected: second);
         session.Inventory.QuickReferences.Count.ShouldBe(expected: 1);
         Path(session: session, item: first).IsCarriedBy(survivorId: "survivor-02").ShouldBeTrue();
     }
@@ -335,8 +336,8 @@ public sealed class SurvivorsNestingTests
         Assign(session: session, slot: 1, itemId: first.Id).ShouldBeTrue();
         Assign(session: session, slot: 2, itemId: second.Id).ShouldBeTrue();
         Merge(session: session, source: first, target: Find(session: session, id: second.Id)).ShouldBeTrue();
-        Resolve(session: session, slot: 1)?.Item.Quantity.ShouldBe(expected: 4);
-        Resolve(session: session, slot: 2)?.Item.Quantity.ShouldBe(expected: 5);
+        Resolve(session: session, slot: 1).ShouldNotBeNull().Item.Quantity.ShouldBe(expected: 4);
+        Resolve(session: session, slot: 2).ShouldNotBeNull().Item.Quantity.ShouldBe(expected: 5);
         for (int use = 0; use < 4; use++)
         {
             Spend(session: session, expected: Resolve(session: session, slot: 2)).ShouldBeTrue();

@@ -381,7 +381,8 @@ public sealed class SpitAndAcidTests
         DamageHit hit = Combat(session: session).Impacts.ShouldHaveSingleItem().Hit.ShouldNotBeNull();
         (hit.TargetId, hit.Raw, hit.Damage).ShouldBe(expected: (Person, 12, 12 * (1 - rule.Reduction)));
         hit.Damage.ShouldBeLessThan(expected: 12);
-        session.Inventory.Find(itemId: armor)?.Condition.ShouldBe(expected: condition - (12 * rule.Wear));
+        session.Inventory.Find(itemId: armor).ShouldNotBeNull()
+                .Condition.ShouldBe(expected: condition - (12 * rule.Wear));
         Body(session: session, id: ally).Health.ShouldBe(expected: 65);
     }
 
@@ -424,7 +425,8 @@ public sealed class SpitAndAcidTests
         Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, 0, null));
         decimal full = CampOrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull().Health;
         session.Step(elapsedMilliseconds: 3000);
-        CampOrderTests.Defense(session: session, id: RunCampSites.MainId)?.Health.ShouldBe(expected: full - 12);
+        CampOrderTests.Defense(session: session, id: RunCampSites.MainId).ShouldNotBeNull()
+                .Health.ShouldBe(expected: full - 12);
     }
 
     /// <summary>

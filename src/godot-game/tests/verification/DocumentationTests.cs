@@ -298,7 +298,7 @@ public sealed class DocumentationTests
     [Fact, Trait("Case", "docs.workflow")]
     public void Check_InteractionPreference_PreservesApprovedContract()
     {
-        BoundedJson.Read(relative: ".planning/config.json")["workflow"]?["text_mode"]?.GetValue<bool>()
+        BoundedJson.Read(relative: ".planning/config.json")["workflow"]?["text_mode"].ShouldNotBeNull().GetValue<bool>()
                 .ShouldBe(expected: false);
         string source = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "docs/workflow/ai-collaboration.md"));

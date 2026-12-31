@@ -81,7 +81,7 @@ public sealed class CampHaulTests
         InventoryItem own = session.Inventory.Find(itemId: personal).ShouldNotBeNull();
         own.Quantity.ShouldBe(expected: 5);
         session.Inventory.PathTo(itemId: personal).ShouldNotBeNull().IsCarriedBy(survivorId: Worker).ShouldBeTrue();
-        session.Inventory.PathTo(itemId: hauled)?.IsCarriedBy(survivorId: Worker).ShouldNotBe(expected: true);
+        (session.Inventory.PathTo(itemId: hauled)?.IsCarriedBy(survivorId: Worker) ?? false).ShouldBeFalse();
     }
 
     /// <summary>Forged reservations and stages reject on restore, keeping the publication and its capture.</summary>

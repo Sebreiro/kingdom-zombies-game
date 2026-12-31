@@ -35,7 +35,7 @@ public sealed class SurvivorsFixtureTests
         strike.Status.ShouldBe(expected: CombatStatus.Accepted);
         strike.Hits.Single().TargetId.ShouldBe(expected: a.Id);
         SurvivorsMeleeTests.Survivor(session: session, id: b.Id).ShouldBeSameAs(expected: b);
-        session.Inventory.Equipped(survivorId: RunCombatFixture.Owner, slot: "left-hand")?.Condition
+        session.Inventory.Equipped(survivorId: RunCombatFixture.Owner, slot: "left-hand").ShouldNotBeNull().Condition
                 .ShouldBe(expected: 0);
     }
 
@@ -102,7 +102,7 @@ public sealed class SurvivorsFixtureTests
                 slot: "right-hand").ShouldNotBeNull();
         session.CanReach(bindingId: "local", kind: WorldAccess.Stash, targetId: RunWorld.StashId).ShouldBeTrue();
         Trigger(session: session, id: RunCombatFixture.Bowman, sequence: 1).status.ShouldBe(expected: "Accepted");
-        session.Inventory.Find(itemId: ammo.Id)?.Quantity.ShouldBe(expected: 2);
+        session.Inventory.Find(itemId: ammo.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
         JsonElement world = session.ReadRunPublic().ShouldNotBeNull().world;
         world.GetProperty(propertyName: "Arrows").GetArrayLength().ShouldBe(expected: 1);
         Wall(session: session).ShouldBeTrue();
@@ -148,7 +148,7 @@ public sealed class SurvivorsFixtureTests
         string empty = loot.Deaths.Values.Single(predicate: row =>
                 StringComparer.Ordinal.Equals(x: row.SurvivorId, y: RunCombatFixture.Second)).CorpseId;
         StringComparer.Ordinal.Equals(x: full, y: empty).ShouldBeFalse();
-        session.Inventory.Find(itemId: bat.Id)?.Location.ShouldBeOfType<CorpseEquipment>()
+        session.Inventory.Find(itemId: bat.Id).ShouldNotBeNull().Location.ShouldBeOfType<CorpseEquipment>()
                 .CorpseId.ShouldBe(expected: full);
         session.Step(elapsedMilliseconds: 180000);
         loot = SurvivorsDeathTests.Loot(session: session);

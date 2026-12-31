@@ -296,10 +296,10 @@ public sealed class FightWindUpTests
         missed.Inventory.ShouldBeSameAs(expected: root.Inventory);
         session.Step(elapsedMilliseconds: FightDriver.WindUp - 1);
         WallHealth(session: session).ShouldBe(expected: 250);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: club.Condition);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: club.Condition);
         session.Step(elapsedMilliseconds: 1);
         WallHealth(session: session).ShouldBe(expected: 232);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: club.Condition - 1);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: club.Condition - 1);
     }
 
     /// <summary>

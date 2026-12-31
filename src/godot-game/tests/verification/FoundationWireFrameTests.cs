@@ -129,7 +129,7 @@ internal static class FoundationWireFrameTests
         byte[] payload = FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "state",
                 sessionId: session, revision: snapshot.Revision, snapshot: snapshot,
                 attemptId: Identity(random: random)));
-        FoundationProtocol.Decode(bytes: payload).Snapshot?.Participants.Length.ShouldBe(expected: 4);
+        FoundationProtocol.Decode(bytes: payload).Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 4);
         byte[] frame = FoundationWireFrame.Encode(payload: payload);
         frame.Length.ShouldBeLessThan(expected: 1392, customMessage: "Full four-player snapshot native MTU");
         FoundationWireFrame.Decode(frame: frame).ShouldBe(expected: payload);

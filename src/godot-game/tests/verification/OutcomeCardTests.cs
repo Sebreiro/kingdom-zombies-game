@@ -687,7 +687,7 @@ public sealed class OutcomeCardTests
         Known(workspace: workspace, guest: guest).Defeated.ShouldBeFalse();
     }
 
-    /// <summary>The reason a guest gets when its host closes the session.</summary>
+    /// <summary>What the owner of a lost run can do next.</summary>
     private const string Next = "Load a save, start a new run or return to the main menu.";
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
@@ -880,13 +880,14 @@ public sealed class OutcomeCardTests
                 binding: coordinator.BindingId)), copy: _english);
     }
 
-    /// <summary>Gives the world that the campaign views of a guest may use now.</summary>
+    /// <summary>Gives the words that a guest reads after the session ended for this reason.</summary>
     private static string Farewell(SessionReason reason, int? day)
     {
         return OutcomeState.Farewell(refusal: new SessionRefusal(reason: reason), defeatDay: day, copy: _english,
                 usual: "usual");
     }
 
+    /// <summary>Gives the world that the campaign views of a guest may use now.</summary>
     private static CampaignWorld Known(CampaignWorkspace workspace, FoundationCoordinator guest)
     {
         return workspace.Known(world: CampaignWorld.Read(readback: guest.ReadRunRender(), binding: guest.BindingId));

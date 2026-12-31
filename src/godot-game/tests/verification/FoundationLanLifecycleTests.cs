@@ -74,11 +74,11 @@ public sealed class FoundationLanLifecycleTests
         port.PeerGenerations[2] = connection;
         clock.Now = 9999;
         host.Update(elapsedMilliseconds: 25);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
         host.Snapshot.ShouldNotBeNull().Participants[1].Actor.PositionSubunits.ShouldBe(expected: moved);
         clock.Now = 10000;
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         host.Events.ShouldContain(elementPredicate: value => value.EndsWith(value: ":response-timeout",
                 comparisonType: StringComparison.Ordinal));
     }
@@ -245,7 +245,7 @@ public sealed class FoundationLanLifecycleTests
             host.Update(elapsedMilliseconds: 0);
             clock.Now = now;
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 3000 ? 1 : 2);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: now >= 3000 ? 1 : 2);
         }
 
         foreach (long now in new long[] { 4999, 5000 })
@@ -254,7 +254,7 @@ public sealed class FoundationLanLifecycleTests
             host.Lifetime.JoinMilliseconds = 5000;
             clock.Now = now;
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 5000 ? 1 : 2);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: now >= 5000 ? 1 : 2);
             host.Admission.Admissions[key: 2].Expired.ShouldBe(expected: now >= 5000);
         }
     }
@@ -752,7 +752,7 @@ public sealed class FoundationLanLifecycleTests
                     FoundationScenarioClock hostClock) = Pending();
             hostClock.Now = now;
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 30000 ? 1 : 2);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: now >= 30000 ? 1 : 2);
             hostPort.Sent.Any(predicate: p => p.Envelope.Kind is "baseline").ShouldBeTrue();
             baseline.Revision.ShouldBeGreaterThanOrEqualTo(expected: 0);
         }
@@ -771,7 +771,7 @@ public sealed class FoundationLanLifecycleTests
             port.Enqueue(sender: 2, envelope: Reply(kind: "intent", baseline: baseline, sequence: 100),
                     generation: "old-adapter");
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: now >= 10000 ? 1 : 2);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: now >= 10000 ? 1 : 2);
             (FoundationCoordinator guest, FoundationHarnessConnection guestPort, FoundationScenarioClock guestClock,
                     FoundationEnvelope state) = ReadyGuest();
             guestClock.Now = now;
@@ -793,15 +793,15 @@ public sealed class FoundationLanLifecycleTests
         clock.Now = 30000;
         port.Enqueue(sender: 2, envelope: Reply(kind: "ack", baseline: baseline));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants[1].Ready.ShouldBeTrue();
+        host.Snapshot.ShouldNotBeNull().Participants[1].Ready.ShouldBeTrue();
         clock.Now = 40000;
         port.Enqueue(sender: 2, envelope: Reply(kind: "ping", baseline: baseline, sequence: 1));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
         clock.Now = 50000;
         port.Enqueue(sender: 2, envelope: Reply(kind: "ping", baseline: baseline, sequence: 1));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         (FoundationCoordinator guest, FoundationHarnessConnection guestPort, FoundationScenarioClock guestClock,
                 FoundationEnvelope state) = ReadyGuest();
         guestClock.Now = 10000;
@@ -830,8 +830,8 @@ public sealed class FoundationLanLifecycleTests
         long before = host.LocalActor?.PositionSubunits ?? 0;
         port.Enqueue(sender: 2, envelope: Reply(kind: "bye", baseline: old));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
-        host.LocalActor?.PositionSubunits.ShouldBe(expected: before);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
+        host.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: before);
         port.Sent.Clear();
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "hello", playerId: "guest", label: "Guest",
                 attemptId: "replacement"));
@@ -839,19 +839,19 @@ public sealed class FoundationLanLifecycleTests
         FoundationEnvelope replacement = port.Sent.First(predicate: p => p.Envelope.Kind is "baseline").Envelope;
         StringComparer.Ordinal.Equals(x: replacement.BindingId, y: old.BindingId).ShouldBeFalse();
         StringComparer.Ordinal.Equals(x: replacement.ActorId, y: old.ActorId).ShouldBeFalse();
-        replacement.Snapshot?.Participants[1].Slot.ShouldBe(expected: 2);
+        replacement.Snapshot.ShouldNotBeNull().Participants[1].Slot.ShouldBe(expected: 2);
         foreach (string kind in new[] { "ack", "bye", "intent", "cancel" })
         {
             port.Enqueue(sender: 2, envelope: Reply(kind: kind, baseline: old, sequence: 100));
         }
 
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants[1].BindingId.ShouldBe(expected: replacement.BindingId);
-        host.Snapshot?.Participants[1].Ready.ShouldBeFalse();
+        host.Snapshot.ShouldNotBeNull().Participants[1].BindingId.ShouldBe(expected: replacement.BindingId);
+        host.Snapshot.ShouldNotBeNull().Participants[1].Ready.ShouldBeFalse();
         port.Enqueue(sender: 2, envelope: Reply(kind: "ack", baseline: replacement));
         host.Update(elapsedMilliseconds: 100);
-        host.LocalActor?.PositionSubunits.ShouldBe(expected: before + 300);
-        host.Snapshot?.Participants[1].Actor.PositionSubunits.ShouldBe(expected: -8000);
+        host.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: before + 300);
+        host.Snapshot.ShouldNotBeNull().Participants[1].Actor.PositionSubunits.ShouldBe(expected: -8000);
         clock.Now.ShouldBe(expected: 0);
     }
 
@@ -879,7 +879,7 @@ public sealed class FoundationLanLifecycleTests
         StringComparer.Ordinal.Equals(x: fresh.Snapshot?.SessionId, y: "s").ShouldBeFalse();
         fresh.Submit(direction: 0).ShouldBeTrue();
         fresh.Update(elapsedMilliseconds: 100);
-        fresh.LocalActor?.PositionSubunits.ShouldBe(expected: -8000);
+        fresh.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: -8000);
     }
 
     private static void CheckEndDrain()
@@ -969,13 +969,13 @@ public sealed class FoundationLanLifecycleTests
         port.Enqueue(sender: 2, envelope: cancel);
         port.Enqueue(sender: 2, envelope: cancel);
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         port.Sent.Clear();
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "hello", playerId: "guest", label: "Guest",
                 attemptId: baseline.AttemptId));
         host.Update(elapsedMilliseconds: 0);
         port.Sent.Single().Envelope.Reason.ShouldBe(expected: "closed");
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         clock.Now.ShouldBe(expected: 0);
     }
 

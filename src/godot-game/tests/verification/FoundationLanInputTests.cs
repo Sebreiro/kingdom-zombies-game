@@ -164,7 +164,7 @@ public sealed class FoundationLanInputTests
                     QuickSlot = reference.GetProperty(propertyName: "Slot").GetInt32(),
                 }));
         status.ShouldBe(expected: "Consumed");
-        session.Inventory.Find(itemId: berries.Id)?.Quantity.ShouldBe(expected: 1);
+        session.Inventory.Find(itemId: berries.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 1);
     }
 
     private static void CheckProjection()
@@ -186,7 +186,8 @@ public sealed class FoundationLanInputTests
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "replacement").ShouldBeTrue();
         FoundationPresentation.Local(snapshot: session.Snapshot, bindingId: "guest-binding").ShouldBeNull();
-        FoundationPresentation.Local(snapshot: session.Snapshot, bindingId: "replacement")?.Actor.ActorId
+        FoundationPresentation.Local(snapshot: session.Snapshot, bindingId: "replacement").ShouldNotBeNull()
+                .Actor.ActorId
                 .ShouldBe(expected: "new-actor");
         CheckChainedOverlap();
     }

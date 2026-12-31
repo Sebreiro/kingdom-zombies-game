@@ -253,7 +253,8 @@ public sealed class SnapshotTests
     {
         FieldInfo member = typeof(ProofKind).GetField(name: nameof(ProofKind.Sample))
                 ?? throw new InvalidOperationException(message: "PINNED_KIND_MEMBER_REQUIRED");
-        member.GetCustomAttribute<JsonStringEnumMemberNameAttribute>()?.Name.ShouldBe(expected: "sample");
+        member.GetCustomAttribute<JsonStringEnumMemberNameAttribute>().ShouldNotBeNull()
+                .Name.ShouldBe(expected: "sample");
         JsonObject document = SnapshotProofData.Document();
         document["kind"] = "sample";
         SnapshotProofData.Decode(document: document).Kind.ShouldBe(expected: ProofKind.Sample);
@@ -283,8 +284,8 @@ public sealed class SnapshotTests
         JsonObject document = SnapshotProofData.Document(count: 0);
         document.Count.ShouldBe(expected: 8);
         document.All(predicate: item => item.Value is not null).ShouldBeTrue();
-        document["ordered"]?.AsArray().Count.ShouldBe(expected: 0);
-        document["records"]?.AsArray().Count.ShouldBe(expected: 0);
+        document["ordered"].ShouldNotBeNull().AsArray().Count.ShouldBe(expected: 0);
+        document["records"].ShouldNotBeNull().AsArray().Count.ShouldBe(expected: 0);
         SnapshotProofData.Decode(document: document).Records.ShouldBeEmpty();
         ProofProtocol.Record(id: "R-70.positive", diagnostic: "STRICT_NULL_POLICY",
                 location: "src/godot-game/core/SnapshotCodec.cs:Decode; src/godot-game/core/SnapshotJson.cs");

@@ -70,7 +70,7 @@ internal static class FoundationServiceSubstitutionProof
         guest.Join(address: selected.Address, port: selected.Port);
         ReadyAndMove(guest: guest, guestPort: port, profile: profile);
         services.Browser.Publish(generation: oldGeneration, rows: [], error: "old provider error").ShouldBeFalse();
-        services.Browser.Selected?.SessionId.ShouldBe(expected: "replacement-session");
+        services.Browser.Selected.ShouldNotBeNull().SessionId.ShouldBe(expected: "replacement-session");
         replacement.FailureReason = "lan.unavailable";
         replacement.Rows = [];
         services.Update(nowMilliseconds: 1);
@@ -165,7 +165,7 @@ internal static class FoundationServiceSubstitutionProof
         guestPort.Enqueue(sender: 1, envelope: state);
         guest.Update(elapsedMilliseconds: 0);
         guest.Ready.ShouldBeTrue();
-        guest.LocalActor?.PlayerId.ShouldBe(expected: profile.PlayerId);
+        guest.LocalActor.ShouldNotBeNull().PlayerId.ShouldBe(expected: profile.PlayerId);
         guest.Submit(direction: 1).ShouldBeTrue();
         FoundationEnvelope intent = guestPort.Sent.Last(predicate: row => row.Envelope.Game?.Action is "move")
                 .Envelope;
@@ -174,7 +174,7 @@ internal static class FoundationServiceSubstitutionProof
         FoundationEnvelope moved = hostPort.Sent.Last(predicate: row => row.Envelope.Kind is "state").Envelope;
         guestPort.Enqueue(sender: 1, envelope: moved);
         guest.Update(elapsedMilliseconds: 0);
-        guest.LocalActor?.PositionSubunits.ShouldBe(expected: -5000);
+        guest.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: -5000);
         host.Close();
     }
 
@@ -190,8 +190,8 @@ internal static class FoundationServiceSubstitutionProof
         port.Enqueue(sender: 4, envelope: new FoundationEnvelope(kind: "hello", playerId: profile.PlayerId,
                 label: "Different name", attemptId: "duplicate"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 3);
-        host.Snapshot?.Participants[0].Label.ShouldBe(expected: profile.DisplayName);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 3);
+        host.Snapshot.ShouldNotBeNull().Participants[0].Label.ShouldBe(expected: profile.DisplayName);
         port.Sent.Last().Envelope.Reason.ShouldBe(expected: "connected");
         host.Close();
     }

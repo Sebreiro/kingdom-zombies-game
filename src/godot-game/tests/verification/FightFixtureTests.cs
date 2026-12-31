@@ -59,7 +59,8 @@ public sealed class FightFixtureTests
         session.Step(elapsedMilliseconds: 699);
         SurvivorsMeleeTests.Survivor(session: session).LastHit.ShouldBeNull();
         session.Step(elapsedMilliseconds: 1);
-        SurvivorsMeleeTests.Survivor(session: session).LastHit?.Effect.ShouldBe(expected: HitEffect.Down);
+        SurvivorsMeleeTests.Survivor(session: session).LastHit.ShouldNotBeNull()
+                .Effect.ShouldBe(expected: HitEffect.Down);
     }
 
     /// <summary>The bat and the kick reach the group from the start, and the bare hands of the group do not.</summary>

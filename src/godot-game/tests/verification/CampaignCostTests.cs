@@ -740,12 +740,6 @@ public sealed class CampaignCostTests
         Split(scene: scene, root: Root(session: session));
     }
 
-    /// <summary>Makes the largest world: 100 survivors, 300 zombies and 500 corpses.</summary>
-    internal static FoundationSession Largest()
-    {
-        return Build(scene: Digested(name: "night-corpses"));
-    }
-
     /// <summary>The morning with 40 people and no corpses. The alarm is on and all ground is explored.</summary>
     private const string Bell = "bell";
     private const string SiegeNight = "siege-night";

@@ -90,9 +90,9 @@ public sealed class SurvivorsInventoryTests
                 session.Inventory.Equipped(survivorId: Survivor, slot: slot) is not null)];
         occupied.ShouldBe(expected: ["torso-clothing", "legs", "boots"]);
         session.Inventory.Equipped(survivorId: Survivor, slot: "backpack").ShouldBeNull();
-        session.Inventory.Equipped(survivorId: Survivor, slot: "torso-clothing")?.StorageGrid
+        session.Inventory.Equipped(survivorId: Survivor, slot: "torso-clothing").ShouldNotBeNull().StorageGrid
                 .ShouldBe(expected: new GridSize(width: 2, height: 1));
-        session.Inventory.Equipped(survivorId: Survivor, slot: "legs")?.StorageGrid
+        session.Inventory.Equipped(survivorId: Survivor, slot: "legs").ShouldNotBeNull().StorageGrid
                 .ShouldBe(expected: new GridSize(width: 2, height: 2));
     }
 
@@ -105,7 +105,8 @@ public sealed class SurvivorsInventoryTests
         Equipment target = Slot(slot: "backpack");
         Move(session: session, source: source, target: target).ShouldBeTrue();
         Reject(session: session, edit: () => Move(session: session, source: source, target: target));
-        session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: source.Id);
+        session.Inventory.Equipped(survivorId: Survivor, slot: "backpack").ShouldNotBeNull()
+                .Id.ShouldBe(expected: source.Id);
         session.Inventory.NextItemId.ShouldBe(expected: 160L);
     }
 
@@ -121,7 +122,7 @@ public sealed class SurvivorsInventoryTests
                 original.Reverse().Select(selector: item => item.Id));
         session.Inventory.Items.OrderBy(keySelector: item => item.Id).ShouldBe(expected: original);
         Weight(session: session).ShouldBe(expected: total);
-        session.Inventory.Equipped(survivorId: Survivor, slot: "boots")?.Id.ShouldBe(expected: 3L);
+        session.Inventory.Equipped(survivorId: Survivor, slot: "boots").ShouldNotBeNull().Id.ShouldBe(expected: 3L);
     }
 
     /// <summary>Zero and maximum condition are legal and fractional condition survives a move.</summary>
@@ -207,7 +208,8 @@ public sealed class SurvivorsInventoryTests
         Reject(session: session, edit: () => Move(session: session, source: pack,
                 target: Slot(slot: "backpack", survivor: "binding-2")));
         Move(session: session, source: pack, target: Slot(slot: "backpack")).ShouldBeTrue();
-        session.Inventory.Equipped(survivorId: Survivor, slot: "backpack")?.Id.ShouldBe(expected: pack.Id);
+        session.Inventory.Equipped(survivorId: Survivor, slot: "backpack").ShouldNotBeNull()
+                .Id.ShouldBe(expected: pack.Id);
     }
 
     /// <summary>A quarter-turn changes occupied dimensions and returning restores the same exact item.</summary>
@@ -245,8 +247,10 @@ public sealed class SurvivorsInventoryTests
         Move(session: session, source: Find(session: session, id: club.Id), target: club.Location).ShouldBeTrue();
         Move(session: session, source: bow, target: left).ShouldBeTrue();
         Move(session: session, source: arrows, target: right).ShouldBeTrue();
-        session.Inventory.Equipped(survivorId: Survivor, slot: "left-hand")?.Id.ShouldBe(expected: bow.Id);
-        session.Inventory.Equipped(survivorId: Survivor, slot: "right-hand")?.Id.ShouldBe(expected: arrows.Id);
+        session.Inventory.Equipped(survivorId: Survivor, slot: "left-hand").ShouldNotBeNull()
+                .Id.ShouldBe(expected: bow.Id);
+        session.Inventory.Equipped(survivorId: Survivor, slot: "right-hand").ShouldNotBeNull()
+                .Id.ShouldBe(expected: arrows.Id);
     }
 
     /// <summary>Extreme cells, forged occupied dimensions, and unsupported rotations are atomic failures.</summary>

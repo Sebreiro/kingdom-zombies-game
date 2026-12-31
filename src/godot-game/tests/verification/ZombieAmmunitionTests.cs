@@ -42,11 +42,11 @@ public sealed class ZombieAmmunitionTests
             session.Step(elapsedMilliseconds: step);
             (Carried(session: session), Hand(session: session)).ShouldBe(expected: (carried, hand));
             Combat(session: session).LastArrowId.ShouldBe(expected: shots);
-            Bow(session: session)?.Condition.ShouldBe(expected: condition - shots);
+            Bow(session: session).ShouldNotBeNull().Condition.ShouldBe(expected: condition - shots);
             CampOrderTests.RoundTrip(session: session);
         }
 
-        session.Inventory.Equipped(survivorId: First, slot: Other)?.Id.ShouldBe(expected: reserve.Id);
+        session.Inventory.Equipped(survivorId: First, slot: Other).ShouldNotBeNull().Id.ShouldBe(expected: reserve.Id);
         SpitAndAcidTests.Standing(session: session).ShouldBe(expected: 30_000);
         SpitAndAcidTests.Body(session: session, id: SpitAndAcidTests.Person).Health.ShouldBe(expected: 100 - 44);
     }
@@ -115,7 +115,7 @@ public sealed class ZombieAmmunitionTests
         }
 
         SpitAndAcidTests.Body(session: session).Strikes.ShouldBeGreaterThan(expected: 0);
-        CampOrderTests.Defense(session: session, id: "right.tower.1")?.Living.ShouldBeTrue();
+        CampOrderTests.Defense(session: session, id: "right.tower.1").ShouldNotBeNull().Living.ShouldBeTrue();
         Combat(session: session).Arrows.ShouldNotContain(elementPredicate: row => CampOrderTests.Same(
                 left: row.SourceId, right: First));
         Carried(session: session).ShouldBe(expected: 0);
@@ -123,7 +123,7 @@ public sealed class ZombieAmmunitionTests
                 expected: armed ? session.Inventory.Find(itemId: carried) : null);
         Bow(session: session).ShouldBeNull();
         SpitAndAcidTests.Standing(session: session).ShouldBe(expected: left - (armed ? 1500 : 1100));
-        session.Inventory.Find(itemId: stash)?.Quantity.ShouldBe(expected: 30);
+        session.Inventory.Find(itemId: stash).ShouldNotBeNull().Quantity.ShouldBe(expected: 30);
         session.Inventory.LootOf(id: corpse).ShouldBe(expected: loot);
     }
 
@@ -235,7 +235,8 @@ public sealed class ZombieAmmunitionTests
             wall.Step(elapsedMilliseconds: 100);
         }
 
-        CampOrderTests.Defense(session: wall, id: "right.wall.1")?.Health.ShouldBeLessThan(expected: 250 - 65);
+        CampOrderTests.Defense(session: wall, id: "right.wall.1").ShouldNotBeNull()
+                .Health.ShouldBeLessThan(expected: 250 - 65);
         (All(session: wall), wall.Inventory.NextItemId).ShouldBe(expected: (0, next));
     }
 
@@ -295,7 +296,8 @@ public sealed class ZombieAmmunitionTests
             session.Step(elapsedMilliseconds: 100);
         }
 
-        CampOrderTests.Defense(session: session, id: "right.wall.1")?.Health.ShouldBe(expected: 250 - (3 * 29.7m));
+        CampOrderTests.Defense(session: session, id: "right.wall.1").ShouldNotBeNull()
+                .Health.ShouldBe(expected: 250 - (3 * 29.7m));
         (Carried(session: session), Combat(session: session).LastArrowId).ShouldBe(expected: (0, 3));
         Bow(session: session).ShouldBeNull();
         SpitAndAcidTests.Standing(session: session).ShouldBeLessThan(expected: Wall + 12_000);
@@ -303,7 +305,7 @@ public sealed class ZombieAmmunitionTests
         FoundationSession person = Archer(at: 30_000, hand: 15, person: 20_000, archetype: "brute");
         person.Step(elapsedMilliseconds: 16);
         person.Step(elapsedMilliseconds: 600);
-        Combat(session: person).Impacts.ShouldHaveSingleItem().Hit?.Raw.ShouldBe(expected: 29.7m);
+        Combat(session: person).Impacts.ShouldHaveSingleItem().Hit.ShouldNotBeNull().Raw.ShouldBe(expected: 29.7m);
     }
 
     /// <summary>
@@ -340,7 +342,8 @@ public sealed class ZombieAmmunitionTests
         SpitAndAcidTests.Choice(session: main).ShouldBe(expected: (RunCampSites.MainId, 0, null));
         main.Step(elapsedMilliseconds: 16);
         main.Step(elapsedMilliseconds: 1000);
-        CampOrderTests.Defense(session: main, id: RunCampSites.MainId)?.Health.ShouldBe(expected: full - 22);
+        CampOrderTests.Defense(session: main, id: RunCampSites.MainId).ShouldNotBeNull()
+                .Health.ShouldBe(expected: full - 22);
 
         FoundationSession tower = Archer(at: 100_000, hand: 1);
         decimal side = SpitAndAcidTests.Raise(session: tower, id: "right.tower.1", at: 21_000);
@@ -378,7 +381,7 @@ public sealed class ZombieAmmunitionTests
         RunCombatRefill.Hands.Select(selector: hand => session.Inventory.Equipped(survivorId: First, slot: hand))
                 .OfType<InventoryItem>().ShouldAllBe(elementPredicate: item => item.Condition == 0
                         || RunCombatRefill.IsArrow(item: item));
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 0);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 0);
         (Carried(session: session), SpitAndAcidTests.Standing(session: session)).ShouldBe(expected: (2, Wall + 1100));
         CampOrderTests.RoundTrip(session: session);
     }

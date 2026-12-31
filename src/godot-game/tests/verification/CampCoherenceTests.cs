@@ -1645,7 +1645,7 @@ public sealed class CampCoherenceTests
             session.Step(elapsedMilliseconds: 1000);
             closed += Root(session: session).Camp.Events.Count(predicate: row => row.Sequence >= next
                     && row.Kind == CampEventKind.OrderCompleted && Same(left: row.Subject, right: Repaired));
-            Structure(session: session, id: Wall).Order?.WorkTotal.ShouldBe(expected: 20m);
+            (Structure(session: session, id: Wall).Order?.WorkTotal ?? 20m).ShouldBe(expected: 20m);
             decimal now = CampRepairTests.Health(session: session, id: Repaired);
             if (before is not null && Structure(session: session, id: Repaired).Order is { } after
                     && after.WorkDone > before.WorkDone)

@@ -39,7 +39,7 @@ public sealed class SurvivorsHandTests
                 expected: (93, 0, 900, 1, CombatHand.Right));
         first.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1, item: club.Id));
         first.LeftStrike.ShouldBeNull();
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 149);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 149);
         session.Inventory.Find(itemId: knife.Id).ShouldBeSameAs(expected: knife);
         session.Step(elapsedMilliseconds: 100);
         decimal rested = SurvivorsMeleeTests.Survivor(session: session).Stamina;
@@ -50,8 +50,8 @@ public sealed class SurvivorsHandTests
                 expected: (rested - 4, 100, 600, 2, CombatHand.Left));
         second.LeftStrike.ShouldBe(expected: new HandStrike(at: 100, readyAt: 600, turn: 1, item: knife.Id));
         second.RightStrike.ShouldBe(expected: new HandStrike(at: 0, readyAt: 900, turn: 1, item: club.Id));
-        session.Inventory.Find(itemId: knife.Id)?.Condition.ShouldBe(expected: 119);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 149);
+        session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 119);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 149);
         SurvivorsMeleeTests.Survivor(session: session, id: "enemy").Health.ShouldBe(expected: 72);
     }
 
@@ -290,7 +290,7 @@ public sealed class SurvivorsHandTests
             RunSurvivor shooter = SurvivorsMeleeTests.Survivor(session: session);
             (shooter.StrikeHand, shooter.StrikeAt, shooter.AttackAvailableAt, shooter.Strikes).ShouldBe(
                     expected: (bowHand, 1600, 2800, 0));
-            session.Inventory.Find(itemId: arrows.Id)?.Quantity.ShouldBe(expected: 2);
+            session.Inventory.Find(itemId: arrows.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
             EquipmentProjectionSubject seen = Seen(session: session);
             (seen.StrikeHand, seen.StrikeTurn).ShouldBe(expected: (RunHands.Name(hand: bowHand), 0),
                     customMessage: "a shot is no melee strike");

@@ -416,7 +416,7 @@ public sealed class CampDefeatTests
 
             session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
             Root(session: session).Succession.Waiting.ShouldBeEmpty();
-            session.Population.FindLivingControl(bindingId: "third")?.SurvivorId.ShouldBe(
+            (session.Population.FindLivingControl(bindingId: "third")?.SurvivorId).ShouldBe(
                     expected: lost ? null : freed);
             session.Population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
                     y: freed)).ShouldBe(expected: !lost);

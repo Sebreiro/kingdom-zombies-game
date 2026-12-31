@@ -49,21 +49,21 @@ public sealed class FoundationLanServicesTests
                 path2: "profile-tests", path3: Guid.NewGuid().ToString(format: "N"));
         var service = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         service.Load().ShouldBeTrue();
-        service.Selected?.DisplayName.ShouldBe(expected: "Player 1");
+        service.Selected.ShouldNotBeNull().DisplayName.ShouldBe(expected: "Player 1");
         string first = service.Selected?.PlayerId ?? throw new InvalidOperationException(message: "PROFILE");
         service.Rename(displayName: "Élodie 生存者").ShouldBeTrue();
         var restarted = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         restarted.Load().ShouldBeTrue();
-        restarted.Selected?.PlayerId.ShouldBe(expected: first);
-        restarted.Selected?.DisplayName.ShouldBe(expected: "Élodie 生存者");
+        restarted.Selected.ShouldNotBeNull().PlayerId.ShouldBe(expected: first);
+        restarted.Selected.ShouldNotBeNull().DisplayName.ShouldBe(expected: "Élodie 生存者");
         restarted.Create().ShouldBeTrue();
         restarted.Rename(displayName: "Élodie 生存者").ShouldBeTrue();
         string fullName = string.Concat(values: Enumerable.Repeat(element: "生存者😀", count: 128));
         restarted.Rename(displayName: fullName).ShouldBeTrue();
         var longRestart = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         longRestart.Load().ShouldBeTrue();
-        longRestart.Selected?.DisplayName.ShouldBe(expected: fullName);
-        restarted.Selected?.PlayerId.ShouldNotBe(expected: first, comparer: StringComparer.Ordinal);
+        longRestart.Selected.ShouldNotBeNull().DisplayName.ShouldBe(expected: fullName);
+        restarted.Selected.ShouldNotBeNull().PlayerId.ShouldNotBe(expected: first, comparer: StringComparer.Ordinal);
         restarted.Choose(playerId: first.ToUpperInvariant()).ShouldBeFalse();
         restarted.Choose(playerId: first).ShouldBeTrue();
         restarted.Rename(displayName: " \t").ShouldBeFalse();
@@ -406,9 +406,9 @@ public sealed class FoundationLanServicesTests
         browser.Rows.Count.ShouldBe(expected: 2);
         browser.Select(sessionId: "two");
         browser.Publish(generation: discovery.Generation, rows: [two, one], error: "");
-        browser.Selected?.SessionId.ShouldBe(expected: "two");
+        browser.Selected.ShouldNotBeNull().SessionId.ShouldBe(expected: "two");
         browser.Publish(generation: "obsolete", rows: [], error: "late").ShouldBeFalse();
-        browser.Selected?.SessionId.ShouldBe(expected: "two");
+        browser.Selected.ShouldNotBeNull().SessionId.ShouldBe(expected: "two");
         browser.Publish(generation: discovery.Generation, rows: [one], error: "");
         browser.Selected.ShouldBeNull();
         browser.Feedback(copy: CampClockTests.Copy()).ShouldStartWith(expected: "This session is no longer available.");
@@ -418,7 +418,7 @@ public sealed class FoundationLanServicesTests
         browser.Publish(generation: discovery.Generation, rows: [one], error: "");
         browser.Feedback(copy: CampClockTests.Copy()).ShouldBe(expected: "1 session");
         DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: one), address: "192.168.1.2")
-                ?.Address.ShouldBe(expected: "192.168.1.2");
+                .ShouldNotBeNull().Address.ShouldBe(expected: "192.168.1.2");
         DiscoveryCodec.Decode(bytes: new byte[4097], address: "127.0.0.1").ShouldBeNull();
         DiscoveryCodec.Decode(bytes: "{}"u8.ToArray(), address: "127.0.0.1").ShouldBeNull();
         string longName = string.Concat(values: Enumerable.Repeat(element: "生存者😀", count: 128));
@@ -446,7 +446,7 @@ public sealed class FoundationLanServicesTests
         failed.Load().ShouldBeTrue();
         failed.Rename(displayName: "Changed").ShouldBeFalse();
         Told(service: failed).ShouldBe(expected: "Could not save this profile. Try again or choose another profile.");
-        failed.Selected?.PlayerId.ShouldBe(expected: first);
+        failed.Selected.ShouldNotBeNull().PlayerId.ShouldBe(expected: first);
         File.ReadAllBytes(path: path).ShouldBe(expected: before);
         var bounded = new LocalProfileService(directory: directory, copy: CampClockTests.Copy());
         bounded.Load().ShouldBeTrue();
@@ -470,7 +470,7 @@ public sealed class FoundationLanServicesTests
             broken.Selected.ShouldBeNull();
             File.ReadAllText(path: path).ShouldBe(expected: corrupt);
             broken.Create().ShouldBeTrue();
-            broken.Selected?.PlayerId.ShouldNotBe(expected: first, comparer: StringComparer.Ordinal);
+            broken.Selected.ShouldNotBeNull().PlayerId.ShouldNotBe(expected: first, comparer: StringComparer.Ordinal);
             Directory.GetFiles(path: directory, searchPattern: "profiles.corrupt.*.json").Length.ShouldBeGreaterThan(
                     expected: 0);
         }

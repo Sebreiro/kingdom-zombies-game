@@ -8,8 +8,11 @@ using Xunit;
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Proves which controls and screens the draw observer names. A screen that is missing here would be missing
-/// in each picture and in each judgement, and nobody would see it.</summary>
+/// <summary>
+/// Pins which controls and screens the draw observer names. The two lists of screens are only compared with the lists
+/// that are written here, so a change of them is seen. A new screen of the client that nobody adds to them is not seen
+/// here. The driver test persistence-window.test.cjs asks that each screen of a window check is in them.
+/// </summary>
 [Trait("Tier", "1")]
 public sealed class DrawObserverTests
 {

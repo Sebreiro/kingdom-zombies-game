@@ -76,7 +76,7 @@ public sealed class SurvivorsUiStateTests
         FoundationHudState hit = Live(session: session);
         FoundationHudState.ShowsDamage(previous: before, next: hit).ShouldBeTrue();
         FoundationHudState.ShowsDamage(previous: hit, next: Live(session: session)).ShouldBeFalse();
-        workspace.Drag?.Item.ShouldBe(expected: item);
+        workspace.Drag.ShouldNotBeNull().Item.ShouldBe(expected: item);
         workspace.Open.ShouldBeTrue();
         workspace.Cancel();
         workspace.Cancel();
@@ -109,10 +109,10 @@ public sealed class SurvivorsUiStateTests
         FoundationHudState row = Live(session: session);
         row.Ammo.ShouldBe(expected: 3);
         row.Money.ShouldBe(expected: 7);
-        row.Left?.Definition.ShouldBe(expected: "IT-07");
-        row.Right?.Definition.ShouldBe(expected: "IT-02");
+        row.Left.ShouldNotBeNull().Definition.ShouldBe(expected: "IT-07");
+        row.Right.ShouldNotBeNull().Definition.ShouldBe(expected: "IT-02");
         row.Food.Select(selector: slot => slot?.Id).ShouldBe(expected: [berries.Id, null, berries.Id, null]);
-        row.Food[0]?.Quantity.ShouldBe(expected: 3);
+        row.Food[0].ShouldNotBeNull().Quantity.ShouldBe(expected: 3);
         row.FoodShade.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 1000);
         decimal shade = Live(session: session).FoodShade;
@@ -176,7 +176,8 @@ public sealed class SurvivorsUiStateTests
         club.RefusedHands(part: HudNoticePart.Hands, hand: null).ShouldBe(expected: (false, true));
         club.RefusedHands(part: HudNoticePart.None, hand: null).ShouldBe(expected: (false, false));
         club.RefusedHands(part: HudNoticePart.None, hand: "left").ShouldBe(expected: (false, false));
-        HudNotices.For(kind: "food", status: "Cooldown")?.part.ShouldBe(expected: HudNoticePart.None);
+        HudNotices.For(kind: "food", status: "Cooldown").ShouldNotBeNull().part.ShouldBe(
+                expected: HudNoticePart.None);
         club.RefusedHands(part: HudNoticePart.Load, hand: "left").ShouldBe(expected: (false, false));
         club.RefusedHands(part: HudNoticePart.Stamina, hand: "left").ShouldBe(expected: (false, false));
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
@@ -296,12 +297,12 @@ public sealed class SurvivorsUiStateTests
         state.FirstChoice.ShouldBe(expected: SpectatorChoice.Next);
         state.Cycle(previous: false).ShouldBeTrue();
         state.Cycle(previous: false).ShouldBeTrue();
-        state.Followed?.Slot.ShouldBe(expected: 2);
+        state.Followed.ShouldNotBeNull().Slot.ShouldBe(expected: 2);
         Join(session: session, ordinal: 3);
         state.Observe(readback: Readback(session: session), binding: "local", now: 3, center: -128, span: 1280);
         state.Teammates.Select(selector: option => option.Slot).ShouldBe(expected: [2, 3]);
         state.Cycle(previous: false).ShouldBeTrue();
-        state.Followed?.Slot.ShouldBe(expected: 3);
+        state.Followed.ShouldNotBeNull().Slot.ShouldBe(expected: 3);
         SpectatorTeammate departed = state.Followed.ShouldNotBeNull();
         session.RemoveParticipant(bindingId: departed.Binding).ShouldBeTrue();
         state.Observe(readback: Readback(session: session), binding: "local", now: 4, center: -128, span: 1280);
@@ -310,7 +311,7 @@ public sealed class SurvivorsUiStateTests
         state.FollowNotice.ShouldContain(expected: "no longer available");
         state.Follow(choice: departed).ShouldBeFalse();
         state.Cycle(previous: true).ShouldBeTrue();
-        state.Followed?.Slot.ShouldBe(expected: 2);
+        state.Followed.ShouldNotBeNull().Slot.ShouldBe(expected: 2);
     }
 
     /// <summary>The exact Respawn interval and pending receipt gate order one current transfer.</summary>

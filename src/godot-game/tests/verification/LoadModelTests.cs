@@ -210,7 +210,7 @@ public sealed class LoadModelTests
     {
         LoadModel model = Model(runs: [Run(id: "b", saves: [Good(sequence: 2), Good(sequence: 1)]), Run()]);
         Press(model: model, keys: [RunMenuKey.Previous]);
-        model.Save?.Sequence.ShouldBe(expected: 2);
+        model.Save.ShouldNotBeNull().Sequence.ShouldBe(expected: 2);
         Press(model: model, keys: [RunMenuKey.Next, RunMenuKey.Next, RunMenuKey.Next]);
         (model.Save?.Sequence, model.Run?.RunId, model.Focus).ShouldBe(expected: (1L, Id(id: "b"), LoadFocus.Saves));
         Press(model: model, keys: [RunMenuKey.Lower, RunMenuKey.Next, RunMenuKey.Next]);
@@ -246,7 +246,7 @@ public sealed class LoadModelTests
         model.Click(target: LoadFocus.Solo, row: 0).ShouldBe(expected: LoadAction.None);
         model.Click(target: LoadFocus.Saves, row: 1).ShouldBe(expected: LoadAction.None);
         model.Look(target: LoadFocus.Back);
-        model.Save?.Sequence.ShouldBe(expected: 2);
+        model.Save.ShouldNotBeNull().Sequence.ShouldBe(expected: 2);
         foreach (RunMenuKey key in new[] { RunMenuKey.Lower, RunMenuKey.Raise, RunMenuKey.Forward,
             RunMenuKey.Backward, RunMenuKey.Previous, RunMenuKey.Next })
         {

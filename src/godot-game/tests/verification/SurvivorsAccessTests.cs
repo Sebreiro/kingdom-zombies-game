@@ -121,7 +121,7 @@ public sealed class SurvivorsAccessTests
         var explicitDrop = new DropItemRequest(expected: source, pileId: "pile");
         session.ItemActions.Submit(controller: controller, sequence: 5, request: explicitDrop).Status
                 .ShouldBe(expected: ItemActionStatus.Applied);
-        session.Inventory.Find(itemId: source.Item.Id)?.Location.ShouldBe(expected:
+        session.Inventory.Find(itemId: source.Item.Id).ShouldNotBeNull().Location.ShouldBe(expected:
                 new Ground(pileId: "pile"));
         session.LocalWorld.elapsedMilliseconds.ShouldBe(expected: 0);
     }

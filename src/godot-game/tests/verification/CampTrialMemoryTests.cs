@@ -61,6 +61,7 @@ public sealed class CampTrialMemoryTests
 
         Activity(session: session, id: picker.SurvivorId).ShouldBe(expected: Activity(session: same,
                 id: picker.SurvivorId));
+        Activity(session: session, id: picker.SurvivorId).ShouldBe(expected: (picker.Kind, picker.TargetId));
     }
 
     /// <summary>

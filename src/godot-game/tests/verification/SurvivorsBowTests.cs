@@ -59,7 +59,7 @@ public sealed class SurvivorsBowTests
         Fire(session: session, sequence: 3).ArrowId.ShouldBe(expected: 1);
         SurvivorsMeleeTests.Survivor(session: session).Stamina.ShouldBe(expected: 0);
         CheckReadback(session: session, aim: nextAim, bow: bow, ready: 1);
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 159);
         session.Step(elapsedMilliseconds: 1199);
         Fire(session: session, sequence: 4).Status.ShouldBe(expected: CombatStatus.Cooldown);
         session.Step(elapsedMilliseconds: 1);
@@ -86,8 +86,8 @@ public sealed class SurvivorsBowTests
         results.Count(predicate: result => result.Replayed).ShouldBe(expected: 1);
         results.Count(predicate: result => result.ArrowId == 1).ShouldBe(expected: 1);
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
-        session.Inventory.Find(itemId: ammo.Id)?.Quantity.ShouldBe(expected: 1);
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
+        session.Inventory.Find(itemId: ammo.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 1);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 159);
         Combat(session: session).Arrows.Single().Id.ShouldBe(expected: 1);
     }
 
@@ -112,7 +112,7 @@ public sealed class SurvivorsBowTests
         Combat(session: session).Arrows.ShouldBeEmpty();
         Combat(session: session).Impacts.ShouldBeEmpty();
         session.Inventory.Find(itemId: ammo.Id).ShouldBeNull();
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 159);
         session.Inventory.Items.Any(predicate: item => item.Location is Ground).ShouldBeFalse();
         CheckLifetimeEndpoint();
     }
@@ -136,7 +136,7 @@ public sealed class SurvivorsBowTests
         session.Step(elapsedMilliseconds: 300);
         SurvivorsMeleeTests.Survivor(session: session, id: "target").Health.ShouldBe(expected: 78);
         session.Inventory.Find(itemId: ammo.Id).ShouldBeNull();
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 159);
     }
 
     /// <summary>Hostile arrows strike a live defense first and can pass it only after it breaks.</summary>

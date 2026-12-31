@@ -858,7 +858,7 @@ public sealed class RallyOrderTests
         for (int step = 0; step < 3; step++)
         {
             Members(session: session).ShouldBe(expected: Ids(first: 3, count: 7));
-            Root(session: session).Camp.People.ActivityOf(survivorId: "survivor-02")?.Kind
+            Root(session: session).Camp.People.ActivityOf(survivorId: "survivor-02").ShouldNotBeNull().Kind
                     .ShouldNotBe(expected: CampActivityKind.Assaulting);
             session.Step(elapsedMilliseconds: 500);
         }

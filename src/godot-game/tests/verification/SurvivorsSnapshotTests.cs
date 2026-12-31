@@ -360,7 +360,7 @@ public sealed class SurvivorsSnapshotTests
         restored.Attack(controller: controller, sequence: 8, aim: aim).Replayed.ShouldBeTrue();
         restored.ConsumeFood(controller: controller, sequence: 7, request: food).Replayed.ShouldBeTrue();
         restored.Inventory.Find(itemId: ammo.Id).ShouldBeNull();
-        restored.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: bow.Condition - 1);
+        restored.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: bow.Condition - 1);
         restored.CaptureRunSnapshot().ShouldBe(expected: flight);
         source.Step(elapsedMilliseconds: 1000);
         restored.Step(elapsedMilliseconds: 1000);
@@ -402,10 +402,11 @@ public sealed class SurvivorsSnapshotTests
         restored.CaptureRunSnapshot().ShouldBe(expected: saved);
         restored.RequestRespawns(requests: [guest, host]).All(predicate: result => result.Replayed).ShouldBeTrue();
         restored.RemoveParticipant(bindingId: "leave").ShouldBeTrue();
-        restored.ReadSuccession(bindingId: "local")?.SurvivorId.ShouldBe(expected: "survivor-03");
-        restored.ReadSuccession(bindingId: "guest")?.Status.ShouldBe(expected: SuccessionStatus.Waiting);
+        restored.ReadSuccession(bindingId: "local").ShouldNotBeNull().SurvivorId.ShouldBe(expected: "survivor-03");
+        restored.ReadSuccession(bindingId: "guest").ShouldNotBeNull()
+                .Status.ShouldBe(expected: SuccessionStatus.Waiting);
         restored.RemoveParticipant(bindingId: "final").ShouldBeTrue();
-        restored.ReadSuccession(bindingId: "guest")?.SurvivorId.ShouldBe(expected: "survivor-04");
+        restored.ReadSuccession(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: "survivor-04");
     }
 
     private static void CheckRandomContinuation()

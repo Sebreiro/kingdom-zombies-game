@@ -592,7 +592,8 @@ public sealed class ZombieTargetTests
                     .ShouldBe(expected: 1000 - lost);
             foreach (InventoryItem hand in hands)
             {
-                session.Inventory.Find(itemId: hand.Id)?.Condition.ShouldBe(expected: hand.Condition - 1);
+                session.Inventory.Find(itemId: hand.Id).ShouldNotBeNull()
+                        .Condition.ShouldBe(expected: hand.Condition - 1);
             }
         }
     }
@@ -614,7 +615,7 @@ public sealed class ZombieTargetTests
         decimal left = SurvivorsMeleeTests.Survivor(session: session, id: Person).Health;
         left.ShouldBe(expected: 100 - 8 * (1 - session.Definitions.Combat.ArmorByItem["IT-19"].Reduction));
         left.ShouldBeGreaterThan(expected: 92);
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: bow.Condition);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: bow.Condition);
         Place(session: session, id: Person, at: -30_000);
         Build(session: session, defenses: [Built(side: 1)]);
         session.Step(elapsedMilliseconds: 1200 - FightDriver.WindUp);
