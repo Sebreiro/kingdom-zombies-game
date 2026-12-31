@@ -1513,3 +1513,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** move the notices and the slots; give the note and the hint a limit; accept it
 - **Chosen:** the second. The note is 552 pixels wide. The hint shows as many whole lines as fit above the slots, then an ellipsis
 - **Follow-up:** none
+
+## U-170: The victory card stays below the open list of targets
+
+- **Step:** execute 09-22, task 4, repair of 5-01
+- **Kind:** design. It replaces the part of U-167 about the victory card
+- **Question or problem:** By U-167 the card hides while the open list would cover a part of it. This also happened with our own texts: five targets, or four in a LAN game, took the whole card away. The UI contract says that the list is drawn above the card
+- **Options:** keep the rule and name an exception in the contract; let the card stay and draw the list above it
+- **Chosen:** the second, as in the contract. The list lies over a part of the card until it closes. The rally prompt still gives way, which only texts much longer than ours bring about
+- **Follow-up:** none

@@ -34,6 +34,21 @@ internal static class TargetLayout
     /// <summary>The top of the rows inside the list.</summary>
     internal const int RowsTop = Padding + TitleHeight + 8;
 
+    /// <summary>The nodes that give way to the open list. The victory card does not: the list is drawn above it.
+    /// </summary>
+    internal static ImmutableArray<string> Yielding { get; } = ["RallyPanel"];
+
+    /// <summary>
+    /// Gets whether a panel gives way to the open list, because the list would cover a part of it. For the prompt of a
+    /// rally only texts much longer than ours bring this about.
+    /// </summary>
+    internal static bool Hides(string panel, InventoryModelRect at, InventoryModelRect list)
+    {
+        var inner = new InventoryModelRect(x: list.X + Padding, y: list.Y + Padding, width: list.Width - (2 * Padding),
+                height: list.Height - (2 * Padding));
+        return Yielding.Contains(value: panel, comparer: StringComparer.Ordinal) && at.Intersects(other: inner);
+    }
+
     /// <summary>Gets the height of a row whose text has this many lines.</summary>
     internal static int Row(int lines)
     {

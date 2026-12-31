@@ -455,6 +455,34 @@ public sealed class TargetChoiceTests
         }
     }
 
+    /// <summary>
+    /// The victory card stays below a list of any length, on both sides. A rally prompt that reaches into the list
+    /// gives way, and the one with our texts does not reach it.
+    /// </summary>
+    [Fact]
+    public void OpenList_NeverHidesTheVictoryCard()
+    {
+        InventoryModelRect card = OutcomeLayout.Card(lines: [1, 2, 2], buttons: [100, 100], width: 432, top: 160,
+                spectator: false).Frame;
+        InventoryModelRect list = TargetLayout.Frame(left: TargetLayout.Left, shown: 220, viewWidth: 1280);
+        foreach (int left in new[] { TargetLayout.Left, TargetLayout.Right })
+        {
+            foreach (int rows in new[] { 2, 4, 5 })
+            {
+                InventoryModelRect open = TargetLayout.Frame(left: left, shown: TargetLayout.Row(lines: 1) * rows,
+                        viewWidth: 1280);
+                TargetLayout.Hides(panel: "OutcomeCard", at: card, list: open).ShouldBeFalse(customMessage: rows
+                        + " rows at " + left);
+            }
+        }
+
+        card.Intersects(other: list).ShouldBeTrue(customMessage: "five rows do reach the card");
+        TargetLayout.Hides(panel: "RallyPanel", at: new InventoryModelRect(x: 320, y: 140, width: 640, height: 96),
+                list: list).ShouldBeFalse(customMessage: "the prompt with our texts");
+        TargetLayout.Hides(panel: "RallyPanel", at: new InventoryModelRect(x: 320, y: 140, width: 640, height: 260),
+                list: list).ShouldBeTrue(customMessage: "a prompt with much longer texts");
+    }
+
     /// <summary>Five rows show, and the row with the focus is always one of them.</summary>
     [Fact]
     public void SevenTargets_Scroll()

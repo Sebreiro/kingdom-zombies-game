@@ -251,20 +251,25 @@ internal sealed class TargetPanel : IDisposable
     }
 
     /// <summary>
-    /// Hides the prompt of a rally or the victory card for this frame when the open list would cover a part of it. With
-    /// our own texts they stand clear of each other. Both show again when the list closes.
+    /// Hides a panel for this frame when it gives way to the open list. It shows again when the list closes.
     /// </summary>
     private void Clear(Rect2 list)
     {
         _context.Gateway.RequireThread();
-        foreach (string name in new[] { "RallyPanel", "OutcomeCard" })
+        foreach (string name in TargetLayout.Yielding)
         {
             if (_context.Root.GetNodeOrNull<Control>(path: name) is { Visible: true } below
-                    && below.GetRect().Intersects(b: list.Grow(by: -TargetLayout.Padding)))
+                    && TargetLayout.Hides(panel: name, at: Frame(rect: below.GetRect()), list: Frame(rect: list)))
             {
                 below.Hide();
             }
         }
+    }
+
+    private static InventoryModelRect Frame(Rect2 rect)
+    {
+        return new InventoryModelRect(x: (int)rect.Position.X, y: (int)rect.Position.Y, width: (int)rect.Size.X,
+                height: (int)rect.Size.Y);
     }
 
     /// <summary>Gets the place of the own survivor on the screen, or the middle before it is drawn.</summary>
