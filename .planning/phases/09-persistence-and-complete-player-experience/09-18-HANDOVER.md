@@ -1,6 +1,6 @@
 # Handover of plan 09-18
 
-Written at the second planned handover point: tasks 1 and 2 are done, with extra task A. The plan starts at `5d02ddd3` (`gsd-plan-head-before-09-18` in the git folder holds it). Next is task 3.
+Written at the second planned handover point, and brought up to date after the merge of `origin/dev` (`eedd6bc7`, living fights): tasks 1 and 2 are done, with extra task A. The plan starts at `5d02ddd3` (`gsd-plan-head-before-09-18` in the git folder holds it). Next is task 3.
 
 ## Done
 
@@ -21,11 +21,64 @@ Checks on the code of `2df92b1e`:
 - Rows: `basic.headless`, `persistence.headless.settings`, `persistence.headless.lan.compatibility` PASS 3/3.
 - **`asset-pipeline.text.compatibility` PASS, measured early.** The two check sums were set in the working tree only and taken back. The whole row took 65 s, its longest part (the native controller) 25 s of the 60 s limit. So the larger catalog is no problem of time. Without fresh sums the row stops at once with `TEXT_COMPAT_BINDING content/packs/text-data.json`.
 
+## The merge of dev (living fights, pull request 64)
+
+It stands between task 2 and task 3 (decision U-17). Its decisions are U-103 to U-110.
+
+| Commit | What |
+| --- | --- |
+| `91efa6e7` | The merge with all joined code, texts, saves and tests |
+| `1cf7c74a` | Repairs after the first unit runs, code words, decisions |
+| `6013a090` | Sum of the text pack in `packs/compatibility.json`, then the bindings alone (`54020e5c`) |
+| `ba6bd280` | Self-test of the death hold reads the zoom from the presentation file |
+| `ab599324` | Tests that load a zombie in the middle of its blow |
+| `a7166f52`, `a383d13b`, `7073aa86` | Drivers: the page Picture in the menus, the way out of a fight scene, the saved battle, the button of the map |
+
+What is new for the next tasks:
+
+- LAN protocol **11** (both sides had 10). The search still asks `KZ?` without a number.
+- Specification: 17.15 is the living fights of dev, the rules of phase 09 are **17.16**.
+- 19 actions with a button: Heavy blow (Ctrl) and Shove (F) are new. An old key file that uses Ctrl or F leaves the new action without a button (U-108).
+- The page "Picture" stands in Settings of the start menu and in the menu of a run. Its file is `picture.json` in the folder of the profile.
+- A save holds the field `Fight` of a survivor (stagger, fall, blow of a zombie in the air, last shove). Readers: `core/snapshot/SnapshotFightData.cs` and `SnapshotFightRecords.cs`.
+- A guest works out lost blood from the rule files of its host. The numbers of `blood` are read by `FightNumbersReader` with the rules of a client file.
+- The hit pause is used only by the drawing (`FightStage`, `FoundationAppearance`). A save, the way out and the target list do not know it.
+
+Tests that the merge changed, old check and new check:
+
+- Protocol tests: 10, now 11. `ClientFileTests`: 17 bindings, now 19. `FightNumbersTests`: 61 numbers, now 64 (colour of the acid); messages name file and field like every client file; the check of the size of 2 MiB went, because the file has no descriptions any more, and `ContentInspectorTests` checks 1 MiB and one byte more; the check of `dismemberment` went with the field, which nothing reads.
+- `FightTileTests`, `FightViewTests`: the same final texts, now through `HudNotices` and the catalog. The feedback has the status and not a text.
+- `PictureSettingsTests`: texts through the catalog, exact refusals. New: two profiles, a damaged file, the old shared file.
+- `FightImpactTests`, `FightShoveTests`, `FightWindUpTests`: dev said "nothing of a fight is saved", now each test compares what is saved and what is not (U-104).
+- `CampaignCoherenceTests` (E155), `CampaignTableExtremesTests`, `PortalDefenseTests`: `FightDriver.Calm` before the comparison is gone, so they compare more than on dev.
+- `ZombieTargetTests`: `Place` saves and loads, and a load keeps the blow in the air now. So the zombie turns back after its wind-up, and the edited save is taken after the blow landed (times 450 ms later); new: a blow in the air without a target is refused. `CampaignTableExtremesTests` begins the loaded fight without a blow in the air, because it loads it with other tables. `SaveEnumTests`: `ItemActionStatus` has `Rejected` as its last value.
+- `SavedDaysRun`, `RunResumeTests` (scene `squad`): only the scene changed, see U-109.
+- `survivors-drivers.test.cjs`, death hold: compared with a constant, now with the rule of `WorldCamera.ZoomOf` and the file.
+- `BuildFixture` copies the two client files. Without them four tests of `EnforcementTests` cannot build their copy. The project file names both since `ff3fd27a` (09-25), so by the code they were **red since then**; nobody ran them on that commit now. `Check_TrackedProjectText_AcceptsCurrentCheckout` had the same cause before the merge: three trailing spaces in `structures.json`, which stand in `af64c13a` too.
+- `persistence/host.cjs`, `persistence/killed.cjs`: the menus have "Picture" now. `persistence/battle.cjs`: the warriors win unhurt in the joined fights, so the player goes to a zombie, is struck and leads it home. The checks of both battles are the same.
+- `run-menu.cjs`: the three fight scenes of dev are left through the page of the failed save (U-110). `network.cjs` and `survivors-rendered.cjs` ask for it.
+- New: `FightSaveTests`, `ControlFile_OldFileUsesCtrlAndF_NewActionsWaitWithoutAButton`, `Guest_OtherCombatFile_GivesTheBloodOfTheHost`, two actions in `TargetKeysTests`.
+
+Window drivers that changed: `run-menu.cjs` (page Picture, two actions, way out of a fight scene), `survivors-rendered.cjs` (the same way out), `campaign-window.cjs` (names of the two actions), `campaign-lan.cjs` (walks back after a push), `survivors-lan.cjs`, `survivors-packaged.cjs`, `survivors-solo.cjs` (from dev). None of them ran in this merge. `menu-navigation.cjs` is unchanged, because "Picture" stands behind Settings.
+
+Checks after the merge (each with its real result):
+
+- `basic.pure` PASS, **326.8 s of the 360 s limit** (299.5 s before the merge). There are 33 s left, so a plan with many new unit tests must look at this number. The first run had five red tests in three classes, repaired in `ab599324`.
+- `basic.repository` PASS (36 s), `basic.headless` PASS.
+- `persistence.headless.*` 11 of 11: 8 in the first run (527 s), `lan.host`, `battle` (148 s) and `killed` (117 s) after the repairs of `a7166f52`.
+- `survivors.headless.*` 12 of 12 (139 s). `camp.headless.*` 23 of 23 (771 s).
+- `campaign.headless.*` 18 of 18: 15 in the first run (1376 s), `defeat`, `victory` and `exploration` (195 s) after the menu walk was repaired.
+- `lan-checks.network.discovery-profile` and `.lifecycle` PASS (141 s).
+- Content rows `asset-pipeline.text.*` 4 of 4 and `asset-pipeline.data.*` 6 of 6. `data.remaining` was red once (the button of the map had moved in the list).
+- `asset-bindings.cjs --check` PASS with `valid=180`. Scan `texts=0 allowed=150 keys=856`, `words=619 open=0`. Driver self-tests green.
+- `verification.rules`, `verification.engine`: PASS. Before the repair of `BuildFixture` four tests of `rules` were red.
+- Not run: every row with a game window or an export. They belong to plans 21 and 22.
+
 ## Numbers for the summary
 
 - Scan with an empty list before the plan: `texts=300`. Allowed places after task 1: 299 texts, after the first commit of task 2: 216, after the second: 193, now 149, all in the inventory folder.
-- Single words: 585 different ones, 581 in `names`, 14 entries in `texts` with 13 different words. The review found these that no rule sees: You, kg, Following, Durability, session, sessions, Profile, Player, Nearby, Carried, Survivor (`InventoryPaneScreen`), Broken. "Shared" and "Survivor" in `InventoryTargetLabels` are found by a rule too and stand in the list because the plan asks for it. The first eight have moved. The other six stand in the inventory folder for 09-19. The plan expected about 450 words; the code grew.
-- The catalog has 1190 rows (927 before, 268 new, 5 `source.` rows replaced). `NewRows` 477, `RequiredIds` 820. Two rows of the first commit went again, because nothing used them (U-102).
+- Single words: 619 different ones after the merge (585 before), 14 entries in `texts` with 13 different words. The review found these that no rule sees: You, kg, Following, Durability, session, sessions, Profile, Player, Nearby, Carried, Survivor (`InventoryPaneScreen`), Broken. "Shared" and "Survivor" in `InventoryTargetLabels` are found by a rule too and stand in the list because the plan asks for it. The first eight have moved. The other six stand in the inventory folder for 09-19. The plan expected about 450 words; the code grew.
+- The catalog has 1212 rows after the merge (1190 before it: 927, 268 new, 5 `source.` rows replaced; dev brought 22). `NewRows` 497, `RequiredIds` 840. The field tables have 3514 rows (3371 before). Two rows of the first commit went again, because nothing used them (U-102).
 - RootScene 336 lines, still 19 methods; it knows no new type. RunFlow is unchanged. FoundationCoordinator 433 lines (455 before), because the hint about the place moved to `HudCopy.World`. FoundationDiagnostics is at 20 of 20 methods. HudRunScene still has 20 of 20 methods.
 - Coupled types of RootScene were not measured again.
 
@@ -63,13 +116,13 @@ No window driver was changed. The spectator card, the roster and the HUD keep th
 
 ## Decisions
 
-U-94 to U-102 are written. Next free: **U-103**. The font decision of the plan ("The font switch is set in the game and not in the shared theme or in `project.godot`") belongs to task 3 and is not written yet.
+U-94 to U-102 are written. The merge wrote U-103 to U-110. Next free: **U-111**. The font decision of the plan ("The font switch is set in the game and not in the shared theme or in `project.godot`") belongs to task 3 and is not written yet.
 
 ## Open
 
 1. **Task 3** (fonts). Nothing is begun. `FoundationInventoryArt` loads `InspectionTheme.tres` in its constructor and gives only `packaged.DefaultFont` to `StyleTheme.Build`. The call of `StyleFonts.Allow` belongs between these two lines. `HubResources` has `_sessions` and no `IsOpen` yet. `new LocalProfileService(directory: ..., copy: CampClockTests.Copy())` is the constructor for `UI43_OtherScripts_EqualAfterLoad`. `PlayerTextTests.Word` has three of the scripts already.
 2. **Extra task B** (text fields in `docs/content/fields.md`). Nothing is begun. The pages come from `tools/asset-pipeline/field-notes.json` and the `data-*.cjs` scripts, see "The hash chain" in 09-25-SUMMARY.md.
-3. **Task 4**: fetch `origin/dev`, guide, chain, bindings, content rows. For the texts alone the chain is short: `text-data.cjs --author` writes `packs/text-data.json` too. Then its SHA-256 stands once in `packs/compatibility.json` and once in `packs/delivery.json`. The old value there is that of `6cd3f589` (`6b45997a1f38…`), and the file kept its size of 218296 bytes. Commit. `asset-bindings.cjs --write`, commit its two files alone, `--check`. When extra task B changes the field tables, use the whole chain with `scratchpad/chain/run.sh`.
+3. **Task 4** (the bindings are fresh after the merge; do this again after every change of a text, a content file or a guide): fetch `origin/dev`, guide, chain, bindings, content rows. For the texts alone the chain is short: `text-data.cjs --author` writes `packs/text-data.json` too. Then its SHA-256 stands once in `packs/compatibility.json` and once in `packs/delivery.json`. After the merge the value is `3561b693d54c…` with 228180 bytes. Commit. `asset-bindings.cjs --write`, commit its two files alone, `--check`. When extra task B changes the field tables, use the whole chain with `scratchpad/m64/chain.sh`. It does the same as `scratchpad/chain/run.sh` with the parents of the merge, and it takes about three minutes instead of much longer.
 4. The owed runs, the summary, and the end of this page.
 
 ## Owed runs
@@ -78,6 +131,11 @@ All of it once on the last code commit: the checks of the plan's `<verification>
 
 ## Traps
 
+- A new entry in the menus "Settings" or "Main" breaks every driver that counts keys: `campaign-headless.cjs` (`setKeys`), `persistence/killed.cjs`, `persistence/host.cjs`. A new action moves the later ones in `bindings`.
+- A test helper that edits a saved run and loads it (`Place` in `ZombieTargetTests`) keeps a blow in the air now. Let it land first.
+- A test that steps in seconds can carry two bodies past each other. Take steps of one second or less for a fight.
+- A driver that holds the time of the world must not use `campaign.walk`: its last part waits for real time and never ends.
+- `sh` does not know `KZ_GODOT`. Without it two tests of `runner.test.cjs` and `EngineNoticeTests` fail with `GODOT_MISSING`.
 - Python is not installed. Edit scripts in Node work well.
 - `DocumentationTests` reads the index of Git: a new file must be added with `git add` before the test, or its link counts as broken.
 - The build limits a line to 120 characters and a method to 60 lines, wants constants before constructors, and checks the indent of wrapped arguments and of `?:` lines (SCR0009). It stops at the game project first, so faults of the test project show only in the next build.
