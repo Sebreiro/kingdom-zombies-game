@@ -79,7 +79,8 @@ public sealed class OldLayoutTests
     /// <summary>
     /// A camp with every job goes on for a day and a night in a game where the goods are larger, the stacks lower, and
     /// the stash and the containers smaller. No step throws, all gear and all money are still there, and a worker has
-    /// stored goods. Food goes down by one for each meal and wood never, so a loss in any step is seen. Both can grow.
+    /// stored goods. In this day workers bring in food, but nobody eats and nothing is built. So food and wood never go
+    /// down, and a loss in any step is seen.
     /// </summary>
     [Fact]
     public void OldLayout_OneCampDay_NeverStops()
@@ -106,10 +107,8 @@ public sealed class OldLayoutTests
                 to: 901_000))
         {
             (int food, int wood) = (Food(session: session), Quantity(session: session, id: "IT-27"));
-            decimal? before = CampCoherenceTests.Elapsed(session: session);
             session.Step(elapsedMilliseconds: step);
-            int meals = session.Population.Survivors.Count(predicate: row => row.EatAt > before);
-            Food(session: session).ShouldBeGreaterThanOrEqualTo(expected: food - meals);
+            Food(session: session).ShouldBeGreaterThanOrEqualTo(expected: food);
             Quantity(session: session, id: "IT-27").ShouldBeGreaterThanOrEqualTo(expected: wood);
         }
 

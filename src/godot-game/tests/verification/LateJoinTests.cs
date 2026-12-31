@@ -408,7 +408,8 @@ public sealed class LateJoinTests
     /// <summary>
     /// In a night with a wave a player comes in who only watches. It adds no survivor and no item and explores nothing.
     /// Nothing that it gets has the name or the place of a portal, of a zombie or of the body of a zombie that nobody
-    /// has seen, and nothing has a fact of the waves.
+    /// has seen, and nothing has a fact of the waves. The rule files are for everybody, so their packed parts are left
+    /// out.
     /// </summary>
     [Fact]
     public void Watcher_JoiningAtNight_ChangesAndLearnsNothing()
@@ -440,7 +441,6 @@ public sealed class LateJoinTests
         room.Exchange(sender: 3, guest: watcher, elapsed: 500);
         LateJoinBench.Pulse(room: room, senders: 3);
 
-        // The rule files are for everybody, so the search leaves their packed parts out.
         string sent = string.Join(separator: '\n', values: room.History.Where(predicate: packet => packet.Peer == 3)
                 .Select(selector: packet => Encoding.UTF8.GetString(bytes: packet.Payload)).Where(predicate: text =>
                         !text.Contains(value: "\"Kind\":\"document-part\"", comparisonType: StringComparison.Ordinal))
