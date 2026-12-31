@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Foundation.Fight;
 using Shouldly;
 
 namespace KingdomZombies.Verification.Tests;
@@ -103,8 +104,14 @@ internal static class ConfigurationMutation
     /// </summary>
     internal static ImmutableArray<string> Show(RunDefinitions definitions)
     {
+        return Lines(value: definitions);
+    }
+
+    /// <summary>Lists every stored value of a record that the client keeps, with the values below it.</summary>
+    internal static ImmutableArray<string> Lines(object value)
+    {
         ImmutableArray<string>.Builder lines = ImmutableArray.CreateBuilder<string>();
-        Show(value: definitions, path: "", depth: 0, lines: lines);
+        Show(value: value, path: "", depth: 0, lines: lines);
         return lines.ToImmutable();
     }
 
@@ -154,8 +161,9 @@ internal static class ConfigurationMutation
     {
         Type type = value.GetType();
         string full = type.FullName ?? "";
-        (type.Assembly == typeof(RunDefinitions).Assembly || full.StartsWith(value: "System.ValueTuple",
-                comparisonType: StringComparison.Ordinal)).ShouldBeTrue(customMessage: full);
+        bool known = type.Assembly == typeof(RunDefinitions).Assembly || type.Assembly == typeof(FightNumbers).Assembly
+                || full.StartsWith(value: "System.ValueTuple", comparisonType: StringComparison.Ordinal);
+        known.ShouldBeTrue(customMessage: full);
         for (Type? part = type; part is not null && part != typeof(object); part = part.BaseType)
         {
             foreach (FieldInfo field in part.GetFields(bindingAttr: BindingFlags.Instance | BindingFlags.Public

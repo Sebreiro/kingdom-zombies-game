@@ -754,7 +754,7 @@ public sealed class CampaignFixtureTests
     /// <summary>
     /// A release build has no DEBUG symbol. Without it no token of the core and of the game names a fixture or the
     /// audit. With it the same search finds each name, so the search can fail. Comments and disabled code are no
-    /// tokens.
+    /// tokens, and the files that the project leaves out do not count.
     /// </summary>
     [Fact]
     public void ReleaseBuild_HasNoFixtureAndNoAudit()
@@ -770,8 +770,7 @@ public sealed class CampaignFixtureTests
     [Fact]
     public void ReleaseBuild_NamesNoFileThatIsLeftOut()
     {
-        string[] names = ["FoundationAutomation", "FoundationNativeRegression", "ConnectionRegression",
-            "JoinRegression", "ScreenRegression"];
+        string[] names = _leftOut;
         string project = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/KingdomZombies.csproj"));
         names.ShouldAllBe(elementPredicate: name => project.Contains(
@@ -789,12 +788,17 @@ public sealed class CampaignFixtureTests
     private const string Action = "fixture-portal-attack";
     private const string Good = """{"Target":"@","Damage":1}""";
 
+    /// <summary>The files that the project leaves out of a release build.</summary>
+    private static readonly string[] _leftOut = ["FoundationAutomation", "FoundationNativeRegression",
+        "ConnectionRegression", "JoinRegression", "ScreenRegression"];
+
     /// <summary>Everything that a release build must not contain. A new test-only name joins this list.</summary>
     private static readonly string[] _testOnly =
     [
         "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
         "RunCombatFixture", "CampCombatFixture", "FightFixture", "CampaignAuditFile", "campaign-continue",
         "ContinueAfterVictory", "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
+        "SaveHold", "save.hold", "KZ_PROFILE_ROOT",
     ];
 
     private static bool StepByDriver(FoundationCoordinator host, long elapsed)
@@ -872,9 +876,11 @@ public sealed class CampaignFixtureTests
     private static string[] Named(bool debug)
     {
         string[] texts = [.. RuntimeSources.Files(project: "core", folder: "").Concat(second: RuntimeSources.Files(
-                project: "game", folder: "")).Select(selector: file => File.ReadAllText(path: Path.Combine(
-                        path1: ProofProtocol.Root, path2: file))).Where(predicate: text => _testOnly.Any(
-                                predicate: text.Contains))];
+                project: "game", folder: "")).Where(predicate: file => debug || !_leftOut.Contains(
+                        value: Path.GetFileNameWithoutExtension(path: file), comparer: StringComparer.Ordinal)).Select(
+                                selector: file => File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                                        path2: file))).Where(predicate: text => _testOnly.Any(
+                                                predicate: text.Contains))];
         HashSet<string> tokens = Tokens(texts: texts, debug: debug);
         return [.. _testOnly.Where(predicate: tokens.Contains)];
     }

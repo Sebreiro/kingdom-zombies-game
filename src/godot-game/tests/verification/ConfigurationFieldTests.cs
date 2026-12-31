@@ -36,9 +36,9 @@ public sealed class ConfigurationFieldTests
             [.. RunDocuments.RulePaths.Select(selector: path => path[Folder.Length..])];
 
     /// <summary>
-    /// Each field is read. An object in its place is refused, or another value of the same kind gives another result,
+    /// Each field is read. Another value of the same kind in its place is refused or gives another result,
     /// or a text or a screen of the game has it. The rows of a list count as one field, but a text and a
-    /// number in the same place are two. There is no list of exceptions.
+    /// number in the same place are two. The fields without an effect are named in one list, which holds no others.
     /// </summary>
     [Theory]
     [MemberData(memberName: nameof(Files))]
@@ -53,7 +53,9 @@ public sealed class ConfigurationFieldTests
                 .Where(predicate: rows => !rows.Any(predicate: row =>
                         HasEffect(file: file, json: json, path: row.Key, value: row.Value)))
                 .Select(selector: rows => rows.First().Key).Order(comparer: StringComparer.Ordinal)];
-        unread.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: unread));
+        unread.ShouldBe(expected: _withoutEffect.Where(predicate: pair => StringComparer.Ordinal.Equals(x: pair.file,
+                y: file)).Select(selector: pair => pair.path), customMessage: string.Join(separator: '\n',
+                        values: unread));
     }
 
     /// <summary>
@@ -196,6 +198,13 @@ public sealed class ConfigurationFieldTests
                             selector: path => Node(json: File.ReadAllText(path: path))["files"].ShouldNotBeNull()
                                     .AsArray().Select(selector: row => row.ShouldNotBeNull()))]);
 
+    /// <summary>
+    /// The fields that the game only checks. The words for missing equipment are its own words on the screens, and the
+    /// loot file decides what a zombie gets. The description of both fields says so to the host.
+    /// </summary>
+    private static readonly (string file, string path)[] _withoutEffect =
+            [("jobs.json", "/assignment/missingEquipment"), ("zombies.json", "/common/equipmentItemRefs")];
+
     /// <summary>The words of each text of the game, by the file and the field that they come from.</summary>
     private static readonly Lazy<ILookup<string, string>> _texts = new(valueFactory: () => Node(json: File.ReadAllText(
             path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game/content/text/en.json")))["rows"]
@@ -242,13 +251,13 @@ public sealed class ConfigurationFieldTests
     }
 
     /// <summary>
-    /// Says whether another value at this place is refused or gives another result, first an object and then a value of
-    /// the same kind, or whether a text of the game comes from it.
+    /// Says whether another value of the same kind at this place is refused or gives another result, or whether a text
+    /// of the game comes from it. An object in its place would prove only that the reader checks the kind.
     /// </summary>
     private static bool HasEffect(string file, string json, string path, JsonNode? value)
     {
         string field = path[1..].Replace(oldChar: '/', newChar: '.');
-        return new[] { "{}", Other(file: file, path: path, value: value?.DeepClone()) }.Any(predicate: raw =>
+        return Others(file: file, path: path, value: value?.DeepClone()).Any(predicate: raw =>
                 ChangesTheRun(file: file, json: ConfigurationMutation.With(json: json, path: field, raw: raw)))
                 || IsShown(place: file + Place(path: path)) || IsText(from: Folder + file + path, value: value);
     }
@@ -304,7 +313,7 @@ public sealed class ConfigurationFieldTests
             var view = PresentationSettings.Read(presentation: bytes);
             return [Line(value: view.HorizontalUnits), Line(value: view.SmoothingSeconds),
                 Line(value: view.SoundLimit), Line(value: view.EffectLimit),
-                FightNumbersReader.Read(presentation: bytes).ToString()];
+                .. ConfigurationMutation.Lines(value: FightNumbersReader.Read(presentation: bytes))];
         }
 
         var volumes = SoundVolumes.ReadDefaults(preferences: bytes);
@@ -313,12 +322,34 @@ public sealed class ConfigurationFieldTests
             .. ControlBindings.Actions.SelectMany(selector: action => new[]
             {
                 Line(value: buttons.Of(action: action).Primary), Line(value: buttons.Of(action: action).Secondary),
-            }), PictureSwitches.ReadDefaults(preferences: bytes).ToString()];
+            }), .. ConfigurationMutation.Lines(value: PictureSwitches.ReadDefaults(preferences: bytes))];
     }
 
     private static string Line(IFormattable? value)
     {
         return value?.ToString(format: null, formatProvider: CultureInfo.InvariantCulture) ?? "none";
+    }
+
+    /// <summary>
+    /// Gets other values of the same kind, written as JSON. A number gets two: the other end of its documented range
+    /// and the first whole step behind the range, because a field with one allowed value has no other end.
+    /// </summary>
+    private static string[] Others(string file, string path, JsonNode? value)
+    {
+        string first = Other(file: file, path: path, value: value);
+        if (value is not JsonValue plain || !plain.TryGetValue(value: out decimal number))
+        {
+            return [first];
+        }
+
+        decimal maximum = Allowed(file: file, path: path)?["maximum"]?.GetValue<decimal>() ?? number;
+        return [first, (Math.Max(val1: maximum, val2: number) + 1).ToString(provider: CultureInfo.InvariantCulture)];
+    }
+
+    private static JsonNode? Allowed(string file, string path)
+    {
+        return Entries(file: file).FirstOrDefault(predicate: entry => StringComparer.Ordinal.Equals(x: Text(
+                entry: entry, name: "path"), y: path))?["allowed"];
     }
 
     /// <summary>
@@ -331,6 +362,11 @@ public sealed class ConfigurationFieldTests
         {
             rows.RemoveAt(index: rows.Count - 1);
             return rows.ToJsonString();
+        }
+
+        if (value is null)
+        {
+            return "\"another-name\"";
         }
 
         if (value is not JsonValue plain)
@@ -348,8 +384,7 @@ public sealed class ConfigurationFieldTests
             return "\"another-name\"";
         }
 
-        JsonNode? allowed = Entries(file: file).FirstOrDefault(predicate: entry => StringComparer.Ordinal.Equals(
-                x: Text(entry: entry, name: "path"), y: path))?["allowed"];
+        JsonNode? allowed = Allowed(file: file, path: path);
         decimal maximum = allowed?["maximum"]?.GetValue<decimal>() ?? number + 1;
         return (maximum != number ? maximum : allowed?["minimum"]?.GetValue<decimal>() ?? number - 1).ToString(
                 provider: CultureInfo.InvariantCulture);

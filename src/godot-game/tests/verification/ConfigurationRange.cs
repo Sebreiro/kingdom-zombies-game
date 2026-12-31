@@ -125,7 +125,7 @@ internal sealed record ConfigurationRange
         }
         catch (InvalidDataException error)
         {
-            return DefinitionFault.Of(error: error);
+            return DefinitionFault.Of(error: error).ShouldNotBeNull(customMessage: error.Message);
         }
     }
 

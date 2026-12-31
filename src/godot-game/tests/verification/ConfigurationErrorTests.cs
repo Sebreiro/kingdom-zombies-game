@@ -204,14 +204,19 @@ public sealed class ConfigurationErrorTests
     /// <summary>
     /// Each field of a file gets wrong values. Each refusal names the field that has the wrong value, this value, and a
     /// reason with everything that its text needs. A wrong value can make a value of another file wrong. The
-    /// refusal then names this other file.
+    /// refusal then names this other file. In the file itself the refusal names the changed field, one inside of it or
+    /// around it, or it says that another field does not fit to the changed one. The few other cases stand in a list
+    /// with their reason.
     /// </summary>
     [Theory]
     [MemberData(memberName: nameof(Files))]
     public void Sweep_EveryField_NamesFileFieldValueAndReason(string file)
     {
-        (_, _, ImmutableArray<string> wrong) = _sweeps[key: file].Value;
+        (_, _, ImmutableArray<string> wrong, ImmutableSortedSet<string> apart) = _sweeps[key: file].Value;
         wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));
+        apart.ShouldBe(expected: _apart.Where(predicate: row => StringComparer.Ordinal.Equals(x: row.file, y: file))
+                .SelectMany(selector: row => row.changed.Split(separator: ' ').Select(selector: changed => changed
+                        + " -> " + row.named)).Order(comparer: StringComparer.Ordinal));
     }
 
     /// <summary>The sweep finds refused values in each file, so it cannot pass without any work.</summary>
@@ -220,7 +225,8 @@ public sealed class ConfigurationErrorTests
     {
         _sweeps.Count.ShouldBe(expected: 17);
         ITestOutputHelper output = TestContext.Current.TestOutputHelper.ShouldNotBeNull();
-        foreach ((string file, Lazy<(int refused, int loaded, ImmutableArray<string> wrong)> sweep) in _sweeps)
+        foreach ((string file, Lazy<(int refused, int loaded, ImmutableArray<string>,
+                ImmutableSortedSet<string>)> sweep) in _sweeps)
         {
             output.WriteLine(message: string.Create(provider: CultureInfo.InvariantCulture,
                     handler: $"{file}: {sweep.Value.refused} refused, {sweep.Value.loaded} still load"));
@@ -272,10 +278,34 @@ public sealed class ConfigurationErrorTests
 
     private const string Folder = "content/config/";
     private const string Time = Folder + "time.json";
+
+    /// <summary>
+    /// The fields whose wrong value is told at another place of the same file, with the reason. A row must be used, so
+    /// the list cannot hide a wrong place that comes later.
+    /// </summary>
+    private static readonly (string why, string file, string changed, string named)[] _apart =
+    [
+        ("The wall still names the clearing that is gone.", "map-sites.json", "clearings clearings.0 clearings.0.id",
+            "walls.1.clearing"),
+        ("The wall still names the portal that is gone.", "map-sites.json", "portals portals.0.id",
+            "walls.2.requiresDestroyedPortals"),
+        ("The clearing still names a wall and a tower that are gone.", "map-sites.json", "towers walls",
+            "clearings.0.unlocks"),
+        ("The body still names a food that is gone from the pool.", "zombie-loot.json", "foodPool.0",
+            "optional.1.itemRefs"),
+        ("The zone still counts an animal that is gone.", "food-wildlife.json", "wildlife.prey wildlife.prey.0",
+            "wildlife.batchPerZone.rabbit"),
+        ("The archers at the main building copy the values of a tower, and the text names both halves of the copy.",
+            "towers.json", "profiles.0.damagePerArcher profiles.0.intervalSeconds",
+            "mainAttachments.attackProfileTier"),
+        ("A fee must be this part of the value of a building, and the text names the fee and the value.",
+            "structures.json", "repair.fraction", "tiers.0.repairFee"),
+    ];
     private static readonly ImmutableSortedDictionary<string, Lazy<(int refused, int loaded,
-            ImmutableArray<string> wrong)>> _sweeps = RunDocuments.Paths.ToImmutableSortedDictionary(
-                    keySelector: Name, elementSelector: path => new Lazy<(int, int, ImmutableArray<string>)>(
-                            valueFactory: () => Sweep(path: path)), keyComparer: StringComparer.Ordinal);
+            ImmutableArray<string> wrong, ImmutableSortedSet<string> apart)>> _sweeps = RunDocuments.Paths
+                    .ToImmutableSortedDictionary(keySelector: Name, elementSelector: path => new Lazy<(int, int,
+                            ImmutableArray<string>, ImmutableSortedSet<string>)>(valueFactory: () => Sweep(
+                                    path: path)), keyComparer: StringComparer.Ordinal);
     private static readonly JsonSerializerOptions _plain = new()
     {
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
@@ -292,12 +322,15 @@ public sealed class ConfigurationErrorTests
         return path[Folder.Length..];
     }
 
-    private static (int refused, int loaded, ImmutableArray<string> wrong) Sweep(string path)
+    private static (int refused, int loaded, ImmutableArray<string> wrong, ImmutableSortedSet<string> apart) Sweep(
+            string path)
     {
         string json = Shipped(path: path);
         int refused = 0;
         int loaded = 0;
         ImmutableArray<string>.Builder wrong = ImmutableArray.CreateBuilder<string>();
+        ImmutableSortedSet<string>.Builder apart = ImmutableSortedSet.CreateBuilder<string>(
+                comparer: StringComparer.Ordinal);
         foreach (string field in ConfigurationMutation.Fields(json: json))
         {
             foreach (string? raw in Values(value: ConfigurationMutation.At(json: json, path: field)))
@@ -315,10 +348,14 @@ public sealed class ConfigurationErrorTests
                 {
                     wrong.Add(item: field + " = " + (raw ?? "nothing") + ": " + defect);
                 }
+                else if (Elsewhere(path: path, field: field, error: error) is { } named)
+                {
+                    _ = apart.Add(item: field + " -> " + named);
+                }
             }
         }
 
-        return (refused, loaded, wrong.ToImmutable());
+        return (refused, loaded, wrong.ToImmutable(), apart.ToImmutable());
     }
 
     /// <summary>Gets the wrong values for a field, written as JSON. Null stands for a missing field.</summary>
@@ -394,6 +431,28 @@ public sealed class ConfigurationErrorTests
                 && fault.Reason is not DefinitionReason.Other && told.IndexOfAny(anyOf: ['/', '\\']) < 0
                 && !told.Contains(value: "res:", comparisonType: StringComparison.Ordinal);
         return correct ? null : fault + " for " + error.Message;
+    }
+
+    /// <summary>
+    /// Gives the field that a refusal names when nobody changed it, or null when it names the right one. Right is the
+    /// changed field, a field inside of it, or the one that holds it. Another field of the same file is right only
+    /// when the reason names the changed one as the other half of a rule for both.
+    /// </summary>
+    private static string? Elsewhere(string path, string field, Exception error)
+    {
+        DefinitionFault fault = DefinitionFault.Of(error: error).ShouldNotBeNull();
+        bool right = !StringComparer.Ordinal.Equals(x: fault.File, y: Name(path: path))
+                || Related(one: fault.Field, other: field)
+                || (fault.Other is { } other && Related(one: other, other: field));
+        return right ? null : fault.Field;
+    }
+
+    /// <summary>Says whether two fields are the same, or one of them is inside of the other.</summary>
+    private static bool Related(string one, string other)
+    {
+        return StringComparer.Ordinal.Equals(x: one, y: other)
+                || one.StartsWith(value: other + ".", comparisonType: StringComparison.Ordinal)
+                || other.StartsWith(value: one + ".", comparisonType: StringComparison.Ordinal);
     }
 
     private static string Shown(JsonNode? value)
