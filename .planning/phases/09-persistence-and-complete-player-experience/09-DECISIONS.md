@@ -1315,3 +1315,48 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep the number of the peer until its last packets were read; a goodbye with an answer; no change
 - **Chosen:** the last one. The first one was built and tried with two real connections: the host read 0 packets, so the network library itself drops what it has not given out when the connection ends. An answer to the goodbye is a new message and a new protocol. The leaving guest already waits 250 ms, and the time limit is the second way
 - **Follow-up:** none
+
+## U-148: Long texts end with an ellipsis, and the hint gives way
+
+- **Step:** execute 09-22, task 3, round 1, part B (1-116)
+- **Kind:** a fault of this phase in the game, and tests that change
+- **Question or problem:** The texts of the HUD and of the inventory came into the catalog in plans 09-18 and 09-19, so `expanded.json` makes them long too. The names of keys and targets stand inside of other texts, so the hint has the label of the inspection up to eight times and gets 360 to 625 px high. The action row, the tiles, the quick label and the notes of a pane passed their places, and the prompt of a rally lay over the action row
+- **Options:** shorter long texts; a judge that ignores the HUD; repair the places
+- **Chosen:** the last one. The texts of the tiles and buttons end with an ellipsis. The hint hides while the prompt or the victory card does not fit below it, because the offer and the buttons matter more. With our own texts this never happens. The judge accepts an ellipsis only on a long text of the inspection and only in the inventory, the camp window, the site panel and the HUD. `campaign.solo.expanded` takes its picture of the hint between the wall and the trees, and `persistence.solo.surfaces` takes it beside the rally point, because the hint shows nowhere else in full. The target list of that row opens at the barracks
+- **Follow-up:** none
+
+## U-149: Time limits after new measured times
+
+- **Step:** execute 09-22, task 3, round 1, part B (1-121, T-03)
+- **Kind:** test
+- **Question or problem:** T-03 says that 110 s for `campaign.headless.lan.orders` is above the rule. `persistence.headless.lan.compatibility` needed 51.4 of 60 s on a busy disk, and `camp.headless.main-tiers` 44.1 of 60 s
+- **Options:** 101.5 s for the first row; no change; the rule as it is written
+- **Chosen:** the last one. `08-SCENARIOS.md` and `09-SCENARIOS.md` say: 1.4 times the slowest pass, rounded up to 10 s. For 72.5 s this is 110 s, so T-03 is no fault. New passes of the same row needed 24.3, 25.4 and 36.6 s. For 51.4 s the rule gives 80 s, and for 44.1 s it gives 70 s. No check of a row changed
+- **Follow-up:** none
+
+## U-150: How long a test may keep the host silent
+
+- **Step:** execute 09-22, task 3, round 1, part B (1-117, 1-119, 1-123)
+- **Kind:** test
+- **Question or problem:** A guest counts as cut off after 2 s without a word of the host, and it gives up after 10 s. Some drivers held the network for 6 s, waited 12 s for the menu, or allowed a silence for the rest of the row
+- **Options:** a longer limit in the game for tests; times that fit the rules of the game
+- **Chosen:** the last one. The held road is 1.9 s, and a self-test compares it with the limit in the code. The list of the guest is open before the hold. A wait for the menu after a lost host is 20 s. An expected silence begins when the row stops the host and ends when it is back. Each silence outside of it fails the row, for every guest of the group
+- **Follow-up:** none
+
+## U-151: The picture runner waits up to 5 s after Leave
+
+- **Step:** execute 09-22, task 3, round 1, part B (T-05)
+- **Kind:** test
+- **Question or problem:** The exit save comes before the menu (U-15), so the first picture after Leave can still show the run. The wait had no entry
+- **Options:** one picture, as before; a wait with a limit
+- **Chosen:** the last one. 232 exit saves in kept runs without a window kept the run open for 22 ms in the middle and 1,111 ms at most, and 14 in dry runs for 582 ms at most. All callers of `leaveRun` check afterwards that no actor shows, so a run that stays open still fails
+- **Follow-up:** none
+
+## U-152: One hit explains one push, also after the last audit row
+
+- **Step:** execute 09-22, task 3, round 1, part B (U-135)
+- **Kind:** test
+- **Question or problem:** After the last audit row each point of a zombie got the whole range of its hits, 2 u to both sides for each hit. For one point this is a bound. Between two such points the same hit counted twice, so a zombie could jump 4 u there and back without a new hit
+- **Options:** keep it; count only new hits between two points
+- **Chosen:** the last one. `WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber` has the case. It was red with the old rule
+- **Follow-up:** none

@@ -439,7 +439,7 @@ The catalog had 107 rows on `dev` and has 128 now. A comparison of all 107 older
 
 ### Findings: weaker without a decision
 
-These five changes have no entry in [09-DECISIONS](09-DECISIONS.md). They were not repaired. The lanes for the tests judge each one.
+These five changes had no entry in [09-DECISIONS](09-DECISIONS.md). Round 1 judged them. T-01: `SessionReturnTests` tests the order. T-02: repaired (1-111). T-03: U-149. T-04: no fault. T-05: U-151.
 
 | ID | File | What became weaker | What is known |
 | --- | --- | --- | --- |
@@ -468,7 +468,7 @@ These five changes have no entry in [09-DECISIONS](09-DECISIONS.md). They were n
 | `CampaignClockTests.cs` | A private helper | The helper can be used by others | 07 | None needed |
 | `CampaignCoherenceTests.cs`, `PortalDefenseTests.cs`, `CampaignTableExtremesTests.cs` | Fight state was taken out before a comparison | It is compared, because a save holds it | 18, dev | U-104 |
 | `CampaignConvergenceTests.cs`, `CampaignMapTests.cs`, `GuardErrandTests.cs`, `SurvivorsAccessTests.cs`, `SurvivorsMovementTests.cs` | The first free survivor for a player | The same checks. The player has a link before it joins | 14 | U-10 |
-| `SurvivorsDeathTests.cs`, `SurvivorsPopulationTests.cs` | The same | The same, with the shared helper `Remember` and a check of the draw | 14 | U-10 |
+| `SurvivorsDeathTests.cs`, `SurvivorsPopulationTests.cs` | The same | The same, with the shared helper `Remember`. `JoinDrawTests` checks the draw | 14 | U-10 |
 | `CampaignCostTests.cs`, `ContainerDepthTests.cs` | A container with a lower saved limit and a stack at its old limit do not fit | Both fit, because the present rules allow both. The answer must still equal a real placement | 04, 09 | Planned in 09-09 |
 | `CampaignDefinitionsTests.cs` | 16 documents, 4 refused | 17 documents, 5 refused | 03, 12 | None needed |
 | `CampaignFixtureTests.cs` | Files that a release leaves out | The same and more of them, and more fixtures | 01, 09, 14, 15 | None needed |
@@ -562,6 +562,34 @@ These five changes have no entry in [09-DECISIONS](09-DECISIONS.md). They were n
 | `png.cjs`, `png-worker.cjs`, `lan-checks/rendered.cjs`, `windows-input.ps1` | 1280x720 | 1280x720 or 1920x1080, the exact one of the row | 21 | U-130 |
 | `verification/check.cjs` | At least 365 tests of the rules | At least 369 | 20 | None needed, stricter |
 
+### Changed in round 1, part B
+
+| File | What changed | Why |
+| --- | --- | --- |
+| About 43 classes of `V`, for example `CampBellPanelTests.cs`, `CampaignWireTests.cs`, `SurvivorsPublicationTests.cs` | 177 times `?.` before an assert is `ShouldNotBeNull` now | A missing value skipped its check (1-82, 1-83, 1-89, 1-98, 1-105, 1-111). No expected value changed |
+| `ConfigurationErrorTests.cs`, `ConfigurationFieldTests.cs`, `ConfigurationMutation.cs`, `ConfigurationRange.cs` | The named field counts, a null value is tried with a text, two fields without an effect are named | 1-79, 1-81, 1-93, stricter |
+| `CampaignFixtureTests.cs` | More switches. Files that a release leaves out are not read | 1-80, stricter |
+| `DocumentPartsTests.cs`, `FoundationLanProtocolTests.cs`, `LateJoinTests.cs`, `HostileRowsTests.cs`, `CampWireTests.cs` | Each refusal by its own fault, and the version before is taken from the code. The search for hidden places leaves the packed rule files out, and the name of the user is no longer looked for | 1-85, 1-87, 1-88, 1-94, 1-95, 1-97, 1-100, stricter |
+| `SavedRunFieldTests.cs`, `SaveServiceTests.cs`, `RunResumeTests.cs`, `SaveFileTests.cs`, `SaveSizeTests.cs`, `StatePaceTests.cs`, `WarningTests.cs`, `SavedRunTests.cs`, `ExitSaveTests.cs`, `OpenRunRecordTests.cs`, `RunExitTests.cs` | Sharper proofs of the save. Two comments say what is not proven | 1-90, 1-96, 1-102 to 1-114, stricter |
+| `OldLayoutTests.cs` | Food and wood never go down | 1-101, stricter |
+| `CampTrialMemoryTests.cs`, `CampaignCostTests.cs`, `DrawObserverTests.cs`, `OutcomeCardTests.cs` | One more comparison, an unused member, comments | 1-84, 1-86, 1-91, 1-99 |
+| `CampSitePanelTests.cs` | The main building has one archer in the world, and the line says 1 | 1-74: the old line was a fixed 2 for a world without archers |
+| `PersistenceCopyTable.cs`, `SetupModelTests.cs` | Two new texts | 1-73, 1-76 |
+| `campaign-solo.cjs`, `persistence-surfaces.cjs` | Three pictures are taken in other places | U-148 |
+| `campaign-lan.cjs`, `campaign-window.test.cjs` | The road is held 1.9 s, the list opens before | U-150 |
+| `campaign-headless.cjs` | Between two points after the last audit row only new hits count | U-152, stricter |
+| `camp-headless.cjs`, `persistence/compatibility.cjs` | 70 s and 80 s | U-149 |
+| `survivors-headless.cjs`, `survivors-rendered.cjs`, `camp-solo.cjs`, the drivers `persistence-*.cjs` and `persistence/*.cjs`, and their self-tests | See 1-116 to 1-129 | Stricter, except the ellipsis of 1-116 (U-148) |
+| `gameplay-checks/rendered.cjs`, `lan-checks/scenarios.cjs`, `lan-checks/evidence.cjs`, `headless.cjs`, `selected-tests.cjs`, `scan.cjs` | See 1-130 to 1-138 | Stricter |
+
+### Closing steps
+
+Before the phase ends, these two commands must print `texts=0` and `open=0`:
+
+`node src/godot-game/tools/player-text/scan.cjs`
+
+`node src/godot-game/tools/player-text/scan.cjs --words .planning/phases/09-persistence-and-complete-player-experience/09-18-words.json`
+
 ## Review brief
 
 This part is for a reviewer who knows nothing about the phase.
@@ -644,19 +672,19 @@ The orchestrator split the repairs. Part A holds the lanes Core, Client, LAN and
 
 | ID | Lane | Own number | Severity | Finding | Answer |
 | --- | --- | --- | --- | --- | --- |
-| 1-01 | Core-1 | P3-1 | P3 | After half of the succession draws every save of the run fails | Repaired in `88e144e1`: the row is gone from the check (U-142). Test `Draws_UsedUpByGuests_KeepEverySave`. |
+| 1-01 | Core-1 | P3-1 | P3 | After half of the succession draws every save of the run fails | Repaired in `88e144e1`: the row is gone from the check (U-142). Test `Draws_UsedUpByGuests_KeepEverySave`. Seen red in part B when the row is back. |
 | 1-02 | Core-1 | P3-2 | P3 | An old fall ties a save to the times in the rule files, and the table of dependencies does not say so | Repaired in `88e144e1`: a row in `saves.md`. |
-| 1-03 | Core-1 | P3-3 | P3 | An old item receipt can stop saves after a smaller stash grid (hand-off A-07) | Repaired in `88e144e1`: the cells are compared with the largest grid (U-143). Test `OldAnswer_CellOutsideOfTheGrid_LoadsUpToTheLargestGrid`. |
+| 1-03 | Core-1 | P3-3 | P3 | An old item receipt can stop saves after a smaller stash grid (hand-off A-07) | Repaired in `88e144e1`: the cells are compared with the largest grid (U-143). Test `OldAnswer_CellOutsideOfTheGrid_LoadsUpToTheLargestGrid`. Seen red in part B when the present grid is the limit. |
 | 1-04 | Core-1 | P3-4 | P3 | Origin, main building and ranges of the world are not compared with the files of the save | Repaired in `88e144e1`: a row in `saves.md`. No new check: a changed save harms only its owner. |
 | 1-05 | Core-1 | P3-5 | P3 | A larger save of a later release is called damaged, not "another release" | Repaired in `cc406d02` (U-136) |
 | 1-06 | Core-1 | P3-6 | P3 | Three comments say that a load ends the control | Repaired in `88e144e1`: both comments and the reason in U-104. |
 | 1-07 | Core-1 | P3-7 | P3 | The settings of the run in a crafted save can differ from its files | No change. The finding itself asks for none. The run plays by its files, only the screen shows `settings`, and somebody who can write the hash again can change the files too. |
-| 1-08 | Core-2 | P3-1 | P3 | Two load limits that almost touch make the world step throw | Repaired in `88e144e1`: it divides only between the two limits. Test `Speed_LimitsAlmostTouch_IsCalculated`. |
-| 1-09 | Core-2 | P3-2 | P3 | Half a character in an unknown field can throw into the setup screen | Repaired in `88e144e1`: the row of the setting tells that the file is wrong. The library does throw here. Test `Apply_StrangeTextInTheFile_IsNamedOrKept`. |
-| 1-10 | Core-2 | P3-3 | P3 | An edited file can grow above the size limit and a setting gets the blame | Repaired in `88e144e1`: the letters stay as they are. Same test. |
-| 1-11 | Core-2 | P3-4 | P3 | The refusal of a wrong arrow gravity hides that 0 is allowed | Repaired in `88e144e1`: the host reads 0 to 1000, and for a number just above 0 the range from 0.001. Test `Gravity_Wrong_TellsWhatIsAllowed`. |
-| 1-12 | Core-3 | P3-1 | P3 | A save forgets that the last blow of a hand was a heavy one | Repaired in `88e144e1`: a save holds `Heavy` (U-141). Test `Heavy_SavedAndLoaded_StaysABlowOfItsOwn`. |
-| 1-13 | Core-3 | P3-2 | P3 | A fight scene of the DEBUG build drops the rule files that it was started with | Repaired in `88e144e1`: the fight names its files. Test `Start_WithEditedFiles_NamesThem`. |
+| 1-08 | Core-2 | P3-1 | P3 | Two load limits that almost touch make the world step throw | Repaired in `88e144e1`: it divides only between the two limits. Test `Speed_LimitsAlmostTouch_IsCalculated`. Seen red in part B when it divides by the gap. |
+| 1-09 | Core-2 | P3-2 | P3 | Half a character in an unknown field can throw into the setup screen | Repaired in `88e144e1`: the row of the setting tells that the file is wrong. The library does throw here. Test `Apply_StrangeTextInTheFile_IsNamedOrKept`. Seen red in part B when the library may throw. |
+| 1-10 | Core-2 | P3-3 | P3 | An edited file can grow above the size limit and a setting gets the blame | Repaired in `88e144e1`: the letters stay as they are. Same test. Seen red in part B when the encoder writes letters as numbers. |
+| 1-11 | Core-2 | P3-4 | P3 | The refusal of a wrong arrow gravity hides that 0 is allowed | Repaired in `88e144e1`: the host reads 0 to 1000, and for a number just above 0 the range from 0.001. Test `Gravity_Wrong_TellsWhatIsAllowed`. Seen red in part B when the range hides 0, and 0.0001 gets the wrong one. |
+| 1-12 | Core-3 | P3-1 | P3 | A save forgets that the last blow of a hand was a heavy one | Repaired in `88e144e1`: a save holds `Heavy` (U-141). Test `Heavy_SavedAndLoaded_StaysABlowOfItsOwn`. Seen red in part B when `Heavy` is not saved. |
+| 1-13 | Core-3 | P3-2 | P3 | A fight scene of the DEBUG build drops the rule files that it was started with | Repaired in `88e144e1`: the fight names its files. Test `Start_WithEditedFiles_NamesThem`. Seen red in part B when the fight does not name its files. |
 | 1-14 | Client-1 | P3-1 | P3 | The window cross right after Start still opens the run, and a loaded run is offered as a broken one | Repaired in `d6d0c95b`: from the moment on in which the game ends, no start screen opens a run. The last picture stays. No test: only the engine has this step, and `RunExitTests` holds the state that it asks. |
 | 1-15 | Client-1 | P3-2 | P3 | A disk that hangs leaves no way out of the saving step (A-06, still true) | No change (U-144): the UI contract allows the wait, and a way out would lose the run. |
 | 1-16 | Client-1 | P3-3 | P3 | Small disk work and one full read of the run stay on the main thread | Repaired in `cc406d02` for the record, see 1-22. The rest stays: the rule files and the check of the run are read once at the start, behind the text "Starting…" |
@@ -707,81 +735,81 @@ The orchestrator split the repairs. Part A holds the lanes Core, Client, LAN and
 | 1-61 | Run-4 | P3-2 | P3 | A target that the host still holds can take the place of the only offered one | Repaired in `41a67a87`: what the window does not offer does not keep its only target closed. Test `Opening_HostHoldsWhatIsNotOffered_OpensTheOnlyOne`. |
 | 1-62 | Run-4 | P3-3 | P3 | Leftovers of U-113 and U-115 | Repaired in `41a67a87`: both properties are gone, and the summary is right. |
 | 1-63 | Content-1 | C1-01 | P2 | The list of the players always says "/4 players", but the limit of a run can be 1 to 4 | Repaired in `84325214`: both rows have `{limit}`, filled from the rules of the run, for a guest those of the host (U-139). Checked with a limit of 2 in `ScreenRegression.Roster`. |
-| 1-64 | Content-1 | C1-02 | P3 | `content-chain.cjs` does not renew the second set of pins in `data-camp.cjs` | open, part B |
-| 1-65 | Content-1 | C1-03 | P3 | Two files with equal bytes, of which one changes, get past `CHAIN_AMBIGUOUS` | open, part B |
-| 1-66 | Content-1 | C1-04 | P3 | `content-chain.cjs` forgets what it wrote when a run ends with an error | open, part B |
+| 1-64 | Content-1 | C1-02 | P3 | `content-chain.cjs` does not renew the second set of pins in `data-camp.cjs` | Repaired in `4fa574c6`: both sets are one list. Test "A changed section renews its pin in both data scripts". Seen red with two lists. |
+| 1-65 | Content-1 | C1-03 | P3 | Two files with equal bytes, of which one changes, get past `CHAIN_AMBIGUOUS` | Repaired in `4fa574c6`: an unchanged file with the old bytes stops the chain. Test "A changed file whose old bytes another file still has is refused". Seen red without the rule. |
+| 1-66 | Content-1 | C1-04 | P3 | `content-chain.cjs` forgets what it wrote when a run ends with an error | Repaired in `4fa574c6`: the state is written right after the hashes, also after an error. Test "A run that ends with an error remembers the hash that it wrote". Seen red without it. |
 | 1-67 | Content-1 | C1-05 | P3 | `saves.md` does not say that a new header field must be optional | Repaired in `88e144e1`: section 2 says it, and section 4 speaks only of the content. |
 | 1-68 | Content-1 | C1-06 | P3 | `saves.md` says that a refused save stays on the disk, but the game can delete it | Repaired in `88e144e1`. |
 | 1-69 | Content-1 | C1-07 | P3 | Step 4 of `saves.md` promises a check that does not exist for durability | Repaired in `88e144e1`: section 4 and section 5 name the best durability, and step 4 says what an item size needs. |
-| 1-70 | Content-1 | C1-08 | P3 | The tool for the pages can add a related field, but never takes one away | open, part B |
-| 1-71 | Content-1 | C1-09 | P3 | `content-chain.cjs` takes wrong options without a message | open, part B |
+| 1-70 | Content-1 | C1-08 | P3 | The tool for the pages can add a related field, but never takes one away | Repaired in `4fa574c6`: the tool prints each related field that the notes do not name, and only a missing purpose is accepted. There is none today. Seen red for both parts. |
+| 1-71 | Content-1 | C1-09 | P3 | `content-chain.cjs` takes wrong options without a message | Repaired in `4fa574c6`: `CHAIN_OPTIONS`. Test "A wrong option is refused". Seen red with the old reading. |
 | 1-72 | Content-2 | P2-1 | P2 | The list of players in the HUD always says "/4 players", also when the session takes fewer | Repaired in `84325214`: both rows have `{limit}`, filled from the rules of the run, for a guest those of the host (U-139). Checked with a limit of 2 in `ScreenRegression.Roster`. |
-| 1-73 | Content-2 | P3-1 | P3 | The help of "Zombie start night" promises that no wave comes earlier | open, part B |
-| 1-74 | Content-2 | P3-2 | P3 | "Attached archers 2" is a fixed number | open, part B |
-| 1-75 | Content-2 | P3-3 | P3 | "Press E to reopen the camp" does not follow a changed key in two places | open, part B |
-| 1-76 | Content-2 | P3-4 | P3 | A name of fewer than 40 characters can be refused with "Use at most 40 characters." | open, part B |
-| 1-77 | Content-2 | P3-5 | P3 | The field page names the wrong source for the names of food | open, part B |
-| 1-78 | Content-2 | P3-6 | P3 | Three purposes in the combat page describe the old rule for two weapons | open, part B |
-| 1-79 | Tests-1 | P2-1 | P2 | The sweep of wrong configuration values cannot see a wrong field name | open, part B |
-| 1-80 | Tests-1 | P3-1 | P3 | The guard of the release build does not know the new debug switches | open, part B |
-| 1-81 | Tests-1 | P3-2 | P3 | "Each field has an effect" is claimed too strongly | open, part B |
-| 1-82 | Tests-1 | P3-3 | P3 | A `?.` hides null in the test of a waiting player | open, part B |
-| 1-83 | Tests-1 | P3-4 | P3 | A `?.` hides null after the death of a guest | open, part B |
-| 1-84 | Tests-1 | P3-5 | P3 | `CampaignCostTests.Largest` has no caller | open, part B |
-| 1-85 | Tests-1 | P3-6 | P3 | The comment of a wire test names an old version | open, part B |
-| 1-86 | Tests-1 | P3-7 | P3 | The memory test lost its check against the gatherer | open, part B |
-| 1-87 | Tests-2 | P2-1 | P2 | The case "large part" cannot fail for its own rule | open, part B |
-| 1-88 | Tests-2 | P3-1 | P3 | An error of another kind passes in `Unpack_AnySize_StopsBehindTheLimit` | open, part B |
-| 1-89 | Tests-2 | P3-2 | P3 | `?.` before an assert hides a host without a session | open, part B |
-| 1-90 | Tests-2 | P3-3 | P3 | The changed file in `Leave_DamagedExitSave_CountsAsOlder` is also in the wrong place | open, part B |
-| 1-91 | Tests-2 | P3-4 | P3 | The two lists in `DrawObserverTests` are compared with a copy of themselves | open, part B |
-| 1-92 | Tests-2 | P3-5 | P3 | The page of the fields can list too few choices for a middle row | open, part B |
-| 1-93 | Tests-2 | P3-6 | P3 | A refusal without a fault would count as "loads" | open, part B |
-| 1-94 | Tests-3 | 1 | P2 | The proof of broken roster messages cannot fail for most of its cases | open, part B |
-| 1-95 | Tests-3 | 2 | P3 | The search for hidden portals does not see the packed rule files | open, part B |
-| 1-96 | Tests-3 | 3 | P3 | The cases "quit" and "window" are the same case | open, part B |
-| 1-97 | Tests-3 | 4 | P3 | A test depends on the name of the computer user | open, part B |
-| 1-98 | Tests-3 | 5 | P3 | `?.` before an assert hides a missing value | open, part B |
-| 1-99 | Tests-3 | 6 | P3 | Two comments stand above the wrong member | open, part B |
-| 1-100 | Tests-3 | 7 | P3 | The test of the version before uses number 9, not 10 | open, part B |
-| 1-101 | Tests-3 | 8 | P3 | A loss of food or wood on an old layout would not be seen in a mixed day | open, part B |
-| 1-102 | Tests-4 | 1 | P2 | The unit proof of N-01 in the save service cannot fail | open, part B |
-| 1-103 | Tests-4 | 2 | P2 | Two of the five guest lists are empty before the load, so their check proves nothing | open, part B |
-| 1-104 | Tests-4 | 3 | P2 | The pin of the file list in a save compares the code with itself | open, part B |
-| 1-105 | Tests-4 | 4 | P3 | `?.` in front of an assert hides null | open, part B |
-| 1-106 | Tests-4 | 5 | P3 | An empty expected message checks nothing | open, part B |
-| 1-107 | Tests-4 | 6 | P3 | The time limit of `SaveSizeTests` does not prove the shape of the work | open, part B |
-| 1-108 | Tests-4 | 7 | P3 | The test room has its own copy of the rule for "closed" | open, part B |
-| 1-109 | Tests-4 | 8 | P3 | The members below `run` are not pinned | open, part B |
-| 1-110 | Tests-5 | P2-1 | P2 | The test of broken fields counts a world step that throws as "refused" | open, part B |
-| 1-111 | Tests-5 | P3-1 | P3 | T-02: the check of the food notice says nothing when there is no notice | open, part B |
-| 1-112 | Tests-5 | P3-2 | P3 | The warning test for "master volume 0" has no connection to the volume | open, part B |
-| 1-113 | Tests-5 | P3-3 | P3 | "Each world only once" also passes when no world is sent | open, part B |
-| 1-114 | Tests-5 | P3-4 | P3 | A failed check leaves a worker running | open, part B |
-| 1-115 | Tests-5 | P3-5 | P3 | The review page names a check that does not exist | open, part B |
-| 1-116 | Tests-6 | P2-1 | P2 | `campaign.solo.expanded` cannot pass in a window now | open, part B |
-| 1-117 | Tests-6 | P3-1 | P3 | `persistence.lan.loss` waits 12 s for a menu that comes after 10 s | open, part B |
-| 1-118 | Tests-6 | P3-2 | P3 | `silentRun` leaves sockets open when its start fails, and a late socket error can end the runner | open, part B |
-| 1-119 | Tests-6 | P3-3 | P3 | The held road in `contestedSend` has 2 s now, not 6 s | open, part B |
-| 1-120 | Tests-6 | P3-4 | P3 | No LAN row checks that a guest has no button "Load save" on the defeat screen | open, part B |
-| 1-121 | Tests-6 | P3-5 | P3 | The raised limit of `campaign.headless.lan.orders` has no recorded reason | open, part B |
-| 1-122 | Tests-7 | P3-1 | P3 | A row that fails between the request for a held save and its answer leaves the request behind | open, part B |
-| 1-123 | Tests-7 | P3-2 | P3 | The check for a silent host does not see every guest | open, part B |
-| 1-124 | Tests-7 | P3-3 | P3 | `whole` calls a layer complete of which nothing is drawn | open, part B |
-| 1-125 | Tests-7 | P3-4 | P3 | The picture "saved" accepts any notice | open, part B |
-| 1-126 | Tests-7 | P3-5 | P3 | The end of a manual save does not look at the kind of the save | open, part B |
-| 1-127 | Tests-7 | P3-6 | P3 | The row of the killed game can fail on half a line | open, part B |
-| 1-128 | Tests-7 | P3-7 | P3 | "The list has no line for the stash" is proven by a missing answer in 500 ms | open, part B |
-| 1-129 | Tests-7 | P3-8 | P3 | The chosen row of the target list is not compared with what happened | open, part B |
-| 1-130 | Tests-8 | T8-01 | P2 | A failed start leaves the settings screen open, and reset accepts it | open, part B |
-| 1-131 | Tests-8 | T8-02 | P2 | The LAN window driver cannot leave the settings screen, and passed rows turn red | open, part B |
-| 1-132 | Tests-8 | T8-03 | P3 | `join` of the window driver waits for `ready`, not for the world | open, part B |
-| 1-133 | Tests-8 | T8-04 | P3 | `menu` takes a join that is under way for a run | open, part B |
-| 1-134 | Tests-8 | T8-05 | P3 | A picture of the LAN screen may show the loading screen | open, part B |
-| 1-135 | Tests-8 | T8-06 | P3 | The list of judged single words is stale, and no row runs it | open, part B |
-| 1-136 | Tests-8 | T8-07 | P3 | The scan does not see a key with a wrong first part | open, part B |
-| 1-137 | Tests-8 | T8-08 | P3 | The guard finds a method name inside a longer one | open, part B |
-| 1-138 | Tests-8 | T8-09 | P3 | The smoke accepts E without the list of targets | open, part B |
+| 1-73 | Content-2 | P3-1 | P3 | The help of "Zombie start night" promises that no wave comes earlier | Repaired in `c27d5975`: "The first night with a night wave. An attacked portal still sends zombies before it." |
+| 1-74 | Content-2 | P3-2 | P3 | "Attached archers 2" is a fixed number | Repaired in `c27d5975`: the main building counts its archers as a tower does. `SiteStatus_States_ShowTierHealthAndBenefits` has a world with one archer there, which the old text called 2. |
+| 1-75 | Content-2 | P3-3 | P3 | "Press E to reopen the camp" does not follow a changed key in two places | Repaired in `c27d5975`: the People tab and the bell put the present key into the line. No test without a window reaches these labels. `ControlNames` itself has its tests. |
+| 1-76 | Content-2 | P3-4 | P3 | A name of fewer than 40 characters can be refused with "Use at most 40 characters." | Repaired in `c27d5975`: "This name is too long. Use at most 40 characters." |
+| 1-77 | Content-2 | P3-5 | P3 | The field page names the wrong source for the names of food | Repaired in `c27d5975`: both purposes say that no screen of a run shows the name. |
+| 1-78 | Content-2 | P3-6 | P3 | Three purposes in the combat page describe the old rule for two weapons | Repaired in `c27d5975`: the three purposes name the characters without a player. |
+| 1-79 | Tests-1 | P2-1 | P2 | The sweep of wrong configuration values cannot see a wrong field name | Repaired in `be5b16e0`: the sweep asks for the field that it broke. Seen red when `map-sites.json` names a wrong place. |
+| 1-80 | Tests-1 | P3-1 | P3 | The guard of the release build does not know the new debug switches | Repaired in `be5b16e0`: the guard knows the new switches. Seen red for `KZ_PROFILE_ROOT`; files that the project itself leaves out of a release are not read. |
+| 1-81 | Tests-1 | P3-2 | P3 | "Each field has an effect" is claimed too strongly | Repaired in `be5b16e0`: a field without an effect must stand in a list with two names (`missingEquipment` of the jobs, `equipmentItemRefs` of the zombies). Seen red for a switch that reads another field. |
+| 1-82 | Tests-1 | P3-3 | P3 | A `?.` hides null in the test of a waiting player | Repaired in `bd04b269`: the missing player fails the test. |
+| 1-83 | Tests-1 | P3-4 | P3 | A `?.` hides null after the death of a guest | Repaired in `062ce613` and `bd04b269`: the missing value fails the test. |
+| 1-84 | Tests-1 | P3-5 | P3 | `CampaignCostTests.Largest` has no caller | Repaired in `bd04b269`: the unused member is gone. |
+| 1-85 | Tests-1 | P3-6 | P3 | The comment of a wire test names an old version | Repaired in `062ce613`: the comment names no version. |
+| 1-86 | Tests-1 | P3-7 | P3 | The memory test lost its check against the gatherer | Repaired in `bd04b269`: the memory is compared with the one of the gatherer directly. No separate red run: the new line is a comparison of two values. |
+| 1-87 | Tests-2 | P2-1 | P2 | The case "large part" cannot fail for its own rule | Repaired in `062ce613`, `3bae4a44` and `83e3c0ce`: each case names its own fault, and a part that comes twice is a case. Seen red without the limit of a part and without the check of the order. |
+| 1-88 | Tests-2 | P3-1 | P3 | An error of another kind passes in `Unpack_AnySize_StopsBehindTheLimit` | Repaired in `062ce613`: only the typed fault passes. |
+| 1-89 | Tests-2 | P3-2 | P3 | `?.` before an assert hides a host without a session | Repaired in `bd04b269`: `ShouldNotBeNull` stands before each such assert. |
+| 1-90 | Tests-2 | P3-3 | P3 | The changed file in `Leave_DamagedExitSave_CountsAsOlder` is also in the wrong place | Repaired in `52308428`: the damaged bytes come from the file of the same place, so only they are wrong. Seen red when the hash of the body is not compared. |
+| 1-91 | Tests-2 | P3-4 | P3 | The two lists in `DrawObserverTests` are compared with a copy of themselves | Repaired in `bd04b269`: the comment says that the test pins the lists and cannot see a new screen. `persistence-window.test.cjs` asks that each screen of a window check is in them. |
+| 1-92 | Tests-2 | P3-5 | P3 | The page of the fields can list too few choices for a middle row | Accepted, no change. Only the page for modders can name too few choices for a middle row. The game itself reads the right ones and names them in its refusal. A repair needs notes for each row of each list. |
+| 1-93 | Tests-2 | P3-6 | P3 | A refusal without a fault would count as "loads" | Repaired in `be5b16e0`: a refusal without a fault fails. |
+| 1-94 | Tests-3 | 1 | P2 | The proof of broken roster messages cannot fail for most of its cases | Repaired in `062ce613`: each broken message is asked for by its own fault. Seen red without the check of two equal actors and without the check of the host. |
+| 1-95 | Tests-3 | 2 | P3 | The search for hidden portals does not see the packed rule files | Repaired in `062ce613`: the search leaves the packed rule files out and says why. They are for everybody and hold no place of a portal. |
+| 1-96 | Tests-3 | 3 | P3 | The cases "quit" and "window" are the same case | Repaired in `52308428`: the comment says that both cases take one way here and that nothing in the test closes a window. No new proof. |
+| 1-97 | Tests-3 | 4 | P3 | A test depends on the name of the computer user | Repaired in `062ce613`: the test no longer looks for the name of the user. A path is still found by its slashes. |
+| 1-98 | Tests-3 | 5 | P3 | `?.` before an assert hides a missing value | Repaired in `062ce613` and `bd04b269`: a missing value fails. `CampaignCostTests.SameLookups` and `CampCoherenceTests` keep a null that is meant. |
+| 1-99 | Tests-3 | 6 | P3 | Two comments stand above the wrong member | Repaired in `bd04b269`. |
+| 1-100 | Tests-3 | 7 | P3 | The test of the version before uses number 9, not 10 | Repaired in `062ce613`: the test uses 10. |
+| 1-101 | Tests-3 | 8 | P3 | A loss of food or wood on an old layout would not be seen in a mixed day | Repaired in `52308428` and `3bae4a44`: food and wood never go down in a day on an old layout. Seen red when a moved stack loses one unit. |
+| 1-102 | Tests-4 | 1 | P2 | The unit proof of N-01 in the save service cannot fail | Repaired in `52308428`: the save has a guest with an address and is searched for it. Seen red with an IPv4 and with an IPv6 address in the name of the run. |
+| 1-103 | Tests-4 | 2 | P2 | Two of the five guest lists are empty before the load, so their check proves nothing | Repaired in `52308428`: all five lists have a row before the load. Seen red for two of them that stay after the load. |
+| 1-104 | Tests-4 | 3 | P2 | The pin of the file list in a save compares the code with itself | Repaired in `52308428`: the list of files stands in the test as text. Seen red with two names in another order. |
+| 1-105 | Tests-4 | 4 | P3 | `?.` in front of an assert hides null | Repaired in `52308428`. |
+| 1-106 | Tests-4 | 5 | P3 | An empty expected message checks nothing | Repaired in `52308428`: the three cases name the text of their own fault. |
+| 1-107 | Tests-4 | 6 | P3 | The time limit of `SaveSizeTests` does not prove the shape of the work | Repaired in `52308428`: four times the rows may take at most 8 times as long, between the growth of a line (4) and of a square (16). Seen red for piles and for the dead with a list in the place of a set. The case for people has no red run of its own. |
+| 1-108 | Tests-4 | 7 | P3 | The test room has its own copy of the rule for "closed" | Repaired in `80845ecb`: `RunExit.Ended` is the one rule for both. Seen red for a new run and for a load while another save runs. |
+| 1-109 | Tests-4 | 8 | P3 | The members below `run` are not pinned | Repaired in `52308428`: `SavedRunShapeTests` pins the members below `run`. Seen red with one more field. |
+| 1-110 | Tests-5 | P2-1 | P2 | The test of broken fields counts a world step that throws as "refused" | Repaired in `52308428`: a world step that throws fails the test and is no refusal. Seen red without the check of the counter. |
+| 1-111 | Tests-5 | P3-1 | P3 | T-02: the check of the food notice says nothing when there is no notice | Repaired in `bd04b269`: the missing notice fails the test (T-02). |
+| 1-112 | Tests-5 | P3-2 | P3 | The warning test for "master volume 0" has no connection to the volume | Repaired in `52308428`: the comment says that the warning takes no sound setting, so the test cannot prove more. No new proof. Nobody has looked at a window with volume 0. |
+| 1-113 | Tests-5 | P3-3 | P3 | "Each world only once" also passes when no world is sent | Repaired in `52308428`: the number of sent worlds is exact. Seen red with another pace. |
+| 1-114 | Tests-5 | P3-4 | P3 | A failed check leaves a worker running | Repaired in `52308428`: the worker ends with the test. |
+| 1-115 | Tests-5 | P3-5 | P3 | The review page names a check that does not exist | Repaired in this page: the row of `SurvivorsDeathTests.cs` names the helper only. `JoinDrawTests` checks the draw. |
+| 1-116 | Tests-6 | P2-1 | P2 | `campaign.solo.expanded` cannot pass in a window now | Repaired in `d9ca4320` and `1eac3c09` (U-148). `settledView` accepts an ellipsis only on a long text of the inspection and only in the panels of U-129. A dry run without a window then found five more faults of the long texts in the game and two places of the driver. All are repaired. Seen red for each part of the rule. **The row did not run in a window**. |
+| 1-117 | Tests-6 | P3-1 | P3 | `persistence.lan.loss` waits 12 s for a menu that comes after 10 s | Repaired in `d9ca4320`: the row waits 20 s for the menu. The dry run passes. Not run in a window. |
+| 1-118 | Tests-6 | P3-2 | P3 | `silentRun` leaves sockets open when its start fails, and a late socket error can end the runner | Repaired in `d9ca4320`: both sockets close, and the first error is told. Seen red without the message. |
+| 1-119 | Tests-6 | P3-3 | P3 | The held road in `contestedSend` has 2 s now, not 6 s | Repaired in `d9ca4320`: the road is held 1.9 s, and the list of the guest is open before (U-150). Seen red with 6 s. Not run in a window. |
+| 1-120 | Tests-6 | P3-4 | P3 | No LAN row checks that a guest has no button "Load save" on the defeat screen | Repaired in `d9ca4320`: the row fails when a guest has "Load save". The dry run passes. Not run in a window. |
+| 1-121 | Tests-6 | P3-5 | P3 | The raised limit of `campaign.headless.lan.orders` has no recorded reason | No fault: 110 s is what the rule gives, because it rounds up to 10 s (U-149, T-03). |
+| 1-122 | Tests-7 | P3-1 | P3 | A row that fails between the request for a held save and its answer leaves the request behind | Repaired in `d9ca4320`: the request goes away first. Seen red without it. |
+| 1-123 | Tests-7 | P3-2 | P3 | The check for a silent host does not see every guest | Repaired in `d9ca4320`: it reads every guest of the group, and each expected silence has an end (U-150). Seen red for a guest that ended, for an open end and for a silence of an older row. |
+| 1-124 | Tests-7 | P3-3 | P3 | `whole` calls a layer complete of which nothing is drawn | Repaired in `d9ca4320`: "draws nothing". Seen red without it. |
+| 1-125 | Tests-7 | P3-4 | P3 | The picture "saved" accepts any notice | Repaired in `d9ca4320`: the picture needs the notice "Saved". The dry run passes. Not run in a window. |
+| 1-126 | Tests-7 | P3-5 | P3 | The end of a manual save does not look at the kind of the save | Repaired in `d9ca4320`: the kind must be a manual save. The dry run passes. Not run in a window. |
+| 1-127 | Tests-7 | P3-6 | P3 | The row of the killed game can fail on half a line | Repaired in `d9ca4320`: only whole lines count. Seen red with the last line. |
+| 1-128 | Tests-7 | P3-7 | P3 | "The list has no line for the stash" is proven by a missing answer in 500 ms | Repaired in `d9ca4320`: the game gets 30 frames for the line, and its answer must still be missing. |
+| 1-129 | Tests-7 | P3-8 | P3 | The chosen row of the target list is not compared with what happened | Repaired in `d9ca4320`: the row names the panel that must open for the chosen kind. Seen red with another one. Not run in a window. |
+| 1-130 | Tests-8 | T8-01 | P2 | A failed start leaves the settings screen open, and reset accepts it | Repaired in `2c813fee`: `backToMenu` leaves settings, pages and runs, and the menu must show. Seen red for the settings and for a field that takes the first Escape. Not run in a window. |
+| 1-131 | Tests-8 | T8-02 | P2 | The LAN window driver cannot leave the settings screen, and passed rows turn red | Repaired in `2c813fee`: `wayOut` knows the settings. Seen red without them. Not run in a window. |
+| 1-132 | Tests-8 | T8-03 | P3 | `join` of the window driver waits for `ready`, not for the world | Repaired in `2c813fee`: the join waits for the world of the run. Not run in a window. |
+| 1-133 | Tests-8 | T8-04 | P3 | `menu` takes a join that is under way for a run | Repaired in `2c813fee`: Cancel comes before the run. Seen red in the other order. Not run in a window. |
+| 1-134 | Tests-8 | T8-05 | P3 | A picture of the LAN screen may show the loading screen | Repaired in `2c813fee`: such a picture must name its screen. Seen red when the loading screen is allowed. Not run in a window. |
+| 1-135 | Tests-8 | T8-06 | P3 | The list of judged single words is stale, and no row runs it | Repaired in `2c813fee`: five names of nodes are judged, and the list is complete. The command stands below under "Closing steps" |
+| 1-136 | Tests-8 | T8-07 | P3 | The scan does not see a key with a wrong first part | Repaired in `2c813fee`: an id of the catalog is a key whatever its first part is. Seen red without the rule. |
+| 1-137 | Tests-8 | T8-08 | P3 | The guard finds a method name inside a longer one | Repaired in `2c813fee`: only the whole word counts. Seen red with the old search. |
+| 1-138 | Tests-8 | T8-09 | P3 | The smoke accepts E without the list of targets | Repaired in `2c813fee`: E must show the list with the camp in its first row. `basic.headless` has it. |
 
 #### Full texts
 
