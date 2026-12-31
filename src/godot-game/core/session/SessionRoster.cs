@@ -61,7 +61,8 @@ internal sealed class SessionRoster
 
     /// <summary>
     /// Moves the survivor of a silent player to its new connection, see <see cref="SessionEntry.Replace"/>. What the
-    /// old connection held ends with its lease: the bag closes and the bow goes down.
+    /// old connection held ends with its lease: the bag closes and the bow goes down. The run remembers the survivor in
+    /// the same step, because the new connection can end before it plays, and then nothing else would tell it.
     /// </summary>
     internal bool Replace(string oldBindingId, string bindingId, string actorId, string label)
     {
@@ -86,6 +87,12 @@ internal sealed class SessionRoster
                                     actorId: actorId, label: label)), population: population))
             {
                 return false;
+            }
+
+            if (old.Ready)
+            {
+                _owner.Persistence.Links = _owner.Persistence.Links.With(player: old.Actor.PlayerId,
+                        survivor: held.SurvivorId);
             }
 
             Forget(bindingId: oldBindingId);

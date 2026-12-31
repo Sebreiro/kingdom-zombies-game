@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
@@ -84,14 +85,89 @@ public sealed class LanGuardTests
         SurvivorsDeathTests.Remember(session: session, player: "other", survivor: "survivor-02");
         foreach (string player in new[] { "other", "owner" })
         {
-            session.AddParticipant(bindingId: player, playerId: player, actorId: player + "-actor", label: player)
-                    .ShouldBeTrue();
+            Enter(session: session, player: player);
         }
 
-        (session.Population.FindLivingControl(bindingId: "owner").ShouldNotBeNull().SurvivorId is "survivor-02")
-                .ShouldBeFalse();
+        (Survivor(session: session, binding: "owner") is "survivor-02").ShouldBeFalse();
         session.RemoveParticipant(bindingId: "owner").ShouldBeTrue();
         session.Persistence.Links.Find(player: "owner").ShouldBe(expected: "survivor-02");
+    }
+
+    /// <summary>
+    /// A player comes back over a new connection, and this one ends too before the world is ready there: it breaks, the
+    /// player cancels, or the join takes too long. The run still knows the survivor of this player, and so does a save
+    /// that is made afterwards. The run knows it from the replacement only, because the player never left before.
+    /// </summary>
+    [Theory]
+    [InlineData("broken", false)]
+    [InlineData("broken", true)]
+    [InlineData("cancelled", false)]
+    [InlineData("cancelled", true)]
+    [InlineData("late", false)]
+    [InlineData("late", true)]
+    public void Return_EndsBeforeItPlays_KeepsTheSurvivor(string end, bool saved)
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        string own = Survivor(session: session, binding: room.Enter(sender: 2).BindingId);
+        session.Persistence.Links.Find(player: "guest2").ShouldBeNull();
+        room.Time += 2001;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        room.Exchange(sender: 5, guest: back);
+        room.Receive(sender: 5);
+        room.Host.Link.Peers.ShouldHaveSingleItem().Value.Ready.ShouldBeFalse();
+        Survivor(session: session, binding: room.Host.Link.Peers[key: 5].BindingId).ShouldBe(expected: own);
+        if (end is "broken")
+        {
+            room.HostPort.PeerGenerations[key: 5] = "";
+        }
+        else if (end is "cancelled")
+        {
+            back.RequestClose();
+        }
+
+        room.Receive(sender: 5, elapsed: end is "late" ? 30_000 : 0);
+        session.Snapshot.Participants.ShouldHaveSingleItem().BindingId.ShouldBe(expected: "local");
+        room = saved ? new SurvivorsPublicationTests.Room(saved: SavedRun.FromBody(json: SavedRunTests.Body(
+                session: session))) : room;
+        FoundationCoordinator again = room.Enter(sender: 7, player: "guest2");
+        again.Entry.ShouldBe(expected: EntryKind.Returned);
+        Survivor(session: room.Host.Session.ShouldNotBeNull(), binding: again.BindingId).ShouldBe(expected: own);
+    }
+
+    /// <summary>
+    /// The host saves while a guest still loads the world. The save says the same as the run does when this guest gives
+    /// up: a player who comes back over a new connection has its own survivor, and a player who got another one for
+    /// this visit still has the one that the run remembered. A guest who plays has the one that it controls.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Save_WhileAGuestLoads_SaysWhatTheRunKnows(bool returning)
+    {
+        FoundationSession session = CampDefeatTests.Away();
+        Enter(session: session, player: "other");
+        session.MarkReady(bindingId: "other").ShouldBeTrue();
+        string taken = Survivor(session: session, binding: "other");
+        if (!returning)
+        {
+            SurvivorsDeathTests.Remember(session: session, player: "owner", survivor: taken);
+        }
+
+        Enter(session: session, player: "owner");
+        string own = returning ? Survivor(session: session, binding: "owner") : taken;
+        if (returning)
+        {
+            session.MarkReady(bindingId: "owner").ShouldBeTrue();
+            SessionEntry.Replace(session: session, oldBindingId: "owner", bindingId: "again", actorId: "again-actor",
+                    label: "Again").ShouldBeTrue();
+        }
+
+        SessionLinks saved = RunResumeTests.Open(session: session).Persistence.Links;
+        session.RemoveParticipant(bindingId: returning ? "again" : "owner").ShouldBeTrue();
+        SessionLinks live = session.Persistence.Links;
+        (saved.Find(player: "owner"), live.Find(player: "owner")).ShouldBe(expected: (own, own));
+        saved.Find(player: "other").ShouldBe(expected: taken);
     }
 
     /// <summary>
@@ -119,5 +195,16 @@ public sealed class LanGuardTests
         room.Host.Update(elapsedMilliseconds: 0);
         room.Host.Snapshot.ShouldNotBeNull().Participants.Select(selector: row => row.Label).ShouldBe(
                 expected: ["Host", "Known name"]);
+    }
+
+    private static void Enter(FoundationSession session, string player)
+    {
+        session.AddParticipant(bindingId: player, playerId: player, actorId: player + "-actor", label: player)
+                .ShouldBeTrue();
+    }
+
+    private static string Survivor(FoundationSession session, string binding)
+    {
+        return session.Population.FindLivingControl(bindingId: binding).ShouldNotBeNull().SurvivorId;
     }
 }

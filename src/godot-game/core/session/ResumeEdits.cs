@@ -46,8 +46,9 @@ internal static class ResumeEdits
     }
 
     /// <summary>
-    /// Adds the survivors of the guests, and the one of the old host when another player loads the run. The new host
-    /// takes part itself, so it needs no entry.
+    /// Adds the survivors of the guests, and the one of the old host when another player loads the run. A guest that
+    /// was still loading controlled nobody yet, so what the run knew of it stays. The new host takes part itself, so
+    /// it needs no entry.
     /// </summary>
     private static (SessionLinks links, string? survivor) Remember(RunSnapshotDocument document, string playerId)
     {
@@ -55,7 +56,7 @@ internal static class ResumeEdits
                 IsHost(binding: row.BindingId));
         bool same = StringComparer.Ordinal.Equals(x: host?.PlayerId, y: playerId);
         IEnumerable<SnapshotParticipantData> players = document.Participants.Where(predicate: row =>
-                !IsHost(binding: row.BindingId)).OrderBy(keySelector: row => row.Slot);
+                row.Ready && !IsHost(binding: row.BindingId)).OrderBy(keySelector: row => row.Slot);
         SessionLinks links = (host is null || same ? players : players.Append(element: host)).Aggregate(
                 seed: SessionLinks.Restore(rows: document.Links), func: (known, row) =>
                         LastSurvivor(document: document, binding: row.BindingId) is { } survivor

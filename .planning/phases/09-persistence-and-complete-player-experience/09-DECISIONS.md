@@ -1369,3 +1369,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** take the text out again; correct the number
 - **Chosen:** the second. `84325214` added `notice.world-stopped`, the notice for a world that stands still, and the game shows it. No other text was added. The comparison of all `camp.` texts in the same test did not change
 - **Follow-up:** none
+
+## U-154: The run remembers a survivor when its player gets a new connection, and never for a guest that still loads
+
+- **Step:** execute 09-22, task 3, round 2
+- **Kind:** design
+- **Question or problem:** Since the repair of 1-44 a player whose replacement ended before it was ready was forgotten (2-01, 2-11). A save that was made during a join held the survivor of this visit, but the live run kept the older one (2-02, 2-12)
+- **Options:** write the link again for each guest that leaves; write it at the replacement and take only guests who play into a save
+- **Chosen:** the second. One rule holds in the live run and in a save: a player who never came into the run controlled nobody. The link of a player who played is written in the step that moves its survivor. The form of the save does not change
+- **Follow-up:** none
