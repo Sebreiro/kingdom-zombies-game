@@ -68,12 +68,6 @@ internal sealed class FoundationDrawObserver
     private Node2D? _world;
     private bool _crosshair;
     private string? _checkpoint;
-    private static readonly string[] _controlPaths = ["Menu/Start", "Menu/Host", "Menu/Load", "Menu/Join",
-        "Menu/Settings", "Menu/Quit", "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error",
-        "Browser/Refresh", "Browser/Address", "Browser/JoinAddress", "Browser/Footer/JoinSession",
-        "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail",
-        "Browser/Summary", "Browser/Scroll", "Roster/Header", "Roster/Player1", "Roster/Player2", "Roster/Player3",
-        "Roster/Player4", "Hint"];
     private string Directory => _directory ?? throw new InvalidDataException(message: "DRAW_DIRECTORY");
 
     private void Draw()
@@ -150,29 +144,34 @@ internal sealed class FoundationDrawObserver
     {
         _gateway.RequireThread();
         _controls.Clear();
-        foreach (string path in _controlPaths)
+        foreach (string path in DrawLayers.Controls)
         {
             ObserveControl(path: path);
         }
 
+        var texts = new List<string>();
         foreach (Node child in _root.GetNode<Control>(path: "Browser/Scroll/Rows").GetChildren())
         {
             if (child is Control control)
             {
-                ObserveControl(path: _root.GetPathTo(node: control).ToString());
+                string row = _root.GetPathTo(node: control).ToString();
+                ObserveControl(path: row);
+                texts.Add(item: row + "/Box");
             }
         }
 
-        if (!_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
-                || phase.ValueKind is not JsonValueKind.Object)
-        {
-            return;
-        }
+        Walk(layers: texts);
+        Walk(layers: _sample.TryGetProperty(propertyName: "survivors", value: out JsonElement run)
+                && run.ValueKind is JsonValueKind.Object ? DrawLayers.Run : DrawLayers.Start);
+    }
 
+    /// <summary>Records each visible text, button and field below some nodes. A node that is not there is passed
+    /// over.</summary>
+    private void Walk(IReadOnlyList<string> layers)
+    {
+        _gateway.RequireThread();
         var remaining = new Stack<Node>();
-        foreach (string layer in new[] { "RunHud", "AlarmSign", "InventoryWorkspace", "SpectatorCard",
-                "DamageTint", "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap",
-                "MapStrip", "RallyPanel", "RallyNotice", "OutcomeCard", "TargetSelector", "DefeatScreen" })
+        foreach (string layer in layers)
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -184,10 +183,7 @@ internal sealed class FoundationDrawObserver
         {
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
-                            || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint" or "MapStrip"
-                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "TargetSelector"
-                                    or "DefeatScreen"
-                                    or "Surface"))
+                            || DrawLayers.Areas.Contains(item: control.Name.ToString())))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());
             }
@@ -379,7 +375,8 @@ internal sealed class FoundationDrawObserver
         _gateway.RequireThread();
         using Image image = _root.GetViewport().GetTexture().GetImage();
         string file = Path.Combine(path1: Directory, path2: _checkpoint + ".png");
-        if (File.Exists(path: file) || image.GetWidth() != 1280 || image.GetHeight() != 720
+        if (File.Exists(path: file) || image.GetSize() != _root.GetWindow().Size
+                || !DrawLayers.Accepts(width: image.GetWidth(), height: image.GetHeight())
                 || image.SavePng(path: file) != Error.Ok)
         {
             throw new InvalidDataException(message: "DRAW_IMAGE");
@@ -418,6 +415,8 @@ internal sealed class FoundationDrawObserver
             checkpoint = _checkpoint,
             width,
             height,
+            imageWidth = _root.GetWindow().Size.X,
+            imageHeight = _root.GetWindow().Size.Y,
             actors = _actors,
             controls = _controls,
             focused,

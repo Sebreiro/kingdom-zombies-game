@@ -68,25 +68,36 @@ function windowPosition(slot){
 }
 // The outer window bounds a slot needs: the frame beside and below the client area, a 300 percent caption above.
 const WINDOW_FRAME=24,WINDOW_CAPTION=120,WINDOW_DESKTOP=Object.freeze([2700,1780]);
-function slotBounds(slot){
+// The two sizes of a window. The large one covers the other slots, so it lives alone.
+const WINDOW_SIZES=Object.freeze([[1280,720],[1920,1080]].map(size=>Object.freeze(size)));
+function windowSize(wanted){
+  if(wanted===undefined||wanted===null)return WINDOW_SIZES[0];
+  const size=WINDOW_SIZES.find(([width,height])=>Array.isArray(wanted)&&wanted.length===2&&wanted[0]===width&&wanted[1]===height);
+  requireTrue(size,'WINDOW_SIZE '+JSON.stringify(wanted));return size;
+}
+function requireSizeAlone(size,living=liveSlots.size,large=[...liveSlots.keys()].some(claim=>claim.size!==WINDOW_SIZES[0])){
+  requireTrue(!living||size===WINDOW_SIZES[0]&&!large,'WINDOW_SIZE_ALONE');
+}
+function slotBounds(slot,[width,height]=WINDOW_SIZES[0]){
   const [x,y]=windowPosition(slot).split(',').map(Number);
-  return {left:x-WINDOW_FRAME,top:y-WINDOW_CAPTION,right:x+1280+WINDOW_FRAME,bottom:y+720+WINDOW_FRAME};
+  return {left:x-WINDOW_FRAME,top:y-WINDOW_CAPTION,right:x+width+WINDOW_FRAME,bottom:y+height+WINDOW_FRAME};
 }
 // desktop is the driver's virtual screen [left, top, width, height] in physical pixels. A slot that does not fit
 // would start its peer partly off-screen, and its clicks would fail later as DRIVER_MOUSE_POINT_NOT_OWNED.
-function requireSlotsFit(desktop,slots){
+function requireSlotsFit(desktop,slots,size=WINDOW_SIZES[0]){
   requireTrue(Array.isArray(desktop)&&desktop.length===4&&desktop.every(Number.isSafeInteger)&&desktop[2]>0&&desktop[3]>0,
     'WINDOW_SLOT_DESKTOP_UNREAD '+JSON.stringify(desktop));
   const [left,top,width,height]=desktop;
-  for(const slot of slots){const bounds=slotBounds(slot);
+  for(const slot of slots){const bounds=slotBounds(slot,size);
     requireTrue(bounds.left>=left&&bounds.top>=top&&bounds.right<=left+width&&bounds.bottom<=top+height,
       'WINDOW_SLOT_DESKTOP required='+WINDOW_DESKTOP.join('x')+' actual='+width+'x'+height+' origin='+left+','+top+
       ' slot='+slot+' needs='+bounds.left+','+bounds.top+','+bounds.right+','+bounds.bottom);}
 }
-function claimWindowSlot(cover=null){
+function claimWindowSlot(cover=null,size=WINDOW_SIZES[0]){
+  requireSizeAlone(size);
   const held=[...liveSlots.values()],slot=windowSlot(new Set(held),WINDOW_SLOTS.length,cover);
   requireTrue(held.filter(value=>value===slot).length<=1,'WINDOW_SLOT_COVERED_TWICE '+slot);
-  const claim={slot};liveSlots.set(claim,claim.slot);
+  const claim={slot,size};liveSlots.set(claim,claim.slot);
   claim.release=()=>liveSlots.delete(claim);
   return claim;
 }
@@ -97,21 +108,21 @@ function launch(context,role,port,retainedRoot=null){
   const profileFile=path.join(profileRoot,"profiles.json");
   if(!fs.existsSync(profileFile)){const id=crypto.randomUUID().replaceAll("-","");fs.writeFileSync(profileFile,JSON.stringify({schema:1,selected:id,profiles:[{id,name:"Player 1",ordinal:1}]}));}
   const profile=JSON.parse(fs.readFileSync(profileFile)).selected;
-  const window=context.rendered?claimWindowSlot(context.coverSlot??null):null;
-  const args=context.rendered?['--path',context.project??path.join(context.root,'src/godot-game/game'),'--rendering-method','gl_compatibility','--resolution','1280x720',
+  const size=context.rendered?windowSize(context.windowSize):null,window=size?claimWindowSlot(context.coverSlot??null,size):null;
+  const args=context.rendered?['--path',context.project??path.join(context.root,'src/godot-game/game'),'--rendering-method','gl_compatibility','--resolution',size.join('x'),
     '--position',windowPosition(window.slot)]
     :['--headless','--path',context.project??path.join(context.root,'src/godot-game/game')];
   fs.mkdirSync(folders.APPDATA);
   let attestation,child;
   try{
     attestation=context.beforeGame?.(role,directory,engine);
-    child=spawn(engine,args,{cwd:context.root,windowsHide:!context.rendered,
+    child=(context.startGame??spawn)(engine,args,{cwd:context.root,windowsHide:!context.rendered,
       env:{...(attestation?.env??context.env),...folders,KZ_LAN_NONCE:context.nonce,KZ_LAN_OUTPUT:directory,KZ_LAN_RUN_ROOT:context.runRoot??context.directory,
         KZ_LAN_ROLE:role,KZ_LAN_INPUT_DRIVER:context.rendered?"declared-per-event-external-driver":"synthetic-native-ParseInputEvent",KZ_LAN_PORT:String(port)},stdio:['ignore','pipe','pipe']});
   }catch(error){window?.release();throw error;}
   if(window){child.once('exit',window.release);child.once('error',window.release);}
   context.watchChild?.(child,attestation);
-  const peer={role,directory,profile,profileRoot,child,pid:child.pid,windowSlot:window?.slot??null,sequence:0,output:'',exit:null,error:null,budget:context.budget};
+  const peer={role,directory,profile,profileRoot,child,pid:child.pid,windowSlot:window?.slot??null,windowSize:size,sequence:0,output:'',exit:null,error:null,budget:context.budget};
   child.stdout.on('data',bytes=>peer.output+=bytes);child.stderr.on('data',bytes=>peer.output+=bytes);
   child.once('error',error=>peer.error=error);require('./terminal.cjs').track(peer,context);
   fs.writeFileSync(path.join(directory,'launch.json'),JSON.stringify({role,profile,pid:child.pid,port,headless:!context.rendered,
@@ -489,5 +500,5 @@ async function observed(context,item){
     launch:ref(path.join(directory,peer.role,'launch.json')),log:ref(path.join(directory,peer.role,'console.log')),
     frames:ref(path.join(directory,peer.role,'frames.ndjson'))}))};
 }
-module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
+module.exports={WINDOW_SLOTS,WINDOW_DESKTOP,windowSlot,windowPosition,windowSize,requireSizeAlone,slotBounds,requireSlotsFit,claimWindowSlot,tracer,observed,frames,coherent,holdStart,idleWindow,allocatePort,launch,waitFor,input,key,activate,actor,cleanup,leave,stop,
   matchingRoster,prepareProject,copyProject,startGame,inRun,joinShown,pressJoin};

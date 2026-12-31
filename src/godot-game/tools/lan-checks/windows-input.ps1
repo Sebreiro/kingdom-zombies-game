@@ -1,5 +1,7 @@
 param([Parameter(Mandatory=$true)][string]$OwnedPids,
-      [Parameter(Mandatory=$true)][string]$Nonce)
+      [Parameter(Mandatory=$true)][string]$Nonce,
+      [ValidateSet(1280,1920)][int]$Width=1280,
+      [ValidateSet(720,1080)][int]$Height=720)
 $ErrorActionPreference = 'Stop'
 [Console]::InputEncoding = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -195,7 +197,7 @@ function Drop-Held($Request) {
 }
 function Move-OwnedPointer([int]$SubjectId,[IntPtr]$Target,[int]$X,[int]$Y) {
     if ([LanDesktop]::GetForegroundWindow() -ne $Target) { throw 'DRIVER_MOUSE_FOCUS' }
-    if ($X -lt 0 -or $X -ge 1280 -or $Y -lt 0 -or $Y -ge 720) { throw 'DRIVER_MOUSE_BOUNDS' }
+    if ($X -lt 0 -or $X -ge $Width -or $Y -lt 0 -or $Y -ge $Height) { throw 'DRIVER_MOUSE_BOUNDS' }
     $point=[LanDesktop+Point]::new(); $point.X=$X; $point.Y=$Y
     if (-not [LanDesktop]::ClientToScreen($Target,[ref]$point)) { throw 'DRIVER_MOUSE_POINT' }
     [uint32]$pointOwner=0
@@ -220,7 +222,7 @@ try {
             $subjectId=[int]$request.pid
             $window=Get-OwnedWindow $subjectId
             $client=[LanDesktop+Rect]::new()
-            if (-not [LanDesktop]::GetClientRect($window,[ref]$client) -or $client.R-$client.L-ne1280 -or $client.B-$client.T-ne720) { throw 'DRIVER_PHYSICAL_CLIENT_RESOLUTION' }
+            if (-not [LanDesktop]::GetClientRect($window,[ref]$client) -or $client.R-$client.L-ne$Width -or $client.B-$client.T-ne$Height) { throw 'DRIVER_PHYSICAL_CLIENT_RESOLUTION' }
             $method=[string]$request.method
             switch ($request.action) {
                 'probe' { }
@@ -253,7 +255,7 @@ try {
                     if ([LanDesktop]::GetForegroundWindow() -ne $window) { throw 'DRIVER_MOUSE_FOCUS' }
                     $point=[LanDesktop+Point]::new();$point.X=[int]$request.x;$point.Y=[int]$request.y
                     $rect=[LanDesktop+Rect]::new()
-                    if (-not [LanDesktop]::GetClientRect($window,[ref]$rect) -or $rect.R-ne1280 -or $rect.B-ne720 -or $point.X-lt0 -or $point.X-ge1280 -or $point.Y-lt0 -or $point.Y-ge720) { throw 'DRIVER_MOUSE_BOUNDS' }
+                    if (-not [LanDesktop]::GetClientRect($window,[ref]$rect) -or $rect.R-ne$Width -or $rect.B-ne$Height -or $point.X-lt0 -or $point.X-ge$Width -or $point.Y-lt0 -or $point.Y-ge$Height) { throw 'DRIVER_MOUSE_BOUNDS' }
                     if (-not [LanDesktop]::ClientToScreen($window,[ref]$point) -or -not [LanDesktop]::SetCursorPos($point.X,$point.Y)) { throw 'DRIVER_MOUSE_POINT' }
                     [uint32]$pointOwner=0
                     [void][LanDesktop]::GetWindowThreadProcessId([LanDesktop]::GetAncestor([LanDesktop]::WindowFromPoint($point),2),[ref]$pointOwner)

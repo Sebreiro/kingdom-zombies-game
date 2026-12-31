@@ -31,6 +31,18 @@ test('parallel PNG validation keeps observations responsive and preserves exact 
   try{assert.deepEqual(await parallel.validate(file),expected,'closed workers can be created for a later invocation');}
   finally{await parallel.close();}
 });
+test('a picture passes only with the size that is asked for, also through the worker',async t=>{
+  const parallel=require('./png-worker.cjs'),{png}=require('./runner-fixture.cjs'),{validate}=require('./png.cjs');
+  const directory=control('png-size-control-');t.after(()=>remove(directory));
+  const small=path.join(directory,'small.png'),large=path.join(directory,'large.png');
+  fs.writeFileSync(small,png());fs.writeFileSync(large,png(1920,1080));
+  assert.throws(()=>validate(large));assert.throws(()=>validate(small,1920,1080));
+  assert.equal(validate(large,1920,1080).width,1920);
+  try{
+    assert.equal((await parallel.validate(large,1920,1080)).width,1920);assert.equal((await parallel.validate(small)).width,1280);
+    await assert.rejects(parallel.validate(large));await assert.rejects(parallel.validate(small,1920,1080));
+  }finally{await parallel.close();}
+});
 test('draw timing requires an inclusive conservative external-clock bound',()=>{
   const moduleFile=__dirname+'/evidence.cjs';
   const evaluate=fs.existsSync(moduleFile)?require(moduleFile).timing:null;

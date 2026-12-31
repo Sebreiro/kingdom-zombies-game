@@ -6,11 +6,11 @@ const {RefusalMs}=require('../gameplay-checks/desktop-lock.cjs');
 const {acquireLock}=require('../gameplay-checks/check.cjs'),{select}=require('./check.cjs');
 const workspace=require('../workspace-paths.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-function png(){
+function png(width=1280,height=720){
   const {crc}=require('./png.cjs');
   function chunk(type,bytes){const head=Buffer.alloc(8),tail=Buffer.alloc(4);head.writeUInt32BE(bytes.length);head.write(type,4);tail.writeUInt32BE(crc(Buffer.concat([Buffer.from(type),bytes])));return Buffer.concat([head,bytes,tail]);}
-  const header=Buffer.alloc(13);header.writeUInt32BE(1280);header.writeUInt32BE(720,4);header[8]=8;header[9]=2;
-  const raw=Buffer.alloc(720*(1+1280*3));for(let y=0;y<720;y++)for(let x=0;x<1280;x++)raw[y*(1+1280*3)+1+x*3]=x%255;
+  const header=Buffer.alloc(13);header.writeUInt32BE(width);header.writeUInt32BE(height,4);header[8]=8;header[9]=2;
+  const raw=Buffer.alloc(height*(1+width*3));for(let y=0;y<height;y++)for(let x=0;x<width;x++)raw[y*(1+width*3)+1+x*3]=x%255;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',header),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
 }
 function fixture(directory){

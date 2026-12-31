@@ -90,7 +90,7 @@ const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', co
 // must be whole.
 const textLayers = new RegExp('^(?!CampaignMap/Body/Picture/Player_\\d+$)(?:(?:RunHud|AlarmSign|InventoryWorkspace'
   + '|SpectatorCard|ControlTransferred|CampWindow|SitePanel|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard'
-  + '|TargetSelector|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
+  + '|TargetSelector|DefeatScreen|RunMenu|Load|Setup|Joining|Notices)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -264,9 +264,9 @@ function settledView(draw) {
   });
 }
 
-async function open(context, roles, prepare = null) {
+async function open(context, roles, prepare = null, {windowSize} = {}) {
   assert.equal(process.platform, 'win32', 'saved physical procedure needs Windows');
-  const state = await native.open(context, true);
+  const state = await native.open(windowSize ? {...context, windowSize} : context, true);
   try {
     await prepare?.(state);
     for (const role of roles) await native.launch(state, role);
@@ -571,6 +571,12 @@ async function close(state) {
   native.ended(state);
 }
 
+// The game counts in 1280x720 at both sizes of its window. Only the picture is larger, by the size of the window.
+function requireSize(peer, draw) {
+  assert.deepEqual([draw.width, draw.height], [1280, 720], 'the numbers of the draw');
+  assert.deepEqual([draw.imageWidth, draw.imageHeight], [...peer.windowSize ?? [1280, 720]], 'the size of the picture');
+}
+
 async function picture(state, peer, label, predicate, minimumFrame = 0) {
   const current = await committed(peer, predicate, label, minimumFrame);
   const {state: draw, image} = await render.capture(state, peer, label);
@@ -581,8 +587,7 @@ async function picture(state, peer, label, predicate, minimumFrame = 0) {
   assert.equal(draw.bindingId, current.bindingId);
   assert(draw.input.survivors.Revision >= current.input.survivors.Revision && predicate(draw.input, draw),
     label + ' changed before its image');
-  assert.equal(draw.width, 1280);
-  assert.equal(draw.height, 720);
+  requireSize(peer, draw);
   assert.match(image.sha256, /^[\da-f]{64}$/);
   return {draw, image};
 }
@@ -644,7 +649,7 @@ async function drag(state, peer, from, to, held = async () => null) {
 module.exports = {open, close, reset, endFiles, enter, join, menu, key, last, after, committed, focus, send, press, tap,
   useTarget, openTargets, reachHint, pointer, look, click, choose, control, named, title, within, actor, own, nearby,
   item, external, moveUntil, picture,
-  finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
+  finish, stash, bagWindow, drag, requireSize, textLayers, drawnExtent, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
   explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
   checkBackward: native.checkBackward, profileNames: native.profileNames};
 

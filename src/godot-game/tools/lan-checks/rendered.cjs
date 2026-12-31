@@ -33,11 +33,25 @@ async function until(peers,predicate,label,milliseconds=12000){
     const result=predicate();if(result)return result;await delay(2);}
   throw new Error('RENDERED_DEADLINE '+label);
 }
+// The drivers give every point in the 1280x720 that the game counts in. A larger window needs the same place in its own
+// pixels, and the script needs the size of the window. The normal size changes nothing, neither a point nor an argument.
+const NormalSize=[1280,720];
+const larger=peer=>(peer.windowSize?.[0]??NormalSize[0])!==NormalSize[0];
+function scaled(peer,request){
+  if(!larger(peer))return request;const factor=peer.windowSize[0]/NormalSize[0],row={...request};
+  for(const side of ['x','y'])if(Number.isFinite(row[side]))row[side]=Math.round(row[side]*factor);return row;
+}
+function inputArguments(context,peers){
+  const large=peers.find(larger);
+  e.requireTrue(!large||peers.length===1,'WINDOW_SIZE_ALONE');
+  return ['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(context.root,'src/godot-game/tools/lan-checks/windows-input.ps1'),
+    '-OwnedPids',peers.map(row=>row.pid).join(','),'-Nonce',context.nonce,
+    ...large?['-Width',String(large.windowSize[0]),'-Height',String(large.windowSize[1])]:[]];
+}
 function driver(context,peers){
   e.requireTrue(process.platform==='win32','WINDOWS_ONLY');
   context.budget?.();
-  const child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(context.root,'src/godot-game/tools/lan-checks/windows-input.ps1'),
-    '-OwnedPids',peers.map(row=>row.pid).join(','),'-Nonce',context.nonce],{cwd:context.root,env:context.env,windowsHide:true,stdio:['pipe','pipe','pipe']});
+  const child=(context.startInput??spawn)('powershell.exe',inputArguments(context,peers),{cwd:context.root,env:context.env,windowsHide:true,stdio:['pipe','pipe','pipe']});
   context.watchChild?.(child);
   let buffer='',stderr='',sequence=0,ended=false,error,closed=false;const pending=new Map(),records=[];
   let readyResolve;const ready=new Promise(resolve=>readyResolve=resolve);
@@ -47,7 +61,7 @@ function driver(context,peers){
   child.stderr.on('data',bytes=>stderr+=bytes);child.once('error',failure=>error=failure);child.once('exit',()=>ended=true);
   async function deliver(peer,request){
     const start=now(),index=++sequence;const ackPromise=new Promise(resolve=>pending.set(index,{resolve}));
-    child.stdin.write(JSON.stringify({nonce:context.nonce,sequence:index,pid:peer.pid,...request})+'\n');
+    child.stdin.write(JSON.stringify({nonce:context.nonce,sequence:index,pid:peer.pid,...scaled(peer,request)})+'\n');
     const row=await Promise.race([ackPromise,delay(context.budget?.(8000)??8000).then(()=>{throw new Error('DRIVER_ACK_TIMEOUT '+stderr);})]);
     e.requireTrue(!error&&!ended&&row.ok&&row.nonce===context.nonce&&row.pid===peer.pid&&row.driverPid===child.pid,'DRIVER_ACK '+JSON.stringify(row));
     const record={...row,deliveryBefore:String(start),deliveryAfter:String(now()),clock:'coordinator-hrtime'};records.push(record);return record;
@@ -58,7 +72,8 @@ function driver(context,peers){
   async function start(){const row=await Promise.race([ready,delay(context.budget?.(10000)??10000).then(()=>{throw new Error('DRIVER_START_TIMEOUT '+stderr);})]);
     e.requireTrue(row.nonce===context.nonce&&row.pid===child.pid,'DRIVER_READY');e.exact(peers.map(row=>row.pid),row.owned,'driver owned PIDs');
     // Before the first input: a window slot that does not fit the physical desktop fails here, by name (RR3-03).
-    require('./network.cjs').requireSlotsFit(row.desktop,peers.map(peer=>peer.windowSlot).filter(slot=>slot!==null&&slot!==undefined));
+    require('./network.cjs').requireSlotsFit(row.desktop,peers.map(peer=>peer.windowSlot).filter(slot=>slot!==null&&slot!==undefined),
+      peers.find(larger)?.windowSize);
     return row;}
   async function close(){
     if(closed)return;closed=true;
@@ -78,7 +93,7 @@ async function capture(context,peer,checkpoint){
   const stateFile=path.join(peer.directory,captureId+'.json');
   await until([peer],()=>fs.existsSync(stateFile),'capture '+peer.role+'/'+checkpoint);
   const state=e.read(stateFile),file=path.join(peer.directory,captureId+'.png');
-  const decoded=await require('./png-worker.cjs').validate(file);
+  const decoded=await require('./png-worker.cjs').validate(file,...peer.windowSize??NormalSize);
   e.requireTrue(state.nonce===context.nonce&&state.pid===peer.pid&&state.drawn===true&&state.drawFrame>0,'DRAW_IDENTITY');
   const image={checkpoint,captureId,path:path.relative(context.directory,file),
     statePath:path.relative(context.directory,stateFile),stateSha256:e.hash(fs.readFileSync(stateFile)),...decoded};
