@@ -71,6 +71,9 @@ internal sealed class RootCampaign : IDisposable
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _context.Copy;
 
+    /// <summary>Gets whether the prompt of a rally or the victory card needs the place of the hint.</summary>
+    internal bool HintGivesWay => _rally.Hint.Taken || _outcome.Hint.Taken;
+
     /// <summary>Gets the notices, which show in every frame and not only with a new state of the world.</summary>
     internal NoticePanel Notices => _notices;
 

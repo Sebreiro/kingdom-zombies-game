@@ -94,13 +94,18 @@ internal sealed class InventoryPaneScreen
         Tape(parent: parent, name: name + "Title", text: title, left: row.X, top: row.Y, limit: end);
     }
 
-    /// <summary>Draws a quiet note at the right end of a heading row and returns where a title has to end.</summary>
+    /// <summary>
+    /// Draws a quiet note at the right end of a heading row and returns where a title has to end. A note that would
+    /// leave no room for a short title is cut.
+    /// </summary>
     internal float Note(Control parent, InventoryModelRect row, string name, string text)
     {
         _gateway.RequireThread();
         Label note = Quiet(parent: parent, text: text, height: row.Height);
         note.Name = name;
-        float width = note.GetCombinedMinimumSize().X;
+        float natural = note.GetCombinedMinimumSize().X;
+        note.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        float width = Math.Min(val1: natural, val2: row.Width - NoteGap - TitleRoom);
         note.Position = new Vector2(x: row.X + row.Width - width, y: row.Y);
         note.Size = new Vector2(x: width, y: row.Height);
         return note.Position.X - NoteGap;
@@ -170,6 +175,9 @@ internal sealed class InventoryPaneScreen
     }
 
     private const float NoteGap = 12;
+
+    /// <summary>The room that a note leaves for the title beside it.</summary>
+    private const float TitleRoom = 120;
     private const float KeyGap = 5;
     private const float HintGap = 11;
 

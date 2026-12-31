@@ -84,6 +84,9 @@ internal sealed class RootScene : IDisposable
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
+    /// <summary>Gets whether the hint shows: in play, and while no surface needs its place.</summary>
+    internal bool HintShows => CanDrive && !Workspace.CapturesWorld && !_campaign.HintGivesWay;
+
     internal string? ReachHint => _names.InText(text: _camp.ReachHint);
 
     /// <summary>Gets what the player of the chosen profile set.</summary>

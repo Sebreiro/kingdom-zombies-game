@@ -109,6 +109,23 @@ public sealed class ViewPlacesTests
         (middle[key: "prompt"].Y, middle[key: "prompt with a message"].Y).ShouldBe(expected: (140, 140));
     }
 
+    /// <summary>
+    /// The prompt ends above the action row and the card in the view. With a hint so long that they do not fit below
+    /// it, the hint gives way. Our own hint of three lines never does this, also under a clock of two lines.
+    /// </summary>
+    [Theory]
+    [InlineData(157d, 288, 648, false)]
+    [InlineData(352d, 288, 648, false)]
+    [InlineData(352.5, 288, 648, true)]
+    [InlineData(445d, 288, 648, true)]
+    [InlineData(172d, 0, 180, false)]
+    [InlineData(173d, 0, 180, true)]
+    [InlineData(null, 700, 648, false)]
+    public void HintGivesWay_NoRoomBelowIt_IsTrue(double? hint, double height, double floor, bool expected)
+    {
+        ViewPlaces.HintGivesWay(hint: hint, height: height, floor: floor).ShouldBe(expected: expected);
+    }
+
     private static void Inside(string name, InventoryModelRect at, (int width, int height) view,
             InventoryModelRect actions)
     {

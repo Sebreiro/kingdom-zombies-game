@@ -32,6 +32,7 @@ internal sealed class RallyPanel : IDisposable
         _context = context;
         _layout = new FoundationCampLayout(gateway: context.Gateway);
         Prompt = new RallyPrompt(copy: context.Copy);
+        Hint = new HintSpace(context: context);
     }
 
     /// <summary>Gets the prompt that shows, or null.</summary>
@@ -39,6 +40,9 @@ internal sealed class RallyPanel : IDisposable
 
     /// <summary>Gets the offer of the rally in reach for its row in the list of targets, without a key.</summary>
     internal RallyView? Offer => Prompt.Show(now: _now, several: true);
+
+    /// <summary>Gets the place of the hint, which a long prompt can need.</summary>
+    internal HintSpace Hint { get; }
 
     /// <summary>Gets the model of the prompt, which also words the notice slot.</summary>
     internal RallyPrompt Prompt { get; }
@@ -95,6 +99,7 @@ internal sealed class RallyPanel : IDisposable
         _context.Gateway.RequireThread();
         _rally = null;
         Prompt.Reset();
+        Hint.Free();
         Draw(view: null);
         Report = null;
         DrawNotice();
@@ -130,8 +135,15 @@ internal sealed class RallyPanel : IDisposable
         InventoryModelRect place = ViewPlaces.High(frame: _frame, view: view);
         bool besideRoster = _context.Root.GetNode<Control>(path: "Roster").Position.X - RosterMargin
                 >= place.X + place.Width;
+        if (_surface?.Visible != true)
+        {
+            Hint.Free();
+            return;
+        }
+
         double? notice = SlotNotices().Select(selector: label => (double?)label.GetRect().End.Y).Max();
-        _surface?.Position = new Vector2(x: place.X, y: place.Y + RallyLayout.Drop(hint: Bottom(name: "Hint"),
+        double? hint = Hint.Edge(height: place.Height, floor: view.height - ViewPlaces.ActionsTop);
+        _surface.Position = new Vector2(x: place.X, y: place.Y + RallyLayout.Drop(hint: hint,
                 transfer: Bottom(name: "ControlTransferred"), notice: notice,
                 roster: besideRoster ? null : Bottom(name: "Roster") + RosterMargin));
     }

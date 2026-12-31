@@ -19,6 +19,18 @@ internal static class ViewPlaces
     internal const int ActionsBottom = 24;
 
     /// <summary>
+    /// Gets whether the hint has to hide for a surface that begins below it. Only a text much longer than ours does
+    /// this. The buttons and the offer of a surface matter more than the names of the keys.
+    /// </summary>
+    /// <param name="hint">The lower edge of the hint, or null while it does not show.</param>
+    /// <param name="height">The height of the surface.</param>
+    /// <param name="floor">The lowest place that the surface may reach.</param>
+    internal static bool HintGivesWay(double? hint, double height, double floor)
+    {
+        return hint + HintClearance + height > floor;
+    }
+
+    /// <summary>
     /// Gets the place of the map strip: in the middle and below the action row, 4 px above the lower edge.
     /// </summary>
     internal static InventoryModelRect Strip((int width, int height) view)
@@ -75,4 +87,7 @@ internal static class ViewPlaces
     }
 
     private const int SpectatorLeft = 512;
+
+    /// <summary>The space between the hint and a surface below it.</summary>
+    private const int HintClearance = 8;
 }

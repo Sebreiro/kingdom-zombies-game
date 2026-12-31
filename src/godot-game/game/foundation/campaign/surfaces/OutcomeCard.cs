@@ -24,7 +24,11 @@ internal sealed class OutcomeCard : IDisposable
     {
         _context = context;
         _rows = new OutcomeRows(context: context, press: Press);
+        Hint = new HintSpace(context: context);
     }
+
+    /// <summary>Gets the place of the hint, which a long card can need.</summary>
+    internal HintSpace Hint { get; }
 
     /// <summary>Gets the shown outcome, for the card and for the defeat screen.</summary>
     internal OutcomeReport Report { get; private set; } = new();
@@ -59,6 +63,7 @@ internal sealed class OutcomeCard : IDisposable
         if (!view.Card)
         {
             _surface?.Hide();
+            Hint.Free();
             return;
         }
 
@@ -92,6 +97,7 @@ internal sealed class OutcomeCard : IDisposable
     {
         _context.Gateway.RequireThread();
         _surface?.Hide();
+        Hint.Free();
         Report = new OutcomeReport();
     }
 
@@ -146,12 +152,15 @@ internal sealed class OutcomeCard : IDisposable
         }
     }
 
-    /// <summary>Reads the lower edges above the card in each frame, because the hint and the notice move.</summary>
+    /// <summary>
+    /// Reads the lower edges above the card in each frame, because the hint and the notice move. The card ends in the
+    /// view at the latest when its top is at the lowest place.
+    /// </summary>
     private int Top(int right, int lowest)
     {
         _context.Gateway.RequireThread();
         Control roster = _context.Root.GetNode<Control>(path: "Roster");
-        return OutcomeLayout.CardTop(right: right, hint: Bottom(name: "Hint"), notice: Bottom(
+        return OutcomeLayout.CardTop(right: right, hint: Hint.Edge(height: 0, floor: lowest), notice: Bottom(
                 name: "ControlTransferred"), roster: Bottom(name: "Roster") is { } bottom
                         ? (roster.Position.X - RosterMargin, bottom + RosterMargin) : null, lowest: lowest);
     }

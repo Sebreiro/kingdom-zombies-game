@@ -277,6 +277,7 @@ internal sealed class InventoryPaneStorage
                 height: 0);
         label.Name = "QuickLabel";
         label.ThemeTypeVariation = "QuietLabel";
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _layout.Put(control: label, frame: _owner.PaneScreen.Frames.QuickLabel);
         JsonElement? header = _owner.Own?.Header;
         for (int slot = 1; slot <= 4; slot++)
@@ -326,7 +327,8 @@ internal sealed class InventoryPaneStorage
     }
 
     /// <summary>
-    /// Adds a small text to an equipment slot. It is a label, not a drawing, because the slot is read by its labels.
+    /// Adds a small text to an equipment slot. A text that is too long for the slot is cut. It is a label, not a
+    /// drawing, because the slot is read by its labels.
     /// </summary>
     private void SlotText(Button slot, string name, string text, InventoryModelRect at, Color color,
             HorizontalAlignment alignment)
@@ -339,6 +341,7 @@ internal sealed class InventoryPaneStorage
             HorizontalAlignment = alignment,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
         };
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: InventoryPaneTiles.SmallText);
         label.AddThemeColorOverride(name: "font_color", color: color);

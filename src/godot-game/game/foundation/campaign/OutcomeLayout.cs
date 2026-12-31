@@ -53,7 +53,7 @@ internal sealed record OutcomeLayout
     /// <summary>
     /// Gets the top of a card between the given edges: normally y 160, or 8 px below the hint, the transfer notice
     /// and, if the card reaches under it, the roster. An edge is null while its element does not show. A card that
-    /// would leave the view goes up again over the hint, because its buttons matter more.
+    /// would leave the view goes up again, because its buttons matter more. The hint gives way then.
     /// </summary>
     /// <param name="right">The right edge of the card.</param>
     /// <param name="hint">The lower edge of the hint.</param>

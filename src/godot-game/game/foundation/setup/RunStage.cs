@@ -61,7 +61,7 @@ internal sealed class RunStage
         Label hint = _tools.Root.GetNode<Label>(path: "Hint");
         hint.Text = HudCopy.World(place: coordinator.LocalWorld, copy: _tools.Scene.Copy,
                 instructions: _tools.Scene.WorldHint, reach: _tools.Scene.ReachHint);
-        hint.Visible = _tools.Scene.CanDrive && !_tools.Scene.Workspace.CapturesWorld;
+        hint.Visible = _tools.Scene.HintShows;
         coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }
 

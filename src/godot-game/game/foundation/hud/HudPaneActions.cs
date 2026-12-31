@@ -172,6 +172,7 @@ internal sealed class HudPaneActions
         charge.Visible = false;
         Label title = _owner.Text(parent: box, name: "Title", at: new Rect2(x: 4, y: 2, width: width - 8, height: 19));
         title.ThemeTypeVariation = "QuietLabel";
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         title.Text = label;
         Label value = _owner.Text(parent: box, name: "Value",
                 at: new Rect2(x: 34, y: 21, width: width - 39, height: 22));
@@ -192,8 +193,6 @@ internal sealed class HudPaneActions
         string name = item is null ? "" : _texts.Name(definition: item.Definition);
         tile.Value.Position = item is null ? new Vector2(x: 4, y: 23) : new Vector2(x: 34, y: 21);
         tile.Value.Size = new Vector2(x: item is null ? tile.Width - 8 : tile.Width - 39, y: 22);
-        tile.Value.TextOverrunBehavior = item is null ? TextServer.OverrunBehavior.NoTrimming
-                : TextServer.OverrunBehavior.TrimEllipsis;
         tile.Value.Text = item is null ? quietEmpty ? "" : _copy.Text(id: "hud.slot.none")
                 : item.Condition == 0 ? _copy.Text(id: "hud.slot.broken") : HudState.Number(value: item.Quantity);
         string wear = item is { Condition: { } condition, Maximum: { } maximum }
@@ -304,6 +303,7 @@ internal sealed class HudPaneActions
         {
             Name = "OpenInventory",
             Text = _copy.Text(id: "controls.open-inventory"),
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             TooltipText = _names.OpenInventory
         };
     }
