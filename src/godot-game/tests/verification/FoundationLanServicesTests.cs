@@ -15,7 +15,10 @@ using Xunit;
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Exercises ordinary service behavior through the production adapters.</summary>
+/// <summary>
+/// Exercises ordinary service behavior through the production adapters. A LAN row runs each test without a tier by its
+/// name, because it opens sockets or writes a proof.
+/// </summary>
 public sealed class FoundationLanServicesTests
 {
     /// <summary>Manual addresses use the same bounded numeric IPv4 grammar as transport.</summary>
@@ -95,7 +98,7 @@ public sealed class FoundationLanServicesTests
     /// The list says how many play of how many, and which session has a place. A lost run with four players is lost and
     /// not full. The first difference of the games comes before both.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Phase09_E027_PlayersOfFour_ShowTheirState()
     {
         State(row: Row(occupied: 3)).ShouldBe(expected: ("3/4 players · In progress", "Can join"));
@@ -116,7 +119,7 @@ public sealed class FoundationLanServicesTests
     }
 
     /// <summary>Two sessions with one name stay two rows, and the address of the host tells them apart.</summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Phase09_E028_EqualNames_StayTwoRows()
     {
         FoundationBrowser browser = Listed(rows: [Row(id: "b", address: "192.168.1.3"),
@@ -131,7 +134,7 @@ public sealed class FoundationLanServicesTests
     /// Without a session the list says so. An empty and a wrong address have their own texts, and an address works also
     /// while no session is found.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Phase09_E029_NoSessionOrAddress_SaysSo()
     {
         FoundationBrowser browser = Listed(rows: []);
@@ -145,7 +148,7 @@ public sealed class FoundationLanServicesTests
     }
 
     /// <summary>A name of 40 letters of any language goes through the network into the list without a change.</summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Phase09_E030_FortyCharacters_StayWhole()
     {
         foreach (string letter in new[] { "\u751f", "\u0416", "\U0001F600" })
@@ -159,7 +162,7 @@ public sealed class FoundationLanServicesTests
     }
 
     /// <summary>The list keeps its order for every order of the network: by name, then by session ID.</summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Phase09_E031_EveryRefresh_KeepsTheOrder()
     {
         SessionAdvertisement[] rows = [Row(id: "3", name: "B"), Row(id: "2", name: "A"), Row(id: "1", name: "B"),
@@ -176,7 +179,7 @@ public sealed class FoundationLanServicesTests
     /// <summary>
     /// The list has a text while it is empty. The address field stands above this text, so it names no direction.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Phase09_E049_EmptyList_HasAText()
     {
         Listed(rows: []).Feedback(copy: CampClockTests.Copy()).ShouldBe(
@@ -191,7 +194,7 @@ public sealed class FoundationLanServicesTests
     /// A host of an older game does not tell its release and its limit. It stays in the list and cannot be joined. A
     /// field with a wrong form is no session, and nothing breaks.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Advert_OldAndWrongForms_AreReadOrDropped()
     {
         string good = System.Text.Encoding.UTF8.GetString(bytes: DiscoveryCodec.Encode(advertisement: Row(limit: 2)));
@@ -225,7 +228,7 @@ public sealed class FoundationLanServicesTests
     /// A name with a line break or another control character is no session, so no row and no detail line grows over
     /// the controls below. Every other letter stays allowed.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Advert_ControlCharactersInAName_AreDropped()
     {
         foreach (char letter in "\n\r\t\0\u001b\u007f\u0085\u2028\u2029")
@@ -250,7 +253,7 @@ public sealed class FoundationLanServicesTests
     /// <summary>
     /// A save or a profile that a person changed can hold any name. The host still tells one that every guest reads.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Advert_EveryOwnName_IsHeard()
     {
         var room = new SurvivorsPublicationTests.Room();
@@ -273,7 +276,7 @@ public sealed class FoundationLanServicesTests
     /// The session file of this computer says how long it waits. The text of an attempt that took too long names the
     /// same number.
     /// </summary>
-    [Fact]
+    [Fact, Trait("Tier", "1")]
     public void Create_SessionFile_SetsBothLimits()
     {
         foreach ((int loss, int join) in new[] { (10, 30), (3, 5) })

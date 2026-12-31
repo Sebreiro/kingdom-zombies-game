@@ -7,21 +7,24 @@ const { launch } = require('../dotnet.cjs');
 const { run } = require('../lan-checks/processes.cjs');
 const { verifyGodotPackages } = require('../verification/bootstrap.cjs');
 const workspace = require('../workspace-paths.cjs');
+const { loadCatalog } = require('./catalog.cjs');
+const { verifySelectedTests } = require('./selected-tests.cjs');
 
 const tools = 'src/godot-game/tools';
 const assemblyPath = 'src/godot-game/tests/verification/bin/Debug/net10.0/KingdomZombies.Verification.Tests.dll';
 // About 3,800 tests one after another take 3 to 4 minutes, longer on a busy PC and on the Windows runner of GitHub.
 const testOptions = ['--no-ansi', '--progress', 'off', '--parallel', 'none', '--timeout', '360s'];
-// The node tests that basic.repository runs in every pull request: the catalog and runner tests, the proofs of the
-// verification runner's discovery guards, the Godot locator tests, which need no Godot, the tests of the five
-// generators, which compare the committed character rigs, sounds, interface, building and ground sheets with a new
-// generation, the scan that finds player texts outside the catalog, the proofs of the hash chain of the content, the
-// tests of what the network, survivors, camp, campaign and save drivers decide without a game, the tests of the hub
-// rows of phase 9 (persistence-inspection), the tests of the one start step of all drivers and of the private folders
-// of every launcher, and the proofs that each of the eight prohibitions of the campaign and of the two of the saves
-// finds a broken subject.
+// The node tests that basic.repository runs in every pull request: the tests of the catalog, of the runner and of the
+// guard that every test has a row, the proofs of the verification runner's discovery guards, the Godot locator tests,
+// which need no Godot, the tests of the five generators, which compare the committed character rigs, sounds,
+// interface, building and ground sheets with a new generation, the scan that finds player texts outside the catalog,
+// the proofs of the hash chain of the content, the tests of what the network, survivors, camp, campaign and save
+// drivers decide without a game, the tests of the hub rows of phase 9 (persistence-inspection), the tests of the one
+// start step of all drivers and of the private folders of every launcher, and the proofs that each of the eight
+// prohibitions of the campaign and of the two of the saves finds a broken subject.
 const repositoryControls = [
-  ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs'].map(file => tools + '/game-tests/' + file),
+  ...['basic.test.cjs', 'catalog.test.cjs', 'runner.test.cjs', 'selected-tests.test.cjs']
+    .map(file => tools + '/game-tests/' + file),
   tools + '/verification/check.test.cjs',
   tools + '/godot-engine.test.cjs',
   tools + '/character-rig/generate.test.cjs',
@@ -141,7 +144,8 @@ function verifyMembership(listed, expected, minimum) {
 
 // membership is { trait: [key, value], minimum }. Comparing the filtered listing with the tests of the whole assembly
 // that carry the trait only proves that the xunit trait filter and the node-side trait read agree: a test that lost
-// the trait leaves both lists. The minimum is what notices a lost or mistyped trait.
+// the trait leaves both lists. The minimum is what notices a lost or mistyped trait. The same listing shows whether an
+// active row runs each test of the assembly.
 async function xunit(context, folder, filter, membership = null) {
   const assembly = path.join(context.root, assemblyPath);
   const discovery = await command(context, folder, 'discovery', 'dotnet', [
@@ -150,8 +154,10 @@ async function xunit(context, folder, filter, membership = null) {
   const tests = discoveredTests(discovery.stdout);
   if (membership) {
     const everything = await command(context, folder, 'discovery-all', 'dotnet', [assembly, '--list-tests', 'json'], 30_000);
-    const expected = membersOf(JSON.parse(everything.stdout).tests, ...membership.trait);
+    const all = JSON.parse(everything.stdout).tests;
+    const expected = membersOf(all, ...membership.trait);
     verifyMembership(tests.map(test => test.displayName), expected, membership.minimum);
+    verifySelectedTests(context.root, loadCatalog(context.root), all);
   }
   await command(context, folder, 'execution', 'dotnet', [
     assembly, ...filter, ...testOptions, '--report-xunit-ctrf', '--report-xunit-ctrf-filename', 'tests.json',

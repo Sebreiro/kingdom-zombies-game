@@ -6,6 +6,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>The time of a save is the one that the clock on the wall showed when it was written.</summary>
+[Trait("Tier", "1")]
 public sealed class LocalClockTests
 {
     /// <summary>A summer save keeps its hour in winter, and the shift changes in the right second.</summary>

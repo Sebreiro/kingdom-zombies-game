@@ -24,6 +24,7 @@ Discovery reads one unfiltered listing of the assembly and fails before any case
 
 - `DISCOVERY_GROUP`: a test has a `Case` trait and no `Group` trait.
 - `DISCOVERY_CASE`: a test of a `Group` class has no `Case` trait. A test that carries a `Check` or a `Tier` trait is exempt, because a basic check (`basic.repository` or `basic.pure`) runs it.
+- `TEST_WITHOUT_ROW`: `basic.repository` names each test method that no active catalog row runs. Give a test without sockets and processes `Trait("Tier", "1")`, so `basic.pure` runs it. Give any other test a verification `Group` and `Case`, or name it in a row.
 - `DISCOVERY_CATALOG`: a group name has no catalog row, or a catalog group has no case.
 - `DISCOVERY_FLOOR`: a group holds fewer cases than its floor.
 

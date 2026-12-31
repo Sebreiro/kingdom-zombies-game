@@ -17,6 +17,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>The rule files of a host on their way to a guest, and what a guest does with wrong ones.</summary>
+[Trait("Tier", "1")]
 public sealed class DocumentPartsTests
 {
     /// <summary>The files of the game are 16 messages, and the guest gets the same bytes.</summary>

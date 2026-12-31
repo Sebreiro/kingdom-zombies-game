@@ -1099,3 +1099,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave the line out; change the page; read the line in the step
 - **Chosen:** the last one. The step waits for `Muted · Sound muted` and the full warning in one look, keeps the line in the record, and fails without it. The checkpoint compares the loops and the switch.
 - **Follow-up:** none
+
+## U-124: Every test method has a row, and a check says so
+
+- **Step:** execute 09-20, extra task A
+- **Kind:** test selection
+- **Question or problem:** 40 test methods of eight classes were run by no active row. Six of them are the edge tests E027 to E031 and E049 of this phase. Two more methods of `ContentInspectorTests` were missing in the list of the rows `hub.source` and `hub.lifecycle`, so these two rows could not pass.
+- **Options:** give all of them the tier 1; give each its place by what it does
+- **Chosen:** the second one. 36 methods open no socket and start no process, so `basic.pure` runs them. The four that build a copied project are cases of the verification group `rules`. The list of the hub rows names the two methods. Tests that a row already ran stay as they are.
+- **Follow-up:** `basic.repository` fails with `TEST_WITHOUT_ROW` and the names when a new test has no row. The floor of the group `rules` is 369 now

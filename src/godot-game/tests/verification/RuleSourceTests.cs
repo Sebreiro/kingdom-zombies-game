@@ -16,6 +16,7 @@ using Xunit;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>What the screens read from the rule files: in an own run, in the run of a host and without a run.</summary>
+[Trait("Tier", "1")]
 public sealed class RuleSourceTests
 {
     /// <summary>The club does 40 at the host and 18 on the own computer.</summary>

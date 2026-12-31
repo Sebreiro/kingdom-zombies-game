@@ -9,6 +9,7 @@ const COMPILED_SUBJECTS=[
   ['Load_PartialPack_PreservesBowAndCensus',1],['Load_ReorderedShards_PreservesIndependentDiagnostics',1],
   ['Load_BadExpectations_PreservesCensusAndBow',6],['Load_MalformedIndex_ReturnsExactFailure',4],
   ['ResourcePath_Aliases_Reject',8],['Load_MissingMediaAndRecheck_DetachesPublishedState',1],
+  ['Parse_LargestDocument_IsAcceptedAndOneByteMoreIsNot',7],['Parse_LargestDocumentOfTheHub_IsAcceptedAndOneByteMoreIsNot',2],
   ['Load_DuplicateNames_PreservesIdsAndSearchCounts',1],['Load_InvalidIndependentOutput_RetainsValidBow',4]];
 function compiled(directory){
   const declared=COMPILED_SUBJECTS.map(([method,count])=>({method,count}));

@@ -14,6 +14,7 @@ namespace KingdomZombies.Verification.Tests;
 /// <summary>
 /// The search for LAN sessions with network adapters that come, go and fail. No test uses an adapter of this computer.
 /// </summary>
+[Trait("Tier", "1")]
 public sealed class DiscoveryAdaptersTests
 {
     /// <summary>
