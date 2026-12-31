@@ -634,7 +634,2609 @@ The plan names five lanes. "Run screens" is a sixth one for the client folders t
 
 ## Rounds
 
-No round has run.
+### Round 1
+
+22 fresh agents, one per lane, read commit `a77fdbab` against `eedd6bc7`. They ran nothing. Result: 0 P0, 1 P1, 16 P2 and 121 P3. Two lanes named the text "/4 players", so it stands twice.
+
+The orchestrator split the repairs. Part A holds the lanes Core, Client, LAN and Run, the text "/4 players" and the three points of `saves.md`. Part B holds the rest of Content and the lanes Tests.
+
+#### Answers
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 1-01 | Core-1 | P3-1 | P3 | After half of the succession draws every save of the run fails | open, part A |
+| 1-02 | Core-1 | P3-2 | P3 | An old fall ties a save to the times in the rule files, and the table of dependencies does not say so | open, part A |
+| 1-03 | Core-1 | P3-3 | P3 | An old item receipt can stop saves after a smaller stash grid (hand-off A-07) | open, part A |
+| 1-04 | Core-1 | P3-4 | P3 | Origin, main building and ranges of the world are not compared with the files of the save | open, part A |
+| 1-05 | Core-1 | P3-5 | P3 | A larger save of a later release is called damaged, not "another release" | open, part A |
+| 1-06 | Core-1 | P3-6 | P3 | Three comments say that a load ends the control | open, part A |
+| 1-07 | Core-1 | P3-7 | P3 | The settings of the run in a crafted save can differ from its files | open, part A |
+| 1-08 | Core-2 | P3-1 | P3 | Two load limits that almost touch make the world step throw | open, part A |
+| 1-09 | Core-2 | P3-2 | P3 | Half a character in an unknown field can throw into the setup screen | open, part A |
+| 1-10 | Core-2 | P3-3 | P3 | An edited file can grow above the size limit and a setting gets the blame | open, part A |
+| 1-11 | Core-2 | P3-4 | P3 | The refusal of a wrong arrow gravity hides that 0 is allowed | open, part A |
+| 1-12 | Core-3 | P3-1 | P3 | A save forgets that the last blow of a hand was a heavy one | open, part A |
+| 1-13 | Core-3 | P3-2 | P3 | A fight scene of the DEBUG build drops the rule files that it was started with | open, part A |
+| 1-14 | Client-1 | P3-1 | P3 | The window cross right after Start still opens the run, and a loaded run is offered as a broken one | open, part A |
+| 1-15 | Client-1 | P3-2 | P3 | A disk that hangs leaves no way out of the saving step (A-06, still true) | open, part A |
+| 1-16 | Client-1 | P3-3 | P3 | Small disk work and one full read of the run stay on the main thread | open, part A |
+| 1-17 | Client-1 | P3-4 | P3 | The Load screen cannot show a damaged save whose file has a time before 1970 | open, part A |
+| 1-18 | Client-1 | P3-5 | P3 | The claim "nothing changes with the delivered texts" is not exact for the Load heading | open, part A |
+| 1-19 | Client-2 | C2-01 | P2 | On a full disk no run can start or be loaded, because the open-run record throws | open, part A |
+| 1-20 | Client-2 | C2-02 | P3 | A world step that fails in each frame stops the run without a word | open, part A |
+| 1-21 | Client-2 | C2-03 | P3 | A disk that hangs keeps the player for ever (A-06) | open, part A |
+| 1-22 | Client-2 | C2-04 | P3 | Small files are written and flushed on the main thread | open, part A |
+| 1-23 | Client-2 | C2-05 | P3 | "Saved" can show before the new name is safe on the disk (A-10) | open, part A |
+| 1-24 | Client-2 | C2-06 | P3 | On a Linux disk without hard links the checked file is copied and not moved | open, part A |
+| 1-25 | Client-2 | C2-07 | P3 | A second open game deletes the temporary file of the first one (A-09) | open, part A |
+| 1-26 | Client-2 | C2-08 | P3 | A scanner that holds the new file makes the save fail at the first try (A-11) | open, part A |
+| 1-27 | Client-2 | C2-09 | P3 | A game that is killed in the first save of a run leaves a folder that nothing removes | open, part A |
+| 1-28 | Client-2 | C2-10 | P3 | A missing session file is told as an empty one | open, part A |
+| 1-29 | Client-3 | F1 | P1 | The Back button of the page Sound has no text and gets no keyboard focus | open, part A |
+| 1-30 | Client-3 | F2 | P3 | The address line of the LAN list can cover the reason why a session cannot be joined | open, part A |
+| 1-31 | Client-3 | F3 | P3 | After Refresh the reason of a refused session does not come back | open, part A |
+| 1-32 | Client-3 | F4 | P3 | The LAN screen can open with "no longer available" about an old session | open, part A |
+| 1-33 | Client-3 | F5 | P3 | A click on Dismiss can be lost when another notice changes during the press | open, part A |
+| 1-34 | LAN-1 | LAN-1-01 | P3 | one program in the network can stop or fill a host (hand-off B-12) | open, part A |
+| 1-35 | LAN-1 | LAN-1-02 | P3 | a confirmation from the future counts (second part of B-12) | open, part A |
+| 1-36 | LAN-1 | LAN-1-03 | P3 | a session that ended still looks open for up to 3.5 s (hand-off B-15) | open, part A |
+| 1-37 | LAN-1 | LAN-1-04 | P3 | the row of a host with two adapters can change its address again and again | open, part A |
+| 1-38 | LAN-1 | LAN-1-05 | P3 | a guest name with a line break is accepted and shown raw in the list of players | open, part A |
+| 1-39 | LAN-2 | LAN-2-01 | P2 | After a respawn a guest can stay without its own inventory | open, part A |
+| 1-40 | LAN-2 | LAN-2-02 | P3 | B-12 is still true: one guest can hold up the others and use up the memory of the host | open, part A |
+| 1-41 | LAN-2 | LAN-2-03 | P3 | The confirmation with a future revision | open, part A |
+| 1-42 | LAN-2 | LAN-2-04 | P3 | A guest whose connection breaks while it joins keeps its place for up to 30 s | open, part A |
+| 1-43 | LAN-2 | LAN-2-05 | P3 | A goodbye that arrives together with the end of its connection is thrown away | open, part A |
+| 1-44 | LAN-2 | LAN-2-06 | P3 | A cancelled join changes which survivor the run remembers | open, part A |
+| 1-45 | LAN-2 | LAN-2-07 | P3 | A rule file that packs badly lets the host start, but nobody can join | open, part A |
+| 1-46 | Run-1 | R1-01 | P3 | a release makes the test record of the run in every frame | open, part A |
+| 1-47 | Run-1 | R1-02 | P3 | the button Start is measured with one of its two texts | open, part A |
+| 1-48 | Run-1 | R1-03 | P3 | the Food tab cuts and measures its row again in each frame | open, part A |
+| 1-49 | Run-1 | R1-04 | P3 | a heading on tape can be cut without being recorded as cut | open, part A |
+| 1-50 | Run-1 | R1-05 | P3 | the check of a wrapped button can never say "cut" | open, part A |
+| 1-51 | Run-2 | R2-01 | P2 | In a view wider than 16:9 the world slides away while the host is silent | open, part A |
+| 1-52 | Run-2 | R2-02 | P3 | A camp tab that is cut has no tooltip, and its comment says that it has one | open, part A |
+| 1-53 | Run-2 | R2-03 | P3 | A food row cuts a long text without any sign | open, part A |
+| 1-54 | Run-2 | R2-04 | P3 | The tooltip of the player list can never show | open, part A |
+| 1-55 | Run-2 | R2-05 | P3 | The red damage edges keep the window size of their first build | open, part A |
+| 1-56 | Run-2 | R2-06 | P3 | A long Respawn text runs over the status text of the spectator card | open, part A |
+| 1-57 | Run-3 | P3-1 | P3 | An extra attack row in `combat.json` passes the start check and then stops each frame with a hit | open, part A |
+| 1-58 | Run-3 | P3-2 | P3 | With a very small discovery radius the list of targets counts loot that the map still hides | open, part A |
+| 1-59 | Run-4 | P2-1 | P2 | The inventory opens with a message of an earlier life, connection or run | open, part A |
+| 1-60 | Run-4 | P3-1 | P3 | Food that has gone says "Item does not fit" | open, part A |
+| 1-61 | Run-4 | P3-2 | P3 | A target that the host still holds can take the place of the only offered one | open, part A |
+| 1-62 | Run-4 | P3-3 | P3 | Leftovers of U-113 and U-115 | open, part A |
+| 1-63 | Content-1 | C1-01 | P2 | The list of the players always says "/4 players", but the limit of a run can be 1 to 4 | open, part A |
+| 1-64 | Content-1 | C1-02 | P3 | `content-chain.cjs` does not renew the second set of pins in `data-camp.cjs` | open, part B |
+| 1-65 | Content-1 | C1-03 | P3 | Two files with equal bytes, of which one changes, get past `CHAIN_AMBIGUOUS` | open, part B |
+| 1-66 | Content-1 | C1-04 | P3 | `content-chain.cjs` forgets what it wrote when a run ends with an error | open, part B |
+| 1-67 | Content-1 | C1-05 | P3 | `saves.md` does not say that a new header field must be optional | open, part A |
+| 1-68 | Content-1 | C1-06 | P3 | `saves.md` says that a refused save stays on the disk, but the game can delete it | open, part A |
+| 1-69 | Content-1 | C1-07 | P3 | Step 4 of `saves.md` promises a check that does not exist for durability | open, part A |
+| 1-70 | Content-1 | C1-08 | P3 | The tool for the pages can add a related field, but never takes one away | open, part B |
+| 1-71 | Content-1 | C1-09 | P3 | `content-chain.cjs` takes wrong options without a message | open, part B |
+| 1-72 | Content-2 | P2-1 | P2 | The list of players in the HUD always says "/4 players", also when the session takes fewer | open, part A |
+| 1-73 | Content-2 | P3-1 | P3 | The help of "Zombie start night" promises that no wave comes earlier | open, part B |
+| 1-74 | Content-2 | P3-2 | P3 | "Attached archers 2" is a fixed number | open, part B |
+| 1-75 | Content-2 | P3-3 | P3 | "Press E to reopen the camp" does not follow a changed key in two places | open, part B |
+| 1-76 | Content-2 | P3-4 | P3 | A name of fewer than 40 characters can be refused with "Use at most 40 characters." | open, part B |
+| 1-77 | Content-2 | P3-5 | P3 | The field page names the wrong source for the names of food | open, part B |
+| 1-78 | Content-2 | P3-6 | P3 | Three purposes in the combat page describe the old rule for two weapons | open, part B |
+| 1-79 | Tests-1 | P2-1 | P2 | The sweep of wrong configuration values cannot see a wrong field name | open, part B |
+| 1-80 | Tests-1 | P3-1 | P3 | The guard of the release build does not know the new debug switches | open, part B |
+| 1-81 | Tests-1 | P3-2 | P3 | "Each field has an effect" is claimed too strongly | open, part B |
+| 1-82 | Tests-1 | P3-3 | P3 | A `?.` hides null in the test of a waiting player | open, part B |
+| 1-83 | Tests-1 | P3-4 | P3 | A `?.` hides null after the death of a guest | open, part B |
+| 1-84 | Tests-1 | P3-5 | P3 | `CampaignCostTests.Largest` has no caller | open, part B |
+| 1-85 | Tests-1 | P3-6 | P3 | The comment of a wire test names an old version | open, part B |
+| 1-86 | Tests-1 | P3-7 | P3 | The memory test lost its check against the gatherer | open, part B |
+| 1-87 | Tests-2 | P2-1 | P2 | The case "large part" cannot fail for its own rule | open, part B |
+| 1-88 | Tests-2 | P3-1 | P3 | An error of another kind passes in `Unpack_AnySize_StopsBehindTheLimit` | open, part B |
+| 1-89 | Tests-2 | P3-2 | P3 | `?.` before an assert hides a host without a session | open, part B |
+| 1-90 | Tests-2 | P3-3 | P3 | The changed file in `Leave_DamagedExitSave_CountsAsOlder` is also in the wrong place | open, part B |
+| 1-91 | Tests-2 | P3-4 | P3 | The two lists in `DrawObserverTests` are compared with a copy of themselves | open, part B |
+| 1-92 | Tests-2 | P3-5 | P3 | The page of the fields can list too few choices for a middle row | open, part B |
+| 1-93 | Tests-2 | P3-6 | P3 | A refusal without a fault would count as "loads" | open, part B |
+| 1-94 | Tests-3 | 1 | P2 | The proof of broken roster messages cannot fail for most of its cases | open, part B |
+| 1-95 | Tests-3 | 2 | P3 | The search for hidden portals does not see the packed rule files | open, part B |
+| 1-96 | Tests-3 | 3 | P3 | The cases "quit" and "window" are the same case | open, part B |
+| 1-97 | Tests-3 | 4 | P3 | A test depends on the name of the computer user | open, part B |
+| 1-98 | Tests-3 | 5 | P3 | `?.` before an assert hides a missing value | open, part B |
+| 1-99 | Tests-3 | 6 | P3 | Two comments stand above the wrong member | open, part B |
+| 1-100 | Tests-3 | 7 | P3 | The test of the version before uses number 9, not 10 | open, part B |
+| 1-101 | Tests-3 | 8 | P3 | A loss of food or wood on an old layout would not be seen in a mixed day | open, part B |
+| 1-102 | Tests-4 | 1 | P2 | The unit proof of N-01 in the save service cannot fail | open, part B |
+| 1-103 | Tests-4 | 2 | P2 | Two of the five guest lists are empty before the load, so their check proves nothing | open, part B |
+| 1-104 | Tests-4 | 3 | P2 | The pin of the file list in a save compares the code with itself | open, part B |
+| 1-105 | Tests-4 | 4 | P3 | `?.` in front of an assert hides null | open, part B |
+| 1-106 | Tests-4 | 5 | P3 | An empty expected message checks nothing | open, part B |
+| 1-107 | Tests-4 | 6 | P3 | The time limit of `SaveSizeTests` does not prove the shape of the work | open, part B |
+| 1-108 | Tests-4 | 7 | P3 | The test room has its own copy of the rule for "closed" | open, part B |
+| 1-109 | Tests-4 | 8 | P3 | The members below `run` are not pinned | open, part B |
+| 1-110 | Tests-5 | P2-1 | P2 | The test of broken fields counts a world step that throws as "refused" | open, part B |
+| 1-111 | Tests-5 | P3-1 | P3 | T-02: the check of the food notice says nothing when there is no notice | open, part B |
+| 1-112 | Tests-5 | P3-2 | P3 | The warning test for "master volume 0" has no connection to the volume | open, part B |
+| 1-113 | Tests-5 | P3-3 | P3 | "Each world only once" also passes when no world is sent | open, part B |
+| 1-114 | Tests-5 | P3-4 | P3 | A failed check leaves a worker running | open, part B |
+| 1-115 | Tests-5 | P3-5 | P3 | The review page names a check that does not exist | open, part B |
+| 1-116 | Tests-6 | P2-1 | P2 | `campaign.solo.expanded` cannot pass in a window now | open, part B |
+| 1-117 | Tests-6 | P3-1 | P3 | `persistence.lan.loss` waits 12 s for a menu that comes after 10 s | open, part B |
+| 1-118 | Tests-6 | P3-2 | P3 | `silentRun` leaves sockets open when its start fails, and a late socket error can end the runner | open, part B |
+| 1-119 | Tests-6 | P3-3 | P3 | The held road in `contestedSend` has 2 s now, not 6 s | open, part B |
+| 1-120 | Tests-6 | P3-4 | P3 | No LAN row checks that a guest has no button "Load save" on the defeat screen | open, part B |
+| 1-121 | Tests-6 | P3-5 | P3 | The raised limit of `campaign.headless.lan.orders` has no recorded reason | open, part B |
+| 1-122 | Tests-7 | P3-1 | P3 | A row that fails between the request for a held save and its answer leaves the request behind | open, part B |
+| 1-123 | Tests-7 | P3-2 | P3 | The check for a silent host does not see every guest | open, part B |
+| 1-124 | Tests-7 | P3-3 | P3 | `whole` calls a layer complete of which nothing is drawn | open, part B |
+| 1-125 | Tests-7 | P3-4 | P3 | The picture "saved" accepts any notice | open, part B |
+| 1-126 | Tests-7 | P3-5 | P3 | The end of a manual save does not look at the kind of the save | open, part B |
+| 1-127 | Tests-7 | P3-6 | P3 | The row of the killed game can fail on half a line | open, part B |
+| 1-128 | Tests-7 | P3-7 | P3 | "The list has no line for the stash" is proven by a missing answer in 500 ms | open, part B |
+| 1-129 | Tests-7 | P3-8 | P3 | The chosen row of the target list is not compared with what happened | open, part B |
+| 1-130 | Tests-8 | T8-01 | P2 | A failed start leaves the settings screen open, and reset accepts it | open, part B |
+| 1-131 | Tests-8 | T8-02 | P2 | The LAN window driver cannot leave the settings screen, and passed rows turn red | open, part B |
+| 1-132 | Tests-8 | T8-03 | P3 | `join` of the window driver waits for `ready`, not for the world | open, part B |
+| 1-133 | Tests-8 | T8-04 | P3 | `menu` takes a join that is under way for a run | open, part B |
+| 1-134 | Tests-8 | T8-05 | P3 | A picture of the LAN screen may show the loading screen | open, part B |
+| 1-135 | Tests-8 | T8-06 | P3 | The list of judged single words is stale, and no row runs it | open, part B |
+| 1-136 | Tests-8 | T8-07 | P3 | The scan does not see a key with a wrong first part | open, part B |
+| 1-137 | Tests-8 | T8-08 | P3 | The guard finds a method name inside a longer one | open, part B |
+| 1-138 | Tests-8 | T8-09 | P3 | The smoke accepts E without the list of targets | open, part B |
+
+#### Full texts
+
+The texts of the reviewers are unchanged. Only the headings stand two levels lower, and each finding has its ID in front.
+
+### Core-1: save files, snapshot, session core
+
+Commit read: `a77fdbab` (base `eedd6bc7`). The tree was clean at this commit, so the working files are the reviewed files.
+Nothing was built, tested or started. All statements come from reading the code.
+
+Paths: `C` = `src/godot-game/core`, `F` = `src/godot-game/game/foundation`.
+
+#### Result
+
+No P0, no P1, no P2. Seven P3.
+
+The format can be frozen from the side of this lane. No finding needs a change of the format itself. Each finding below can also be repaired after the release without breaking a save.
+
+#### Findings
+
+##### 1-01: P3-1: After half of the succession draws every save of the run fails
+
+- **Place:** `C/snapshot/SnapshotHistoryValidation.cs:39`, against `C/population/RunSuccession.cs:102-108`
+- **Condition:** `DrawPosition` is above 500,000. `RunSuccession.Draw` goes on to `MaxDrawPosition` (1,000,000) and then takes the first survivor. Its comment says why: "so no guest can stop the run by coming and going". A join of a player without a living survivor draws once when more than one survivor is free.
+- **Consequence:** `ValidateCounters` refuses the state with `RUN_SNAPSHOT_COUNTER_SUCCESSION_DRAW`. `SaveStore.Write` reads its own file back before it gets its name, so every later save of this run fails. The run itself goes on, and the older saves stay. The player is told that the save failed.
+- **How real:** only a guest that joins again and again on purpose gets there. Normal play never does.
+- **Rule:** no lost run.
+- **State:** confirmed by reading the whole path.
+- **Smallest repair:** remove the row `SUCCESSION_DRAW` from `ValidateCounters`. This counter cannot stop a step, because `Draw` has its own end, and `ValidateSuccession` already limits it to the maximum. `SavedCounterTests.CounterWithRoom_LoadsAndGoesOn` pins the value 500,000 for this counter and must lose that row. The other way is that `Draw` takes the first survivor from the half on.
+
+##### 1-02: P3-2: An old fall ties a save to the times in the rule files, and the table of dependencies does not say so
+
+- **Place:** `C/snapshot/SnapshotFightRecords.cs:51`, `:62` and `:73`; `docs/architecture/saves.md`, section 4, lines 67 to 77
+- **Condition:** a later format step changes `downSeconds`, `riseSeconds`, `staggerMaximumSeconds` or the wind-up of a zombie in the documents of an old save.
+- **Consequence:** `ValidFall` wants `ActsAt == fell + Down + Rise` exactly. `DownAt` and `ActsAt` are never cleared, so this concerns everybody who ever fell, not only a body on the ground. The old save is then refused as damaged. The same is true for `LandsAt` and for a running stagger.
+- **Today:** nothing breaks. A save carries its own rule files, and format 1 has no step.
+- **Rule:** D-06.
+- **State:** confirmed. The consequence needs a future step that forgets it.
+- **Smallest repair:** one row in the table: "The times of a fall, a stagger and a blow must agree with `combat.json` and `zombies.json` of the save. A step that changes these times writes `ActsAt` and `LandsAt` again." A looser check is also possible later: `ActsAt` between `fell` and the longest legal end.
+
+##### 1-03: P3-3: An old item receipt can stop saves after a smaller stash grid (hand-off A-07)
+
+- **Place:** `C/snapshot/SnapshotHistoryValidation.cs:354-369`
+- **Condition:** a later release makes the stash grid of old saves smaller with a step. `RunSavedLayout` then lets the run go over to the smaller grid in play. A receipt of the same session still holds `StashEffect.ChangedCells` outside of it.
+- **Consequence:** each save fails with `RUN_SNAPSHOT_ITEM_RECEIPT` until that player sends the next item action.
+- **Today:** it cannot happen. Format 1 has no step, so the grid of a save never changes. `StashPageCount` never shrinks, so the page part of the check is safe.
+- **Rule:** D-06, no lost run.
+- **State:** confirmed that it is still open, and confirmed that it cannot happen in format 1. It does not block the freeze.
+- **Smallest repair:** check the cells against the fixed largest grid and not against the present one.
+
+##### 1-04: P3-4: Origin, main building and ranges of the world are not compared with the files of the save
+
+- **Place:** `C/snapshot/SnapshotWorldRecords.cs:46-50`, `C/world/WorldValidation.cs:13-26`, `C/session/SessionOpening.cs:54`
+- **Condition:** a new run takes the four ranges from `definitions.Ranges`. A restored run takes them from `World.Ranges` in the run part. The checks look only at the limits, not at the agreement with the documents.
+- **Consequence, crafted save:** it plays with other ranges than its rule files show. The values stay inside the limits, so nothing crashes. The owner of a save can also change the rule files in it, so nothing is won.
+- **Consequence, later release:** a step that changes the ranges only in `documents` has no effect on an old run, and no check tells it. The table in `saves.md` does not name this double value.
+- **Rule:** D-06 (completeness of the written rule).
+- **State:** confirmed.
+- **Smallest repair:** name it in the row "The agreement of the run part with its files". A new check would also be legal now, before the release.
+
+##### 1-05: P3-5: A larger save of a later release is called damaged, not "another release"
+
+- **Place:** `C/saves/SaveContainer.cs:194-197`, `F/saves/SaveStore.cs:277-286`
+- **Condition:** `saves.md` line 77 says that the limits only rise. A later release writes a file above 32 MB, or a header above `SaveHeaderText.MaximumBytes`. The player opens the folder with this release.
+- **Consequence:** `Start` answers `Changed` before the header is read. The list says that the save is damaged. `Stays` keeps an exit save of another release only for `SaveReason.Release`, so the next exit save of the same run in this release deletes the newer one.
+- **How real:** very rare. It needs a much larger run, a later limit and an old program on the same folder.
+- **Rule:** no lost run.
+- **State:** confirmed in code for a file of this size. That such a file ever exists is assumed.
+- **Smallest repair:** read the mark and the header first. Check the size only after `format` and `compatibility` said that the file is for this release. This repair is only worth something before the release, because this program is the one that will meet the newer files. The other way is a sentence in `saves.md` that a higher limit needs a new place for the files.
+
+##### 1-06: P3-6: Three comments say that a load ends the control
+
+- **Place:** `C/population/RunSurvivor.cs:106`, `C/snapshot/SnapshotFightData.cs:6`, and the same reason in U-104
+- **Condition:** always. `ResumeEdits` keeps the lease and the generation when the same host loads the run.
+- **Consequence:** the behavior is the accepted one. The heavy blow is gone, and stamina and wait stay paid. Only the reason is wrong. A later reader could trust it and leave out another value of a controlled survivor.
+- **State:** confirmed.
+- **Smallest repair:** write "a save does not hold it, because nobody holds the button after a load".
+
+##### 1-07: P3-7: The settings of the run in a crafted save can differ from its files
+
+- **Place:** `C/saves/SavedRun.cs` (`Settings` beside `Documents`)
+- **Condition:** somebody changes `settings` in the body and writes the hash again.
+- **Consequence:** the screen shows other values than the run plays. The game rules come from the documents only. No crash and no wrong play.
+- **State:** confirmed for the missing comparison. The effect is only on the screen.
+- **Smallest repair:** none needed. If wanted, compare them in `SaveContainer.Read`.
+
+#### Answers to the four extra questions
+
+**Can a damaged or crafted save get past the checks of a new run?** No way was found. A changed byte fails the hash. A crafted file with a right hash goes through the same strict readers as the files of a new run, then through `RunSnapshotCodec.Decode` with every check of the run part. Missing rows, double keys, unknown members, null entries, unknown enum numbers, a run without its host, and times in the future are refused. What passes are P3-4 and P3-7, and neither can break the run.
+
+**Is each refusal a `SaveReason`?** Yes for the file. `Check` never throws, by its own promise and by reading. `Read` turns `InvalidDataException` and the six kinds in `SavedRun.IsRefusal` (Json, Argument, InvalidOperation, KeyNotFound, Overflow, Format) into a `SaveException` with `Changed` or `UnknownContent`. Any other kind becomes `SaveReason.Read` in `SaveService`. The step after it, `RunResume.Open`, gives `InvalidDataException` without a `SaveReason`. `SetupVisit.Fail` (lines 103 to 117) maps this kind to `SaveReason.Changed` while a save is being opened. So the player always gets a reason, and nothing crashes. The two texts in `IsUnknownContent` exist (`CampSiteValidation`, `RunCampTerritory`).
+
+**Will every later version be able to open a save of this one?** Yes, if it follows section 4 of `saves.md`. The mark, the length and the header are fixed. The header takes new fields. `format` and `compatibility` are read before anything else. A step sees the whole body (documents, settings and run), so each later change can be repaired in it. The save carries its own rule files. The stored enums are pinned by a test, the runtime contract is written down. The gaps in the written rule are P3-2 and P3-4.
+
+**Is a state lost or doubled by save and load?** Lost on purpose: the drawn bow, the open bag, the heavy blow of a player, the look of a push. All are written in U-80 and U-104. No other lost value was found. `SessionCommands`, `SessionPostures` and `SessionAuthority` hold no state of the run of their own. Nothing is doubled: arrows, items, corpses and counters come back with their numbers, and the highest numbers are checked against the rows.
+
+#### Hand-off points
+
+1. **A-07:** still true, see P3-3. It cannot happen in format 1.
+2. **Can a rule of the core throw in the world step?** Yes: `RUN_PROJECTILE_INVENTORY` and `RUN_CAMP_INVENTORY` in `C/session/SessionRevisions.cs:179` and `:234`. The step publishes only at its end, so the run stays at its last good state and can still be saved. No legal state that leads there was found by reading. This was not proven for every rule of the camp and the campaign, because they belong to other lanes.
+3. **Save and load as a dodge (U-104):** right. A blow of a zombie in the air, a stagger, a fall and the wait of the shove come back. A load costs the player the heavy blow or the draw and gives nothing.
+4. **`Fight` is required in every save (U-80, U-104):** right. No save without it was given to a player, and format 1 is the first one.
+5. **Which exceptions does a broken save raise (`RunResume.cs`)?** `InvalidDataException` for a defeat, a used up number and a refused restore. See the answer above.
+6. **Lock of every capture (`SessionPersistence.cs`):** right. The capture, the pin of the link, the leave of a participant and the change of the documents hold the same `Gate`. The run and its link change under one hold, so no capture sees one without the other.
+7. **A lost run with a player without lease and ticket (U-69):** right. `OutcomeRules.Judge` writes the defeat in the same step as the last death or the fall of the main building, and the succession comes after it. `RunResume` refuses a lost run. A live run with such a player was not found.
+8. **The draw of a used up stream:** `Draw` takes the first free survivor and does not throw. The save beside it does not agree, see P3-1.
+9. **`SnapshotPopulationValidation` has 20 of 20 methods:** no finding of this lane needs a change there.
+10. **No host path or address in a save (N-01, N-02):** the binding and actor numbers of guests are new GUIDs (`F/session/FoundationHostAdmission.cs`). No member of the run part or the header holds an address or a path.
+11. **T-01 and the changed snapshot tests:** the order of `Links` has a meaning. The newest is last, and at 64 the oldest goes. A test that pins the order is right. The tests as proofs were not judged in this lane.
+
+#### Questions and suggestions
+
+- The kept save of the first format is planned in 09-22. No such tracked file was found at this commit. It should be written from a run that has as many kinds of rows as possible: somebody who fell before, a guest with a link, a dead player that waits, a corpse with loot, an item receipt with a stash effect, a camp order and a wave. Then it catches what the table forgets, for example P3-2.
+- P3-5 is the only finding whose repair loses its value after the release. Decide it before the freeze.
+
+#### Files not read
+
+All 34 files of the lane were read whole.
+Read only in part, outside of the lane: `RunCombat`, `ZombieShots`, `CampShelter`, `RunItemActions`, `RunDefinitions`, `RunCampClock`, `RunCampTerritory`, `RunCampaign`, `SetupVisit`, `SaveFolder`, `ImpactReader`, `FoundationHostAdmission`, `SessionPostures`, `SessionCommands`, `SessionAuthority`.
+Not read: the readers of the single rule files apart from the parts above, and most tests of the lane. `RunResumeTests`, `FightSaveTests` and `SavedCounterTests` were only looked at in part.
+
+### Round 1, lane Core-2 (content, population, campaign core)
+
+Commit read: `a77fdbab` (base `eedd6bc7`). The working tree in W was equal to it. No build, test or game was started. Nothing was run to prove a finding: "confirmed" means that the whole path was followed in the code.
+
+Paths below are relative to `W/src/godot-game/core/`.
+
+#### Findings
+
+P0: 0. P1: 0. P2: 0. P3: 4.
+
+##### 1-08: P3-1. Two load limits that almost touch make the world step throw
+
+- Place: `content/RunDefinitions.cs:247-251` (`ReadLoad`) and `world/RunLocomotion.cs:187-190` (`Fraction`).
+- Condition: a rule file, or the rule files inside a crafted save, where `load.severeKilograms` is larger than `load.softKilograms` by about 1e-28. Example: soft `0.1`, severe `0.1000000000000000000000000001`. A survivor must also carry more than about 8 kg.
+- Consequence: the reader only asks `severe > soft`, so it accepts the file. `Fraction` divides `(weight - soft) / (severe - soft)` before it clamps. The result is above the largest decimal, so an `OverflowException` comes. `RunLocomotion.Load` has no return before the division. `SessionRevisions.Step` does not catch the error. It comes again in each frame while the weight stays, so the world stands.
+- Rule: No lost run. A limit that is checked must also be enough to calculate with. The gravity of the arrow has such a guard already.
+- Confirmed in code. The file must be made for this purpose. Nobody gets there by normal editing, therefore P3.
+- Smallest repair: return 0 for `weight <= soft` and 1 for `weight >= severe` before the division. Between the two the result is always from 0 to 1. This also covers rule files in saves.
+
+##### 1-09: P3-2. Half a character in an unknown field can throw into the setup screen
+
+- Place: `content/RunSettings.cs:256` and `:261` (`Edit`), called at `Judge` outside its `try`. The caller `SetupForm.Judge` (game, `foundation/setup/SetupForm.cs:211-220`) has no `catch`.
+- Condition: the host edits `time.json` or `zombie-progression.json` by hand. An extra field that no reader knows holds a text with half a surrogate, such as `"\uD800"`. Then the host changes a setting that writes this file.
+- Consequence: the readers ignore the unknown value and accept the file. `ToJsonString` must decode the text and should throw `InvalidOperationException`. `Check` and `Apply` promise a fault, but an exception leaves them. The host gets no named reason.
+- Rule: the text of `Check` and `Apply`: a wrong value is refused with a fault.
+- Assumed. That the library throws here was not tried. `content/FieldPath.cs:55` catches the same exception for the same kind of text.
+- Smallest repair: put `Edit` inside the `try`, and turn `InvalidOperationException` into a `Format` fault of the file.
+
+##### 1-10: P3-3. An edited file can grow above the size limit and a setting gets the blame
+
+- Place: `content/RunSettings.cs:256`, `:261`, `:204-208`.
+- Condition: a hand-edited `time.json` or `zombie-progression.json` just below 65,536 bytes that has much text outside ASCII in unknown fields. The host changes a setting.
+- Consequence: `ToJsonString` writes each such character as `\uXXXX`. The new bytes can be above the limit. The reader then gives `LargeFile`, and `Blame` puts it on a setting row whose value is fine.
+- Rule: a refusal names the real cause.
+- Confirmed for the path of the fault. The growth follows from the default encoder of the library and was not tried. The shipped files are far below the limit.
+- Smallest repair: write with `JavaScriptEncoder.UnsafeRelaxedJsonEscaping`, as `FieldPath.Compact` does.
+
+##### 1-11: P3-4. The refusal of a wrong arrow gravity hides that 0 is allowed
+
+- Place: `content/CombatDefinitionsReader.cs:80-88` (`ReadGravity`).
+- Condition: a host writes a gravity such as `0.0001` or `-1`.
+- Consequence: the fault that the host reads carries only the range 0.001 to 1000. The internal message also says "must be 0 or". The value 0 is allowed, but the host cannot learn it.
+- Rule: a refusal tells the host what is allowed.
+- Confirmed for the values in the fault. The final sentence on the screen was not read.
+- Smallest repair: give `FaultCause` a mark for "or 0", or name 0 in the settings guide.
+
+#### Hand-off points of this lane
+
+##### Can a rule of the core throw in the world step?
+
+- For content, population and campaign I found one way: P3-1. No legal state of a normal run leads to a throw in these parts.
+- `RunCampaign.Settle` and the spawn: `CampaignChecks` checks each value of a wave from a save (weights, count, window, released, source, secret, counters). So the weight table, the division by the count and the random stream cannot throw.
+- The camp clock: the jump over many days, the last day number and the last time are all guarded.
+- `ArrowLaunch` and `Trajectory`: tiny speeds, targets straight above and tiny gravity are guarded.
+- Divisors from rule files (speeds, jump time, bow draw, cooldowns) have a minimum of 0.001.
+- `RUN_CAMP_INVENTORY` and `RUN_PROJECTILE_INVENTORY`: I did not follow every camp action or every arrow path. This belongs to the other core lanes. My answer covers only my part.
+
+##### Loot sizes that do not fit (`ZombieLootReader.CheckMandatory`)
+
+- I found no rule file that passes the readers and leads to `RUN_INVENTORY_BATCH`.
+- `arrowHandMaximum` is at most the stack size of IT-02. The arrows of a bow are at most the hand maximum. Each optional quantity is at most the smallest stack size of its items.
+- Money and the arrows of an archer are placed with the same search as in the spawn, for each number of stacks.
+- An optional item without room is left out. It is not an error.
+- A missing place for a needed item would give `RUN_LOADOUT_GUARANTEE`, not `RUN_INVENTORY_BATCH`.
+- The trial that gave `RUN_INVENTORY_BATCH` most likely changed the definitions behind the reader. This is assumed. I did not see its input.
+
+##### The draw of a random survivor when its stream is used up (`RunSuccession.Draw`)
+
+- Sound. At draw position 1,000,000 it takes the first free survivor and does not throw.
+- A load checks that the position is from 0 to 1,000,000 (`snapshot/SnapshotHistoryValidation.cs`, `ValidateSuccession`).
+- The repeat loop could pass the limit only when a draw is refused at the last position. The chance is about the number of survivors divided by 2^63.
+- When the stream is used up, the choice is no longer random. The comment in the code says so.
+
+##### Other points that I checked
+
+- D-06: the readers are at least as strict as before the phase. A save brings its own rule files, so a changed file on the disk does not reach a saved run. Files inside a crafted save pass the same readers.
+- N-02: `DefinitionFault`, `FieldFault` and `FieldPath` hold only the name of a file, never its folder.
+- Waiting tickets: a player who leaves loses its ticket in the same publication, so no save can hold a ticket without its player. Tickets of a lost run are dropped. A ticket of a player who never had a survivor is checked on load.
+- `SessionSeat.Find`, `Reserve` and `Issue`: a used binding, a full run and the last control number are guarded. The remembered survivor comes before the draw.
+- `RunSettings`: 100 percent changes no count. The ranges, the steps and the limit of 1,000 zombies per wave are checked before a file is written.
+- Definition readers: an overflow is not in the list of refusals of `DefinitionReader`. I found no value inside the allowed ranges that causes one. The load of a save also turns an overflow into a refusal (`saves/SavedRun.cs`, `IsRefusal`).
+- Changed tests of the content and population parts: I judged the rows of the table in `09-REVIEW.md` against the code. I saw no weakened rule. I did not read every test body.
+
+#### Questions and suggestions
+
+- Suggestion: catch `OverflowException` in `DefinitionReader.IsRefusal` too. Then a future calculation in a reader still gives a named file. It repairs no fault that I can show today.
+- Question: a guest whose survivor died can leave and join again. It then gets a free survivor at once, without the Respawn button and its delay of one second. Section 10.3 of the specification asks for the normal succession here. The gain is small, so I do not count it as a finding.
+
+#### Files not read
+
+- None of the 36 files of the lane.
+- Outside the lane: the camp action phase and most camp jobs, the full arrow step and most test bodies.
+
+### Round 1, lane Core-3 (camp, combat, inventory, world core)
+
+- Commit read: `a77fdbab`, base `eedd6bc7`. The branch moved to `4a01f418` during the review. `git diff a77fdbab -- core` is empty, so every core file here is the reviewed one.
+- `C` is `src/godot-game/core`, `V` is `src/godot-game/tests/verification`.
+- Everything was read. No build, test or game was started.
+
+#### Result
+
+P0: 0. P1: 0. P2: 0. P3: 2.
+
+#### Findings
+
+##### 1-12: P3-1. A save forgets that the last blow of a hand was a heavy one
+
+- **Place:** `C/combat/HandStrike.cs:39` (`Heavy`), `C/snapshot/SnapshotPopulationRecords.cs:128-129` and `:160-161`, used in `C/combat/RunHands.cs:157` and `C/projections/ViewProjections.cs:160`.
+- **Condition:** the player begins a heavy blow, the run is saved, and the run is loaded. `At`, `ReadyAt`, `Turn` and `Item` come back. `Heavy` comes back as false.
+- **Consequence 1:** the view after the load shows the last blow as a normal blow (`StrikeHeavy` is false). In the run that goes on it stays a heavy one.
+- **Consequence 2:** a normal blow of the other hand within 50 ms of game time after the heavy press joins the lost heavy blow (`Joinable` sees `Heavy: false`). `RunHands.Struck` says that a heavy blow is always a blow of its own. The start of the shown blow moves back by at most 50 ms. The damage, the stamina and the wait of each hand stay right. The joined state passes `ValidHands`, so a later save works.
+- **Rule:** a loaded run goes on like the saved one (U-80). The comment of `HandStrike` says "A save holds it".
+- **State:** confirmed in code. No test looks at it. A player will hardly ever see it.
+- **Smallest repair:** save `Heavy` too. This is free only before the first release, because the field is then required in every save. Or say in the comment that a save does not hold this one value.
+
+##### 1-13: P3-2. A fight scene of the DEBUG build drops the rule files that it was started with
+
+- **Place:** `C/combat/RunCombatFixture.cs:52-56` calls `FightFixture.Create` without `documents`. `C/combat/FightFixture.cs:39-45` has no such parameter. `C/session/FoundationSession.cs:229` then takes `RunDocuments.Embedded`.
+- **Condition:** a DEBUG run with a fight fixture and edited rule files. The other fixtures of the same method pass the files on since this phase.
+- **Consequence:** the scene plays by the edited rules, but the session names the embedded files as its own. A save of this scene would carry the wrong rule files. With unedited files there is no difference. An exported release does not have this code.
+- **Rule:** a run plays by the files of its own save.
+- **State:** confirmed for the lost argument. That somebody saves such a scene with edited files is assumed.
+- **Smallest repair:** give `FightFixture.Create` the same optional parameter and pass it on.
+
+#### Hand-off points of this lane
+
+##### Can a rule of the core throw in the world step?
+
+No legal state was found that leads to `RUN_PROJECTILE_INVENTORY` or `RUN_CAMP_INVENTORY`. Both paths were followed to the end.
+
+**`RUN_PROJECTILE_INVENTORY`.** The flight changes the inventory in two ways only.
+- `RunDamage.Wear` lowers a condition and stops at 0.
+- `RunDeathAndLoot` moves the things of a dead body to a corpse with a new ID. The slots and hand pairs stay as they were, so they stay legal.
+
+**`RUN_CAMP_INVENTORY`.** Every place in the camp step that puts a new inventory into the candidate was followed, also the acts at its end (`CampActionPhase`, `UpkeepDuty`, `ZombieShots`, `RunHeavyBlow`, `ZombieStrikes`).
+
+| Kind of change | Where | Why it stays legal |
+| --- | --- | --- |
+| Checked with `IsValid` before it is taken | `RunStash.PlaceNewCarried`, `CarriedPlacement`, `RunCombatRefill`, `CampEquipmentTransfers`, `RunCampSupplies.Withdraw` and `TopUp`, `RunCampLoot.Take` and `Collect`, `AlarmBorrow` (through these), `StoreCarry.Place`, `ForageSearch`, the equipment and stock visits of `UpkeepDuty`, the new weapon or arrows of a zombie in `ZombieShots` | A refused change gives null or the old inventory |
+| Only takes away | `RunStash.TakeInIdOrder` in `CraftDuty` and `RunCampPayment`, `RunItemTransfer.RemoveOne` for a meal, the wear and the arrow of an attack | Lowers or removes a stack. Nothing can overlap after that |
+| Not checked at once: `RunStash.Deposit` | `CampDeposit` (gathering, hauling, hunting, shelter, delivery), `RoleDuty` line 340 | It fills stacks only up to the present limit and puts the rest into a stash cell that it searched for. Taking a thing out of a hand cannot break the bow rule |
+| New stacks | Remains of animals, `DropToPile` | New IDs, a legal owner ID and the right item kind. `MapIdReader` refuses zone IDs that would make an owner ID too long |
+
+Other places in the camp step that can throw were checked too: `CampSawmill.Take` (never above the store, because the load is at most the wood in it), `WorkshopBench.Finished` (called only when the wood is there), `RunCampSites.TierOf` and `CampSiteOrders` (the load refuses a level that does not exist), `RunCampTerritory.Terms` and `BarrierShape` (the reader enforces one price for each clearing and equal blockers), `RunCampClock` (limits of the day number are handled), `ForageDuty` and `RunCampSafety` (all numbers stay far below the end of a long).
+
+The only throw that a rule file can cause in the step is the one of Core-2, P3-1 (two load limits that almost touch, `C/world/RunLocomotion.cs`). It was read again here and is true.
+
+If something throws all the same, `SessionRevisions.Step` publishes only at its end. The last good state stays and can be saved.
+
+##### Save and load in the middle of something
+
+| In the middle of | Result |
+| --- | --- |
+| A blow of a zombie, a fall, a stagger, the wait of a shove | Saved and checked. Goes on at the same time. `FightSaveTests` compares the loaded run step by step with the run before |
+| A heavy blow of a player, a drawn bow, an open bag | Lost on purpose (U-80, U-104). Stamina and wait stay paid. Nothing is doubled. See P3-1 for the lost mark |
+| The strikes of both hands | Saved. Every way in which `RunHands.Struck` leaves the hands passes `ValidHands`, also after a joined blow and after a later blow of one hand. So this check cannot stop a normal save |
+| An arrow in the air | Saved with its source and its number |
+| Building, repair, clearing | Order, work done and workers are saved. An order of a dead worker still loads |
+| Sawmill, workshop, gathering, foraging | The part of the work is saved and stays inside its limit. No wood and no product is made twice: wood leaves the bench only when the product is finished |
+| Hauling and hunting | Record, goods and reservations are saved. A doubled or missing item is refused |
+| A day or night of up to 1,800 s | The clock saves its own end. No other check still uses the old limit of 600 s for it |
+| Memory of the trials (`CampTrials`) | Not saved. A restore gives an empty one, and no decision differs |
+
+The two new `ToDictionary` calls (`CampPeopleValidation.ValidateLoot`, `CampShelter.Validate`) cannot throw for a doubled record. `ValidateActivities` runs before both and refuses it with `ACTIVITY`.
+
+`RunPopulation.Find` gives the same answers as the old `Any` checks. It keeps the first row of a repeated ID, and a repeated survivor ID is refused by the check of the population.
+
+##### Can a real game take a very long world step (U-109)?
+
+- The game has no limit of its own. `FoundationRoot._Process` turns `delta` into `elapsed`.
+- From knowledge of the engine source, Godot lowers `delta` when a frame needs more physics steps than the maximum (8 at 60 Hz, `project.godot` does not change it). One frame then gives at most about 0.15 s. The comment of `C/camp/duty/WorkPlaces.cs:50-56` says the same: Godot shortens a long frame by whole ticks, and the longest frame that was measured had 142 ms. So the limit has a measurement behind it. That it holds on each computer and on Linux is still **assumed**, because the engine source is not in the repository.
+- With this limit nobody walks past a goal with the delivered numbers. A walk of 3 u/s makes 0.45 u in such a frame and a sprint 0.75 u. A walker stops anywhere inside the reach on both sides. The window is 6 u at the stash, 4 u for hauling, foraging and a building, 6 u for a hunter. The places of builders count with a step of 0.45 u and turn themselves off in a longer one (`WorkPlaces.LongestWalkSubunits`).
+- A walk to a goal with an edited reach of 1 u aims at the exact point and can swing around it. It still works, because the act itself asks for 1 u and the swing is below 0.45 u.
+- Only an edited walking speed above about 13 u/s together with frames of 0.15 s could step over a window of 2 u.
+- A limit in the game itself would make this independent of the engine. See the suggestions.
+
+##### A-07 (`C/inventory/RunSavedLayout.cs`)
+
+Still true and impossible in format 1. A run plays by the rule files of its own save, and format 1 has no step that changes them. Core-1 P3-3 has the details.
+
+##### Changed tests of this lane
+
+No weaker proof was found.
+- `CampMovementTests`: the same checks with the new place of the method.
+- `CampDefinitionsTests` and `CampClockTests`: the new limit of 1,800 s is checked at the limit and across a restore.
+- `CampCoherenceTests`: one edit is gone because its field is gone.
+- `ContainerDepthTests`, `CampaignCostTests`: the two changed answers follow the present rules. The answer is still compared with a real placement.
+- `CampTrialMemoryTests`: the behavior check can no longer tell an empty memory from an old one, and the comment says so. The new check of the object can fail, so the proof stands.
+- `FightImpactTests`, `FightShoveTests`, `FightWindUpTests`, `FightSaveTests`: stricter than before.
+
+##### Readers of the rule files (`C/camp/definitions`)
+
+The new faults with place and reason refuse the same values as before. Two limits changed on purpose: day and night up to 1,800 s. No reader can fail with another error than a refusal: `FieldRules.Repeated` needs a list that is not empty, and the number of archers is at least 1 and is checked before it.
+
+#### Questions and suggestions
+
+- **Suggestion:** split or limit `elapsed` in `FoundationRoot._Process` or in `FoundationSession.Step`, for example to 250 ms. Then U-109 does not depend on the engine.
+- **Suggestion:** repeat the measurement of `WorkPlaces` on Linux: block the main thread for 2 s and print the next `delta`.
+- **Suggestion:** `CampDeposit` leaves the check of its result to the end of the step. If a later change ever makes `RunStash.Deposit` wrong, the whole world stands. A check there would only stop one deposit.
+
+#### Files not read
+
+None of the 38 files of the lane was left out. In `CampJobsReader.cs` some unchanged lines were seen only through the diff. Outside the lane, `BuildDuty` and `AssaultDuty` were only searched for changes of the inventory. They make none.
+
+### Round 1, lane Client-1: client flow in `F/setup`
+
+Commit read: `a77fdbab`. The worktree was clean when I read it. Base: `eedd6bc7`. `F` is `src/godot-game/game/foundation`.
+I only read. I started no build, no test and no game. All statements come from the code and from the tests as text.
+
+Number of findings: P0 0, P1 0, P2 0, P3 5.
+
+#### Findings
+
+##### 1-14: P3-1 The window cross right after Start still opens the run, and a loaded run is offered as a broken one
+
+- Place: `F/setup/RunFlow.cs:349-362` (`Depart`, branch for Quit), `F/setup/RunFlow.cs:272` (`Screens.Enter`), `F/setup/SetupModel.cs:224-228` (`Due`).
+- Condition: the settings screen shows and the player presses Start. `Due` opens the run about one frame later, in the second step after the press. The window closes in between.
+- Path: `_Notification` calls `Leave(Quit)`. No session exists, so `RunExit` goes to Leaving at once. `Depart` for Quit does not call `Screens.Close()`. The other targets do that through `ReturnToMenu`. In the next step `Screens.Enter` runs before `_exit.Step`. `Due` is true, `Begin` opens the run and `Recovery.Opened` writes `open-run.json`. In the same step the exit arrives and the game quits. `Close` lets go of the record and keeps the file.
+- Consequence: a loaded run shows "did not end normally" at the next start, although nothing went wrong. No progress is lost, because the run had no time to go on. A new run has no save, so its record is removed at the next start. A hosted start opens the port for one frame.
+- Rule: the recovery line shows only for a run that was not closed by Leave, Quit or a defeat (09-UI-SPEC, line 591).
+- Confirmed in code. The window of time is one or two frames, so a player meets it very rarely.
+- Smallest repair: call `Screens.Close()` in the Quit branch of `Depart`. This hides the settings card for the last frames, so it would show an empty view or the world behind it. If the last picture must stay, run `Screens.Enter()` only while `_exit.State` is Idle or Done. No new type is needed in `RunFlow` for either.
+
+##### 1-15: P3-2 A disk that hangs leaves no way out of the saving step (A-06, still true)
+
+- Place: `F/setup/RunExit.cs:43-49`, `67-73`, `130-153`; `F/setup/RunFlow.cs:60-62`.
+- Condition: the write of the exit save neither ends nor fails, for example on a network folder that went away or on a failing disk.
+- Consequence: the state stays Saving. `HoldsInput` is true, so no click and no key works. The window cross only changes the target to Quit. After Leave without saving, Quit also waits for `!saves.Saving`. The world goes on and is drawn, but the player must end the process by force. The last complete save and the recovery line are still there afterwards.
+- Rule: a player can always leave. Against it stands 09-UI-SPEC line 829, which says that a second close request does nothing while the game saves. So the code follows its contract.
+- Confirmed in code. The cause is rare, and nothing more is lost than with a button "Leave without saving". Therefore P3 and not P2.
+- Smallest repair: after a fixed time in Saving, for example 30 s, show the three choices with a reason of their own. Leave without saving with Quit must then not wait for `Saving`. This changes the contract, so it is a decision and not only a repair.
+
+##### 1-16: P3-3 Small disk work and one full read of the run stay on the main thread
+
+- Place: `F/saves/OpenRunRecord.cs:41-63` with `Flush(flushToDisk: true)` and `69-91`, called from `F/setup/RunFlow.cs:145` and `351`; `F/setup/SetupVisit.cs:48` and `189` (rule files); `F/setup/RunFlow.cs:124` (`Resume` checks the whole run); `F/setup/RunFlow.cs:140` (`IP.GetLocalAddresses`).
+- Condition: a slow or hanging disk for the profile folder, or a very large saved run.
+- Consequence: the picture stands during this work. In normal play it is one short stop at the start or at the end of a run, and "Starting…" shows before it. With a disk that hangs the whole window hangs, and not only the save.
+- Rule: no blocked main thread.
+- The calls are confirmed. The length of the stop is assumed, because I measured nothing.
+- Smallest repair: write the record without `flushToDisk`. A power cut in the first seconds would then lose only the recovery line, never a save. The rest can stay.
+
+##### 1-17: P3-4 The Load screen cannot show a damaged save whose file has a time before 1970
+
+- Place: `F/setup/LocalClock.cs:12-17`, `F/RootPlaces.cs:73-84`, `F/saves/SaveStore.cs:360`.
+- Condition: the header of a save cannot be read, so the list uses the time of the file. That time is before 1970 or after the year 9999. This happens with a computer without a clock battery, with a broken copy tool or by hand.
+- Consequence: `Shift` does no check. A negative number makes `TimeOnly` throw, and a very large one makes `DateOnly` or `checked` throw. The text of the row is built while the Load screen shows, so the list of all runs is not usable as long as that file is there. The saves themselves are not harmed.
+- A header that can be read is safe: `C/saves/SaveHeaderText.cs:101` and `140` allow only 0 to 253402300799, and `Shift` accepts this whole range.
+- Rule: a damaged save is listed as damaged and blocks nothing.
+- The missing check is confirmed. That Godot gives such a number for such a file is assumed.
+- Smallest repair: in `SaveStore.Entry`, use the time of the file only when it lies between 0 and the same maximum, and else 0.
+
+##### 1-18: P3-5 The claim "nothing changes with the delivered texts" is not exact for the Load heading
+
+- Place: `F/setup/LoadScreen.cs:129-131`, `163-164`, repair `51265299`.
+- Condition: the heading `Saves of "{run}"` needs a second line. A long run name is enough, so this happens with the delivered English texts.
+- Consequence: the list of the saves starts 37 px lower instead of 28 px, and a third line is now allowed. The new value is the better one, because the old one was less than the height of a line. A player loses nothing.
+- Rule: a record of a change must be true.
+- Confirmed in the diff.
+- Smallest repair: correct the sentence in the record. The code can stay.
+
+#### Can a run be lost between a button and the finished save?
+
+I found no way in normal play.
+
+- Leave, Quit and the window cross of an own run all go through `RunFlow.Leave` and `RunExit.Ask`. The session closes only in `RunExit.Step`, after the save gave its result and the file is complete.
+- A failed save closes nothing. Retry, Return to play and Leave without saving are the only ways on.
+- An exit asked while a manual or dawn save runs waits for its turn and takes the state of that moment.
+- A double click asks for no second save. A number for each request drops the results of older ones.
+- A click or a key while the game saves reaches nothing (`HoldsInput`, `F/FoundationRoot.cs:99`).
+- A click while a save is read: each entry of the main menu closes the visit first, so the late answer is dropped. The Load screen takes no second Load, and Back and Escape still leave.
+- A defeat during the exit save ends the way out. The file that was begun is finished, and the defeat buttons wait for it.
+- A crash or a kill: the last complete save stays, and `open-run.json` offers it. Progress since then is lost, as designed.
+- `Back` and `Escape` in `FoundationMenu` call `ReturnToMenu` without a save. They can be reached only without a session or during a join, so no own run is open then.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| A-06, a disk that hangs | Still true. See P3-2 |
+| Only `InvalidDataException` blames the save | Holds. `SaveContainer.Read` decodes the whole run before the settings show. `RunResume.Open` turns JSON, argument, missing key, overflow, format and invalid operation errors into `InvalidDataException` (`SavedRun.IsRefusal`). An error of the network or of `session-save.json` comes outside of `opening` or has another type. Any other kind gives the general sentence. The values stay and Start can try again |
+| Order of a frame, each error told once, at most 16 | Holds. World, defeat, saves, goodbye, exit, then the errors. What is not told is still in the first 16 or has the same key. No error of a save is told this way, those have their own report. After 16 different errors a new one is silent. This is a limit for the log and hides nothing on the screen |
+| The shown time uses `DateOnly.ToDateTime` (U-34) | Right for summer and winter time and for every time that a header allows. For the time of a file see P3-4 |
+| Real close button, shutdown, power cut | The close button goes through `_Notification` to `Leave(Quit)`, and `AutoAcceptQuit` is off. I found no code for a shutdown of the system. It then acts like a kill, and the recovery line is the only help. That Godot gives no close request there is assumed |
+| A broken `session-save.json` refuses a hosted start, also for a saved run (U-58) | True. `RootResources.Session` throws in `Begin` before `opening` is set, so the save is not blamed. The file and the field are named, and Start can try again. A solo start does not read this file there |
+| Host lost while a guest joins, another protocol | By reading: every end of an attempt goes to `Finish`. It leads to the main menu or back to the LAN screen, each time with the reason, and the join screen goes with the join. Not proven between two real processes |
+| The two repairs `631fd210` and `51265299` | `SetupForm.DefaultName` gives the same name as before with the delivered text `{name}'s camp`. `LongText.Share` changes nothing while the texts fit. `RunStage` now takes the hint of the world itself and writes it once per frame. The one visible change is P3-5 |
+| Long text measured once or in each frame | Once, when the screen is built. The language does not change while the game runs. The only button here with a second text is Start ("Starting…"). By estimate it fits with the delivered text, and it needs no more lines than the measured text in the expanded one. I did not measure it |
+| No old screen for one frame, first world step in the frame that opens the run | Holds. `Screens.Enter` runs before `_turn.Step`. `_stage.Show` runs in `Begin` and again after the step, and `Screens.Draw` comes after that. The first step uses the time of the frame before |
+| A very long world step (U-109) | `FoundationRoot._Process` has no limit of its own. That the engine limits it is assumed. The first step after a slow load uses the time of the frame before the load, and the time of the load itself comes with the next frame |
+| No room in `RunFlow` | The repairs of P3-1 need no new type |
+
+#### Questions and suggestions
+
+- Load heading: the label is 32 px high, wraps and may cut with an ellipsis (`LoadScreen.cs:34-36`). It is not proven by reading that it grows to the second line. If it does not, the list moves down and the name is still cut. The headless walk passed with long names. Look at this in the picture check. The same is true for the name on the join screen (`LoadingScreen.cs:32-34`).
+- "Load last save" in the main menu gives no sign while the file is read. With a large save the button seems dead for a moment. A second press is harmless.
+- If `RunPin.Take` ever threw, `RunExit` would stay in Saving for ever, because the state is set before the call (`RunExit.cs:172-181`). I found no cause for such an error. A `try` that turns it into a failed save would be cheap.
+
+#### Files not read
+
+- All 37 files of the lane were read whole.
+- Of the tests of this lane I read only `RunExitTests.cs`. Its cases check the order of the calls and can fail. I did not read `RunTurnTests`, `SetupVisitTests`, `SetupModelTests` and `LoadModelTests` as proofs.
+- No case for P3-1 stands in `RunExitTests`. It would need a test over `RunFlow`, which needs the engine.
+
+### Round 1, lane Client-2
+
+Commit read: `a77fdbab`. Base: `eedd6bc7`. The files of the game in the worktree were equal to this commit.
+
+Short forms: `F` is `src/godot-game/game/foundation`, `C` is `src/godot-game/core`, `V` is `src/godot-game/tests/verification`.
+
+Findings: P0 0, P1 0, P2 1, P3 9.
+
+I ran no build, no test and no game. I ran two small F# scripts in my scratchpad to see how a .NET file stream behaves after a failed write. They touched no file of the project, and I removed them.
+
+#### Findings
+
+##### 1-19: C2-01, P2: On a full disk no run can start or be loaded, because the open-run record throws
+
+- **Place:** `F/saves/OpenRunRecord.cs:48-62` (`Open`), called at `F/setup/RunFlow.cs:145` (`Begin`).
+- **Condition:** the file `open-run.json` can be created, but its bytes cannot be written. That is a full disk or a used up quota. Linux is the likely place. On Windows such a small file mostly fits into the file table of the disk, so there it is rarer.
+- **What happens:**
+  1. `stream.Write` puts about 80 bytes into the buffer of the stream. `stream.Flush` throws an `IOException`.
+  2. The `catch` calls `stream.Dispose()`. The buffer still holds the bytes, so `Dispose` writes again and throws again. This second error leaves `Open`.
+  3. `Begin` has already shown the world and closed the settings screen. It catches the error, takes the world away and calls `Screens.Fail`.
+  4. The settings are gone, so the player is in the main menu and reads "The world could not be opened. Press Start to try again."
+  5. Each new try ends in the same way, for a new run and for a saved one.
+- **Consequence:** a player with a full disk cannot play and cannot load. The text does not name the disk. An older recovery record is emptied too, because the file is opened with `FileMode.Create`.
+- **Rule:** the summary of the class: "A disk that refuses anything gives no record and stops no run."
+- **Confirmed or assumed:** the path in the code is confirmed. The second error of `Dispose` is confirmed with .NET 10.0.15: a stream whose flush failed threw again in `Dispose`. I made the write fail with a locked region and not with a full disk. That a full Linux disk refuses these 80 bytes is assumed.
+- **Test gap:** `V/OpenRunRecordTests.cs:99`, `Record_DiskRefuses_RunGoesOn`, tries only a place that cannot be opened. No test has a write that fails.
+- **Smallest repair:** open the stream with `bufferSize: 0`. Then `Write` itself fails, and `Dispose` has nothing left to write. The second script showed exactly this. Add a test in which the write fails after the open.
+
+##### 1-20: C2-02, P3: A world step that fails in each frame stops the run without a word
+
+- **Place:** `F/setup/RunTurn.cs:41` and `:64-68`; `F/session/FoundationRuntimeState.cs:119-129`; `F/session/FoundationCoordinator.cs:186-205`.
+- **Condition:** `FoundationSession.Step` throws for the present state. The step starts from the last good state each time, so the same error mostly comes again in each frame.
+- **Consequence for the host:** the world stands. No notice, no text and no page says why. The error goes only to the log, once.
+- **Consequence for the guests:** the error leaves `Update` before the state and the sign of life are sent. After 2 s they read that the host does not answer. After the time for a lost connection (10 s when nobody sets another one) they are out with "host lost".
+- **Consequence for the run:** Save, Leave, Quit and the X still work. The save holds the last good moment, because `Publication` changes only at the end of a step. So the exit save leads back to the same stop. The rules are inside of the save, so an edited rule file does not help this run. The autosaves of earlier days stay.
+- **Rule:** decision U-67 says "No new text is needed", because no shipped file is known to cause such an error. The hand-off list now names made-up loot sizes that gave `RUN_INVENTORY_BATCH`, and a host can edit these files.
+- **Confirmed or assumed:** the path from an error to the stop is confirmed. A trigger is assumed. I did not find one myself. If a Core lane confirms a rule file that is accepted and leads there, this is P2.
+- **Smallest repair:** when the step has failed for about 2 s, show one notice that stays, for example "The world has stopped because of an error. Load an earlier save." A guest needs nothing more.
+
+##### 1-21: C2-03, P3: A disk that hangs keeps the player for ever (A-06)
+
+- **Place:** `F/setup/RunExit.cs:43-49`, `:67-85`, `:130-153`; `F/saves/SaveService.cs:32` and `:351-358`; `F/setup/RunFlow.cs:60-62` and `:281`; `F/campaign/OutcomeState.cs:34-41`.
+- **Condition:** one call of the worker to the disk never returns, or needs minutes.
+- **Consequence:** I found three places where the player is stuck, not one.
+  1. The exit save. `HoldsInput` takes every key and click, the page has no button, and the X only changes the target to Quit. The world goes on, so the survivor can die meanwhile.
+  2. The defeat screen. Its buttons wait for `Held`, which is `SaveService.Saving`. When the disk hangs before they open, they never open.
+  3. Quit after a defeat. `closed` waits for `!saves.Saving`, so the X does not end the game.
+- The jobs stand in one queue. A list or a load that hangs in the Load screen also blocks every later save.
+- **Rule:** the player can always leave (U-67).
+- **Confirmed or assumed:** confirmed in the code. A disk that really hangs for ever is rare. Mostly the system gives an error after a minute, and then all three places go on.
+- **Smallest repair:** count the time of `ExitState.Saving` in `RunExit.Step`. After about 20 s go to `Failed` with the reason `Write`, and drop the late result as the number `_ask` already does. Give `Held` and the wait of Quit the same limit.
+- **Limit of this repair:** `RunRecovery.Ended` writes to the same disk on the main thread (see C2-04), so it can hang right after the way out.
+
+##### 1-22: C2-04, P3: Small files are written and flushed on the main thread
+
+- **Place:** `F/saves/OpenRunRecord.cs:47-56` (`Open`), `:73-85` (`Close`), `:99-115` (`Left`); `F/LocalSettingsFile.cs:66` and `:131`; `F/RootSettings.cs:35-42`.
+- **Condition:** the disk is slow, or it is busy with a save.
+- **Consequence:** the picture stands until the flush ends. `Open` runs when a run opens, `Close` at the way out and at a defeat, and the settings when a page is left. `docs/architecture/saves.md` does not say so. A healthy disk needs a few milliseconds.
+- **Rule:** the extra question of the lane, and the limit of 0.5 s for a freeze in the specification.
+- **Confirmed or assumed:** the calls are confirmed. A freeze above 0.5 s is assumed.
+- **Smallest repair:** leave out the flush to the disk in `Open`. The record must outlive a killed game, and for that the system needs no flush. After a power cut a missing record costs only the recovery line. This one change removes the slowest call.
+
+##### 1-23: C2-05, P3: "Saved" can show before the new name is safe on the disk (A-10)
+
+- **Place:** `F/LocalFile.cs:42-47`; `F/saves/SaveStore.cs:61-67` and `:175-178`; `docs/architecture/saves.md`, section 1.
+- **Condition:** power cut within some seconds after "Saved".
+- **Consequence:** the bytes are flushed, the new name is not. The newest save can be gone after the start. Its bytes can still lie there under the temporary name, and the next save of the run deletes them as a leftover.
+- **What is not lost:** older saves. The new name is made before the old files are deleted, and the usual file systems (ext4, XFS, Btrfs, NTFS) keep this order. So I found no case in which both are gone there.
+- **This is not only Linux.** On Windows `File.Move` does not wait for the disk either.
+- **Confirmed or assumed:** the missing flush and the missing sentence in the document are confirmed. The behavior of the file systems is from my own knowledge and was not tested.
+- **Smallest repair:** after the move and before `Retain`, open the finished file for writing and call `Flush(flushToDisk: true)`. This also forces the new name to the disk on the usual file systems and needs no call into the system. An error there should only go to the log. In any case name the limit in `saves.md`.
+
+##### 1-24: C2-06, P3: On a Linux disk without hard links the checked file is copied and not moved
+
+- **Place:** `F/saves/SaveStore.cs:175-178` (`Move`).
+- **Condition:** the user folder lies on FAT, exFAT or some network disks under Linux.
+- **What happens:** `File.Move` without the right to replace makes a hard link on Linux and removes the old name. When the disk has no hard links, .NET copies the file to its last name.
+- **Consequence:** a kill in the middle of the copy leaves half a file under the name of a real save. The list then shows a damaged save. The copy is neither checked nor flushed, but `Retain` deletes older saves right after it. After a power cut the new save can be broken and an older one gone. Up to two older autosaves and all manual saves stay.
+- **Rule:** the summary of `SaveStore.Write`: the file is checked, "then it gets its name, and only then older files go".
+- **Confirmed or assumed:** assumed. It is from my knowledge of the .NET source for Unix. Nothing of the phase ran on Linux.
+- **Smallest repair:** the flush of C2-05 before `Retain` covers the power cut. For the kill, look on Unix that the target is not there and then use `File.Move(..., overwrite: true)`, which is one single rename.
+
+##### 1-25: C2-07, P3: A second open game deletes the temporary file of the first one (A-09)
+
+- **Place:** `F/saves/SaveFolder.cs:77-87`; `F/saves/SaveStore.cs:60-65`.
+- **Condition:** two games have the same run open and save at nearly the same time. Nothing stops a player from loading one run in two games.
+- **What happens:** game B deletes every leftover of the run. On Windows the file of game A is safe while it is written, because it is not shared. While A reads it back (`FileShare.Delete` in `SaveFolder.Load`) and until the move, B can delete it. On Linux B can do it at any time. Then the move of A fails.
+- **Consequence:** the save of A fails with "Not saved" or with the three choices of the exit. No older file is lost. A dawn save has no second try.
+- **Confirmed or assumed:** confirmed in the code.
+- **Smallest repair:** leave a leftover alone while its last change is younger than 10 minutes. A normal save needs seconds. A leftover of a killed game then goes with a later save.
+
+##### 1-26: C2-08, P3: A scanner that holds the new file makes the save fail at the first try (A-11)
+
+- **Place:** `F/saves/SaveStore.cs:175-178` (`Move`) and `:186` (`RequireGood`).
+- **Condition:** on Windows another program opens the new file right after it is closed and does not share it for deletion, or not at all.
+- **Consequence:** the read or the move fails with a sharing error, and the save fails. The player is told. After an exit save Retry works. A dawn save is lost, and the player must save by hand.
+- **Confirmed or assumed:** the single try is confirmed. How often a scanner does this is assumed.
+- **Smallest repair:** try the read and the move again for about one second, only for the errors "in use" (0x80070020, 0x80070021) and "access denied" on Windows. The worker may wait, because the main thread never waits for it. `V/SaveStoreTests.cs:311` expects `Write` for 0x80070020. That stays right after the last try.
+
+##### 1-27: C2-09, P3: A game that is killed in the first save of a run leaves a folder that nothing removes
+
+- **Place:** `F/saves/SaveFolder.cs:77` and `:90`; `F/saves/SaveStore.cs:297-312`.
+- **Condition:** the game or the computer stops while the very first save of a run is written.
+- **Consequence:** the folder of the run holds only a temporary file. The list does not show a run without a save, so nobody can delete it. Only a later save of the same run cleans up, and this run cannot be opened any more. The size is that of one save. No play is harmed.
+- **Confirmed or assumed:** confirmed in the code.
+- **Smallest repair:** call `RemoveEmpty` for a run without a save when the list is read, with the age of C2-07, so that a second game is not disturbed. The summary of `List` says that it deletes nothing, so this sentence must change too.
+
+##### 1-28: C2-10, P3: A missing session file is told as an empty one
+
+- **Place:** `F/RootResources.cs:58-62` (`Session`).
+- **Condition:** `content/config/session-save.json` is missing on this computer, and the player opens the LAN screen or joins.
+- **What happens:** `GetFileAsBytes` gives an empty array for a file that cannot be opened. The reader then names the reason `EmptyFile` and not `MissingFile`. The settings screen reads the same file with `Load` and names it correctly.
+- **Consequence:** the player searches in the wrong place.
+- **Rule:** the summary of the method: "A missing or wrong file is refused with its name and field."
+- **Confirmed or assumed:** confirmed in the code. The empty array for a missing file is the known behavior of the engine.
+- **Smallest repair:** read it with `Packaged`, which gives null for a missing file, and let `SessionSettings` take null.
+
+#### Answers to the hand-off points
+
+| Point | Answer |
+| --- | --- |
+| A-06, a disk that hangs | Still true. C2-03 |
+| A-07, an old receipt and a smaller stash grid | Still true, and only after a future format step. The grid comes from the 17 files inside of the save, so no edited file leads there today. The number of stash pages never falls (`C/inventory/RunStash.cs:372`), so this part of the check is safe. After such a step the check compares the cells of the last stash action with the new grid. Then `RequireGood` refuses each save with "The content of the file is wrong". The receipts of a binding are never removed (`C/inventory/RunItemActions.cs:71`), so the receipt of a guest who left blocks the saves for good. P3, and the place belongs to Core-1. Smallest repair: the step that changes the grid sets `StashEffect` to null. Write this into section 4 of `docs/architecture/saves.md` now, because the author of the step cannot see it |
+| A-09, two games on one run | Still true. C2-07. Two games can also take the same number. With two kinds both files exist and both load. With the same kind the second move fails, because it never replaces a file |
+| A-10, folder flush | Still true, on Windows too. C2-05 and C2-06 |
+| A-11, a scanner | Still true. C2-08 |
+| Old exit saves are read at each exit | No finding. `Stays` keeps a file that cannot be read now and one of another release while it is further. A damaged one goes, as `saves.md` says |
+| Recovery line after every end without a choice, two games with one profile, Dismiss | No finding besides C2-01. A record that another game holds cannot be opened, so it gives no offer, and Dismiss leaves it alone. A second game with an open run has no record, so after its crash no line shows. The class says so. A guest opens no record of its own. When a player opens an own run, an older record is replaced |
+| Settings of a wrong profile ID (U-86) | No finding. The game never makes such an ID. The player does read something: `Write` gives false, so the page shows its text about a failed save |
+| The hint of the world in `RootScene.WorldHint` | No finding. The text is made from the present keys in each frame, for a guest too. For a watcher it is hidden, because `CanDrive` is false |
+| Missing, empty and too large rule files in `RootResources` | Only read, not run. `Load` gives null, an empty array, or an array above the limit, and the core names the reason. The one wrong case is C2-10 |
+| Very long world step (U-109), `FoundationRoot._Process` | No finding, assumed. As far as I know the engine takes the time of the physics steps above the maximum out of the frame time. With the default of 8 steps at 60 per second one frame then gives about 0.15 s at most. After a sleep of the computer the world goes on and does not jump. The code itself has no limit, see suggestions |
+| Real close button, shutdown, power cut | The X goes the same way as Quit in the menu. When the system ends the process, no exit save is made, the record stays and the recovery line shows. This was read only |
+
+#### The save writer, point by point
+
+| Question | Result |
+| --- | --- |
+| Threads | Good. `RunPin.Take` holds the lock of the session only for copies. The worker gets a publication that never changes, and it takes no lock of the session. `_working`, `_saving` and `Report` belong to the main thread. The only shared thing is `_results` |
+| Order | Good. One job at a time. A dawn that waits keeps its own moment. An exit save takes the newest one. After a good exit save the waiting dawn of the same run is dropped. After a failed one the dawn goes first |
+| Error in a job | Good. Each kind of error becomes a result, so a save always ends when the disk answers |
+| Full disk | Good for the save itself. The temporary file goes, no older file is touched, and the reason is "The disk is full." The run record is not good, see C2-01 |
+| Kill at any moment | Before the move: only a temporary file. After the move: a whole file. Between the move and the deletion of old files: one file too many, which the next save removes. Exceptions are C2-06 and the leftover of C2-09 |
+| Lost run (button to finished file) | I found no way in which a run is lost without a word. A failed exit save closes nothing |
+| N-01 | Good. The header and the run record hold no address |
+| N-02 | Good in this lane. The paths in error texts go only to the log of this computer. `FoundationCopy` makes its texts from typed reasons |
+
+#### Questions and suggestions
+
+- `F/FoundationRoot.cs:154`: a limit for one frame, for example 250 ms before the debug step, would make U-109 independent of the engine and its settings.
+- `F/setup/RunFlow.cs`, `Step`: `_stage.Show` has no guard. If drawing throws in each frame, `Listen` in `_Process` never runs, so the menu of the run would not show, and the log gets a line in each frame. The X would still save and end the game. I know no cause for this.
+- `F/FoundationRoot.cs:183`: `_flow.Close()` can throw an error of the goodbye. Then the rest of `_ExitTree` is left out, also the collection that works around the texture leak. A `finally` would keep it.
+- After C2-01 or any other failure at the end of `Begin`, the main menu says "Press Start to try again", but it has no button with this name.
+- `V/SaveStoreTests.cs` has no case in which a second store works between the check and the move. C2-07 needs one.
+
+#### Files
+
+I read all 33 files of the lane. I read these files of other lanes for the paths above: `RunFlow`, `RunExit`, `RunTurn`, `RunStage`, `RunJoin`, `StartScreen`, `SetupVisit`, `SetupForm`, `LoadVisit`, `FoundationRuntimeState`, `ErrorGroup`, `FoundationCoordinator`, `FoundationConnectionLifetime`, `SaveNotices`, `MenuRecoveryPane`, `MenuProfilePane`, `LocalProfileService`, `LocalProfileStorage`, `DefeatScreen`, `SaveHold`, `RunPin`, `SaveContainer`, `SaveHeaderText`, `SaveHeader`, `SessionPersistence`, `FoundationSession`, `InventoryBatch`, `ZombieBelongings`, `ZombieSpawner`. Some others I read only in parts: `SessionRevisions`, `SnapshotHistoryValidation`, `RunSavedLayout`, `RunInventoryRules`, `ZombieLootReader`, `LoadModel`, and the tests of the saves.
+
+Not read of my lane: none.
+
+### Client-3: menu and notices, round 1
+
+Commit read: `a77fdbab`. Base: `eedd6bc7`.
+Short paths: `F/` is `src/godot-game/game/foundation/`.
+All findings come from reading only. No build, test or game was run.
+
+Count: P0 0, P1 1, P2 0, P3 4.
+
+#### Findings
+
+##### 1-29: F1. P1. The Back button of the page Sound has no text and gets no keyboard focus
+
+- Place: `F/menu/RunMenuPanel.cs:59-62` (build order), `:182` (one map), `:204-214` (`Target`), `:334-345` (`AddButton`), `:427-433` (`Follow`), `:435-442` (`Write`). `F/menu/RunMenuModel.cs:60-62` (Back is on both pages).
+- Condition: any player opens Settings in the main menu, or the run menu, and then the page Sound. It happens every time.
+- Cause: `_controls` holds one control for each `RunMenuEntry`. The pages are built in the order Sound, Picture, Leave. Sound and Picture both have the entry Back, so the button of Picture replaces the button of Sound in the map. `AddButton` gives a button no text. Only `Write` does that, and it takes the button from the map.
+- Consequence: on the page Sound the text "Back" goes into the hidden button of Picture. The visible button stays empty. When the keys stand on Back, `Target` gives the hidden button, so the visible one shows no focus frame. The frame record also takes the place of this entry from the hidden button.
+- What still works: a click on the empty button, and Escape and Enter, because they use the entry and not the control.
+- Rule: the UI contract of phase 9 wants a readable Back on this page.
+- Age: the fault is already in the base (it came with the page Picture). Phase 9 ships it.
+- Why no proof sees it: `src/godot-game/tests/scenarios/persistence-surfaces.cjs:64-73` asks for a button with the node name Back on Sound and Picture, but `menu.back` is not in the text list of these two pages. `viewFault` never checks that a button has a text. The walk leaves the pages with Escape.
+- Confirmed by reading the whole path. Not seen in a running game.
+- Smallest repair: use page and entry together as the key of `_controls`, and pass the page to `Follow`, `Write`, `Target` and the frame record. Add `menu.back` to the texts of the views `sound` and `picture`. Better: let `viewFault` reject a named button without a text.
+
+##### 1-30: F2. P3. The address line of the LAN list can cover the reason why a session cannot be joined
+
+- Place: `F/menu/MenuBrowserPane.cs:95-99, 268-286`; `F/Foundation.tscn:375-408` (Detail lies over Feedback and has a full background).
+- Condition: a row had the keys, so its address shows. The keys then go to Join session or Back. Now the session becomes full, ends, or leaves the list.
+- Consequence: Join becomes grey, and the reason is written under the address line, where nobody can read it. The state text in the row still shows it while the row exists.
+- Cause: `Tell` writes the reason but does not hide Detail. Only Refresh, the address field and the focus of a row do.
+- Confirmed by reading.
+- Smallest repair: hide Detail in `Rows` when the refusal has a reason or when no session is selected.
+
+##### 1-31: F3. P3. After Refresh the reason of a refused session does not come back
+
+- Place: `F/menu/FoundationMenu.cs:236-243`; `F/menu/MenuBrowserPane.cs:184-199` (`Tell`).
+- Condition: a session that cannot be joined is selected and its reason shows. The player presses Refresh.
+- Consequence: the line is cleared, but `_told` keeps the old text. `Tell` sees no change and writes nothing. Join stays grey without a sentence until the row gets the keys again. The row itself still shows its state.
+- Confirmed by reading.
+- Smallest repair: clear Feedback and `_told` together in one method of the pane.
+
+##### 1-32: F4. P3. The LAN screen can open with "no longer available" about an old session
+
+- Place: `F/menu/FoundationBrowser.cs:41-48` (`_vanished`); `F/menu/FoundationMenu.cs:103-110` (`Browse`).
+- Condition: a guest selected and joined a session. The host ends it, and the session leaves the list while the browser is closed. Later the guest opens Join LAN, and no session is there.
+- Consequence: the line says that the session is gone, although the player has just opened the list. It also takes the place of an error text of the search. It goes away with Refresh or with the focus of a row.
+- Cause: `Browse` refreshes the search, but not the browser state. The base has the same fault.
+- Confirmed by reading.
+- Smallest repair: also call `_services.Browser.Refresh()` in `Browse`.
+
+##### 1-33: F5. P3. A click on Dismiss can be lost when another notice changes during the press
+
+- Place: `F/notices/NoticePanel.cs:232, 276-281` (`Fill`).
+- Condition: the mouse button is down on Dismiss, and before it is released another row comes, goes or changes.
+- Consequence: `Fill` hides the button and shows it again. A Godot button that is hidden drops its press. The notice stays and the player must click again.
+- Assumed: it rests on engine behaviour that I did not test.
+- Smallest repair: hide the button only after the loop, and only when no row has it.
+
+#### Answers to the hand-off points and to the extra questions
+
+- **Does the world run on behind the menu?** Yes. `RunTurn.Step` runs in every frame, also with an open menu and while the exit save is written. Only the input of the player stops.
+- **Does a key or a click reach the wrong layer?** I found no such path. A press on Dismiss reaches no menu, no panel and not the world. The order menu, notices, defeat screen is kept. A held Enter does not press a second button.
+- **Are settings and profiles saved safely?** Yes. Each write is atomic. A profile is held by one game only. A broken profile file is kept as a copy. A failed write keeps the old state and shows a text. A profile ID becomes a folder name only when it is exactly 32 small hex digits. A wrong ID writes nothing, and the pages then say that the change could not be saved.
+- **Can a notice stay or vanish wrongly?** Only F5. A failed save stays until it is dismissed, until a good save of the same kind, or until the run ends. A lost connection counts only the time in which its row was on the screen. A reset and a defeat clear the list.
+- **`631fd210` (profile row): right.** A short name keeps 640 px. A longer one grows to at most 1200 px and never leaves the window. A name wider than that is cut without an ellipsis. Only a very long name does this.
+- **`51265299` (long texts): right.** Nothing moves while all texts fit. These texts are fixed, so they are measured once when the screen is built. The profile row is measured again when the profile changes.
+- **Line about a run that did not end normally (U-87):** a guest that joins never opens or closes the record. A second game with the same profile cannot open the held file, so it makes no offer. No finding.
+- **Entry text "dead" (`EntryKind.AssignedDead`):** `SessionSeat.Judge` gives it also to a living survivor who no longer belongs to the camp. The comment there says that this is meant. No finding.
+- **Silent host and `LetGo` (U-77, U-78):** `LetGo` runs once when the silence begins, and not for a host or without a connection. The notice goes when the host answers again or when the run is lost. No finding.
+- **Fonts (U-111):** the run menu and the theme of the run screens both allow the system fonts. `HubResources` skips this only while the inspection hub is open. I did not check the name labels in the world.
+- **Old key file (U-108):** the page Controls names each action without a button in the warning colour. Nothing outside this page tells it. This is by decision.
+- **Roster below the menu (U-117):** by decision. No finding.
+- **First name of a new profile:** the code has no length limit. Only the long test texts make it long. The delivered text is "Player {number}".
+- **N-01 and N-02:** no file of the lane writes a save. A guest gets no save line and no path of the host.
+
+#### Questions and suggestions (not findings)
+
+- With much longer texts the recovery line and the error line of the main menu move down. The error line may then leave the 720 px view. The delivered English texts do not reach this. It matters only for other languages.
+- The rows of the LAN list are made again when a value changes. A click that is held at this moment can be lost, as in F5.
+- The page Saving has no way out when the disk hangs. This is the known point A-06 and belongs to Client-1.
+
+#### Files not read
+
+- In the lane: none. All 25 files in `F/menu` and all 13 files in `F/notices` were read whole.
+- Read only in part: `persistence-surfaces.cjs`, `persistence-window.cjs`, `SessionSeat.cs`, `FoundationRunRequests.cs`, `FoundationConnectionLifetime.cs`, `HubResources.cs`, `SetupScreen.cs`.
+- Not read, outside the lane: `RunMenuModelTests`, `PictureSettingsTests` and the bodies of the notice tests, `SaveStore.cs`, `DiscoveryLine.cs`, `LoadScreen`.
+
+### LAN-1, round 1
+
+Commit read: `a77fdbab` (HEAD of the folder, clean tree). Base: `eedd6bc7`.
+
+Short forms: `F` is `src/godot-game/game/foundation`, `C` is `src/godot-game/core`.
+
+This was done by reading only. No build, test or game was started.
+
+#### Findings
+
+No P0, no P1, no P2. Five P3.
+
+##### 1-34: LAN-1-01, P3: one program in the network can stop or fill a host (hand-off B-12)
+
+- **Place:** `F/session/FoundationCoordinator.cs:292` and `:312`; `F/network/EnetConnectionService.cs:46` and `:84-89`; `F/session/FoundationHostAdmission.cs:253-260` and `:388-408`.
+- **Condition:** a changed or broken client in the network. A delivered game does none of this.
+- **Consequence, four parts:**
+  1. `Poll` takes 64 messages in a frame for all senders together, in the order of arrival. One sender with more than 64 in a frame delays the messages of everybody else. While all 64 places hold readable frames, `SettleReturns` also does not run, so a returning player waits.
+  2. The host never closes the connection of somebody who sends no greeting or was refused. `IConnectionService` has no call for it. 16 such connections that stay alive take all places of the library, and a real player reads only a time limit.
+  3. The same greeting again, before the first `ack`, makes the host send the first message and all 16 rule files again as reliable messages. Nothing limits this. It can happen 64 times in a frame for up to the time limit of a join (30 s). Reliable messages stay in memory until they are confirmed.
+  4. The size limit of a message (32,776 bytes) is checked after `GetPacket` has copied it. How large a message the network library itself accepts was not checked in its source.
+- **Rule:** the host checks what a guest sends. `docs/architecture/boundaries.md` says that version 0.1 trusts the local network. The early review gave P3 too.
+- **State:** parts 1 to 3 confirmed in the code of the game. Part 4 is assumed for the size.
+- **Smallest repair:** answer a repeated greeting of the same attempt with the first message only, or send the rule files once for each connection. Then add `Disconnect(int peer)` to `IConnectionService` and use it for a connection that has no place after the time limit of a join. A limit for each sender is the third step. If none is wanted for 0.1, write the limit into `boundaries.md` beside the sentence about trust.
+
+##### 1-35: LAN-1-02, P3: a confirmation from the future counts (second part of B-12)
+
+- **Place:** `F/session/FoundationHostAdmission.cs:67-72`.
+- **Condition:** a ready guest sends `ack` with any revision above that of its first message, also one that the host never sent.
+- **Consequence:** it counts as a sign of life and sets `StateConfirmedAt` and `StatesUnconfirmed`. The host then always sends the newest large world and never repeats one. Only this guest is hurt. A `ping` gives the same sign of life, so nobody stays in the run longer by this.
+- **Rule:** the host checks what a guest sends.
+- **State:** confirmed.
+- **Smallest repair:** also require `envelope.Revision <= Session.Snapshot.Revision`. Count every other one as rejected.
+
+##### 1-36: LAN-1-03, P3: a session that ended still looks open for up to 3.5 s (hand-off B-15)
+
+- **Place:** `F/network/LanDiscoveryService.cs:22-34` and `:72`; `F/setup/RunFlow.cs:361` and `:393`.
+- **Condition:** a host leaves, and another player looks at the list in the next 3.5 s.
+- **Consequence:** `Advertise(null)` only stops the adverts. Nothing says that the session is gone. The row stays and can be joined. If the same host has already opened another run on the port, the guest reads at once that the session is gone, because the greeting names the expected session. If nobody listens on the port, the guest waits for the whole time limit of a join (30 s), because `ExpireGuest` counts only this time before the first connection. Cancel works.
+- **Rule:** R12, the list shows what can be joined.
+- **State:** confirmed.
+- **Smallest repair:** when the advert is withdrawn, send one last datagram for this session ID that says "gone", and let the reader remove the row. It needs a new field or a new word, because "Unavailable" already means a lost run. It can get lost, so the 3.5 s stay as the second way. It is also fair to leave this as it is and to name it as a limit.
+
+##### 1-37: LAN-1-04, P3: the row of a host with two adapters can change its address again and again
+
+- **Place:** `F/network/LanDiscoveryService.cs:147-153`; `F/menu/MenuBrowserPane.cs:67-74`.
+- **Condition:** the host is in the same network with two adapters, for example cable and wireless. `DiscoveryLine.Send` sends the advert through each of them, and each datagram has another sender address. When both arrive in different frames, the address in the row changes with each of them.
+- **Consequence:** the last datagram always wins. The address is part of the key of the list, so all rows are removed and made again, up to twice in a second. The line with the address jumps between two values. The keys stay in the row, and either address works. The base has the same behavior.
+- **Rule:** E-28 and E-31, a session is known by its host address and the list stays the same while the sessions do not change.
+- **State:** the code path is confirmed. How often the datagrams arrive in different frames is assumed.
+- **Smallest repair:** keep the address of a known session while it is fresh. A datagram with another address is ignored until the kept one was silent for longer than 2 s.
+
+##### 1-38: LAN-1-05, P3: a guest name with a line break is accepted and shown raw in the list of players
+
+- **Place:** `F/network/FoundationProtocol.cs:318` and `:335`, where the label of a greeting is checked only for length and for blank text; `F/hud/FoundationHud.cs:81`; `F/hud/FoundationSpectatorPanel.cs:362`; `F/hud/FoundationSpectator.cs:316`.
+- **Condition:** a profile file changed by hand, or a changed client. `FoundationServices.Create` cuts the own name to 256 letters but does not clean it.
+- **Consequence:** the row of this player in the list and on the card of a watcher has several lines and can cover the rows below it, for every player. Adverts, notices and name labels already clean the name (B-14), so this is a gap in an existing repair.
+- **Rule:** a name from the network stays in its line (B-14).
+- **State:** the missing check is confirmed. The covering on the screen is assumed.
+- **Smallest repair:** use `FoundationDisplay.Line` in `FoundationServices.Create` for the own name, and refuse a greeting whose label fails `FoundationDisplay.IsLine`. Then every reader gets a clean name.
+
+#### N-01: does a save get an address?
+
+No finding. This was followed in the code.
+
+- A guest is `BindingId` and `ActorId`, which the host makes as random IDs, plus `PlayerId` and `Label` from the greeting. The number of the connection and the address stay in `FoundationPeerBinding` and in the network library.
+- `SessionLinks` keeps only `PlayerId` and `SurvivorId`. `SnapshotParticipantData`, `SaveHeader` and `open-run.json` have no field for an address. A search for "address", "endpoint" and "port" in `C` and `F/saves` finds none that means the network.
+- `RunFlow._address` goes only into the menu of the run.
+- The only way is a player who types an address as the name. That is a name.
+- A greeting that the host accepts always gives a save that loads: the limits for `PlayerId` (not blank, 128 units) and `Label` (not blank, 256 letters) are the same in `FoundationProtocol.Validate`, `FoundationSnapshot` and `SnapshotPopulationValidation`.
+- Every survivor in a link stays in the population. Only zombies are ever removed from it (`ZombieExit`). So `ValidateLinks` cannot refuse an honest save.
+
+#### N-02: does a guest get a path or a hidden fact?
+
+No finding in this lane.
+
+- A refusal is one of five code words. An error text of the host never goes into a message.
+- `document-part` names the file by its path in the game, for example `content/config/items.json`. That is no path of the host. The session file is left out.
+- A notice has a number, a kind and a name.
+- The advert has no path. The sender address comes from the datagram and not from its content.
+- The first message has the players, the name of the run and the word of the entry. Zombies, zombie corpses and marks go through `CampaignProjections.Visible` or `Seen` before they are encoded.
+- Every guest gets the `PlayerId` of all others. This is known and decided (U-12, `boundaries.md`).
+
+#### Messages that a host accepts from an unknown computer
+
+| Check | Result |
+| --- | --- |
+| Size | The frame says its length and is unpacked only into this length, at most 32,768 bytes. No unpack bomb |
+| Head | Four fields in a fixed order. Another version is answered only for a greeting, and nothing behind its head is read |
+| Form | Exactly the known fields, each once, depth at most 16. Wrong types, wrong letters and too large numbers raise only kinds that `Receive` catches |
+| Order | Before a place is given only `hello` and `cancel` do anything. `ack` must have the exact first revision. Actions need a ready guest on the same connection |
+| Repeats | At most 32 attempts are kept for a connection, and none after the time limit of a join. The gap is in LAN-1-01, part 3 |
+| Identity | Binding, player, actor and attempt must fit the connection. The host profile can never be taken |
+| Messages of a host | `state`, `baseline`, `notice` and the like from a guest are checked, counted and dropped |
+| Datagrams | At most 4,096 bytes, 32 in a frame, 256 sessions. A longer one is dropped on Windows and on Linux |
+| Large names | Estimated by hand, not measured: with four names of 256 emoji a part of a large world still has about 17 KB for one row. A row of 128 corpses needs about 11 KB, and one of 128 living zombies about 6 to 15 KB. Only if nearly all 128 strike, fall and are hit in the same moment could it be more, and then `BroadcastState` would throw. Normal names leave about 29 KB, so this is no finding |
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| B-12 | LAN-1-01 and LAN-1-02, both P3 |
+| B-15 | LAN-1-03, P3 |
+| Survivor that cannot be controlled counts as dead | None. `EligibleForControl` is "not hostile and health above 0", and a survivor of the camp never becomes hostile. So "dead" is always true |
+| At most one waiting return for each sender; full session | None. The survivor moves in one revision. When there is none to move, `TakeOver` removes the old connection first, so its number is free before `Reserve`. Only a lost run refuses then, with the reason "ended" |
+| Does every capture take the lock of the links? | None. `Pin` holds the lock of the session. `RemoveParticipant` changes the population and the link under the same lock |
+| Work on another thread every 5 s, and the close during it | None for the close. The thread writes only into its own `AdapterLook`, and `Renew` and `Dispose` forget it. See suggestion 1 |
+| Broken `session-save.json` refuses a hosted start, also of a saved run | None. `RunFlow.Begin` reads it before the save opens and shows the fault. Nothing is written or lost. `ContentIdentity` leaves the rule files out, as U-11 says |
+| Host lost while a guest joins; other protocol or release | None by reading. Both sides put their own head in front, so each names the same part. A connection that stood once and is gone gives "host lost". A run between two processes is still missing |
+| Reliable messages can wait up to 2.3 s | No code fault found. The throttle is set on both sides for each connection. A run must measure it |
+| A guest that never confirms, beside two that do (U-78) | None in `EnetConnectionService`: states are not reliable and each guest has its own pace. The publisher belongs to LAN-2 |
+| Real Wi-Fi, two computers, an adapter that comes or goes | Cannot be settled by reading. The logic is sound: one failed adapter stops no other, and a lost one opens a new socket |
+
+#### Questions and suggestions
+
+1. `AdapterLook.Read` (`F/network/AdapterLook.cs:46`) catches three kinds of errors. Any other kind ends the thread without `_done`. Then `DiscoveryLine._reading` stays set and the search is silent until Refresh, without a text. No real cause was found. A `catch (Exception)` here would be safe, because the error is passed on.
+2. `FoundationConnectionLifetime.ReadConfirmations` catches fewer kinds than `FoundationCoordinator.Receive` (no `ArgumentException`, no `OverflowException`). No message was found that raises one of them. One shared list would be safer. This file belongs to LAN-2.
+3. An error of the host itself during `Admit`, for example in `DocumentParts.Of`, is caught in `Receive` and counted as a wrong message of the guest. The guest would hold a place and wait 30 s. No legal rule file was found that leads there: the delivered ones need at most 1,752 of 80,000 packed bytes.
+4. `Reserve` in the admission says "Full" for every refusal of the core that is not a lost run. This is right for all reachable causes today.
+5. `LanDiscoveryService.cs:72` has 3500 as a bare number. The other times have names.
+
+#### Files
+
+All 25 files of the list were read whole. The change against the base was read for each changed one.
+
+Read whole beyond the list: `ConnectionPacket`, `IProofService`, `PlayerProfile`, `FoundationWireFrame`, `HostileRows`, `FoundationCoordinator`, `FoundationHostAdmission`, `FoundationConnectionLifetime`, `FoundationGuestReplica`, `FoundationRunPublisher`, `FoundationPublicWorld`, `FoundationRunAccess`, `FoundationRunRouter`, `JoinedState`, `FoundationServices`, `FoundationBrowser`, `MenuBrowserPane`, `RunAdvert`, `RunJoin`, `RunResume`, `ResumeEdits`, `SessionPersistence`, `RunSuccession`, `RunPopulation`, `RunDocuments`, `HostileProjections`.
+
+Read in part: `RunFlow`, `SessionRevisions`, `SnapshotPopulationValidation`, `RunDefinitions`, `FoundationHud`, `FoundationSpectatorPanel`, `RunProjections`, `09-DECISIONS`, `09-SPEC`, `09-EARLY-FINDINGS`, `boundaries.md`.
+
+Not read: `ProtocolScope`, `ProtocolFights`, `ProtocolHud`, `HostileFights`, `FoundationCampProtocol`, `CampaignProtocol` (none of them changed in this phase; only the errors that they throw by name were searched), the tests of the LAN, and the source of ENet and Godot.
+
+### Round 1, lane LAN-2 (`F/session`)
+
+Commit read: `a77fdbab`. Base: `eedd6bc7`. The files in the work folder were equal to this commit when I read them.
+Short forms as in `09-REVIEW.md`: `F` = `src/godot-game/game/foundation`, `C` = `src/godot-game/core`.
+Nothing was built, run or tested. "Confirmed" means that I followed the whole path in code.
+
+Result: P0 0, P1 0, P2 1, P3 6.
+
+#### Findings
+
+##### 1-39: LAN-2-01 (P2) After a respawn a guest can stay without its own inventory
+
+- **Place:** `F/session/FoundationViewInbox.cs:84-95` (`ObservePublic`) and `:23-27` (`Offer`); the host side is `F/session/FoundationRunRouter.cs:112-116` and `:298`, `F/session/FoundationRunPublisher.cs:83-117`.
+- **Condition:** A guest presses Respawn, a free survivor exists, and one packet of the answer gets lost on the way (Wi-Fi). No attack and no unusual setting is needed.
+- **Path:**
+  1. `FinishRespawnPoll` assigns the survivor in revision R. In the same call `CompleteRunAction` sends `status`, `nearby` and `own` with revision R as reliable messages. The host notes in `RunViewFence` that this guest has them.
+  2. The same update steps the world to R+1 and broadcasts the public state R+1. This message is not reliable and has its own channel in Godot (`09-EARLY-FINDINGS.md:257` says so too). So it does not wait for the lost reliable packet.
+  3. The guest reads R+1 first. The public actor is the new survivor, the `status` view still has none. `ObservePublic` clears all views and sets `_controlFence` to R+1.
+  4. The repeated reliable messages arrive with revision R. `envelope.Revision < _controlFence` refuses all of them.
+  5. After 100 ms a new `status` and `nearby` come (`includeItems: false`). `own` does not come, because for the host nothing changed.
+- **Consequence:** The guest controls its survivor but has no `own` view until any item of the whole run changes, or until the guest sends a request that forces the views (for example, it selects a pile). Until then the food keys do nothing and tell nothing (`F/world/FoundationNearbyInput.cs`, `UseFood` returns when `own` is missing), and the inventory shows no items. Opening the inventory does not repair it: without `own` the wanted window list is empty and equal to the last one, so `InventoryPaneBags.RefreshWindows` sends no request.
+- **Rule:** A right state after a new control. The guest must see its own things.
+- **Certainty:** Confirmed in code for the order "public state first". How often a packet is lost at this moment is assumed. The older code had the same check. U-78 made every public state independent of reliable messages, also for large worlds, so it can happen there now too.
+- **Test:** None. `Spectator_NewControl_RetainsConnectionAndRejectsOldEpoch` delivers everything in the order in which it was sent.
+- **Smallest repair:** In `ObservePublic`, fence only what belongs to the old control: `Math.Max(_controlFence, status.Revision + 1)` instead of `revision`. Old `status` views are still refused by `MatchesPublicControl` (wrong survivor), and old item views by their epoch. Add a test that gives the guest the public state R+1 before the view parts of R.
+
+##### 1-40: LAN-2-02 (P3) B-12 is still true: one guest can hold up the others and use up the memory of the host
+
+- **Place:** `F/session/FoundationCoordinator.cs:292`, `:312`, `:351`; `F/session/FoundationHostAdmission.cs:253-260` and `:388-408`; `F/session/FoundationConnectionLifetime.cs:65-71`; `F/network/EnetConnectionService.cs:46`.
+- **Condition:** A program on the LAN that sends more than 64 good messages in each frame, or many greetings, or opens connections and says nothing.
+- **Consequence:**
+  - All senders share 64 messages per update. Signs of life of the others stay in the queue. `Expire` still runs and removes them at the loss limit, although their messages are waiting. Returning players are never judged, because `SettleReturns` needs an update with fewer than 64 messages.
+  - Each repeated `hello` of a guest that is not ready yet sends the baseline and all rule files again as reliable messages. 64 small greetings in a frame give 64 full sets. Nothing limits this for the 30 s of the join.
+  - Nothing closes a connection that never greets. 16 of them fill the server.
+- **Rule:** One guest must not harm the others. U-12 says "trust the LAN", so I leave it at P3.
+- **Certainty:** Confirmed. An honest guest cannot do it: it greets once, sends two signs of life per second and far fewer than 64 requests per frame.
+- **Smallest repair:** Send only the baseline for a repeated greeting (an honest guest never repeats it). Do not remove a ready guest in an update that read the full 64 messages. A limit per sender and a time limit for connections without a greeting need a new member of `IConnectionService`, so they can wait.
+
+##### 1-41: LAN-2-03 (P3) The confirmation with a future revision
+
+- **Place:** `F/session/FoundationHostAdmission.cs:67-72`.
+- **Condition:** A guest sends `ack` with a revision that the host has not reached.
+- **Consequence:** It counts as a sign of life and as a confirmed world. I looked for harm to others and found none. A `ping` gives the same sign of life. `StateConfirmedAt` and `StatesUnconfirmed` belong to this guest alone. It only loses the repeats of a large world that it needs itself.
+- **Certainty:** Confirmed.
+- **Smallest repair:** Add `&& envelope.Revision <= Session.Snapshot.Revision`.
+
+##### 1-42: LAN-2-04 (P3) A guest whose connection breaks while it joins keeps its place for up to 30 s
+
+- **Place:** `F/session/FoundationConnectionLifetime.cs:65-75`.
+- **Condition:** The game of a guest crashes, or its network goes, between its greeting and its first confirmation.
+- **Consequence:** The connection is known to be gone (`Attached` is false), and a connection never comes back. The host still waits for the whole join limit (30 s delivered, up to 120 s in the file). In this time the player number and a survivor are taken. With four numbers the list says "Full" to others. The same player can come back after 2 s.
+- **Rule:** The list must tell the truth about free places (R12).
+- **Certainty:** Confirmed.
+- **Smallest repair:** Remove a peer that is not ready as soon as it is not attached. For a ready guest the wait is wanted.
+
+##### 1-43: LAN-2-05 (P3) A goodbye that arrives together with the end of its connection is thrown away
+
+- **Place:** `F/network/EnetConnectionService.cs:81-98` (lane LAN-1); the effect is in `F/session/FoundationConnectionLifetime.cs:67` and `F/session/FoundationHostAdmission.cs:293-296`.
+- **Condition:** The host reads `bye` and the disconnect in one `Poll`. That happens when a frame of the host is longer than the 250 ms that a leaving guest waits. It also happens nearly always when a guest ends by itself, because `Fail` sends `bye` and closes at once (`BeginClose(drain: false)`).
+- **Path:** `_peer.Poll()` calls `DisconnectedPeer` before the packets are read. The generation of the sender is then empty, and the packet is dropped.
+- **Consequence:** The survivor of the guest does not go back to its work for up to 10 s. The others read "lost" instead of "left". When the player joins again within 2 s of its last sign of life, it reads that its profile is already connected.
+- **Certainty:** Confirmed in code. A long host frame at this moment is assumed.
+- **Smallest repair:** Forget the generation of a disconnected peer only after the packets of this `Poll` were read. In addition, `SilentPeer` can take a peer that is not attached at once, without the 2 s.
+
+##### 1-44: LAN-2-06 (P3) A cancelled join changes which survivor the run remembers
+
+- **Place:** `C/session/SessionRoster.cs:176-190` (lane LAN-1), called by `F/session/FoundationConnectionLifetime.cs:124`.
+- **Condition:** The run remembers survivor A for a player. A is controlled by somebody else. The player joins, gets B, and cancels or loses the connection before it is ready.
+- **Consequence:** The run now remembers B. When A is free again and the player comes back, it gets B. The specification remembers "which survivor each player last controlled" (R14), and the player never controlled B.
+- **Certainty:** Confirmed.
+- **Smallest repair:** Write the link only when `participant.Ready` is true.
+
+##### 1-45: LAN-2-07 (P3) A rule file that packs badly lets the host start, but nobody can join
+
+- **Place:** `F/session/FoundationHostAdmission.cs:378-399`; the limit is in `F/network/DocumentParts.cs:24-43`.
+- **Condition:** The host edited a rule file so that it packs to more than 80,000 bytes. The limit of the file itself is 1 MiB, so such a file is allowed.
+- **Consequence:** `Offer` adds the peer and sends the baseline. Then `DocumentParts.Of` throws `DOCUMENT_SIZE`, and `Receive` counts it as a bad packet. Each guest waits 30 s, reads a text about time, and holds a place in this time. The host learns nothing.
+- **Certainty:** The path is confirmed. That a real rule file gets so large is assumed; the delivered ones are far below.
+- **Smallest repair:** Build the parts once at the start of a hosted run and refuse the start with the name of the file. At least build them before the peer is added.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| B-12, flood, 16 connections, future `ack` | Still true, see LAN-2-02 and LAN-2-03. P3 |
+| `FoundationRunRequests`, read whole | No finding. All requests return null or false without control or without `Ready`. `LetGo` runs once for each silence, sends nothing without a connection, and its answers do not replace the answer to a real press. `SelectedToken` is always a number. `ResetViews` leaves `_localCamp`, which has no effect because a coordinator is never used twice |
+| `FoundationViewInbox`, read whole | LAN-2-01. The rest holds: scopes and part counts are limited before they arrive, a stage ends after 5 s, a double part must be equal, and a revoke cannot remove a newer stage |
+| Can a rule of the core throw in the world step? | In this lane: yes, and `Update` then ends before `RefreshRunViews` and `BroadcastState`. One error costs guests one frame. An error in each frame shows them a silent host after 2 s and a lost host at their limit. I found no legal state that leads there; the core lanes own the cause |
+| Very long world step (U-109) | `Update` hands on any `elapsed`. It has no loop over it, so only the core rules matter. The clock of the connections is separate |
+| A guest that never confirms, beside two that do | It does not slow them. All guests share the encoded bytes. States are not reliable, so nothing waits for it. The host keeps only one array of parts and one counter for it |
+| No run data for about 3 s after a broken connection (U-85) | No null error found. `LocalRunControl` is null, so every request returns null or false. `WaitingForHost` becomes true in the same update. `RunStage.Show`, `ProjectWorld`, `TargetChoice.Find` and the HUD handle a missing readback |
+| Replacement of a silent game | Order is right: the lease moves in one revision, then the old peer goes, then the new baseline. Two updates are needed, so a stall of the host replaces nobody wrongly. The old game is told nothing; if it wakes up it reads that its host is lost. Between real processes it is still unproven |
+| One waiting return for each sender; refused replacement in a full session | A return is kept for one sender, attempt and connection, and is removed on refusal, cancel, admission and loss of the connection. When there is no survivor to move, the old peer is removed first and `Reserve` follows in the same call. So its own number is free and nobody can take it. In a lost run the answer is "ended" |
+| A survivor that cannot be controlled counts as dead | Belongs to LAN-1. The lane only passes the word on |
+| Letting go, silent host, notices while a session closes | Right. `Announce` is quiet after `Active` is false and after a defeat |
+| Host lost while a guest joins | `ExpireGuest` ends it as `HostLost` when the connection goes or is silent for the limit. An `end` before the baseline is accepted by attempt and player. A guest whose greeting still waits gets no `end`, but its connection closes and it reads `HostLost` |
+| Errors of a session that says goodbye (U-74) | Right. `DrainEnd` closes in `finally`, `ErrorGroup` loses none, `TakeErrors` empties the list |
+
+**Extra questions.** N-01: nothing in this lane gives an address to the session or to a save. N-02: no message of the host holds a path. `rules-refused` and the error of `DOCUMENT_MISSING` stay in local records. Hidden facts: a guest gets the public projection, its own views and the rule files (accepted in U-11). It also gets the profile IDs of the present players in the roster; U-12 accepts this.
+
+**What stays in the host after each way of leaving**
+
+| Way | What stays |
+| --- | --- |
+| `bye` | The link, one issued binding ID, one item receipt and the attack receipts of the lease. No lease, key, queue place or respawn receipt. The connection goes when the guest closes |
+| Loss at the limit | The same. If the program still lives, its connection stays open until it closes it, and its messages are refused |
+| Replacement | The same for the old binding. The lease has the new binding |
+| Cancel | As `bye`. See LAN-2-06 for the link |
+| Broken connection during the join | Everything for up to 30 s, see LAN-2-04. Then as `bye` |
+| Refusal | One answer in `Admissions`, gone with the connection |
+| Host closes | Nothing. At most 1.5 s of goodbye |
+
+The item receipt of a guest that left stays in each later save until the run is loaded. It cannot break a save today, because the number of stash pages never falls.
+
+**Changed tests of this lane.** I read the parts of `FoundationLanAdmissionTests`, `FoundationLanAuthorityTests`, `SessionReturnTests`, `SessionNoticeTests` and `SurvivorsPublicationTests` that touch the points above. I found no check there that cannot fail. No test covers LAN-2-01 or LAN-2-04.
+
+#### Suggestions and questions
+
+- `RemovePeer` ignores the answer of `RemoveParticipant`. If the core refused the change, the player would stay in the roster without a peer, and its return would always read "connected". I found no way to reach it. A record of the event would help.
+- `SessionRoster.Forget` could remove the item receipt of the binding too.
+- `ReceivePublicPart` counts each part of a large world as a sign of life, also when no world ever gets complete. On a very bad link the picture could stand without a notice. The repeats of U-78 make this unlikely.
+- `StatesUnconfirmed` could get the same upper limit as its use needs. It is only a counter.
+
+#### Files not read
+
+All 21 files of the lane were read whole. Outside of the lane I read `FoundationViewInbox`, `FoundationRunRouter`, `FoundationRunAccess`, `FoundationAdmissionHistory`, `FoundationRunView`, `FoundationRunReadback`, `EnetConnectionService`, `DocumentParts`, `ProtocolFrame`, `ProtocolHead`, `ProtocolNotice`, `SessionRoster`, `SessionSeat`, `SessionLinks`, `RunResume`, `ResumeEdits`, `SessionPersistence`, `RunSuccession` and `RunTurn` whole, and parts of `FoundationProtocol`, `SessionRevisions`, `RunItemActions`, `RunFlow`, `RunJoin`, `RootScene`, the validations of a save and the named tests. `09-DECISIONS.md` was searched, not read whole. `ProtocolScope`, `FoundationEnvelope` and `FoundationRunFrame` were not read.
+
+### Run-1, round 1: automation, sound, style, world view, inspection hub
+
+Commit read: `a77fdbab`. Base: `eedd6bc7`. HEAD moved to `4a01f418` during the work. `src/godot-game/game` is the same in both, so what I read in the folder is the reviewed state.
+
+Method: reading only. No build, no test and no game ran. Points about what the engine does inside are marked "assumed".
+
+#### Findings
+
+No P0, no P1, no P2. Five P3.
+
+##### 1-46: R1-01, P3: a release makes the test record of the run in every frame
+
+- Place: `F/setup/RunFlow.cs:302` and `418-434`, `F/menu/MenuBrowserPane.cs:142-157`, `F/RootScene.cs:253-261`, `F/automation/FoundationDiagnostics.cs:87-89`.
+- Condition: always, also in a release and without any test folder.
+- Consequence: each frame makes a `PersistenceObservation` with its parts, reads the texts for `Faults`, and copies the state of the Load screen or of the settings screen while one shows. While the LAN screen is open it also searches the labels of each row in the scene tree, counts their lines and checks each session again. `Observe` then sees that there is no test folder and drops all of it. The player gets no wrong result. It is work and garbage in each frame that nobody reads. An error in one of these reads would also become an error of the real frame. I found no state that raises one.
+- Rule: the record is for tests. `runMenu` and `sounds` in the same call are already given as functions, so they cost nothing without a test.
+- Confirmed by reading. I did not measure the cost.
+- Smallest repair: make `Persistence` a `Func<PersistenceObservation>?` and call it inside `compose`. Give `Faults` in the same way.
+
+##### 1-47: R1-02, P3: the button Start is measured with one of its two texts
+
+- Place: `F/setup/SetupScreen.cs:41` (measured once) and `107-108` (text changes to `run-settings.starting`), `F/style/LongText.cs:28-57`.
+- Condition: a catalog in which "Starting…" needs more room than "Start". Either "Start" fits and "Starting…" does not, or "Starting…" needs one more line.
+- Consequence: without wrapping the button grows to the right, over "Reset to defaults". With wrapping it grows down. It lasts for the few frames in which the run opens. The delivered texts fit: the button is 240 wide. By a rough count of the letters the expanded texts need two lines for both, and the row is higher because of "Reset to defaults". So nobody sees it today.
+- Rule: the class says that it makes room for longer texts.
+- Confirmed that the second text is never measured. The visible effect is assumed.
+- Smallest repair: measure the row with the longer of the two texts, then write "Start" again.
+
+##### 1-48: R1-03, P3: the Food tab cuts and measures its row again in each frame
+
+- Place: `F/camp/tabs/CampFoodTab.cs:280-290`, reached each frame through `FoundationCampWindow.Observe`, `CampTabLayer.Refresh` and `UpdateTab`. The work is in `F/style/RowLimit.cs:21-41` and `65-70`.
+- Condition: the Food tab is open. It costs more when a text is too long.
+- Consequence: five controls and Sell get "no ellipsis" and a new measurement in each frame. When a text is too long, the ellipsis is taken away and set again in each frame, and the tooltip of Sell is emptied and written again. The end state of each frame is right, so the player sees the right text. With the delivered texts only the measurement is left.
+- Rule: the lane asks for the cost of each frame.
+- Confirmed by reading. Not measured.
+- Smallest repair: leave `UpdateFood` when the new `CampQuoteView` equals `_foodView` and the controls are not new. If the record cannot be compared, keep the last texts of the row and call `RowLimit` only when one changed.
+
+##### 1-49: R1-04, P3: a heading on tape can be cut without being recorded as cut
+
+- Place: `F/automation/DrawTexts.cs:19-29`, `F/style/StyleDecor.cs:81-109`.
+- Condition: a heading made by `AddTape` whose capital letters are wider than its limit, while its normal letters fit. `AddTape` sets `Uppercase` and measures the capitals. `Cut` measures `label.Text` in its normal letters.
+- Consequence: the screen shows an ellipsis, and the record says `clipped: false` and `shortened: false`. The judge in `S/camp-solo.cjs:572-573` asks for exactly this value for "Carried storage", so it would pass on a slightly cut heading. A text that is clearly too long is still found. The measurement is as old as `dev`. Only its place is new.
+- Rule: a proof must see the case that it names.
+- Confirmed for the measurement. No delivered heading is known to be in this range.
+- Smallest repair: in `Cut`, measure `text.ToUpperInvariant()` for a `Label { Uppercase: true }`.
+
+##### 1-50: R1-05, P3: the check of a wrapped button can never say "cut"
+
+- Place: `F/automation/DrawTexts.cs:26-27`.
+- Condition: every button that wraps.
+- Consequence: the check asks whether the smallest height of the button is larger than its height. The engine never lets a control be smaller than its smallest size, so the answer is always no. The text itself is not lost, because the button grows. What is lost is the news that it grew over something. `Obstructed` and the judge `whole` still find a wrapped button over another button or outside of the window. They do not find one over a plain text.
+- Rule: a proof that cannot fail. I rate it P3 and not P2, because the other checks of the same judge find the harmful cases for buttons.
+- Assumed: it rests on how the engine sizes a control. I did not run it.
+- Smallest repair: compare the height of the wrapped text (`GetMultilineStringSize` with the inner width, plus the style box) with the height that the layout gave. Or remove this branch and say in the comment that `Obstructed` covers it.
+
+#### Extra questions of the task
+
+**Can a release reach any automation or debug request? No.**
+
+- `KingdomZombies.csproj:17` takes `FoundationAutomation`, `FoundationNativeRegression`, `JoinRegression` and `ConnectionRegression` out of every configuration except `Debug` and `ExportDebug`. The two new files are in the list. A call to one of them outside of `#if DEBUG` would not compile in a release.
+- `SaveHold` and `CampaignAuditFile` are whole files in `#if DEBUG`. `FoundationRoot` calls `Tick`, `Elapsed` and `SaveHold.Open` only in `#if DEBUG`. The same holds for `RunFlow.Start` (fixture), `RootPlaces` (profile folder and port), `FoundationFixtureEntry` and the forced entry error in the coordinator.
+- The game is exported with `ExportRelease` (`L/asset-pipeline/export.cjs:532` and `546`), and the search on the page of the review found none of the three words in the release files.
+- What stays in a release is reading and writing files for an observer. Someone who can set environment variables of the process can get `frames.ndjson`, `draws.ndjson` and pictures. The folder needs a nonce, a root with this name and an owner file, except for the older `KZ_SOLO_OUTPUT` path in `RootObservation`, which was there before. No request there gives input, moves the world or touches a save. `ReadSurvivors` gives null in a release. The packaged row needs this way.
+
+**Fonts on a shared resource, in every order of hub, menu and run: right.**
+
+- The hub is another main scene (`run/main_scene.asset_inspection`). No code of the game opens it, and `docs/workflow/engine-defects.md:90` says that no process runs both. So "hub, then run" and "run, then hub" do not exist in one process.
+- Inside of the hub, `HubResources.Open` is the first act of `InspectionRoot._Ready`. `FoundationInventoryArt` is made later and on demand, so `StyleFonts.Allow` returns at once and the pictures keep to the packaged fonts.
+- In the game each place that loads the theme calls `Allow`: `FoundationInventoryArt` and `RunMenuPanel`. When nobody holds the theme any more and the engine loads it again, the next load switches it again. A second call changes nothing.
+- The bold font has the body font as its base, and `Allow` switches that base. The theme of the run screens is built from the same body font.
+- One weak point without effect: `Allow` never switches back. It would matter only if one process ever opened the hub after a run.
+- Colors and boxes of `StartLook` are overrides on single controls. `Mark` runs only when the state changes. Nothing there writes into a shared resource.
+
+**Long texts (`LongText`, `LongTextPlan`, `RowLimit`).**
+
+- Start screens: measured once, when the screen is made. No cost for each frame.
+- Changed texts: the buttons of the main menu, of the LAN screen and of Load get their text once, before the measurement. Start in the settings of a run is the one exception (R1-02). The game does not change its language while it runs.
+- Inventory and stash rows, the close buttons and the job list: measured when the controls are made. The Food tab measures in each frame (R1-03).
+- An old tooltip cannot stay: the caption of the Food tab never changes its text, Sell gets an empty tooltip first, the steps get theirs from the view, and all other rows are made again.
+- Leaks: none found. The helpers make no node and no resource and connect no signal. `StartLook` makes style boxes that belong to their control.
+- `Shares` with a count of 0 would divide by zero. All callers give three to five buttons, or two.
+- The order in `MenuLongText.Arrange` is right: what stands below moves by the sum of the growth above it.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| The automation input can send save, load and settings (U-59). Can an exported game reach it? | No, see above |
+| `631fd210` and `51265299` say that nothing changes with the delivered texts | True for the parts in this lane. `Share`, `Widen` and `Apply` return before they change a place or a size when the text fits. The delivered words are far below the width of their buttons by a rough count of letters. `Apply` still measures again, which changes nothing on the screen. The files of these commits in other lanes are not judged here |
+| Is a long text measured once or in each frame, and again when it changes? | Once on the start screens, not again for "Starting…" (R1-02). In each frame in the Food tab (R1-03) |
+| System fonts on a shared resource (U-111). Is the state right after the hub? Do notices and name labels use such a theme? | Right, see above. Notices, the hint, the player list, the watcher card and the panels use the theme of `FoundationInventoryArt`, so they are switched. The name label `Marker` stands below a `Node2D`, so no theme reaches it. It uses the default font of the engine, and so do the main menu, the LAN list and Load. That the default font asks the computer is assumed; the picture in Task 4 shows it |
+| The judge `whole` accepts a cut text with an ellipsis (U-129) | The value `shortened` is right for what it measures: cut, not covered, and with an ellipsis. It can miss a cut heading in capitals (R1-04). The rule itself belongs to the tests |
+| Can a real game take a very long world step (U-109)? | Not a file of this lane. `Elapsed` of the automation changes the time only in a debug build while a driver holds the clock |
+
+#### Checked and in order
+
+- `SoundSettings.Restore`: a waiting change goes to the file of the profile before, and a failed write does not show at the new profile. A failed write is not tried in each frame.
+- `SoundVoices`: the table and `Overlap` use the same settings object. `PresentationSettings.Use` runs in the constructor of the root before the sound is made. A limit of 0, a full table and a limit above the table give no wrong index.
+- `GameSound`: the two times come from the rules of the present run. The core checks the same two fields with a tighter range, so a run that opened cannot raise an error there in each frame.
+- `FoundationAppearanceAssets.Read`: its table lives as long as the drawn run. `RootScene.Reset` drops it, so a new or loaded run reads its own files.
+- `FoundationPresentation.LabelOffset`: each turn of the loop lifts the label, so it ends. The caller only gives players that have a label. `LabelText` handles an empty name and cuts between letters, not inside of one.
+- `PersistenceObservation` and its parts: no path and no file name. The address stands only in the list of other sessions. A guest has no run ID.
+- `ConnectionRegression.SlowGuest` can fail: with the usual throttle 31 states in a row would miss, and the limit is 15. If less than half of a throttled gap appears on a fast PC it could pass by luck. I cannot settle this without a run.
+- `BrowserObservation.Whole` can be false: the lines of a row wrap and show at most four. It is also true for an empty list, but both judges check the texts of the row too.
+- `HubResources` and `CampSiteStage`: the changes only follow new constructor values.
+
+#### Suggestions
+
+- `FoundationAutomation.WriteText` tells the text of the request and not `field.Text`. If a field shortens a text at its limit, the model gets the long one, which no player can type. Use `field.Text` in the signal.
+- `LongText.Height` breaks between words only, and a wrapped button also breaks inside of a long word. A single word wider than a button would make the row too low. No catalog has one. The filled button also has a style box without a frame, so it is measured 8 px wider than the other states.
+
+#### Files not read
+
+None of the 39 files of the list. Outside of the list I read callers in part: `RunFlow`, `RootScene`, `FoundationRoot`, `FoundationView`, `SetupScreen`, `LoadScreen`, `LoadingScreen`, `LoadQuestionPane`, `MenuHomePane`, `MenuBrowserPane`, `CampFoodTab`, `CampJobList`, `FoundationCampWindow`, `InventoryPaneStash`, `InventoryPaneNearby`, `InventoryPaneScreen`, `FoundationInventoryArt`, `StyleTheme`. Whole: `RuleSource`, `RuleCache`, `RootResources`, `RootSettings`, `LocalSettingsFile`, `PresentationSettings`, `CampBuildingReader`, `SoundVoicePool`, `MenuLongText`, `Foundation.tscn` up to the player list. I did not read `MenuProfilePane`, `ProfileRowPlace`, `OutcomeLayout`, `HudPaneCover` and `SetupForm`, which belong to other lanes.
+
+### Round 1, lane Run-2: `F/camp` and `F/hud`
+
+- Commit read: `a77fdbab`, against base `eedd6bc7`. HEAD moved to `4a01f418` during the review. That commit changes no file under `game/foundation`.
+- F = `src/godot-game/game/foundation`.
+- Method: reading only. I ran no test, no build and no game. "Confirmed" means that I followed the whole path in code. Nothing here was seen on a screen.
+- Findings: P0 0, P1 0, P2 1, P3 5.
+
+#### Findings
+
+##### 1-51: R2-01 (P2): In a view wider than 16:9 the world slides away while the host is silent
+
+- **Place:** `F/hud/FoundationSpectatorPanel.cs:65`, `F/hud/FoundationSpectator.cs:365-372` (`HoldUnavailable`), `F/hud/WorldCamera.cs:41-51`, `F/session/FoundationView.cs:33-36` and `206-211`.
+- **Condition:** A guest, a window wider than 16:9, and no sign of the host for more than 2 s. A maximized window on a 1920x1080 screen is enough, because the title bar and the task bar take height. The window can be resized, and `project.godot` has `aspect="expand"`, so the view gets wider than 1280 px.
+- **Path:** `RunStage.Show` still runs, because the guest keeps its last roster and stays `Ready`. `Observe` passes a null readback in each frame of the silence. `HoldUnavailable` then sets `Camera` to the present centre. That centre is computed with the real view width. `Place` puts the world back with the fixed half width of 640 px. So each frame moves the world by half the view width minus 640 px.
+- **Consequence:** The picture does not hold. It runs to the east end of the map and stays there until the host answers or the game gives up (10 s as shipped). Computed for a start in the middle of the map: an area of 1920x1017 moves 40 px in each frame and reaches the end after about 307 frames. An area of 2560x1080 moves 213 px in each frame and reaches it after about 57 frames. At 1280x720 and 1920x1080 nothing moves, so no present window row can see it.
+- **Also:** The same centre starts the short handover after Respawn (`Transfer`, line 333). In a wide view that handover begins with a jump of the same size and then ends at the right place.
+- **Rule:** The class promises "verified camera transitions", and the code means to hold the view while the host is away.
+- **Status:** Confirmed in code. The sizes are arithmetic, not a measurement. The fault is older than this phase: the base has the same lines.
+- **Smallest repair:** In `Observe`, compute `center` without `viewportWidth`, so that it is the exact inverse of `WorldCamera.Offset`. `Remember` can keep the real width. Add a small test: for a view of 1359 px, observe a null readback twice, place the world each time, and require the same place.
+
+##### 1-52: R2-02 (P3): A camp tab that is cut has no tooltip, and its comment says that it has one
+
+- **Place:** `F/camp/tabs/FoundationCampWindow.cs:372-377`, comment at lines 326-328.
+- **Condition:** The four tab texts need more room than the space before the health meter.
+- **Consequence:** The tab ends with an ellipsis and the whole word cannot be read with the mouse. The delivered English texts fit, as the walk of plan 21 records, so only a longer language is hit.
+- **Rule:** U-128 says that a cut text in the camp window has the whole text as its tooltip. U-119 took the tooltip from the tabs before that. The two decisions meet here.
+- **Status:** Confirmed.
+- **Smallest repair:** In the branch that cuts, set `tab.TooltipText = tab.AccessibilityName`.
+
+##### 1-53: R2-03 (P3): A food row cuts a long text without any sign
+
+- **Place:** `F/camp/tabs/CampFoodTab.cs:172` and `241-251`.
+- **Condition:** Name and detail together are wider than the row.
+- **Consequence:** `ClipContents` cuts the end. There is no ellipsis and no tooltip any more, so the stock or the price of that food can be missing without notice. Longer languages only.
+- **Rule:** U-128, as above.
+- **Status:** Confirmed for the code. That a real language reaches it is assumed.
+- **Smallest repair:** Set the tooltip of the row to name and detail when they do not fit, and let the detail end with an ellipsis.
+
+##### 1-54: R2-04 (P3): The tooltip of the player list can never show
+
+- **Place:** `F/hud/FoundationHud.cs:83`, `F/Foundation.tscn:424-442`.
+- **Condition:** A player name is too long for its row.
+- **Consequence:** The row ends with an ellipsis. The code sets a tooltip with the whole text, but the four labels ignore the mouse (`mouse_filter = 2`), so Godot never shows it.
+- **Rule:** A cut text must stay readable. Older than this phase.
+- **Status:** Confirmed.
+- **Smallest repair:** Remove the line, or let the labels pass the mouse on (`mouse_filter = 1`) after a check that world clicks still work there.
+
+##### 1-55: R2-05 (P3): The red damage edges keep the window size of their first build
+
+- **Place:** `F/hud/HudRunScene.cs:359-365`.
+- **Condition:** The window gets another shape after the HUD was built, for example when the player maximizes it.
+- **Consequence:** The right and lower edges lie inside the view or do not reach its end.
+- **Rule:** The parent fills the view, its four parts do not follow it. Older than this phase: the base has the same lines.
+- **Status:** Confirmed in code.
+- **Smallest repair:** Anchor the four parts to the sides of the parent.
+
+##### 1-56: R2-06 (P3): A long Respawn text runs over the status text of the spectator card
+
+- **Place:** `F/hud/FoundationSpectatorPanel.cs`, `Arrange` (from line 173).
+- **Condition:** The word for Respawn needs more than about 190 px.
+- **Consequence:** `Arrange` measures Previous and Next, but not Respawn. The button grows over the status beside it. Longer languages only.
+- **Rule:** U-128, room for longer words.
+- **Status:** The missing measurement is confirmed. That a real text reaches it is assumed.
+- **Smallest repair:** Measure Respawn too, and start the status text behind it.
+
+#### Hand-off points
+
+1. **`FoundationSpectatorPanel.cs`, read by nobody before.** Read whole, with `FoundationSpectator`, the waiting card, the cover, the focus and the rows. Results: R2-01 and R2-06. Null values are handled. The card takes the mouse, hides below the map and the defeat screen, and gets its focus back. Respawn never gets the first focus.
+2. **No run data for some seconds after a broken connection (U-85).** I found no reader in this lane that fails on null. The HUD hides, the camp window and the site panel close, and cues, audio and tabs return early. `CampQuoteReader.Read` accepts null. `CampWindowRequests.Track` accepts a missing receipt. The only wrong result is R2-01.
+3. **The world hint in its new place.** Right in all three cases. A watcher and a guest with a silent host do not see it (`CanDrive`). It hides under a panel that captures the world. Its text is built in each frame from the present key names, so a new key shows at once.
+4. **Values below one point show 1 (U-118).** The point is real but small. From 1 upward the number is cut down, so it never promises too much. Only a cost of 1 or less can be refused while "1" shows. The shipped costs of attacks, shove and jump are 3 or more. A host that sets a cost of 1 or less can see it. No finding.
+5. **Layers (U-117).** The player list stays below the run menu. The clock and the alarm sign (58) lie above it (57). None of them takes the mouse.
+6. **Every required text has a use?** I compared the list with the catalog and the code with a small script. 839 required IDs, none twice, none missing in `en.json`. Every ID without a literal in the code belongs to a family that the code builds from a prefix. I checked the prefixes, not each single member. No unused ID found.
+7. **The two repairs in `HudPaneCover.cs`.** When name and value both fit, each keeps its width. So nothing changes with the delivered texts on the side of this file. I did not open the commits `631fd210` and `51265299` themselves.
+8. **The E key at the main building with several targets.** `CampaignWorkspace.Handle` asks the target list first, and `Aim` is cleared after each use. So the camp window does not take the key while several targets are in reach. The rule itself is in `TargetChoice` (Run-3).
+9. **The card at the end over the hint.** `CardTop` does this by design when the card would leave the view (U-128). It belongs to Run-3.
+
+#### Doubts that I could disprove
+
+- `DeathX` is null for a dead player after a load. It is not: a death always carries its place, and a player without a known death stands at its place from the roster.
+- The item numbers stay from an earlier run. They do not: `FoundationInventoryArt.Facts` reads `RootResources.Facts`, a `RuleCache` that reads again when other rule files count.
+- `HudPaneActions` reads past the food slots. It does not: the host always sends four.
+
+#### Questions and suggestions, not findings
+
+- After a silence of the host, a watcher has to choose the teammate again, because `HoldUnavailable` forgets it without a notice. The base does the same. Keeping the choice would be kinder.
+- One window row in a view wider than 16:9 would have shown R2-01 and R2-05. Both sizes of the present rows are 16:9.
+
+#### Not read
+
+- All 40 files of the lane were read. Of the change in `HudCopy.cs` I saw only a part, but I read the file whole. `PlayerCopyIds.cs` I read through its change, and `FoundationCampCopy.cs` in its reading and formatting part and its new IDs.
+- Outside the lane I read only what the paths above needed. `F/style/LongText.cs`, `F/style/LongTextPlan.cs` and the menu files belong to other lanes and were not read.
+
+### Round 1, lane Run-3 (`F/campaign`, `F/controls`, `F/fight`)
+
+Commit read: `a77fdbab`, base `eedd6bc7`. No file in `game/foundation` or `core` differs between the folder W and that commit. This was reading only. No build, no test and no game was started.
+
+`F` is `src/godot-game/game/foundation`, `C` is `src/godot-game/core`.
+
+Result: P0: 0. P1: 0. P2: 0. P3: 2.
+
+#### Findings
+
+##### 1-57: P3-1: An extra attack row in `combat.json` passes the start check and then stops each frame with a hit
+
+- **Place:** `F/fight/FightHarm.cs:79-86` (`_attacks`, `_items`), used at `F/fight/drawing/FightStage.cs:70`. The missing check is in `C/content/CombatDefinitionsReader.cs:22-24`.
+- **Condition:** The host has edited `combat.json` and added a row to `attacks` that the game does not know. The row has an `itemRef` that is already used (for example a second `IT-03`), or it has no `itemRef` or no `damage`. Then a hit lands on a drawn figure.
+- **Consequence:** The core checks only that each `attackId` is there once and that the known rows are right. It does not refuse an unknown row, so the run starts. `FightHarm` reads all rows. It throws `InvalidDataException FIGHT_HARM` at the first hit. `RuleCache` keeps no failed value, so it throws again at each later hit. The exception leaves `RunFlow.Step` in the middle of `_stage.Show` (`F/setup/RunFlow.cs:294`). The rest of this frame is skipped: HUD, notices, screens and `_turn.Raise`. It happens on the host and on each guest, because a guest reads the rules of its host. The run itself and its save are not harmed.
+- **Rule:** A wrong rule file must stop the start with its field (specification 12.3). It must not fail in the middle of a run. This path is new in the phase: before it, `FightHarm` read only the packaged file.
+- **Confirmed** by reading the whole path. Not run.
+- **Smallest repair:** Read only the known attack IDs in `FightHarm`. Or let `CombatDefinitionsReader.ReadCombat` refuse an `attackId` that is not in `_attackIds`. The second way also tells the player the wrong field.
+
+##### 1-58: P3-2: With a very small discovery radius the list of targets counts loot that the map still hides
+
+- **Place:** `C/inventory/RunExternalAccess.cs:131-137` (`ReachKnownLoot`), sent by `C/projections/ViewProjections.cs` (`NearbyView`), counted at `F/campaign/TargetChoice.cs` (`Nearby`).
+- **Condition:** The host has edited `reveal.radiusUnits` in `map-sites.json` to a value below the reach for loot. The reader allows 1 (`C/campaign/definitions/PortalPlaceReader.cs:26`). A body or a pile lies in reach but on ground that nobody has explored. The packaged value is 24, so this cannot occur without an edit.
+- **Consequence:** The public world leaves this loot out (`CampaignProjections.HiddenLoot`), but the private view `nearby` of the same player names its kind and ID. The list then shows "People and items nearby" with it, and the player can open it. Host and guest are the same here. What leaks is something at most a few units away from the own survivor.
+- **Rule:** The host decides, and a guest gets no hidden fact.
+- **Confirmed** by reading. `RunExternalAccess.cs` was not changed in this phase, so the gap is older. The new list only makes it visible.
+- **Smallest repair:** Leave out hidden loot in `ReachKnownLoot` with the same rule as the public world. Or do not allow a radius below the reach.
+
+#### Answers to the hand-off points of the lane
+
+1. **Does a guest see a hidden fact on the map or in the target list?** No, with the packaged settings. Portals, zombies, bodies and piles are published only on explored ground. The next portal of a rally is null while its ground is unexplored. The text for "no target" is the same for "none" and for "not explored". The map draws only public rows. The target list uses the camp scope of the host for the main building, the rally and the building places, and the view `nearby` for people and items. The one gap is P3-2 and needs an edited file.
+2. **`Targets.Count` with a hidden rally or a coming site (U-93).** A rally counts only when the host sent an order row for it to this control. A building place counts only when it is in the public rows and in reach. Neither one gives away something hidden.
+3. **An old key file with a clash (U-108).** Right. `ControlBindings.Repair` takes the stored actions first and in a fixed order, and each button only once. An action that the old file does not know gets its default buttons only while they are free. `Attack` of the old file becomes the right hand. A wrong entry gets the default. Escape cannot be taken, so nobody can be locked out. An action that stays without a button is named on the Controls page in the warning colour.
+4. **The target list with vanishing targets.** Right. The focus stays on its target. If that target goes, the next one gets the focus. Without rows the list closes. A choice looks for its target again in the newest state, and a lost target gives a notice and does nothing. Losing control, the connection or the run, and opening a panel or the map, close the list.
+5. **The shared explored map after load and join.** Right. The explored spans are a part of the campaign state and of the public world. The map is made anew from the newest world. The client keeps no memory of its own, so a loaded run and a late guest show the same map.
+6. **Fight pictures with pause, save and leaving.** Right. The hit pause changes only the drawn figure and runs on game time, so a paused game keeps it and a save does not know it. The camera kick runs on the clock of the machine, so it ends also in a pause. `Fight.Reset` clears drops, stains, the hit pause, the kick and the layer when the run ends.
+7. **The card over the hint (`OutcomeLayout.CardTop`, plan 21).** Accepted as it is. The card goes over the hint only when it would otherwise leave the view at the lower edge. Its buttons then stay reachable. The hint can be read again when the card is closed.
+8. **The repairs `631fd210` and `51265299` in `OutcomeLayout.cs`.** The three buttons stand side by side at 168 px and go below each other when one text needs more. No fault found.
+9. **The world hint for a watcher, a guest and after a key change.** Right. It is hidden for a watcher and behind each panel. It is written in each frame from the present buttons, so a new button shows at once. Host and guest use the same way.
+10. **E at the main building and far loot.** The list opens there when anything else is in reach, as specified. Far loot is not counted: the host puts only targets in reach into `nearby`. The stash is always the first row of page 1, and its reach is the same rule as `AtMainBuilding`, so `total - 1` on later pages is right.
+11. **A drawn bow or a raised guard while the list opens.** Right. Opening and closing end each held button for one moment (`CampaignWorkspace.Pulse`), and the cancel goes to the host for a guest too.
+
+Also checked and found right: the bloater cloud cannot get a radius or a time of 0, because the core refuses both. The place of the list is right in a higher window, because the ground line has a fixed distance to the upper edge. All catalog texts with a shipped key use one of the forms that `ControlCopy.Current` replaces.
+
+#### Questions and suggestions (no findings)
+
+- When the main building goes out of reach while the list is open, the rally can get the focus. An E at this moment sends the squad and spends money. This is as specified. A short wait after a focus change that the player did not make would prevent it.
+- The list plays `ui-confirm` for a chosen rally also when nothing was sent. The sound could depend on the result of the send.
+- `F/campaign/RallyReach.cs:39-49` does not catch a `FormatException` of `GetDecimal()`, while `TargetChoice.Find` does. The protocol checks the rows before, so I found no way to reach it.
+
+#### Files not read
+
+All 37 files of the lane were read. Not judged: the tests that touch this lane (they belong to the Tests lanes). Files of other lanes were read only where a path of this lane goes through them.
+
+### Round 1, lane Run-4: `F/inventory`
+
+Commit read: `a77fdbab`. Base: `eedd6bc7`. HEAD of the worktree was `4a01f418`. The lane files on disk are equal to `a77fdbab`.
+
+This was reading only. No build, test or game was started. "Confirmed" means that the path was followed in the code, not that it was seen in the running game.
+
+Short names: `F` = `src/godot-game/game/foundation`, `C` = `src/godot-game/core`.
+
+#### Findings
+
+P0: none. P1: none. P2: 1. P3: 3.
+
+No way was found to lose or double an item.
+
+##### 1-59: P2-1: The inventory opens with a message of an earlier life, connection or run
+
+- **Place:** `F/inventory/FoundationInventoryWorkspace.cs:176-189` (`Release`). It is shown at line 347. The normal `Close` clears it at line 435.
+- **Condition:** The inventory is open and its message line has a text. Then the inventory is released and not closed by the player. `Observe` (139-148) does this when the survivor dies, when control changes, when the connection breaks or the host is silent. `RootScene.Reset` (`F/RootScene.cs:280`) does it when the run ends. Two ways to have a text:
+  1. A refusal is on the screen, for example "Item does not fit. Rotate it or choose another grid."
+  2. A guest has a request on the way, so the line says "Moving item…" or "Consuming food…".
+- **Consequence:** `Release` clears `Pending` and the message of the nearby pane, but not `PaneSend.FeedbackText`. The next opening shows the old text. This can be with the next survivor, after a return, or in another run that was loaded in the same process, because `RootScene` makes the workspace once (`F/RootScene.cs:60`). "Moving item…" is the worse one: nothing moves, and no answer can come, because `Pending` is null. The text stays until the next own action ends or until the player closes the inventory normally. No item is touched.
+- **Rule:** The screen shows the present state. `Close` already follows this rule.
+- **State:** Confirmed in the code. It is older than this phase: `Release` is the same at `eedd6bc7`. Phase 9 adds more ways to reach it (load, return, silent host).
+- **Smallest repair:** Add `PaneSend.FeedbackText = "";` to `Release()`, beside `PaneSend.Pending = null;`. No test was found that covers this. One should open, get a refusal, release and open again.
+
+##### 1-60: P3-1: Food that has gone says "Item does not fit"
+
+- **Place:** `F/inventory/InventoryTexts.cs`, `Blocked`, default line. Source of the status: `C/inventory/RunFood.cs:30-34`.
+- **Condition:** The player eats an item from the inventory, and the item is no longer carried when the host handles the request.
+- **Consequence:** The host answers `InvalidFood`. `Blocked` does not know it and says "Item does not fit. Rotate it or choose another grid." The HUD treats the same status as stale food (`F/hud/HudNotices.cs:38`).
+- **Rule:** A refusal tells the true reason.
+- **State:** Confirmed in the code. Older than this phase.
+- **Smallest repair:** Add `"InvalidFood"` to the line of `"StaleItem" or "StaleRequest" or "StaleFood"`, and one row to `Blocked_AnyStatus_HasItsText`.
+
+##### 1-61: P3-2: A target that the host still holds can take the place of the only offered one
+
+- **Place:** `F/inventory/InventoryPaneExternal.cs:97-109` (`OpenNearby`) and `162-176` (`CloseExternal`).
+- **Condition:** A guest chooses the stash and closes the window before the answer arrives. `External` is still null, so no "close" is sent. The host then holds the stash as selected. The guest opens the window for people and items while exactly one of them is in reach.
+- **Consequence:** `External` is not null, so the only offered target is not selected. The stash shows instead, and the heading button is off because only one target is offered (`F/inventory/InventoryPaneNearby.cs:119`). Closing and opening again repairs it. No item is touched.
+- **Rule:** The row for people and items offers no stash (comment at line 93-96).
+- **State:** The path was followed in the code. That a player closes the window within one round trip on a LAN is assumed to be rare. A load cannot cause it: `C/session/ResumeEdits.cs` (`OnlyHost`) removes the selection.
+- **Smallest repair:** In `OpenNearby`, treat an external view whose target is not in `Offered` as none, and select the only target.
+
+##### 1-62: P3-3: Leftovers of U-113 and U-115
+
+- **Place:** `F/inventory/InventoryModelItem.cs:33-34`, `F/inventory/FoundationInventoryArt.cs:14`.
+- **Condition and consequence:** `Name` and `Icon` of `InventoryModelItem` are still filled by `InventoryReadback.cs:88-89`, but no code in `F/inventory` reads them now. A later change could use the host's English name by mistake. The summary of `FoundationInventoryArt` still says that it "loads the item definitions".
+- **Rule:** No dead code, and comments that are true.
+- **State:** Confirmed for `F/inventory` by search. Readers in the test code were not ruled out.
+- **Smallest repair:** Remove the two properties and their arguments, and correct the summary. Leave the protocol fields alone.
+
+#### Extra attention points
+
+| Point | Answer |
+| --- | --- |
+| Another player takes the item during a drag | Sound. `InspectSurfaces` stops the drag with "That item moved". If the request is already on the way, the host checks the stamp and the inventory reference under its lock and refuses it. |
+| The character dies during a drag | Sound. `Release` removes the layer and the preview. No request is sent. |
+| The connection breaks during a drag | Sound for items. Only the old message stays, see P2-1. |
+| A save runs during a drag | Sound. The drag exists only on the client. The save has the item at its old place. |
+| An item lost or doubled | No way found. |
+| An item shown wrongly | No way found. Names, pictures and facts follow the item ID. |
+| Catalog names against `items.json` | Equal for all items today. The comparison found no difference. |
+| Null values for a watcher | Sound. The workspace is released when the player cannot drive. Missing own, status and nearby views are handled. |
+| Null values after a load | Sound. The open target is removed at a load, and the views start empty. |
+
+#### Hand-off points
+
+- **U-111 (system fonts on a shared resource):** The switch `AllowSystemFallback` is set on shared font files and is never set back. `StyleFonts.Allow` does nothing while a hub is open. The only caller of `HubResources.Open` is `game/inspection/InspectionRoot.cs:28`, and no C# code changes the scene, so no way was found to open a hub after a run in the same process. Sound today. Notices use the theme of `FoundationInventoryArt`, so they get the system fonts too.
+- **U-113 (unknown item ID):** Still handled. `Picture` gives null and the tile shows the ID.
+- **U-115 (name in `items.json`):** The field page is clear. The item name rows read in `docs/content/fields.md` (from line 871) say "No screen of a run shows it". `game/docs/hands-and-items.md:38` says the same.
+- **U-116 (word order):** Sound. The split follows the first placeholder. A text that begins with the value stays whole. Tests cover names of two words and the value first.
+- **U-85 (a press while the host is silent):** Sound for the inventory. It is released, and `Send` returns when no request can be sent.
+- **`InventoryPanePointer`:** 497 of 500 lines. The next change needs a split. Not a fault.
+- **Linux:** Nothing of this lane was seen running on Linux in this review.
+- **N-01, N-02:** Nothing in the lane shows or saves an address or a host path.
+
+#### Questions and suggestions
+
+- Suggestion: let `Release` and `Close` share one method that clears the request state. P2-1 exists because the two lists differ.
+- Question for the content lane: the rows `/food/*/name` in `docs/content/fields.md` (from line 446) say that the catalog takes the name from that file, and the rows `/definitions/*/name` say that the game uses `item.<item>.name`. I did not check whether both are true for food.
+
+#### Files not read
+
+- All 31 files of the lane were read.
+- Outside the lane, only the parts on the path of a finding or a hand-off point were read.
+- The changed tests `InventoryItemFactsTests`, `InventoryItemLabelsTests` and `InventoryTargetLabelsTests` were not read as a whole. They belong to the test lanes.
+
+### Round 1, lane Content-1: documents, specification, guide, asset and content tools
+
+Commit read: `a77fdbab`, base `eedd6bc7`. The worktree has one later commit (`4a01f418`). It changes no file of this lane.
+I ran no test, no build and no game. All results come from reading and from small read-only commands.
+
+Result: P0 0, P1 0, P2 1, P3 8.
+
+Short paths: `G` = `src/godot-game`, `AP` = `src/godot-game/tools/asset-pipeline`.
+
+#### Findings
+
+##### 1-63: C1-01, P2: The list of the players always says "/4 players", but the limit of a run can be 1 to 4
+
+- **Place:** `AP/cases/text-data.cjs`, `PLAYER_COPY`, rows `hud.roster.hosting` and `hud.roster.connected` (`G/game/content/text/en.json:6425` and `:6438`); used at `G/game/foundation/hud/FoundationHud.cs:64-65`.
+- **Condition:** `participantLimit` in `session-save.json` is 1, 2 or 3, and the host opens a LAN session.
+- **Consequence:** the host with limit 2 reads "Hosting · 2/4 players". Nobody else can join. The row of the LAN list shows the right number, because `G/game/foundation/FoundationCopy.cs:60` uses the real limit. So two screens of the same run disagree.
+- **Rule:** specification 17.16, "The session file holds the participant limit (1 to 4) ... The limit and the autosaves belong to the run". Question of the lane: is each public value read from the table?
+- **History:** the base had a fixed "/4" in code. This phase made the limit a value that the game reads (`G/core/content/SessionSettings.cs`, `RunDefinitions.PlayerLimit`) and moved this text into the catalog, but the number stayed fixed.
+- **Proof does not see it:** `G/tests/verification/PlayerCopyTable.cs:228-229` expects "3/4 players" and passes only `number`.
+- **Confirmed** in code. The shipped file has 4, so an unchanged game shows the right number.
+- **Smallest repair:** use `{number}/{maximum} players` in both rows, pass the limit of the run in `FoundationHud.Project`, and add one test row with a limit of 2.
+
+##### 1-64: C1-02, P3: `content-chain.cjs` does not renew the second set of pins in `data-camp.cjs`
+
+- **Place:** `AP/content-chain.cjs`, `stalePins`; `AP/cases/data-camp.cjs:10`.
+- **Condition:** somebody changes section 3.1, 3.4, 8.1, 8.2, 8.3, 11.2 or 17.7 of the specification and runs the tool.
+- **Consequence:** the tool replaces only inside `const SOURCE_PINS={...}`. The pins of these sections stand in `Object.assign(SOURCE_PINS,{...})` one line below. They stay old, and the tool ends with "changes 0". The data cases of the camp then fail with `SOURCE_SECTION`, so the error is loud, but later.
+- **Rule:** `G/tools/README.md:62` says that the tool renews "the pins of the sections".
+- **Confirmed.** All present pins are right. `content-chain.test.cjs` has no test for `stalePins`.
+- **Smallest repair:** join the two sets into the one literal, and add a test that changes one section of each script.
+
+##### 1-65: C1-03, P3: Two files with equal bytes, of which one changes, get past `CHAIN_AMBIGUOUS`
+
+- **Place:** `AP/content-chain.cjs`, `renewHashes`.
+- **Condition:** two tracked files have the same bytes, the hashes of both are stored, and only one file changes.
+- **Consequence:** the check compares only files that changed. It does not know the unchanged twin. So the stored hash of the twin is replaced by the hash of the other file, without a message.
+- **Real pair:** `G/game/assets/ui/Fallback.ttf` and `G/game/assets/ui/LiberationSans.ttf` are the same file today (`e5b0af42...`). This hash stands in at least eight packs. Changing one of the two fonts triggers it.
+- **Confirmed** in code for the wrong rewrite. **Assumed:** the later check of the packs then fails, because the path and the hash do not fit together.
+- **Smallest repair:** before the replacement, look for an unchanged tracked file with the old hash, and throw `CHAIN_AMBIGUOUS` when there is one. Add this case to the test, which has only the pair where both files change.
+
+##### 1-66: C1-04, P3: `content-chain.cjs` forgets what it wrote when a run ends with an error
+
+- **Place:** `AP/content-chain.cjs`, `run`: `STATE` is written only after `text-data.cjs --author` succeeded.
+- **Condition:** a run writes new hashes and then stops, for example because a new field needs a new count in `text-data.cjs`. The developer then changes the same data file again and runs the tool again.
+- **Consequence:** the packs hold the hash of the middle version. The tool knows only the version of the base commit and the one of now, so it leaves the middle hash alone and ends with "changes 0". The same happens with `--base` when a pack holds the hash of a commit in the middle.
+- **Rule:** the comment above `renewHashes` says that `known` "must live as long as the change is not committed: a second run also has to find what the first one wrote".
+- **Confirmed** in code, not run.
+- **Smallest repair:** write `STATE` directly after `renewHashes`, before the text step.
+
+##### 1-67: C1-05, P3: `saves.md` does not say that a new header field must be optional
+
+- **Place:** `docs/architecture/saves.md`, sections 2 and 4.
+- **Condition:** a later release adds a header field and follows this page.
+- **Consequence:** section 2 allows a new field and says only what an older game does with it. Section 4 says "There is no optional field that a reader fills by itself, because all readers are strict". A step in `SaveConversions` gets only the body, never the header. Who makes the new field required turns every older save into a damaged one, and no step can repair that. This would break D-06.
+- **What the code really does:** `G/core/saves/SaveHeaderText.cs:141` reads a missing `elapsed` as 0. So the pattern exists, and the sentence in section 4 is not true for the header.
+- **Confirmed.** No save is hurt today.
+- **Smallest repair:** add to section 2: "The reader must accept an older header without the new field, as it does with `elapsed`. A step cannot add it, because a step sees only the body." Limit the sentence in section 4 to the body.
+
+##### 1-68: C1-06, P3: `saves.md` says that a refused save stays on the disk, but the game can delete it
+
+- **Place:** `docs/architecture/saves.md:50`, "A refused save stays in the list and on the disk."
+- **Condition:** a run has a dawn save of another release, or an exit save that is damaged or that is of another release and not further in the run.
+- **Consequence:** `G/game/foundation/saves/SaveStore.cs:246-284` (`Retain`, `Stays`) counts such a dawn save and deletes it when it is among the oldest. The next exit save also removes such an exit save. Section 1 of the same page says "A damaged exit save counts as older", so the page contradicts itself.
+- **Confirmed.** The behavior itself is decided; only the sentence is wrong.
+- **Smallest repair:** "A refused save stays in the list. No load deletes it. The rules for dawn saves and exit saves count it like any other."
+
+##### 1-69: C1-07, P3: Step 4 of `saves.md` promises a check that does not exist for durability
+
+- **Place:** `docs/architecture/saves.md`, section 4, step 4, and section 5.
+- **Condition:** a later release lowers the best durability of an item, and the author of the step forgets to cut the values.
+- **Consequence:** the page calls such a value "now illegal" and says "The strict readers check the result of the step". But `RunSavedLayout.IsDifferent` compares `MaximumCondition` too, and the item keeps the old best value as an old mark (`G/core/inventory/RunSavedLayout.cs`, `IsDifferent` and `Touched`; `SnapshotInventoryRecords.RestoreInventory`). The load passes. The item stays better than the new rule allows, and nothing tells the author. Section 11.2 of the specification asks for the cut when a save is converted.
+- **Second point:** the opening of section 4 names "a new item size" among the changes that need the whole way, and step 4 says that it needs nothing more. A reader has to guess that a step is still needed to change `items.json` inside the save.
+- **Confirmed** in code.
+- **Smallest repair:** say that a forgotten durability is not refused, and that the test of the step must check it. Name the best durability in section 5. Say in step 4: "For a new item size the step changes only the text of `items.json`."
+
+##### 1-70: C1-08, P3: The tool for the pages can add a related field, but never takes one away
+
+- **Place:** `AP/content-chain.cjs:36-49`, `fieldsOf`.
+- **Condition:** somebody removes a related field from `field-notes.json` for a page that has no generator (foundation, items and combat, buildings).
+- **Consequence:** the old name stays in `dependencies` and in `docs/content/fields.md`. `checkNotes` tests only that the named ones are present, so no check sees it. The bare `catch {}` in the same function also hides every error of `purposeOf`, not only a missing purpose.
+- **Confirmed** in code. I found no wrong entry of today.
+- **Smallest repair:** let the tool print a line for each dependency that neither the notes nor the shipped source names, and catch only the error of a missing purpose.
+
+##### 1-71: C1-09, P3: `content-chain.cjs` takes wrong options without a message
+
+- **Place:** `AP/content-chain.cjs`, last lines.
+- **Condition:** `--base` without a value, or a mistyped option such as `--bas <commit>`.
+- **Consequence:** the first gives a `TypeError`. The second is ignored: the tool compares with `HEAD`, finds nothing to do for a committed change, and ends with "changes 0". The developer believes that the chain is right.
+- **Confirmed** in code.
+- **Smallest repair:** refuse every argument that is not exactly `--base <commit>[,<commit>]`.
+
+#### The three points with extra attention
+
+**Are the documents true?** Mostly yes.
+- `saves.md`: I compared these with the code and they are true: the parts and their order, the limits, the four numbers, the order of the checks, the file names and the rule for the next number, the exit saves, the 17 files, the three places of `RuntimeContract`, the 64 links, the travel limit, the plant set in both directions, the six portals. The exceptions are C1-05, C1-06 and C1-07.
+- Specification 17.16: the six ranges, the times 3 to 60 s and 5 to 120 s, 1 to 100 autosaves, 1,800 s and 600 s, "never below 1", any whole percentage, protocol 11 and `KZ?` agree with the parts of the code or tables that I read. It says clearly which sentences of 17.15 and 11.2 it replaces. C1-01 is an error of the text on the screen, not of the specification.
+- `docs/content/fields.md`: generated. I read the start, some rows and the tool. All 3,514 rows of the main table have all eight columns filled. The six example edits name the values that ship. I found no untrue row in this sample.
+- `lan-foundation-checks.md` and `boundaries.md`: 250 ms, 750 ms, a quarter of the round trip, 64 ms, four worlds and 2 s agree with `FoundationRunPublisher.cs` and `FoundationConnectionLifetime.cs`.
+
+**`content-chain.cjs`:** see C1-02, C1-03, C1-04, C1-08 and C1-09. A merge with several base commits is handled. All five cost a developer time. I found no way in which they alone reach a player.
+
+**Can a check of the asset pipeline pass without having seen a case?** I found none in this lane.
+- The data cases compare complete expected tables and fixed numbers of fields.
+- `negative()` throws `CONTROL_ORACLE` when a defect is accepted.
+- Every case that reads configuration files calls `refuseRetiredFields` and `retiredControls` for its files, and a retired field is tried in the file and in the page.
+- The two new rows in `hub.cjs` count 7 and 2. The tests have 7 and 2 rows.
+- The compared sounds in `bow-work` and the floors in `check.cjs` became stricter.
+
+#### Hand-off points of this lane
+
+- **U-115, `name` in `items.json` shows nowhere:** correct and written down. `hands-and-items.md`, `field-notes.json` and `fields.md:871` all say it.
+- **The page names for some texts only the shipped value:** known limit. A reader can miss a legal word, but gets no wrong one. No finding.
+- **Some fields are kept and checked, but no run uses them:** the purpose of the item name says so. I searched the notes only by words, so I cannot confirm it for every such field.
+- **`TXT-02` is about 58 KB below the limit of a packet:** the reader refuses more than 1 MiB, and U-122 names a self-test that turns red first. A failure would be loud. No finding.
+- **`--base` and `CHAIN_AMBIGUOUS` have a test and no real use:** they work for the tested cases. C1-03 and C1-04 are the gaps.
+- **A-10, `saves.md` does not name the limit on Linux:** still true. One sentence in section 1 would do. Not counted again.
+- **Weaker tests of this lane:** I found no check that became weaker without a decision.
+
+#### Questions and suggestions
+
+- `target.hint` and similar rows contain "(E)". This is right: `ControlCopy.Current` puts the present key in its place.
+- `fields.md:7` says "display/audio/bindings". The parts of the file are now `audio`, `picture` and `bindings`. The sentence stands in `AP/cases/text-data.cjs:450`.
+- `G/tools/README.md:58` says that `campaign-limits.json` covers the four campaign tables and the session file. It also holds `presentation.json` and `local-preferences.json`.
+- `remainingSource` does not compare the shipped music volume with section 17.5. The expected table still holds the value.
+
+#### Not read, or read only in part
+
+- `docs/content/fields.md`, `field-notes.json`, `export-profile.json`: generated or data, only samples and the diff.
+- `specs/0.1/initial-spec.md` and `assets-and-resources.md`: the whole diff, but not all unchanged sections.
+- `bow-work.cjs`, `export-profile.cjs`, `hub.cjs`, `native-observer.cjs`, `required-cases.json`, `generate.test.cjs`, `lib/documents.cjs`, `tools/verification/check.cjs`: only the changed parts.
+- `data-camp.cjs` about lines 128 to 148, and the long text tables of `text-data.cjs`: skimmed.
+- `lan-foundation-checks.md`: a small part at the start of the diff was cut; I read the first 16 lines of the page again, not all of it.
+- `SnapshotPopulationValidation`, `CampPeopleValidation`, `CampSiteValidation` and `ReplayRandom`: not opened. The lines of `saves.md` about them are checked only for the existence of the class.
+
+### Round 1, lane Content-2 (game/content: rules, schema, packs, texts)
+
+Commit read: `a77fdbab`, base `eedd6bc7`. The work folder stood on `4a01f418` at the end. That commit changes only two test files, so each file of this lane is the one of `a77fdbab`.
+
+Result: P0 0, P1 0, P2 1, P3 6.
+
+All paths below start at `src/godot-game/` when they do not name another folder.
+
+#### Findings
+
+##### 1-72: P2-1. The list of players in the HUD always says "/4 players", also when the session takes fewer
+
+- **Place:** `game/content/text/en.json`, rows `hud.roster.hosting` ("Hosting · {number}/4 players") and `hud.roster.connected` ("Connected · {number}/4 players"). Their source is `tools/asset-pipeline/cases/text-data.cjs:277-278`. They are used at `game/foundation/hud/FoundationHud.cs:64-65`, which passes only `number`.
+- **Condition:** `session.participantLimit` in `config/session-save.json` is 1, 2 or 3. The reader allows 1 to 4 (`core/content/SessionSettings.cs`), the field page says so, and section 17.16 of the specification says so.
+- **Consequence:** With a limit of 2 and two players, the HUD of every player says "2/4 players", so it looks as if two more can join. The LAN list says "2/2 players" and "Full" for the same session (`game/foundation/setup/RunFlow.cs:444`), and the host refuses the third player.
+- **Why it is new:** On the base the limit had to be exactly 4 (`RunDefinitions.cs:318` at `eedd6bc7`), so the fixed 4 was true. Phase 9 made it a real setting.
+- **Rule:** The question of this lane, "Is each public value read from the table?". Specification 12.1 and 17.16.
+- **State:** confirmed in code. No normal play with the delivered file reaches it. No test found compares the HUD row with another limit.
+- **Smallest repair:** Add a whole number `{limit}` to both rows and pass the limit of the run (`Session.ParticipantLimit`). A guest should use the rules it got from the host, not its own file. I did not check how the HUD of a guest reaches them. If that is too much, drop "/4".
+
+##### 1-73: P3-1. The help of "Zombie start night" promises that no wave comes earlier
+
+- **Place:** `game/content/text/en.json`, row `run-settings.help.start-night`: "The first night with a zombie wave. No wave comes on the nights before it."
+- **Condition:** The host sets a late start night, for example 10, and players destroy or hit a portal before it.
+- **Consequence:** A wave after a destroyed portal and the defenders of a portal come anyway. Only the regular waves look at the start night (`core/campaign/waves/RegularWaves.cs:24`). The reader even demands that `graceSuppressesRetaliation` and `graceSuppressesProvocation` are false (`core/campaign/definitions/ProgressionReader.cs:41`). A player who trusts the text can attack a portal and be surprised.
+- **Rule:** Specification 3.2: "Opening grace never suppresses provoked defenders or retaliation." The words come from `09-UI-SPEC.md:215`.
+- **State:** confirmed.
+- **Smallest repair:** "The first night with a night wave. An attacked portal still sends zombies before it."
+
+##### 1-74: P3-2. "Attached archers 2" is a fixed number
+
+- **Place:** `game/content/text/en.json`, row `camp.site.attached`; used at `game/foundation/camp/CampOrderLines.cs:85`.
+- **Condition:** Somebody changes `profiles/0/archers`, its sockets, `archersPerAttachment` and `totalArchers` in `towers.json` together. The reader accepts 1 to 10 archers for each place (`core/camp/definitions/CampStructuresReader.cs:384-391`).
+- **Consequence:** The site panel of the finished main building still says 2. The line for a tower (`camp.site.archers`) counts the real ones.
+- **State:** confirmed in the reader and the text. The row is older than this phase. It needs four edits that fit each other, so it is much rarer than P2-1.
+- **Smallest repair:** Use a placeholder and count the guards of the main building as the tower line does.
+
+##### 1-75: P3-3. "Press E to reopen the camp" does not follow a changed key in two places
+
+- **Place:** `game/foundation/camp/CampRosterWording.cs:215` and `:242` (drawn at `camp/tabs/CampPeopleTab.cs:166`), and `game/foundation/camp/CampBellLines.cs:58-64` (drawn by the bell of the Main building tab). They take the raw row `camp.access.main`. The notice (`CampNotice.cs:35`), the reach hint (`RootScene.cs:86`) and the lost target (`TargetPanel.cs:136`) put the present key in with `InText`.
+- **Condition:** The player changed the Interact key, and a recruit, a job or a bell press is refused with `OutOfReach` while the window is still open.
+- **Consequence:** The line names E although another key opens the camp. The window normally closes soon after with the right words.
+- **Rule:** Specification 17.10: "The texts on the screen that name a key show the current one." The test of U-95 checks the rows and not the places that show them.
+- **State:** the missing step is confirmed in code. That a player sees the line for a noticeable time is assumed.
+- **Smallest repair:** Pass these reasons through `ControlNames.InText` where the People tab and the bell set their label.
+
+##### 1-76: P3-4. A name of fewer than 40 characters can be refused with "Use at most 40 characters."
+
+- **Place:** `config.reason.name-long` in `en.json`; `game/foundation/setup/SetupModel.cs`, `WrongName`; limits in `game/foundation/setup/SetupForm.cs:18-21` (40 visible characters, 256 units on the wire).
+- **Condition:** A run name of joined emoji. 24 family emoji have 264 units and count as 24 characters.
+- **Consequence:** The reason is false, and the player does not know how much to delete.
+- **State:** confirmed in code. The field takes up to 1000 characters (`SetupScreen.cs:116` and `:295`), so such a name reaches the check. Very rare.
+- **Smallest repair:** "This name is too long. Use at most 40 characters." and leave the rest.
+
+##### 1-77: P3-5. The field page names the wrong source for the names of food
+
+- **Place:** `tools/asset-pipeline/field-notes.json:139`, shown in `game/content/schema/fields-economy.json` for `/food/*/name`: "The text catalog of the game takes the name from here."
+- **Condition:** A designer changes "Berries" in `food-wildlife.json`.
+- **Consequence:** Nothing on a screen of a run changes. The camp and the inventory read `item.IT-08.name` (`CampQuoteViews.cs:102`, `CampRosterWording.cs:342`, `InventoryTexts.cs:33`), and the catalog takes this row from `items.json`. Only a `source.*` row, which no run shows, comes from the food file. The sentence for the item name is right.
+- **Rule:** U-06 and U-115, an honest purpose for each field.
+- **State:** confirmed.
+- **Smallest repair:** Use the sentence of `/definitions/*/name` for the food names. The label of a zombie kind (`field-notes.json:1067`) has the same words and also feeds only a `source.*` row, so change it too.
+
+##### 1-78: P3-6. Three purposes in the combat page describe the old rule for two weapons
+
+- **Place:** `game/content/schema/fields-items-combat.json`: `/handRules/dualInterval` ("Use slower weapon interval for the shared input"), `/handRules/dualStamina`, `/handRules/dualOneHanded`.
+- **Condition:** A designer reads the page.
+- **Consequence:** It reads as if a player strikes with both weapons by one press. Since section 17.14 each hand of a player has its own button, interval and stamina cost. The old rule holds only for characters without a player.
+- **State:** confirmed against sections 4.2 and 17.14. The words are older than this phase.
+- **Smallest repair:** Add "for characters without a player" to the three purposes.
+
+#### Answers to the hand-off points of this lane
+
+- **Is each public value read from the table?** Yes, except P2-1 and the older P3-2. The other texts with a number either have a placeholder or name a key or an action.
+- **Does each used key exist?** Yes. A read-only search over `core` and `game` found no literal text key outside the catalog. All 20 values of `DefinitionReason`, all 19 of `ControlAction` and all 6 of `RunSetting` have their rows.
+- **Every new text is required at the start. Has each one a use?** Yes, as far as a search can tell. Rows with a built key (`config.reason.`, `controls.action.`, `item.`, `structure.` and others) were judged by their prefix. About 30 older rows of phase 4 have no use in the game (`warning.*`, `save.confirm-unsaved`, `controls.conflict`, `game.day`, `session.leave` and others). They are not required, and no player sees them.
+- **Placeholders.** For all 1211 rows the declared placeholders are the ones in the text. The calls pass the right names and kinds. They have names, so their order does not matter. `expanded.json` has the same 1211 rows and the same number of different placeholders in each.
+- **Allowed values against the readers.** I compared the ranges of all number fields with the calls of the readers by a script, and read the doubtful session, view, structure and run settings readers. No difference found. The script cannot follow helper calls, so I judged those by reading. Of the blood block only the limits and amounts were compared with `FightNumbersReader.cs`, and some times in `combat.json` were taken from the page alone.
+- **Defaults.** All 3514 fields have the value of the present file. No field of a file is missing on its page.
+- **Checksums.** 280 stored hashes and sizes in the files of the lane fit the real files. Four entries of `pack-index.json` name build inputs (`production/phase4`, `tools/phase4`) that my script did not find at those paths, so they were not compared.
+- **Agreement with the specification.** Compared and equal: session and save limits, the six ranges, day and night, start stash, item table, attacks, armor, force rules, survivors, food, animals, jobs, structures, tower values, portals, stage table, zombie kinds, loot tables, buttons. The camera shows 32 u, as line 1086 of the specification says.
+- **Fields that no run uses.** Their purposes say so: the fixed rules start with "Fixed rule", the picture phase of an archer names the inspection view, and the missing-equipment words say that the screens have their own. Exceptions are P3-5 and P3-6. The key `descriptionKey` in `items.json` is used only by the inspection view, and its purpose does not say that.
+- **The item name in `items.json` shows nowhere (U-115).** The field page says it clearly. The guide `hands-and-items.md` was not checked for it.
+- **"Nothing" joined to "Holds" (U-116).** Right in English. Another language could need another order. A decision covers it, so it is no finding.
+- **Broken `session-save.json` (U-58).** The delivered file is good. The refusal itself belongs to the lane of the setup code.
+- **Size of `TXT-02` (U-122).** 952 KB, so the statement about the packet limit fits. The limit itself is in another lane.
+- **Removed fields.** The compare of old and new files by path shows only removed fields, the new `hostSettings` ranges, `blood.acidColor`, `blood.drops.limit`, the camera width and the changed list of buttons. No balance value changed.
+
+#### Questions and suggestions
+
+- `campaign.victory.guest-note`: "Only the host can continue. You can keep playing." The two sentences seem to contradict each other. Better: "Only the host can close this card. You can keep playing." The row is of phase 8.
+- `run-settings.unit.days` shows "1 days" for the value 1.
+- `config.reason.step` says "Must be a multiple of {step}.", but both ends of the range are allowed too. This matters only with a changed file.
+- The old rows without a use could go with the next change of the catalog (see U-102: a text that nobody shows must not be translated).
+
+#### Files not read
+
+No file of the lane was left out. As the task says, the written files were not read line by line: `schema/*.json`, `text/expanded.json`, `packs/*.json`, `pack-index.json`, `animation/*.json` and `fixtures/crowds.json` were checked with read-only scripts and samples. All English texts of `en.json` were read. Of `field-notes.json`, `campaign-limits.json` and the generators `data-foundation.cjs`, `data-camp.cjs` and `data-campaign.cjs` only parts were read. They are not in the list of this lane. No test, build or game was started.
+
+### Round 1, lane Tests-1: `BuildFixture.cs` to `ConfigurationMutation.cs`
+
+Commit read: `a77fdbab`, against base `eedd6bc7`. The worktree stands at `4a01f418`, one commit later. That commit changes no file of this lane.
+
+All test files are in `src/godot-game/tests/verification`. No build, test or game was run. Everything here comes from reading.
+
+Result: P0 0, P1 0, P2 1, P3 7.
+
+#### Findings
+
+##### 1-79: P2-1: The sweep of wrong configuration values cannot see a wrong field name
+
+- **Where:** `ConfigurationErrorTests.cs:278-305` (`Sweep`) and `:345-383` (`Defect`). The test is `Sweep_EveryField_NamesFileFieldValueAndReason`, line 194.
+- **Condition:** a reader refuses a wrong value, but gives the wrong element as the place. Example: the value of `a` is wrong, and the reader passes the element of its neighbour `b`, or always the `id` of the row.
+- **What happens:** `Sweep` knows the changed field, but does not give it to `Defect`. `Defect` checks that `fault.Value` is the text that stands at `fault.Field`. In `core/content/FieldFault.cs` (`In`) both parts are made from the same element `_place`. So this check is true for every element of the document. The other checks (file, parent, parts of the reason, no slash) do not compare with the changed field either.
+- **Consequence:** the host reads "field b, value 5" while `a` is wrong, and no sweep fails. The comment of the test promises the opposite: "Each refusal names the field that has the wrong value, this value, and a reason".
+- **What other tests cover:** `ConfigurationExampleTests` has one example for each file. `ConfigurationFieldTests.Fields_NumberRange_IsTheRangeOfTheGame` compares the field for numbers of the 16 rule files, not of `session-save.json`. `CampaignTableRuleTests` compares exact names for about 30 values of the campaign tables. `CampDefinitionsTests.RejectChange` compares the old message, and the place is not part of it. For most texts, flags, lists, missing members and `null` there is no proof.
+- **No player fault today:** I found no wrong place in the readers that I read. The finding is about the proof only.
+- **Rule:** a proof that cannot fail for its own claim (P2 in the brief). Plan 09-10 says "Every check of the 17 files names the exact field, its value and the reason".
+- **Confirmed.** The path was followed from `Sweep` to `FieldFault.In`.
+- **Smallest repair:** give `field` to `Defect`. When the refusal names the changed file, require that `fault.Field` is the changed field, a field below it, or its parent. Allow another field only when the reason is a relation and `fault.Other` names the changed field. Fields that still differ go into a literal list with one reason each.
+
+##### 1-80: P3-1: The guard of the release build does not know the new debug switches
+
+- **Where:** `CampaignFixtureTests.cs:793-798` (`_testOnly`), used by `ReleaseBuild_HasNoFixtureAndNoAudit`, line 759.
+- **Condition:** somebody removes `#if DEBUG` around `SaveHold` (`game/foundation/automation/SaveHold.cs:1`) and its call (`game/foundation/FoundationRoot.cs:226`), or around the save folder override (`game/foundation/RootPlaces.cs:29`).
+- **Consequence:** a release build could stop a save for 60 s, or read `KZ_PROFILE_ROOT`. No test fails. The list is the same as on the base, although the phase added these switches. `SaveHold.cs` is also not among the four files that `KingdomZombies.csproj:17` leaves out, so only the `#if` protects it.
+- **Rule:** the summary of `SaveHold` says "A release build has none of this". No test proves it.
+- **Confirmed.** Today all three places are inside `#if DEBUG`.
+- **Smallest repair:** add `"SaveHold"` and `"KZ_PROFILE_ROOT"` to `_testOnly`.
+
+##### 1-81: P3-2: "Each field has an effect" is claimed too strongly
+
+- **Where:** `ConfigurationFieldTests.cs:23-26` (summary), `:38-42` ("There is no list of exceptions") and `:248-255` (`HasEffect`).
+- **Condition:** a reader checks the type of a field and then drops the value.
+- **Consequence:** the field passes, because `{}` in its place is refused. A real example is `jobs.json`, `assignment.missingEquipment`: `core/camp/definitions/CampJobsReader.cs:140` is `_ = Text(...)`. Another text gives no effect and no error. The page of the fields says that the game only checks for a text, so a host is not misled. `_screens` (line 184) is also a list with one exception.
+- **Rule:** a comment must say what the test proves.
+- **Confirmed.**
+- **Smallest repair:** correct the two comments. Better: judge only the value of the same kind, and list the known exceptions by name.
+
+##### 1-82: P3-3: A `?.` hides null in the test of a waiting player
+
+- **Where:** `CampDefeatTests.cs:419`.
+- **Condition:** `FindLivingControl("third")` gives null in the case where the camp is not lost.
+- **Consequence:** `ShouldBe(expected: freed)` does not run. The next line (`Leases.Any(...)`) checks that somebody has the freed survivor, but not that it is "third".
+- **Rule:** `?.` that hides null. The line is older than this phase.
+- **Confirmed.**
+- **Smallest repair:** `(session.Population.FindLivingControl(bindingId: "third")?.SurvivorId).ShouldBe(...)`.
+
+##### 1-83: P3-4: A `?.` hides null after the death of a guest
+
+- **Where:** `CampWireTests.cs:630`.
+- **Condition:** `guest.ReadRunRender()` gives null after the death.
+- **Consequence:** the check for the missing camp view does not run. The next line (`CampFrames(...).ShouldBeEmpty()`) covers a part of it.
+- **Rule:** the same as P3-3. The line is older than this phase.
+- **Confirmed** as code. I did not check whether null happens there.
+- **Smallest repair:** `guest.ReadRunRender().ShouldNotBeNull().Views...`, or state that null is right.
+
+##### 1-84: P3-5: `CampaignCostTests.Largest` has no caller
+
+- **Where:** `CampaignCostTests.cs:743-747`. The phase added it.
+- **Consequence:** dead code. A search over all tests finds only the definition.
+- **Confirmed.**
+- **Smallest repair:** delete it, or use it in the test that it was made for.
+
+##### 1-85: P3-6: The comment of a wire test names an old version
+
+- **Where:** `CampWireTests.cs:108`.
+- **Consequence:** the comment says "version 8 is incompatible". The test sends version 10 to version 11. The test itself is right.
+- **Confirmed.**
+- **Smallest repair:** write "the version before is incompatible".
+
+##### 1-86: P3-7: The memory test lost its check against the gatherer
+
+- **Where:** `CampTrialMemoryTests.cs`, summary (lines 20-26) and the end of `Restore_IntoALivingSession_ForgetsTheAnswers`.
+- **Consequence:** the comment says that the gatherer stays at its plant. The last assert compares only two sessions with each other. When both go to the same wrong place, it passes. The check of the memory itself is strong. U-41 records that the test failed without `ForgetTrials`.
+- **Confirmed** as code. Assumed: that the old value is still true after the eight steps.
+- **Smallest repair:** also compare with the kind and target of `picker`, or shorten the comment.
+
+#### Hand-off points of this lane
+
+- **"Some fields are kept and checked, but no run uses them. Their purposes say so."** True for the field that I followed (`missingEquipment`). The claim of the test about it is too strong, see P3-2.
+- **"The page of the fields names for some texts only the shipped value."** This belongs to `ConfigurationTextTests` (Tests-2). Nothing in this lane depends on it.
+- **Slowest classes of `basic.pure`** (`CampaignTableExtremesTests`, `CampaignCostTests`). A note about time. No check was removed to save time.
+
+#### Rows of "Changed tests"
+
+I judge all rows of this lane as acceptable. None is weaker without a recorded decision.
+
+| Row | Judgement |
+| --- | --- |
+| `BuildFixture` | Right. It copies the two client files that the test project embeds. |
+| `CampClock`, `CampaignClock` | Right. The expected times are literal, and each edit is proven to be applied. |
+| `CampCoherence`, `CampaignCoherence` | Stricter. The fight state is compared too (U-104). |
+| `CampCopy`, `CampaignHud` | Right. Counts and texts are literal. |
+| `CampDefeat` | Right. Typed reasons replace texts. See P3-3 for an older line. |
+| `CampDefinitions`, `CampaignTableRule` | Right. The old messages are still compared. |
+| `CampGuard`, `CampHunt`, `CampRecruit`, `CampSafety`, `CampMovement`, `CampSitePanel`, `CampSiteSample` | Right. |
+| `CampReserves` | Right. The comment of `Join` (line 704) still says "ordinally first". This is true now only because of `Remember`. |
+| `CampTrialMemory` | Acceptable (U-41), with the small loss of P3-7. |
+| `CampWire` | Right. Version 11. See P3-4 and P3-6. |
+| `CampaignConvergence`, `CampaignMap`, `CampaignSurface` | Right. |
+| `CampaignCost` | Right. The two changed expectations were planned in 09-09 and are compared with a real placement. |
+| `CampaignDefinitions` | Right. Five refusals instead of four, explained in 09-12-SUMMARY. |
+| `CampaignFixture` | Right, but the list was not extended, see P3-1. |
+| `CampaignTableExtremes` | Stricter. `Calm` stands only before the capture of the start, and the comment gives the reason. |
+| `ComplexityRuleBuild` | Right. It moved to the group `rules` and records its proof. |
+
+None of T-01 to T-05 is in this lane.
+
+#### Checked without a finding
+
+- `ClientFileTests`: the row with Rotate on the left mouse button proves the rule `Allowed`, because no other panel action has this button.
+- `ConfigurationRange`: a missing limit must be explained by another named field, so it does not pass silently.
+- `Sweep_CountsItsWork` stops an empty sweep.
+- No test of the lane changes shared static state. `PresentationSettings.Use` is called only by the game.
+- The uses of `ShouldAllBe` that I looked at have a count or a check for "not empty" beside them.
+
+#### Questions and suggestions
+
+- Suggestion: after the repair of P2-1, run the sweep once with a wrong place on purpose, to see that it fails.
+- No open question.
+
+#### Files not read
+
+No file of the lane was skipped. These 17 were read only in part: the whole diff, the changed places with their surroundings, and a search for the known patterns (`?.` before an assert, `ShouldAllBe`, filtered loops, catch, static state). Their unchanged parts were not read line by line:
+
+`CampCoherenceTests`, `CampDefeatTests`, `CampDefinitionsTests` (read from line 130 to the end), `CampGuardTests`, `CampHuntTests`, `CampRecruitTests`, `CampReservesTests`, `CampSafetyTests`, `CampSitePanelTests`, `CampWireTests`, `CampaignCoherenceTests`, `CampaignConvergenceTests`, `CampaignCostTests`, `CampaignDefinitionsTests`, `CampaignFixtureTests`, `CampaignHudTests`, `CampaignTableRuleTests` (read from line 24 to about line 300).
+
+The other 16 files were read whole.
+
+### Round 1, lane Tests-2
+
+Commit read: `a77fdbab`, base `eedd6bc7`. HEAD moved to `4a01f418` during the review. That commit changes nothing below `tests/verification`.
+
+Short forms: `V` = `src/godot-game/tests/verification`, `F` = `src/godot-game/game/foundation`.
+
+I only read code. I started no build and no test, so "would pass" and "would fail" come from following the code.
+
+Result: P0 0, P1 0, P2 1, P3 6.
+
+#### Findings
+
+##### 1-87: P2-1: The case "large part" cannot fail for its own rule
+
+- File: `V/DocumentPartsTests.cs:133` and `:158`. Rule in the game: `F/network/DocumentParts.cs:131`.
+- Condition: the limit `data.Length is < 1 or > MaximumPartBytes` loses its upper half, or the number grows.
+- What happens: the case sends 16001 zero bytes as the only part of the second file. These bytes are no gzip. Without the limit, `Offer` calls `Unpack()` (line 92), and the gzip reader throws `InvalidDataException`, as in the case "broken gzip". The join ends with the same reason, `Rules` is null and no ack is sent. All four asserts pass.
+- Consequence: nothing proves the limit of 16000 packed bytes for a received part. A search for `MaximumPartBytes`, `16000` and `16001` in `V` found no other test of it. In play, only the limit of the whole message would remain.
+- Rule: a proof must fail when its rule is broken.
+- Confirmed by reading the whole path.
+- Smallest repair: send a valid gzip of a valid second file that is larger than 16000 packed bytes. For example, add spaces to the shipped file up to about 20000 bytes and pack it with `CompressionLevel.NoCompression`. The base64 text stays below the message limit of 32768 bytes. Then only the part limit can refuse it. A smaller addition for every case: also check the recorded event. The guest writes `rules-refused:` with the message (`F/session/FoundationGuestReplica.cs:397`), so "DOCUMENT_PART" and a gzip error can be told apart.
+
+##### 1-88: P3-1: An error of another kind passes in `Unpack_AnySize_StopsBehindTheLimit`
+
+- File: `V/DocumentPartsTests.cs:191-192`.
+- Condition: `Offer` throws something that is no `InvalidDataException` for a file above the limit.
+- Consequence: `(error as InvalidDataException)?.Message.ShouldBe(...)` then checks nothing, and `error is null` is false as expected. Only `MostUnpacked` still checks something. The guest catches only `InvalidDataException` (`F/session/FoundationGuestReplica.cs:395`), so the kind of the error matters.
+- Rule: no `?.` in front of an assert.
+- Confirmed.
+- Repair: for a size above the limit, use `error.ShouldBeOfType<InvalidDataException>().Message.ShouldBe("DOCUMENT_SIZE")`. For the others, use `error.ShouldBeNull()`.
+
+##### 1-89: P3-2: `?.` before an assert hides a host without a session
+
+- New or changed in this phase: `V/FoundationLanLifecycleTests.cs:77`, `:81`, `:248`, `:257`.
+- Older lines with the same form: `FoundationLanLifecycleTests.cs:755, 774, 796, 800, 804, 833, 834, 842, 849, 850, 853, 854, 882, 972, 978`; `FoundationLanAdmissionTests.cs:168, 175, 179, 180, 183, 230, 272, 321, 336, 355, 359, 379, 383, 387`; `FoundationLanAuthorityTests.cs:270, 273, 341, 344`; `FoundationLanOrderingTests.cs:108`; `FoundationLanInputTests.cs:167`; `FightHeavyBlowTests.cs:209`; `FightWindUpTests.cs:299, 302`.
+- Condition: a regression ends the session of the host, for example when a guest is lost. `Snapshot` is then null (`F/session/FoundationCoordinator.cs:39`).
+- Consequence: line 248 is the only check of the host in its loop. It then checks nothing, and the test passes although the host lost its run. At line 257 only the check of the admission is left.
+- Rule: the same pattern as T-02.
+- Confirmed for the pattern. I know of no such regression today.
+- Repair: `host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(...)`. Do the four new places first. A search and replace can do the rest.
+
+##### 1-90: P3-3: The changed file in `Leave_DamagedExitSave_CountsAsOlder` is also in the wrong place
+
+- File: `V/ExitSaveTests.cs:104-107`.
+- Condition: the test makes file 2 from the bytes of file 1 with one bit changed. The header of that file therefore names sequence 1.
+- Consequence: `SaveStore.Stays` can reject file 2 because of its place as well as because of its content. The case "changed content at its own place" is not proven alone. File 3 covers the case "moved", so most regressions still fail.
+- Confirmed.
+- Repair: read the bytes of file 2, change one bit there and write them back.
+
+##### 1-91: P3-4: The two lists in `DrawObserverTests` are compared with a copy of themselves
+
+- File: `V/DrawObserverTests.cs:18-31`.
+- Condition: a new screen is added to the client and is forgotten in `DrawLayers`.
+- Consequence: `Start_EveryScreenWithoutARun_IsNamed` and `Run_EveryScreenOfARun_IsNamed` still pass. The comment of the class (lines 11-12) promises that a missing screen would be seen. The tests only fail when somebody edits the list itself. `persistence-window.test.cjs:60` checks the screens that the drivers use, so a part of the risk is covered.
+- Checked by hand: every control that the client adds to the root of the scene today is in a list.
+- Confirmed. I keep it at P3, because the test can fail and the other test covers the used screens.
+- Repair: collect the names of the root screens from the sources and compare them with the lists. Or say in the comment that the test only pins the lists.
+
+##### 1-92: P3-5: The page of the fields can list too few choices for a middle row
+
+- File: `V/ConfigurationTextTests.cs:39-44`. This is the hand-off point of line 141 of the review page.
+- Condition: the game takes one more known name in a middle row of a list than in its first and last row, and the page does not name it.
+- Consequence: nobody sees it. Only the page for modders is wrong. The game is not affected.
+- Confirmed as a gap. I found no wrong row.
+- Repair: accept it and keep it named, or try the known names in all rows in a slower tier.
+
+##### 1-93: P3-6: A refusal without a fault would count as "loads"
+
+- File: `V/ConfigurationRange.cs:128`.
+- Condition: a reader throws `InvalidDataException` without a `DefinitionFault`. `DefinitionFault.Of` then gives null, and the caller reads null as "the file loads".
+- Consequence: a limit on the page could be judged the wrong way round.
+- Today this cannot happen. `DefinitionReader` puts a fault into every refusal, and I found no reader that throws without one.
+- Assumed for the future only.
+- Repair: `DefinitionFault.Of(error: error).ShouldNotBeNull(customMessage: error.Message)`.
+
+#### Hand-off points of the lane
+
+- "The page of the fields names for some texts only the shipped value. Known names are tried only at the first and last row of a place": see P3-5. The middle rows still get the nonsense word, and each listed choice is still loaded. So a wrong choice is found, and "any text" is proven in each row. Only a missing choice in a middle row stays unseen.
+
+No other hand-off point names a file of this lane.
+
+#### Rows of "Changed tests" that name files of the lane
+
+| File | Judgement |
+| --- | --- |
+| `ContainerDepthTests.cs` | Not weaker. The change only passes `definitions`. The expectation "both fit" is not in this file. It must be judged in `CampaignCostTests.cs`. The random groups are checked against a plain walk, with guards for enough valid groups, invalid groups and rings |
+| `ContentInspectorTests.cs` | Stricter, as U-105 says. The largest size loads, and one byte more is refused |
+| `ControlBindingsTests.cs` | Stricter. The expected texts are literal, and both catalogs are checked |
+| `ControlSettingsTests.cs` | One more case (U-108). It checks that the old actions keep their buttons, and that new buttons are saved and read back |
+| `ControlsPageModelTests.cs` | Fits U-96. Both ways back are checked, to the settings and to the menu of the run |
+| `FightDownTests.cs`, `FightHeavyBlowTests.cs`, `FightDriver.cs`, `FightSamples.cs`, `FightPlacesTests.cs` | Same checks. Only comments, form and the place of the sample file changed |
+| `FightImpactTests.cs`, `FightShoveTests.cs`, `FightWindUpTests.cs` | Not weaker (U-104). The new rows load the file, compare exact times and compare the second file byte by byte with the first one |
+| `FightNumbersTests.cs` | Follows U-105. The test counts 64 numbers and tries both limits of each one. The switch and the own size limit are gone. The size of the file is still checked in `ContentInspectorTests.cs` for the pack and for the hub |
+| `FightTileTests.cs`, `FightViewTests.cs` | Stricter (U-101). They check the words, the key and the marked part |
+| `FoundationLanAdmissionTests.cs` | Fits U-10. The player comes in and waits |
+| `FoundationLanAuthorityTests.cs`, `FoundationLanLifecycleTests.cs` | Typed reasons are stricter than texts. The new cases check both sides of each time limit. See P3-2 for the `?.` |
+| `FoundationLanInputTests.cs` | Same values with the new box |
+| `FoundationLanOrderingTests.cs` | Not weaker. The survivor of the lease is only an input. The test still checks that a request before the ack, from another sender and from an old adapter is not taken |
+| `FoundationHarnessConnection.cs`, `FoundationConnectionReplacement.cs` | Stand-ins. `Sent` leaves out messages of another protocol, and `WireSent` has them. Nothing is hidden |
+
+T-01 to T-05 are not in this lane.
+
+#### Checked without a finding
+
+- The failed save at the end of a run keeps the guest, and the guest gets no path of the host.
+- E-35, E-37, E-38, E-40, E-41 and E-45: the refused requests, the counters and the bodies of the saves are exact.
+- The discovery tests count opens, reads and tries exactly, and the numbers fit `LanDiscoveryService`.
+- The content identity has exact counts and checks both changed and unchanged paths.
+- The unknown field tests first check that the field is absent and that objects were changed.
+- The other cases of `Parts_Wrong_EndTheJoin`: I found no other rule that can be removed so that a wrong part is taken while the test stays green. "index at count" and "count 0" are each refused by two checks, so the join ends in any case.
+- I found no state that tests share and change.
+
+#### Suggestions
+
+- `V/FightSaveTests.cs`, `Load_ImpossibleFight_IsRefused`: give `RejectEdit` the expected reason. Now a case could be refused for another reason.
+- `V/DawnOnceTests.cs:199-218`, `DawnSave_WithAGuest_HasNoAddress`: the guest has no address anywhere in this test. The test would find a new field with such a name, but not an address that comes from the connection. The session never gets an address, so I see no gap in play.
+- `V/ConfigurationTextTests.cs:52-62`: the test of the switches passes for a file without a switch. Assert the total number of switches once.
+- `V/FightDownTests.cs`, `Civilian_Down_DoesNotFlee`: the comment also names strike and eat, but the test only checks fleeing.
+
+#### Not read
+
+All 33 files of the lane were read. I did not decode the base64 samples in `ContentInspectorTests.cs`. The phase did not change them. Outside the lane I did not read `F/network/DiscoveryLine.cs`.
+
+### Review of Phase 9, round 1, lane Tests-3
+
+Commit read: `a77fdbab`. Base: `eedd6bc7`. The worktree stands at `4a01f418`. The only files that differ are `survivors-drivers.test.cjs` and `survivors-packaged.cjs`, which are not in this lane.
+
+I only read. I ran no build, no test and no game. "Confirmed" means that I followed the path in the code, not that I saw a test fail.
+
+Paths: `V` = `src/godot-game/tests/verification`, `F` = `src/godot-game/game/foundation`.
+
+Result: P0 0, P1 0, P2 1, P3 7.
+
+#### Findings
+
+##### 1-94: 1. P2: The proof of broken roster messages cannot fail for most of its cases
+
+- **Place:** `V/FoundationLanProtocolTests.cs:46-62` and `InvalidDocuments` at `458-485`. The code under test is `F/session/FoundationGuestReplica.cs:110-115`.
+- **Condition:** The guest first installs the state with revision 2. Each broken document is then made from that same message, so it has revision 2 too (one case has revision 1). `ReceiveGuest` refuses every message with `candidate.Revision <= _remote.Revision` and adds it to `RejectedPackets`.
+- **Why the test cannot fail:** Take away the check for a doubled participant, a doubled PlayerId or ActorId, a missing host, another content, a place outside the limit or an unknown field. The document is then refused as a stale one. The snapshot stays the same object. The count still grows. The last assert only wants 10 refusals, and 17 messages are sent. The test also never checks that a text replacement changed something.
+- **Consequence:** A guest could install a broken roster, and this proof would stay green. No other test names `FOUNDATION_DUPLICATE`, `WIRE_ACTOR_CONTENT` or `WIRE_ROSTER`. The test still records the proof `core.protocol` with the text `DETACHED_SHAPE_CONTENT_OWNER_REVISION_ATOMICITY`.
+- **Rule:** A proof must fail when its rule is broken.
+- **State:** Confirmed by reading. The weakness is older than this phase and is also on the base. The production checks themselves exist, so this is a fault of the proof and not of the game.
+- **Smallest repair:** Make the broken documents from a valid state with revision 3. For each one, check that its text differs from the good text, that exactly one more packet is refused, and that the event is `packet-rejected:invalid`. At the end, let the good revision 3 install. Keep the case with the old revision apart, because it is meant to be stale.
+
+##### 1-95: 2. P3: The search for hidden portals does not see the packed rule files
+
+- **Place:** `V/LateJoinTests.cs:443-471`, test `Watcher_JoiningAtNight_ChangesAndLearnsNothing`.
+- **Condition:** The test searches the raw text of all messages to the watcher for names and places of unseen portals. The `document-part` messages hold the rule files as gzip and Base64. One of these files is `content/config/map-sites.json`. It is in `RunDocuments.RulePaths` and lists every portal with its `id` and `x`.
+- **Consequence:** The watcher does get these names and places, and the test cannot see it. The test and D5 of `09-14-SUMMARY.md` ("a watcher gets nothing hidden") claim more than is true. The rules are sent on purpose (R17, U-81), and the same file is in every game folder. So this is a wrong claim and not a leak of the state of the run.
+- **Rule:** A test must not claim more than it checks.
+- **State:** Confirmed.
+- **Smallest repair:** Leave out `document-part` by name and say in the comment that the rule files are known to everybody.
+
+##### 1-96: 3. P3: The cases "quit" and "window" are the same case
+
+- **Place:** `V/OpenRunRecordTests.cs:120-121` and `143`.
+- **Condition:** Both cases ask for `ExitTarget.Quit` in the same way. Nothing in the test closes a window.
+- **Consequence:** The case "window" proves nothing of its own. The game is right by reading: `F/FoundationRoot.cs:73-80` sends the close button to `Leave(target: ExitTarget.Quit)`.
+- **Rule:** Each case must prove what its name says. `09-16-PLAN.md:286` asks for one case each.
+- **State:** Confirmed.
+- **Smallest repair:** Remove the case, or say in the comment that both ways use one target.
+
+##### 1-97: 4. P3: A test depends on the name of the computer user
+
+- **Place:** `V/FoundationLanProtocolTests.cs:244-246`.
+- **Condition:** No refusal text may contain `Environment.UserName`. A user with a name such as "host", "game" or "a" breaks this, because the texts hold these words.
+- **Consequence:** The test fails on such a computer without a fault in the game.
+- **Rule:** A test may read only fixed inputs.
+- **State:** Confirmed.
+- **Smallest repair:** Remove this part. The checks for `/` and `\` stay.
+
+##### 1-98: 5. P3: `?.` before an assert hides a missing value
+
+- **Place, new in this phase:** `V/LateJoinTests.cs:183`. When `free` is true and there is no control, the assert does not run. The checks of `Entry` and `Waiting` beside it catch most of this.
+- **Place, same form:** `V/FoundationLanProtocolTests.cs` 383, 388, 391, 413, 451; `V/FoundationLanServicesTests.cs` 52, 57, 58, 65, 66, 409, 411, 420, 449, 473; `V/FoundationServiceSubstitutionProof.cs` 73, 168, 177, 193, 194.
+- **Consequence:** A missing object passes the assert. I found no case in which this hides a real fault now.
+- **Rule:** Same class as T-02.
+- **State:** Confirmed for the form. I did not check for each line whether another assert covers it.
+- **Smallest repair:** Put `ShouldNotBeNull()` before the member. For line 183, compare `(control?.SurvivorId).ShouldBe(recruit)`, because null is right when `free` is false.
+
+##### 1-99: 6. P3: Two comments stand above the wrong member
+
+- **Place:** `V/OutcomeCardTests.cs:690` and `883`.
+- **Condition:** "The reason a guest gets when its host closes the session" stands above `Next`, which is a text about saves and new runs. "Gives the world that the campaign views of a guest may use now" stands above `Farewell`.
+- **Consequence:** The reader is misled. No result changes.
+- **State:** Confirmed.
+- **Smallest repair:** Move or rewrite both comments.
+
+##### 1-100: 7. P3: The test of the version before uses number 9, not 10
+
+- **Place:** `V/HostileRowsTests.cs:306-319`, test `Version_PreviousNumber_IsRefused`.
+- **Condition:** This phase raised the version from 10 to 11. The refused number stayed at 9. The name and the comment say "the one before".
+- **Consequence:** Small. `Decode` compares with `!=`, and `V/CampWireTests.cs:125-127` holds the number 10. Here only the name is wrong.
+- **State:** Confirmed.
+- **Smallest repair:** Use `FoundationProtocol.Version - 1`.
+
+##### 1-101: 8. P3: A loss of food or wood on an old layout would not be seen in a mixed day
+
+- **Place:** `V/OldLayoutTests.cs:85`, test `OldLayout_OneCampDay_NeverStops`. See the hand-off point below.
+- **State:** Confirmed as a gap in the tests. I found no such loss in the game.
+
+#### Hand-off point: the day on an old layout does not compare food and wood
+
+The statement in `09-09-SUMMARY.md:193` is true. The test compares the IDs of the gear, the money, one new stored item and `NextItemId`.
+
+- Equal counts cannot be asked for, because people eat, gather and build during the day.
+- `Issue39_GathererWithAChangedFootprint_KeepsWorking` (`V/OldLayoutTests.cs:32`) checks an exact sum of berries (10 + 4 = 14) for one delivery with each kind of change. So the direct path is covered.
+- The rest is open: a loss that shows only in a mixed day. I judge it P3.
+- Smallest repair: add up what was gathered, eaten and used for building in that day, and compare it with the change of the stock.
+
+#### Lane question: can a judge pass without having seen a case, and is a changed older check weaker?
+
+- **Pass without a case:** Yes for finding 1. Partly for findings 2 and 3. I found no empty list that passes: the lists that matter have a count or a `ShouldBeGreaterThan(0)` before the loop.
+- **Weaker older check:** I found none in this lane.
+
+#### Rows of "Changed tests" in this lane
+
+| File | Judgement |
+| --- | --- |
+| `GuardErrandTests` (U-10) | Right. The guest gets a link to the first guard before it joins. The test then still checks that it controls this guard. |
+| `HostileRowsTests` (U-79, U-103) | Not weaker. The refusal now also needs its code. See finding 7 for the number. |
+| `MapIdTests` (U-125) | Not weaker. All pairs are still compared, and a failure names every renamed place. |
+| `NamespaceRuleTests` | Same check, now run by the group `rules`. |
+| Test project file | No test was taken out. |
+| `MapControlTests` | Same checks with the names from the catalog. |
+| `HubResourceRetentionTests` | Stricter. |
+| `InventoryItemFactsTests`, `InventoryItemLabelsTests`, `InventoryTargetLabelsTests` | Same texts. The counts 0, 1, 3 and 30 are still there. |
+| `OutcomeCardTests` | The way out moved to `RunExitTests`. I read the three target tests (`Ask_AfterADefeat_...`, `Ask_WhileOneIsOnItsWay_...`, `Ask_NothingToSave_...`). They exist and hold the moved checks. |
+| `FoundationLanProtocolTests`, `FoundationLanServicesTests` | Stricter, because the reasons are now typed. Finding 1 is older. |
+| `FoundationServiceSubstitutionProof` | Stricter. |
+| `FoundationTestConnection`, `FoundationWireFrameTests` | New cases only. |
+
+T-01 to T-05 belong to other lanes.
+
+#### Joins, reconnects and lost packets
+
+I found no summary that claims a case of this lane without a test, except the claim in finding 2. `09-24-SUMMARY.md` says openly that "lost the connection" is proven only in unit tests. For the tests outside this lane (`SessionReturnTests`, `DocumentPartsTests`, `FoundationLanLifecycleTests`) I saw mostly names and cases and not the bodies, so I do not judge them.
+
+#### Questions and suggestions
+
+- For the LAN lane: is it meant that a guest can read all portals of the map from the rule files? I think yes, because of R17 and U-81.
+- `Phase09_E029` in `FoundationLanServicesTests` reads only the texts for an empty and a wrong address. The refusal itself is proven by `tests/scenarios/persistence/compatibility.cjs:80-89`. The comment could say so.
+- `V/FoundationLanProtocolTests.cs:476` has the protocol number as text. With a new version this case would change nothing and still pass. The repair of finding 1 also solves this.
+- `Issue39_...` takes the largest stock during 20 steps, but its comment says "in the end".
+- `Message_EachReason_HasItsText` in `LoadModelTests` could go over all values of `SaveReason`, so a new reason cannot be forgotten.
+- The comment in the test project file says that each removed file touches the engine. `RootSettings.cs`, `CampBuildingLoader.cs`, `CampPeopleFeed.cs`, `InventoryDocuments.cs` and `SoundObservation.cs` do not name Godot. They may still use types that do. I did not check this.
+
+#### Files not read
+
+None. All files of the lane were read whole.
+
+### Round 1, lane Tests-4
+
+Commit read: `a77fdbab` (base `eedd6bc7`). HEAD of the worktree was `4a01f418`. No file of this lane differs between the two.
+
+`V` = `src/godot-game/tests/verification`, `C` = `src/godot-game/core`, `F` = `src/godot-game/game/foundation`.
+
+Everything here was found by reading. No build, no test and no game was started. Where a finding says "would still pass", that follows from the code. It was not tried with a changed copy.
+
+Count: P0 0, P1 0, P2 3, P3 5.
+
+#### P2
+
+##### 1-102: 1. The unit proof of N-01 in the save service cannot fail
+
+- **Place:** `V/SaveServiceTests.cs:482-514`, `Save_WhileTheHostReadsItsAddresses_KeepsThemOut`.
+- **Condition:** always. The two addresses `192.168.1.20` and `10.0.0.5` are literals of the test. They go only into a `RunMenuFacts` object that the test builds itself, and from there into `RunMenuCopy.HostNote`. The session, the `OpenRun` and the `SaveService` never get them.
+- **Consequence:** the file cannot hold these two texts, whatever the save code does. If the save got a field with the real address of the host, this test would still pass, because it looks only for its own two literals. `09-05-SUMMARY.md` (D3) names this test as its only evidence for "The addresses that a host reads never get into its save file".
+- **What limits it:** the rule itself is judged elsewhere. The LAN rows check real saves with `addresses` of `persistence-prohibitions.cjs` (for example `tests/scenarios/persistence/host.cjs:109`, `join.cjs:191`, `return.cjs:161`). `SaveFileTests.Save_WithAGuest_HoldsNoAddress` has a detector that is proven with bad copies. No address was found in the save path. The binding ID of a real guest is a random GUID (`F/session/FoundationHostAdmission.cs:351`).
+- **Rule:** N-01.
+- **State:** confirmed.
+- **Smallest repair:** remove the test and name `SaveFileTests.Save_WithAGuest_HoldsNoAddress` and the LAN rows in D3. Or save the session of a real host with a joined guest (`RunExitRoom` has both) and use the detector `SaveFileTests.Address` on header and body.
+
+##### 1-103: 2. Two of the five guest lists are empty before the load, so their check proves nothing
+
+- **Place:** `V/RunResumeTests.cs:113-117`, `Open_Guests_AreGoneAndRemembered`. The scene is `Crowd`, `V/RunResumeTests.cs:453-475`.
+- **Condition:** the test checks `Intents`, `FoodReceipts`, `CampReceipts`, `RespawnReceipts` and `ItemReceipts` with `ShouldAllBe(... == "local")`. This passes for an empty list. The guests of `Crowd` move, read their items and ask for one respawn. No guest eats and no guest gives a camp command. So `FoodReceipts` and `CampReceipts` have no guest row before the load.
+- **Consequence:** without the filter for `FoodReceipts` or `CampReceipts` in `C/session/ResumeEdits.cs` (`OnlyHost`) this test would still pass. No other test was found that asserts these two lists after `RunResume.Open`. `SavedDaysTests` opens many saves with guests, but it asserts only that they open. A row that stayed would also not be refused: the resume keeps `IssuedBindings`, so `ValidFence` (`C/snapshot/SnapshotPopulationValidation.cs:85`) accepts it. The loss would be silent.
+- **What limits it:** the code of today is right. A row that stayed would do little harm in play, because the next guest gets a new random binding. The other three lists are really proven.
+- **Rule:** the resume contract in the summary of `ResumeEdits`: "the guests are gone".
+- **State:** confirmed.
+- **Smallest repair:** let one guest eat and give one camp command in `Crowd`. Before the load, assert that each of the five lists has a row that is not `local`.
+
+##### 1-104: 3. The pin of the file list in a save compares the code with itself
+
+- **Place:** `V/SaveFileTests.cs:442-443`, `Format_OfToday_IsPinned`. The expected value is `RunDocuments.Paths`.
+- **Condition:** a file of the rules is added, removed or renamed, and the format number stays 1. `RunDocuments.Paths` is `RunDefinitions.DocumentPaths` (`C/content/RunDefinitions.cs:63`). The writer of the save and its reader (`C/saves/SavedRun.cs:32` and `:104`) use the same list.
+- **Consequence:** this line stays green, because the expected list changes together with the file. Every older save would then be refused with `SAVED_RUN_DOCUMENTS`. `docs/architecture/saves.md`, section 4, step 6, says that this test pins "the list of the files". It does not.
+- **What limits it:** two other tests count 17 files (`SaveFileTests.Save_WithAGuest_HoldsNoAddress` and `FrozenConfigurationTests.cs:65`), and several tests name single files as text. So an 18th file turns something red. None of these says that a new format and a conversion step are needed, so the number could simply be corrected. No format is released yet, so no player has such a save today.
+- **Rule:** D-06, and section 4 of `saves.md`.
+- **State:** confirmed.
+- **Smallest repair:** write the 17 paths as literal text in this test, with the same `Rule` message.
+
+#### P3
+
+##### 1-105: 4. `?.` in front of an assert hides null
+
+- **Places:** `V/SaveFileTests.cs:344`, `V/RunTurnTests.cs:144`, `V/SaveJobTests.cs:163`, `V/SaveServiceTests.cs:184` and `:203`, `V/RunSettingsTests.cs:220`.
+- **Condition:** the value before `?.` is null. Then the assert does not run and the line passes.
+- **Consequence:** in the four lines with `Report.Last?.Header?.` a header that is null is not found by that line. A null `Last` is nearly always caught by another assert beside it. In `SaveFileTests.cs:344` the expected value also has `?.`, so two missing inner errors count as equal.
+- **Rule:** same pattern as T-02 of the review page.
+- **State:** confirmed.
+- **Smallest repair:** `.ShouldNotBeNull()` in place of `?.`.
+
+##### 1-106: 5. An empty expected message checks nothing
+
+- **Place:** `V/SaveFileTests.cs`, `Read_BrokenBody_IsChanged` (three calls of `Refused` with `message: ""`) and the helper at `:550`.
+- **Condition:** `error.Message.ShouldStartWith(expected: "")` is always true.
+- **Consequence:** for a run that is a list, a body that is no JSON and a body that is not packed, only the reason `Changed` is proven. The test does not show at which check they were refused.
+- **State:** confirmed.
+- **Smallest repair:** give the real first words of the message, or let the helper take `null` for "the text is not part of the promise".
+
+##### 1-107: 6. The time limit of `SaveSizeTests` does not prove the shape of the work
+
+- **Place:** `V/SaveSizeTests.cs:94` and `:204`.
+- **Condition:** each case has one fixed limit of 15,000 ms. `09-EARLY-FINDINGS.md` gives the old, square time for 40,000 dead zombies as 28.6 s on one PC with a debug build.
+- **Consequence:** on a PC that is twice as fast, the old code would need about 14.3 s and pass. A new check of each pair with a cheap comparison could pass on this PC too. The test finds a big step back only on a PC like the one that was measured.
+- **State:** assumed. The arithmetic is from the recorded time, nothing was measured.
+- **Smallest repair:** measure two sizes, for example 10,000 and 40,000 rows, and limit the ratio. Keep 15 s as a second limit.
+
+##### 1-108: 7. The test room has its own copy of the rule for "closed"
+
+- **Place:** `V/RunExitRoom.cs`, the `closed` argument of `RunExit`. The game has it in `F/setup/RunFlow.cs:61-62`.
+- **Condition:** the game says `Settled && (Target is not Quit || !Saving)`. The room says `Settled && !Saving` for every target. Both came with commit `cc49c556`.
+- **Consequence:** the rule that only the end of the game waits for a save that is still being written is in no code that a unit test runs. If the condition were removed from `RunFlow`, the tests with the room would still pass. For a new run and for the Load screen the room waits longer than the game does.
+- **What limits it:** `RunExit` and `RunTurn` themselves are the real classes, and an exit save is always finished before the session closes. The rule matters for another save that still runs, for example a dawn save during a defeat.
+- **State:** confirmed for the difference. Not checked: whether a scenario row ends the game while another save runs.
+- **Smallest repair:** move the condition into one small static method beside `RunExit.Through` and call it from both places.
+
+##### 1-109: 8. The members below `run` are not pinned
+
+- **Place:** `V/SaveFileTests.cs:424-444`, `Format_OfToday_IsPinned`.
+- **Condition:** a member of the run part gets another name or is added, and the format number stays.
+- **Consequence:** the test pins the header, the three names of the body and version 3. It does not see this change. `docs/architecture/saves.md` section 4 leaves it to a kept save per released format. No `.kzsave` file is tracked yet, because format 1 is not released. So until the first kept save exists, nothing guards D-06 for the run part.
+- **State:** confirmed that the test does not see it. `V/SnapshotShapePolicy.cs` is about another type (`ExampleState`) and does not help.
+- **Smallest repair:** add the first kept save when 0.1 is released, as the document plans, and make it a step of the release list. Or pin the sorted member names of `run` now.
+
+#### Hand-off point of the lane
+
+**`V/SaveSizeTests.cs` allows 15 s for each case. Does it hold under load?**
+
+Probably yes. The recorded times after the repair are 0.8 s to 2.0 s, and up to three times as long beside other work. That is about 6 s at most, so a factor of 2.5 is left. The recorded `basic.pure` run passed 5,921 of 5,921. A fixed wall-clock limit can still fail on a PC that is very busy or very slow, and this was not measured here. The weaker side is the other one, see finding 6.
+
+#### "Changed tests" of the lane
+
+| File | Judgement |
+| --- | --- |
+| `PortalDefenseTests.cs` | Stricter. The calls of `FightDriver.Calm` before the comparison are gone, so the state of a fight is compared too |
+| `ReleaseQueueTests.cs` | Equal. Only `links: []` was added to one helper |
+| `RunPublicReadTests.cs` | Not weaker. The 16 `document-part` messages with revision 0 are pinned, and only they are left out of the check for the lowest revision |
+| `PictureSettingsTests.cs` | Stricter. The exact file and field for each broken file, two profiles and the shared file |
+| `RallyPromptTests.cs` | Stricter. The exact ordered list in place of one winner |
+| `RunMenuModelTests.cs` | Not weaker. A host that leaves sees the page Saving, a guest still closes at once, and the words of a loss are exact texts now |
+
+T-01 to T-05 name files outside this lane.
+
+#### Questions and suggestions
+
+- `RallyPromptTests.cs:53-56` says "A site at the same place stands by its ID", but the two towers of `Near` are always 1,000 subunits apart. The rule is proven in `TargetChoiceTests.cs:166`. The sentence can go.
+- `RallyPromptTests.cs:990` compares the result of `Flags` with the same call. It shows only that two equal calls are equal. The line before it proves the loop.
+- `SaveSizeTests.Stash_VeryManyPages_AreNotWalked`: the summary also names "a page of its own behind the last one". No assert for this was found.
+- `RunMenuModelTests` and `PictureSettingsTests` leave folders below `WorkspacePaths.Temp`. This is an older pattern.
+
+#### Read and found sound
+
+`PersistenceCopyTable`, `PersistenceCopyTests`, `PlayerCopyTable`, `PlayerLabelTests`, `PlayerTextTests`, `PortalDefenseTests`, `ProfileRowPlaceTests`, `ProfileSettingsTests`, `ReleaseQueueTests`, `ReleaseVersionTests`, `RuleSourceTests`, `RulesRoom`, `RunExitBench`, `RunExitTests`, `RunMenuModelTests`, `RunPinTests`, `RunPublicReadTests`, `PictureSettingsTests`, `SaveConversionTests`, `SaveEnumTests`, `SaveHoldTests`, `SaveListTests`, `SaveNoticesTests`, `SaveServiceBench`. `RunTurnTests`, `SaveJobTests` and `RunSettingsTests` are sound apart from finding 4.
+
+#### Files not read
+
+None of the 33 files of the lane. They were read in parts over two sittings, and `RallyPromptTests.cs` was read in four pieces.
+
+Outside the lane these were read only in part: `SavedDaysRun.cs`, `SavedRunTests.cs`, `WatcherSaveTests.cs`, `TargetChoiceTests.cs`, `RunFlow.cs`, and the scenario files only by search.
+
+### Round 1, lane Tests-5: `SaveStoreTests.cs` to `ZombieTargetTests.cs`
+
+Commit read: `a77fdbab`, base `eedd6bc7`. The worktree stood at `4a01f418`. That commit changes three files and none of them is in this lane.
+
+I only read files and the history. No build, test or game ran. So "confirmed" means: followed in the code, not seen in a run.
+
+Paths: `V` = `src/godot-game/tests/verification`, `C` = `src/godot-game/core`, `F` = `src/godot-game/game/foundation`.
+
+Result: P0 none, P1 none, P2 one, P3 five.
+
+#### Findings
+
+##### 1-110: P2-1 The test of broken fields counts a world step that throws as "refused"
+
+- **Place:** `V/SavedRunFieldTests.cs:122-132` (`Outcome`), checked at line 43.
+- **Condition:** One `try` holds `RunResume.Open(...)` and `.Step(1000)`. `catch (InvalidDataException) { return "refused"; }` covers both. The world step throws the same kind of exception itself: `RUN_PROJECTILE_INVENTORY` (`C/session/SessionRevisions.cs:179`), `RUN_CAMP_INVENTORY` (line 234), and `tick.World.Validate()` (line 193).
+- **Consequence:** A broken save can open and then throw in its first second. The test then reports "refused" and passes. In the game such a save is not refused. The world would stop in each frame, and `Guard` (`F/session/FoundationRuntimeState.cs:119`) only keeps the error. The hand-off list asks for exactly this case.
+- **Rule:** The comment of the test (lines 22-25) and D5 of `09-03-SUMMARY.md` say: refused with one kind of exception, or the run opens and goes on.
+- **State:** Confirmed that the test cannot tell the two cases apart. Assumed, not shown, that some field value really leads there.
+- **Smallest repair:** Keep only `Open` in this `try`. Put `Step` in its own `try`, and return `name + ": step: " + error` for every exception. If a case then turns red, the check of the save needs a rule for this field.
+
+##### 1-111: P3-1 T-02: the check of the food notice says nothing when there is no notice
+
+- **Place:** `V/SurvivorsUiStateTests.cs:179`: `HudNotices.For(kind: "food", status: "Cooldown")?.part.ShouldBe(None)`.
+- **Condition:** `For` gives null for this status.
+- **Consequence:** This line passes without a check. The harm is small. Today the value is not null, and `V/PlayerTextTests.cs:122` has the same case and fails on null.
+- **Rule:** A test must fail when its rule is broken.
+- **State:** Confirmed.
+- **Smallest repair:** `.ShouldNotBeNull().part.ShouldBe(expected: HudNoticePart.None)`.
+
+##### 1-112: P3-2 The warning test for "master volume 0" has no connection to the volume
+
+- **Place:** `V/WarningTests.cs:24-50`.
+- **Condition:** `Silence(muted)` sets up a sound setting of its own. `ShowsHit`, `ShowsNight` and `ShowsLostPlayer` do not read it.
+- **Consequence:** The warnings are checked, but the condition in the name of the test is not. The test gives the same result without `Silence`. I found volume steps only in `killed.cjs` of the persistence scenarios, and no window row that looks at a warning with volume 0.
+- **Rule:** E-53, and line 1019 of `09-UI-SPEC.md`.
+- **State:** Confirmed for the test. The search of the scenarios was by text only.
+- **Smallest repair:** Say in the comment that the parts of the HUD do not know the volume, so only the warnings are checked. Better: one window row with volume 0.
+
+##### 1-113: P3-3 "Each world only once" also passes when no world is sent
+
+- **Place:** `V/StatePaceTests.cs:183` and `:209`, with the helper at lines 246-251.
+- **Condition:** `Sends(...).ShouldAllBe(count == 1)` passes on an empty list. The helper also uses whole division (`group.Count() / parts`), so some extra parts below a full repeat disappear.
+- **Consequence:** At line 209 a host that sends no more worlds to the guest after its confirmation passes. At line 183 the same holds for the other guest. Other tests of the file prove that worlds arrive in the normal case (lines 157-158), so the gap is small.
+- **Rule:** U-78, and the comments at lines 163-168 and 187-190.
+- **State:** Confirmed.
+- **Smallest repair:** Compare with a list of ones of the known length, as line 184 does. Check in the helper that the division has no rest.
+
+##### 1-114: P3-4 A failed check leaves a worker running
+
+- **Place:** `V/SavedRunTests.cs:231-257` (`Phase09_E017_DuringTransfers_EachItemOnce`).
+- **Condition:** A check at lines 250-253 fails. `stop` is set only at line 257, and there is no `finally`.
+- **Consequence:** The worker moves items without end until the test process ends. It takes one processor core and can disturb time limits of other tests. The first failure is still reported.
+- **Rule:** One test must not disturb another.
+- **State:** Confirmed.
+- **Smallest repair:** Put the loop in `try` and set `stop` in `finally`.
+
+##### 1-115: P3-5 The review page names a check that does not exist
+
+- **Place:** `09-REVIEW.md:205`, row `SurvivorsDeathTests.cs`, `SurvivorsPopulationTests.cs`: "with the shared helper `Remember` and a check of the draw".
+- **Condition:** The diff of both files has only `Remember`. Neither file checks the draw of the survivor.
+- **Consequence:** A reader looks for a proof in the wrong place. The proof exists in `V/JoinDrawTests.cs` (four tests).
+- **Rule:** The page must describe the change.
+- **State:** Confirmed.
+- **Smallest repair:** Write "with the shared helper `Remember`; `JoinDrawTests` checks the draw".
+
+#### Answers to the hand-off points
+
+**T-01 (the shuffled save keeps the order of `Links`): no finding.** The order has a meaning, because the oldest entry goes when there are more than 64. `SessionReturnTests.Links_SeventyPlayers_KeepTheLast64` proves that a save keeps this order. If a load turned the list around, p70 would be dropped and would come back as `Assigned` and not as `Returned`. All other lists are still reversed.
+
+**T-02:** See P3-1. The other checks of this file became stricter or follow a decision (U-101, U-118).
+
+**Other rows of "Changed tests" in this lane: no check became weaker.**
+
+| Test | Judgement |
+| --- | --- |
+| `StructureRuleBuildTests` | Only the group and the proof record are new. The checks are the same |
+| `SurvivorsAccessTests`, `SurvivorsMovementTests`, `SurvivorsStashTests`, `SurvivorsDeathTests`, `SurvivorsPopulationTests` | `Remember` gives the player the survivor that it got before (U-10). The helper warns not to use it for the draw |
+| `SurvivorsInventoryTests`, `SurvivorsSuccessionTests` | Only the removed argument `playerLimit` (U-06) |
+| `SurvivorsHandTests` | `Save_HandStrikes_ComeBackExactly` is stricter. It compares the saved bytes and the times of both hands (U-80) |
+| `SurvivorsSnapshotTests` | Version 3 loads, and versions 1, 2 and 4 are refused |
+| `SurvivorsPublicationTests` | World parts are no longer reliable messages (U-78). `StatePaceTests` proves the repeats. The protocol number is 11 |
+| `ZombieTargetTests` | 600,466 and 600,467 follow from the time of a fall. A blow in the air needs its target (U-104) |
+
+**Can a core rule throw in the world step after a load?** The tests do not answer this. See P2-1.
+
+**Replacement of a silent game:** Well proven in `SessionReturnTests`: the limit of 2000 and 2001 ms, a stall of the host, a full session, the same sender number, two requests of one connection. Not tested: a player who is still connected and asks again in a full session, and a full session with a dead survivor. By reading, both are right.
+
+**U-69 (player without survivor and without ticket):** `WatcherSaveTests` proves the refusal, and also that a lost run with a watcher saves and loads.
+
+**Rules with their proof in another lane:** Exit saves in `ExitSaveTests`, and leftovers in `SaveHoldTests` and `SaveListTests`. A-09, A-10 and A-11 have no test in this lane.
+
+**Shared state between tests:** None found. The static values of this lane (`SaveStoreTests.Run`, `TargetWorld.English`) are only read.
+
+#### Questions and suggestions (no findings)
+
+- `SavedRunFieldTests` accepts every "opened" result and does not list the fields. It uses five kinds of wrong value and no unknown ID. A list of the opened cases would show which fields have no rule.
+- `SavedDaysTests` proves that runs with guests open. It does not prove that they go on equally. `SavedRunTests` proves this only for a fight without guests.
+- `TargetWorld.Workspace` copies the wiring of `TargetPanel`. Both agree today, but a change of the panel alone would not turn a test red.
+- Older `?.` before a check, not from this phase: `SurvivorsUiStateTests.cs:299, 304, 313`, `SurvivorsSnapshotTests.cs:363, 405, 406, 408`, `SurvivorsStashTests.cs:239, 256, 257`, `SurvivorsInventoryTests.cs:210, 248, 249`, and `SurvivorsPublicationTests.cs:325, 343, 367, 368, 557, 918, 929, 1008`.
+- T-01 has no line in `09-DECISIONS.md` that I know of. One line would help the next reader.
+
+#### Files not read
+
+All files of the lane were read. In some of them I skipped only the `using` lines at the top. Some supporting sources were read only in part: `SessionRevisions.cs`, `SavedRun.cs`, `TargetPanel.cs`, `ExitSaveTests.cs` and `09-03-SUMMARY.md`.
+
+### Tests-6: scenario drivers, first part
+
+Commit read: `a77fdbab` (base `eedd6bc7`). The later commit `4a01f418` changes no file of this lane.
+Folder `S` is `src/godot-game/tests/scenarios`. Folder `F` is `src/godot-game/game/foundation`.
+Only reading was done. No build, test or game was started, and no repository was changed.
+
+Result: P0 0, P1 0, P2 1, P3 5.
+
+#### Findings
+
+##### 1-116: P2-1: `campaign.solo.expanded` cannot pass in a window now
+
+- **Where:** `S/campaign-solo.cjs:1011` (picture `expanded-inventory`), `S/survivors-rendered.cjs:247-252` (`settledView`). At risk too: `S/campaign-solo.cjs:989` (`expanded-play`) through `S/camp-solo.cjs:79` (`actionRowUncovered`).
+- **Condition:** The row runs in a window with `expanded.json` as the text catalog.
+- **Cause:** This phase moved the texts of the HUD and the inventory into the catalog, so they become long in this row. The close button of the inventory gets a fixed width (`F/inventory/InventoryPaneScreen.cs:78`, `Frames.CloseRoom`, 146 px). The headings of the covered HUD are cut the same way. The game ends such a text with an ellipsis on purpose. The draw record then says `clipped: true` and `shortened: true`. `settledView` wants `clipped === false` for each text of `RunHud`, `InventoryWorkspace` and `CampWindow`. It has no exception for `shortened`. Only `whole` in `S/persistence-window.cjs` has that exception (decision U-129).
+- **Consequence:** The wait for the picture runs into its limit each time. The game is right, the row fails, and a window run is lost.
+- **Rule:** The driver and the game must agree on U-129. A judge must not refuse what the decision allows.
+- **Confirmed or assumed:** The code path is confirmed by reading. No window run was made. For `expanded-play` the risk is assumed.
+- **Smallest repair:** Accept `shortened === true` in `settledView` and `actionRowUncovered` for the panels that U-129 names, at least in the expanded row. Another way is to let this row use `whole`.
+
+##### 1-117: P3-1: `persistence.lan.loss` waits 12 s for a menu that comes after 10 s
+
+- **Where:** `S/persistence-lan.cjs:353-359` (`hostGone`), `S/persistence-window.cjs:453-461` (`screenPicture`).
+- **Condition:** The PC is busy while the windows run.
+- **Consequence:** The guest goes to the main menu 10 s after the last word of the host (`connectionLossSeconds`). `screenPicture` uses the default limit of `run.after`, 12 s, and has no parameter for another one. The reserve is 2 s plus the time that the kill itself takes. A slow PC fails the row without a fault of the game. The headless row uses the limit plus 10 s.
+- **Rule:** The limit of a wait must leave room for the time that the game needs by design.
+- **Confirmed or assumed:** The two numbers are confirmed. The failure is assumed.
+- **Smallest repair:** Wait first with `after(guest, inMenu, 'the main menu', 0, 20_000)`. Then take the picture.
+
+##### 1-118: P3-2: `silentRun` leaves sockets open when its start fails, and a late socket error can end the runner
+
+- **Where:** `S/persistence-lan.cjs:109-128`.
+- **Condition:** `bind` or `addMembership` fails, or the socket reports an error later.
+- **Consequence:** If the start fails, `silentPlace` and the ear socket stay open, because `cancelOnce` has no object to close yet. After the bind only `once('error', reject)` listens. The first later error is swallowed without a word. The second one has no listener, so Node ends the whole runner and the group loses its records.
+- **Rule:** No swallowed error. A helper closes what it opened.
+- **Confirmed or assumed:** Confirmed by reading.
+- **Smallest repair:** Put the start in a `try` and close both sockets on a failure. After the bind, keep one `error` listener that notes the error, and let `close` report it.
+
+##### 1-119: P3-3: The held road in `contestedSend` has 2 s now, not 6 s
+
+- **Where:** `S/campaign-lan.cjs:233` (`HoldMs = 6000`) and `S/campaign-lan.cjs:303-326`.
+- **Condition:** The steps during the hold take longer than 2,000 ms.
+- **Consequence:** This phase added a list and a click for both players during the hold. After 2,000 ms without a message (`FoundationConnectionLifetime.SilentMilliseconds`) the guest counts as disconnected. Its list closes, its offer goes, and E does nothing. The row then fails with a deadline or `sees undefined`, and not with the cause. My estimate for the steps is 0.9 to 1.5 s. No record holds a measured value.
+- **Rule:** A limit must fit the rule of the game that it works against (T-03).
+- **Confirmed or assumed:** The rule of the game is confirmed. The failure is assumed.
+- **Smallest repair:** Set `HoldMs` a little below 2,000, so the error names the cause. Open the list of the guest before the hold.
+
+##### 1-120: P3-4: No LAN row checks that a guest has no button "Load save" on the defeat screen
+
+- **Where:** `S/campaign-lan.cjs:569-572`. Also `S/campaign-solo.cjs:952` and `:1019`.
+- **Condition:** The game shows the new third button to a guest by mistake.
+- **Consequence:** The LAN row forbids only `defeatNew` for a guest. It would pass. The solo rows judge only two of the three buttons, but `S/persistence-surfaces.cjs` and `S/persistence/list.cjs` judge the third one for a host.
+- **Rule:** A judge of "the guest cannot do this" must name each forbidden way.
+- **Confirmed or assumed:** Confirmed by reading. The game itself is right today.
+- **Smallest repair:** Forbid `defeatLoad` for a guest in the same line, and add it to the choices of the host.
+
+##### 1-121: P3-5: The raised limit of `campaign.headless.lan.orders` has no recorded reason
+
+- **Where:** `S/campaign-headless-lan.cjs:41` (60 s became 110 s).
+- **Condition:** Always.
+- **Consequence:** The slowest pass took 72.5 s, and the 1.4 rule gives 101.5 s. So 110 s is a little more than the rule. Decisions U-25 and U-26 name other rows only. It hides no hang, because each wait inside has its own shorter limit.
+- **Rule:** T-03.
+- **Confirmed or assumed:** Confirmed.
+- **Smallest repair:** Record the decision with the measured time, or set the limit to the value of the rule.
+
+#### Answers to the hand-off points
+
+1. **Repeated advert (U-131).** After `close` both sockets are closed. They are not closed when the start fails (P3-2). Other computers on the same network do hear the advert, because it goes to the same group as each real host. They see a second row with the same name for some seconds, and a join there gets no answer. The driver answers only adverts with the port of its own host, so there is no loop. The game listens on every adapter, so the one adapter that the driver uses is enough on a PC with several.
+2. **Input driver after a killed window.** `windows-input.ps1` checks only the process of the window that it is asked for. The killed one does not disturb the others, and no key is held at the kill. `session.lose` takes the player out of the group, so the reset and the close do not touch it. `terminal.cjs` allows the kill for the host and guest-2 of `persistence.lan.loss` only, and a self-test holds this. The loss row is the last one of its group.
+3. **`camp.headless`.** The changed parts have no weaker check.
+4. **Window drivers changed and never run since.** `campaign-solo` fails in the expanded row (P2-1). `campaign-lan` has P3-3 and P3-4. Nothing was found that must fail in `camp-solo`, `camp-lan` or `campaign-window`. All texts and catalog IDs that these drivers compare exist in the present `en.json`. The run menu with seven entries, the settings pages, the setup screen after New run, and the list of targets fit the game code.
+5. **New window groups and the 29 inspection rows.** P3-1 and P3-2 are in the LAN group. The inspection rows have no fault that reading shows. Their self-test holds the 29 rows equal to the register, and searches each expected sentence in the source of the page.
+6. **`camp.headless.main-tiers` (44.1 of 60 s) and `persistence.headless.lan.compatibility` (51.4 of 60 s).** Both are below the reserve of the 1.4 rule (61.7 s and 72 s). A run on a busy PC can fail. See the suggestion below.
+7. **T-03 and the changed tests.** See P3-5. No other changed check became weaker. The self-tests of the persistence judges change one fact at a time and refuse empty samples.
+
+#### Checked and rejected
+
+- **Dusk part of `persistence.lan.loss`.** It steps to 575 s, and the night comes at 600 s. A comment in `S/campaign-window.cjs:1001-1003` says that a guest's figures stay behind for about 1,000 pictures after steps. That would leave too little time. It is not true any more: since #44 `F/world/AppearanceTimeline.cs` jumps to the present after about 1 s (`_early`, `HeldMilliseconds`). So about 20 s are left for two pictures, one hit and 3 s of quiet.
+- **`warnedHit` and draws from before the arrow.** The red edge is visible only while the pulse of a hit is above 0 (`F/hud/HudPaneVitals.cs:83`). So a draw without a hit cannot pass.
+- **`agreeOn` with two empty lists.** Its caller first compares the whole list of the host with the wanted names, so an empty record fails.
+- **`takesKey` in `S/campaign-solo.cjs:594`.** It also accepts the waiting text, but the next step waits until the target can be used. The case is still proven.
+
+#### Questions and suggestions
+
+- Correct the old comment in `S/campaign-window.cjs:1001-1003`. It describes the game before #44.
+- Measure the two rows of point 6 in the next full run, and set their limits by the 1.4 rule with a decision.
+- `selectRun` reads the row number and then clicks. A host of another worktree on the same network could move the rows between both. I did not look for such a case in the records.
+
+#### Files not read, or read in part
+
+- Read in part: `S/camp-solo.cjs` lines 1100-1560 (only the start and the diff), `S/campaign-window.cjs` (lines 1-330, 730-760, 935-1758, else the diff).
+- Read only through the diff, with some passages in full: `S/camp-headless.cjs`, `S/campaign-headless.cjs`, `S/campaign-headless-lan.cjs`, `S/campaign-records.cjs`, `S/camp-drivers.test.cjs`, `S/campaign-drivers.test.cjs`, `S/campaign-window.test.cjs`.
+- Not opened: `S/campaign-window/draws.json` (a sample file, exempt).
+- All other files of the lane were read completely.
+
+### Round 1, lane Tests-7
+
+Commit read: `a77fdbab`, base `eedd6bc7`. HEAD of the folder was `4a01f418`. In my lane it changes only `survivors-packaged.cjs` and `survivors-drivers.test.cjs`. I read the packaged driver at `a77fdbab` and that difference too.
+
+I ran no test, no build and no game. One read-only `node -e` compared the texts of the 38 views with the two catalogs. All findings come from reading.
+
+`S` = `src/godot-game/tests/scenarios`.
+
+Result: P0 0, P1 0, P2 0, P3 8. I found no driver of this lane that passes a whole row while the game is plainly wrong.
+
+#### Findings
+
+##### 1-122: P3-1. A row that fails between the request for a held save and its answer leaves the request behind
+
+- **Place:** `S/persistence/exit.cjs:113` (`release`), `S/persistence-steps.cjs:168` (`home`). Requests: `S/persistence-solo.cjs:156`, `:185`, `:329`, `S/persistence/exit.cjs:299-302`, `S/persistence/saves.cjs:135-141`.
+- **Condition:** The driver has written `save.hold`, and a wait fails before the game answers with `save.held`. Between the two stand several key presses, for example the way through the in-run menu.
+- **Consequence:** `release` acts only when `save.held` exists, so it does nothing. The next save in this process takes the old request. That is the exit save of the reset or of the close. It waits up to 60 s (`SaveHold.cs`, `longest`), and the reset waits 15 s in `endRun`. So the reset fails too, and the next good row of the group does not run. In the window group `persistence.solo` a fault in `screens` then costs `play-on` as well. In `exit.cjs` and `saves.cjs` the `finally` begins only after the answer, so it does not help.
+- **Rule:** A failed row must not make the next one fail.
+- **State:** Confirmed by reading. It cannot make a wrong row pass.
+- **Smallest repair:** `release` first deletes `save.hold` and then writes `save.go` when `save.held` exists. The two headless rows begin their `try` before they write the request.
+
+##### 1-123: P3-2. The check for a silent host does not see every guest
+
+- **Place:** `S/survivors-headless.cjs:322-338` (`silenceExpected`, `silences`).
+- **Condition:** (a) A guest ended or was killed in the row. `persistence-session.cjs:28` moves it from `state.peers` to `state.launches`, and `silences` reads only `state.peers`. This is the guest of `exit.cjs:228` and the first `guest-2` of `loss.cjs`. (b) A guest without a window stands in `state.quiet.peers` (`persistence-window.cjs:401`). This is `guest-2` in `persistence.lan.loss`. (c) After `silenceExpected(peer)` nothing of this guest is searched until the end of the row, also after it joined again (`loss.cjs`, returns and `HostEnded`).
+- **Consequence:** An unexpected "The host does not answer" of these guests fails no row. U-78 and the table of changed tests say that such a silence now fails a row.
+- **State:** Confirmed by reading. The old check had none of this, so nothing became weaker.
+- **Smallest repair:** Search `[...state.peers, ...state.launches, ...(state.quiet?.peers ?? [])]` for guests with a folder. Give `silenceExpected` an end, so that a row can switch the search on again after the return.
+
+##### 1-124: P3-3. `whole` calls a layer complete of which nothing is drawn
+
+- **Place:** `S/persistence-window.cjs:128-153`.
+- **Condition:** The controls of the layer are visible, but each has `drawn === null`, for example because a parent cuts all of them away.
+- **Consequence:** The list `drawn` is empty, no rule is tried, and the answer is null. The first check only asks for visible entries. Most views also use `says` or `found`, which need a drawn text or the control. The pictures `settings`, `sound` and `picture` of `screens` (`persistence-solo.cjs:64-75`) have only `whole` and the page of the record.
+- **State:** Confirmed for the judge. I know no game state that gives such a draw.
+- **Smallest repair:** `if (!drawn.length) return layer + ' draws nothing';` and one bad sample in the test.
+
+##### 1-125: P3-4. The picture "saved" accepts any notice
+
+- **Place:** `S/persistence-solo.cjs:180-181`.
+- **Condition:** The rule is `Notices.length > 0`. The notice "Saving" stands for at least 500 ms, also when the save is done sooner.
+- **Consequence:** `screens-saved` can show "Saving", and the row passes when "Saved" never comes in this place. The view `save-notice` of the walk does ask for `save.done`, so the text itself is proven there.
+- **State:** Confirmed.
+- **Smallest repair:** Ask for `Notices.some(({Type}) => Type === 'Saved')`.
+
+##### 1-126: P3-5. The end of a manual save does not look at the kind of the save
+
+- **Place:** `S/persistence-steps.cjs:119-120` (`saved`).
+- **Condition:** An autosave of a dawn ends between the press and the check.
+- **Consequence:** It counts as the save of the player. The headless helper asks for `Save.Type === 'Manual'` (`persistence-session.cjs:136`), the window helper does not.
+- **State:** Confirmed for the check. In the rows of today a dawn at this moment is not likely.
+- **Smallest repair:** Add `record.persistence.Save.Type === 'Manual'`.
+
+##### 1-127: P3-6. The row of the killed game can fail on half a line
+
+- **Place:** `S/persistence/killed.cjs:357`.
+- **Condition:** The game is killed while it writes a record. `FoundationDiagnostics.WriteRecord` uses `File.AppendAllText`, which can write a long record in more than one part.
+- **Consequence:** `JSON.parse` of the last piece throws, and a good row fails. The other readers drop the last piece on purpose. `guestTexts` does not parse, so `loss.cjs` is safe.
+- **State:** The missing guard is confirmed. That .NET splits the write is assumed.
+- **Smallest repair:** `.split('\n').slice(0, -1).filter(Boolean)`.
+
+##### 1-128: P3-7. "The list has no line for the stash" is proven by a missing answer in 500 ms
+
+- **Place:** `S/survivors-headless.cjs:1044-1045` (`peopleAndItems`).
+- **Condition:** The game is slow for half a second.
+- **Consequence:** The check passes although the line is there. A later check compares the number in the list of targets, but that is another list.
+- **State:** Confirmed.
+- **Smallest repair:** Ask for a control that surely is there after the refused one and compare the sequence in `input.ack`: the game must have read past the request. Or give the wait 5 s, as the good requests have.
+
+##### 1-129: P3-8. The chosen row of the target list is not compared with what happened
+
+- **Place:** `S/persistence-solo.cjs:434-437` (`chooseTarget`).
+- **Condition:** The click on the second row counts when any panel opens or when any newer `runAction` is there.
+- **Consequence:** A click that uses the wrong target, or another request of the player, passes. The evidence keeps `chosen` and `panel`, but nobody compares them.
+- **State:** Confirmed.
+- **Smallest repair:** For the kind `Site` ask for `campWindow.Site === chosen.Id`, and for the kind `Camp` for the camp window. Use `run.useTarget` as the other drivers do.
+
+#### Already repaired
+
+`survivors-packaged.cjs` at `a77fdbab`, after the second leave: the record shows the menu one frame before the probe prints its line, so the row could read only one line of exit saves. `4a01f418` waits for both and drops a half line. I read this repair and found it right.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| `survivors.packaged` changed | Right by reading, with the repair above. A failed probe step ends the game with code 3, and the wait of the driver fails on that. The run ID after the load and the number of exit saves are both compared |
+| `survivors-rendered`, `survivors-solo`, `survivors-lan` changed and never ran | I found nothing that must fail in a window. `useTarget` waits for the list, clicks the named row and refuses a missing one. The new texts are compared whole. These drivers had no dry run that I know of, so a small group should go first |
+| The rows of the persistence window groups never ran | The keys fit: Delete and the arrows are sent as extended keys, Ctrl+A with Delete empties a field. Each row takes the focus before its first input. The close goes home first and closes the windows also after an error. The summary of plan 21 says that all seven rows passed a dry run without a window. That is no evidence for a row, but it answers my doubts about names, plural texts and the locked settings of a prepared save |
+| Picture of 1920x1080 (U-130) | Right by reading. A point is scaled once, the edge 1279 becomes 1919, the script gets the size, the picture is compared with the size of the peer, and the records stay in 1280x720. The large window refuses a second one. It needs a desktop of at least 1976x1224 |
+| `whole` accepts an ellipsis in four panels (U-129) | With the delivered texts this hides nothing that I could find. `play-on` takes its pictures with `campaign.shot`, which ends in `settledView`, and that refuses every cut text, also one with an ellipsis. The older camp rows judge the site panel and the other tabs in the same way. Only the walk with the long texts uses the softer rule |
+| `persistence.headless.lan.compatibility`, 51.4 of 60 s | Not a hang. The row copies the whole project first and starts a game from it, so a busy disk decides. Alone it needed 8.7 s. A limit of 60 s can fail a good row under load. I suggest 90 s |
+| Input driver after a killed window | The code is in `persistence-lan.cjs`, lane Tests-6. In my lane the killed peer is taken out of `state.peers`, so later waits do not ask for it |
+| Exit save that must fail (U-110), kills for named rows | `run-menu.cjs` and `terminal.cjs` are not in my lane. The rows of my lane use only their own names and roles |
+
+#### Changed tests of this lane
+
+None became weaker. `survivors-solo` compares whole numbers word for word, `survivors-lan` the whole sentence. In `survivors-drivers.test.cjs` two patterns stand in the place of one, and the zoom is computed from the shipped file by the rule of the game. T-01 to T-05 do not belong to this lane.
+
+#### Looked at and found right
+
+- The judges `resumed`, `sameBattle`, `refused`, `open`, `counted`, `onlyHostSaves`, `joinedLate`, `returned`, `secondRefused`, `fiveDawns`, `waysOut`, `wentOn` refuse an empty or a half record.
+- `run.after(..., 0)` takes the newest draw only, and each use after an action comes after the draw that has the key.
+- `loadLocked` in `settings.cjs` always judges at least one form, because `openLocked` waits for it first.
+- Texts with a plural: each view shows a number for which the form of `text` is the shown one, or all forms are the same. This holds for the runs of today.
+
+#### Questions and suggestions
+
+1. `join.cjs`: `still.length` (75) and `loaded.waiting.length` (81) are always 1, because the row builds these lists with one entry (237, 261). The two checks cannot fail. The real facts are checked beside them.
+2. `killed.cjs:300` (`neverSaved`): an empty list also passes "the list has no such run". Ask for the saves of the first run there as well.
+3. `says` knows only the form `other` of a plural text. If a view ever shows the number 1, it fails with a message that points to the wrong place. It could try all forms.
+4. `quietOf` gives a new object on each call, so `state.restarts` is not kept. Nobody calls `again` on it twice today.
+
+#### Files not read
+
+- `S/persistence-window/draws.json`: written JSON, only searched.
+- `S/survivors-drivers.test.cjs`: only the change against the base, not all 2862 lines.
+- All other files of the lane were read, `survivors-rendered.cjs` and `survivors-headless.cjs` with their whole change.
+
+### Round 1, lane Tests-8
+
+Commit read: `a77fdbab`, base `eedd6bc7`. No lane file changed after this commit. Nothing was built, started or changed. Two read-only scripts ran: the text scan, and a copy of `validateResources` over the present files.
+
+Paths: `T` is `src/godot-game/tools`, `F` is `src/godot-game/game/foundation`.
+
+Result: P0 0, P1 0, P2 2, P3 7.
+
+Main answer: I found no way for the runner, the guard or the kill rules to give a pass to a row that did not run. Two window drivers can turn one failure into many false failures. One picture check is too loose (T8-05).
+
+#### P2
+
+##### 1-130: T8-01 A failed start leaves the settings screen open, and reset accepts it
+
+- **Place:** `T/gameplay-checks/rendered.cjs:171-185` (`reset`), check at line 184. The next scenario fails at line 242.
+- **Condition:** a scenario of `gameplay-checks.rendered` stops while the settings of a new run show. Examples: a press on Start that is lost with the focus, or a start that fails.
+- **Consequence:** `reset` only asks for `actors === 0`. The settings screen has no actor, so `RESET_MENU` passes. The next scenario needs `startFocused` and fails with `LAUNCH_MENU`. It then calls the same `reset`, so all later scenarios of the window run fail too. On `dev` a failed start stayed in the main menu, so the next scenario could go on.
+- **Rule:** wrong result in a rare but real case. One failure must not make the other rows red.
+- **State:** confirmed by reading: `reset`, `runScenarios` (lines 502-522), `SetupVisit.Fail` (keeps the model), `SetupScreen.Route`, `RootObservation` line 88 (`menuVisible`).
+- **Smallest repair:** in `reset`, while `actors === 0` and `menuVisible === false`, tap Escape, at most three times. One Escape only ends the typing in a field. Then require `menuVisible === true` in `RESET_MENU`.
+
+##### 1-131: T8-02 The LAN window driver cannot leave the settings screen, and passed rows turn red
+
+- **Place:** `T/lan-checks/scenarios.cjs`, function `menu`; used by `host`, `browse`, `join`, `reform` and `close`.
+- **Condition:** `start` fails after the settings opened. Examples: the port is still taken after the last session, or the click on `Setup/Start` loses the foreground.
+- **Consequence:** `menu` knows a run, `Joining/Cancel` and `Browser/Footer/Back`, but not the settings. It waits 12 s for `Menu/Host` and fails. Every later case of this process set that uses this window fails the same way. At the end `close` cannot quit the window normally, so `terminal.invalidate` turns the rows of this set that had passed into failures. One bad click can cost all of G2, or G3 and G4.
+- **Rule:** as T8-01.
+- **State:** confirmed by reading: `menu`, `close`, `run`, `terminal.invalidate`, `SetupVisit.Fail`. How often a start fails here is assumed to be rare.
+- **Smallest repair:** one more branch in `menu`: when `Setup/Back` is visible, click it. The draw record has the control, because `DrawLayers.Start` holds `Setup`.
+
+#### P3
+
+##### 1-132: T8-03 `join` of the window driver waits for `ready`, not for the world
+
+- **Place:** `T/lan-checks/scenarios.cjs`, function `join`; used by the picture `manual-ready` in `rendered.browser`.
+- **Condition:** a draw falls between `ready` and the first view with control. The loading screen still covers the world then.
+- **Consequence:** the picture `manual-ready` could lack the actor, and the row fails with `IMAGE_ACTOR`. `network.cjs:311-312` knows this moment and has `inRun` for it.
+- **State:** the gap is confirmed in code (`FoundationGuestReplica.Stage`, `RunStage.Show`). That it hits is assumed and unlikely: the host sends the view before the first state, and on one PC both mostly arrive in one frame. All other required uses call `roster` after `join`, and `roster` waits for drawn actors.
+- **Smallest repair:** wait for `net.inRun(latest(peer)?.input)`.
+
+##### 1-133: T8-04 `menu` takes a join that is under way for a run
+
+- **Place:** `T/lan-checks/scenarios.cjs`, first branch of `menu`.
+- **Condition:** a guest has the first message of the host but is not in the run yet, for example after a `join` that ran out of time. `snapshot` is set and the loading screen shows.
+- **Consequence:** the driver presses Escape, which cancels the join. Then it waits for a run menu that never opens, and this call fails. The next call works again.
+- **State:** confirmed by reading, needs an earlier failure.
+- **Smallest repair:** ask for `Joining/Cancel` before `snapshot`.
+
+##### 1-134: T8-05 A picture of the LAN screen may show the loading screen
+
+- **Place:** `T/lan-checks/evidence.cjs`, function `image`, branch for `menu` and `browser`.
+- **Condition:** the loading screen still covers the LAN screen when `cancelled`, `timeout` or an error picture is taken.
+- **Consequence:** the check only asks for `snapshot === null`. This is also true under the loading screen, so the picture passes as `browser`. A main menu passes as `browser` too. If the first press on Cancel did nothing, `menu` would press it again and the row would still pass. A Cancel that never works does fail.
+- **State:** confirmed. The loose check is older than this phase, but the screen that can hide behind it is new.
+- **Smallest repair:** also ask for `state.input.persistence.Screen` to be `Browser` or `Menu`, as the branch `joining` does. The driver should wait for that value before the picture.
+
+##### 1-135: T8-06 The list of judged single words is stale, and no row runs it
+
+- **Place:** `.planning/phases/09-persistence-and-complete-player-experience/09-18-words.json`; `T/player-text/scan.cjs`, option `--words`.
+- **Condition:** always. The command gives `words=626 open=3` and ends with 1.
+- **Consequence:** open are `Recovery` and `Error` in `F/menu/MenuLongText.cs:31` and `Rows` in `F/setup/SetupScreen.cs:44`. All three are names of nodes, so no player text is lost today. A real single word would also go unseen, because no row runs `--words`. The README says that no rule can judge them.
+- **State:** confirmed by a run.
+- **Smallest repair:** judge the three words. Add the command to the closing steps of the phase.
+
+##### 1-136: T8-07 The scan does not see a key with a wrong first part
+
+- **Place:** `T/player-text/scan.cjs:201-204` (`keyLike`) and line 241 (`words`).
+- **Condition:** a key such as `meun.main.title`, where no row of the catalog begins with `meun`.
+- **Consequence:** it counts as no key. In most files no rule finds it as a text either, and `--words` lists only texts with one word. So the scan passes. The fault shows only when the game asks for the text.
+- **State:** confirmed by reading.
+- **Smallest repair:** treat a literal at an argument named `id` of `Text` or `Format` as a key, whatever its first part is.
+
+##### 1-137: T8-08 The guard finds a method name inside a longer one
+
+- **Place:** `T/game-tests/selected-tests.cjs:42`, `text.includes(methodName)`.
+- **Condition:** a new test in one of the five classes with `names: true` whose name is a part of a name that the case lists.
+- **Consequence:** the guard says that the test has a row. The case of the asset pipeline then sees an unknown method and fails, so nothing passes unseen. Only the clear message is missing.
+- **State:** confirmed by reading. I compared all 29 present methods of the five classes: each stands in its case with its whole name.
+- **Smallest repair:** compare whole words.
+
+##### 1-138: T8-09 The smoke accepts E without the list of targets
+
+- **Place:** `T/game-tests/headless.cjs:557-566` (`verifyNearby`).
+- **Condition:** the key E opens the inventories at once although several targets are in reach.
+- **Consequence:** the step passes. `verifyTransitions` of the same run has just proved that four things are in reach there, so the list must open. The comment still says two targets.
+- **State:** confirmed by reading.
+- **Smallest repair:** always require `campaign.Targets.Open` and correct the comment.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| Can a row pass without having run? | No way found. Planned rows are never selected, and `SELECTION_PLANNED` refuses them by name. `reconcile` asks for exactly the selected IDs, and a blocked or missing row is no pass |
+| Does the guard see a planned row as no row (U-124)? | Yes. `active` holds only rows with `status === 'required'`, and every way to a row ends with a look into `active`. The test file covers each way. Weak spot: T8-08. The guard runs only in `basic.repository` |
+| `cannotSave` (U-110): can another scene use this way out? | No. It needs one of three exact fixture names and the role Solo or Host. With it, the page of the failed save must open, else the row fails. Without it, the menu must close, so a failed save in any other run fails the row |
+| Can a real run have zombies without a campaign? | Not found. The three scenes are fixtures, and `RunFlow.Start` takes a fixture only in a debug build. I did not follow every path of the core, so this part is assumed |
+| Kill rules of `terminal.cjs` (U-132) | They hold. The callers are `killed.cjs` (solo), `loss.cjs` (guest and host) and `persistence-lan.cjs` (host and `guest-2`). Each passes the ID that the list names. The form for four players uses the same ID, which is right. A production record accepts no save row. `network.lifecycle` accepts any role, as on `dev` |
+| 1920x1080 (U-130), `windows-input.ps1`, `png.cjs`, `png-worker.cjs` | Consistent. The script parses without an error. The size of the client area is compared exactly. The last point 1279/719 becomes 1919/1079 and stays inside. A picture passes only with the size asked for. A large window must be alone, and its slot is checked with its own size. A real picture must still prove it |
+| Five rows of `network.cjs` that never ran | I found no step that must fail. A returning player gets a new `ActorId` (`FoundationHostAdmission.Reserve`), so `FRESH_REPLACEMENT_ACTOR` and `REPLACEMENT_ACTOR_REUSED` hold. All reason names match `SessionReason`, and `Enter` clears the old reason. Risk: `network.lifecycle` has two losses of about 10 s, three starts by the host and guests, and now exit saves, all in the old limit of 60 s |
+| `run-menu.cjs`, `menu-navigation.cjs` | The steps match `RunMenuModel` and the focus links in `Foundation.tscn` |
+| `gameplay-checks/rendered.cjs` | The way through the settings, the failed start, the retry and the quit all match the game. Finding: T8-01 |
+| `scenarios.cjs`, LAN `rendered.cjs`, `evidence.cjs` | `Setup/...` and `Joining/Cancel` are in the draw record. A very long profile name is shortened for the run and keeps its letters in other scripts, so Start stays usable and `UNICODE_DISCOVERED_SESSION` holds. Findings: T8-02 to T8-05 |
+| T-04, `content/pack-index.json` in the list | Harmless. My copy of the check over 747 files found no undeclared resource and no path outside |
+| T-05, wait of up to 5 s after Leave | Harmless. Every caller of `leaveRun` checks `actors === 0` afterwards, so a run that stays open still fails. The wait only allows for the exit save. It deserves an entry in the decisions |
+| Leak check for guests | It reads what it judges. `guestTexts` reads every frame record and the whole log and gives the number of lines. `loss.cjs` requires a minimum, and `persistence-lan.cjs` requires at least one drawn text for each guest. `host.cjs` and `compatibility.cjs` only record the number, but both waited for records in the same file before. A path of Windows is found in JSON text too, through the form with the drive letter |
+| `headless.cjs` (U-91) | The hints are still compared word for word. One loose step: T8-09. The new save step checks the file, its place, its size and that the world goes on |
+| Older tests changed in this lane | `catalog.test.cjs`, `runner.test.cjs`, `navigation.test.cjs`, `timing.test.cjs` and both runner fixtures are as strict as before or stricter |
+
+#### Questions and suggestions
+
+- Suggestion: repair T8-01 and T8-02 before 09-23. They only matter after a first failure, but then they cost the rest of the window run.
+- Suggestion: `host.cjs` and `compatibility.cjs` could require a number of read lines above zero, as `loss.cjs` does.
+- Question: is there a measured time for `lan-checks.network.lifecycle` with the exit saves? If it is above about 43 s, the usual margin of 1.4 is gone.
+
+#### Not read whole
+
+- `T/game-tests/catalog.json`: by script and as a difference. It is written JSON.
+- `T/lan-checks/required-cases.json`: only the difference.
+- `T/game-tests/catalog.test.cjs`, `T/game-tests/runner.test.cjs`, `T/gameplay-checks/runner-fixture.cjs`, `T/lan-checks/runner-fixture.cjs`, `T/lan-checks/timing.test.cjs`, `T/lan-checks/navigation.test.cjs`: only the difference.
+- `T/lan-checks/run-start.test.cjs`: only the names of its tests and the search for launchers.
 
 ## Pictures
 
