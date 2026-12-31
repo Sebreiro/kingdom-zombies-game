@@ -80,11 +80,7 @@ internal sealed class HudRunScene : IDisposable
         }
 
         Build();
-        if (HudState.ShowsDamage(previous: Current, next: next))
-        {
-            _pulseUntil = now + 250;
-        }
-
+        _flash.Observe(previous: Current, next: next, now: now);
         Current = next;
         Clock = clock;
         PaneVitals.ShowParts(living: true);
@@ -92,8 +88,7 @@ internal sealed class HudRunScene : IDisposable
         (string key, HudNoticePart part)? moving = coordinator.VitalsHudFeedback is { } vitals
                 && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now)
                 ? HudNotices.For(kind: vitals.kind, status: vitals.status) : null;
-        PaneVitals.UpdateVitals(state: next, note: moving,
-                pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
+        PaneVitals.UpdateVitals(state: next, note: moving, pulse: _flash.Strength(now: now));
         Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
         PaneCover.UpdateCover(state: next);
         (long epoch, long at, string kind, string status, string? hand)? action = coordinator.ActionHudFeedback
@@ -111,7 +106,7 @@ internal sealed class HudRunScene : IDisposable
         _gateway.RequireThread();
         Current = null;
         Clock = null;
-        _pulseUntil = 0;
+        _flash.Clear();
         _sprintUntil = 0;
         _previousSprint = "";
         PaneCover.Restore();
@@ -254,11 +249,11 @@ internal sealed class HudRunScene : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
     private readonly HudNotice _notice = new();
+    private readonly HudDamageFlash _flash = new();
     private FoundationInventoryArt? _art;
     private Control? _panel;
     private Control? _damage;
     private string? _capture;
-    private long _pulseUntil;
     private long _sprintUntil;
     private string _previousSprint = "";
 
@@ -279,7 +274,7 @@ internal sealed class HudRunScene : IDisposable
         Build();
         Current = null;
         Clock = clock;
-        _pulseUntil = 0;
+        _flash.Clear();
         _sprintUntil = 0;
         _previousSprint = "";
         PaneVitals.ShowParts(living: false);
