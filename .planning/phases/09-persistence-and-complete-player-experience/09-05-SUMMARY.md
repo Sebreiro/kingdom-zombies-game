@@ -76,7 +76,7 @@ coverage:
     description: "The addresses that a host reads never get into its save file"
     verification:
       - kind: unit
-        ref: "SaveServiceTests.Save_WhileTheHostReadsItsAddresses_KeepsThemOut"
+        ref: "SaveServiceTests.Save_HostWithAGuest_HoldsNoAddress, SaveFileTests.Save_WithAGuest_HoldsNoAddress"
         status: pass
     human_judgment: false
   - id: D4

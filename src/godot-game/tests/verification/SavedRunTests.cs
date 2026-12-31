@@ -245,16 +245,22 @@ public sealed class SavedRunTests
         });
         await started.Task;
         var places = new HashSet<InventoryLocation>();
-        for (int round = 0; round < 200; round++)
+        try
         {
-            SnapshotItemData[] items = RunPin.Take(session: run).ShouldNotBeNull().Build(
-                    settings: RunSettings.From(documents: run.Documents)).Run.Inventory.Items;
-            items.Select(selector: row => row.Id).ShouldBe(expected: ids);
-            items.Sum(selector: row => (long)row.Quantity).ShouldBe(expected: total);
-            _ = places.Add(item: SurvivorsInventoryTests.Find(session: run, id: item.Id).Location);
+            for (int round = 0; round < 200; round++)
+            {
+                SnapshotItemData[] items = RunPin.Take(session: run).ShouldNotBeNull().Build(
+                        settings: RunSettings.From(documents: run.Documents)).Run.Inventory.Items;
+                items.Select(selector: row => row.Id).ShouldBe(expected: ids);
+                items.Sum(selector: row => (long)row.Quantity).ShouldBe(expected: total);
+                _ = places.Add(item: SurvivorsInventoryTests.Find(session: run, id: item.Id).Location);
+            }
+        }
+        finally
+        {
+            Volatile.Write(location: ref stop, value: true);
         }
 
-        Volatile.Write(location: ref stop, value: true);
         (await moves).ShouldBeGreaterThan(expected: 10);
         places.Count.ShouldBeGreaterThan(expected: 1);
     }

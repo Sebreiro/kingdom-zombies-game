@@ -128,7 +128,8 @@ public sealed class OpenRunRecordTests : IDisposable
 
     /// <summary>
     /// Every way out that the player chose, and a defeat, leaves no record. The record is gone after the exit save and
-    /// not before it.
+    /// not before it. The button of the window asks for the same target as Quit, so these two cases take one way here.
+    /// Nothing in this test closes a window.
     /// </summary>
     [Theory]
     [InlineData("leave")]

@@ -102,6 +102,7 @@ public sealed class ExitSaveTests : IDisposable
 
         byte[] file = File.ReadAllBytes(path: PathOf(sequence: 1));
         File.WriteAllBytes(path: PathOf(sequence: 1), bytes: file[..^1]);
+        file = File.ReadAllBytes(path: PathOf(sequence: 2));
         file[^9] ^= 1;
         File.WriteAllBytes(path: PathOf(sequence: 2), bytes: file);
         File.Copy(sourceFileName: PathOf(sequence: 4), destFileName: PathOf(sequence: 3), overwrite: true);

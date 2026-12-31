@@ -105,12 +105,18 @@ public sealed class RunResumeTests
     public void Open_Guests_AreGoneAndRemembered()
     {
         FoundationSession session = Crowd(victim: "third");
+        EatAndRecruit(session: session, binding: "guest");
+        string[] answers = ["Intents", "FoodReceipts", "CampReceipts", "RespawnReceipts", "ItemReceipts"];
+        JsonObject saved = Capture(session: session);
+        answers.Where(predicate: rows => saved[propertyName: rows].ShouldNotBeNull().AsArray().All(
+                predicate: row => Binding(row: row) is "local")).ShouldBeEmpty(
+                        customMessage: "each list needs a row of a guest before the load");
         FoundationSession opened = Open(session: session);
         opened.Snapshot.Participants.ShouldHaveSingleItem().BindingId.ShouldBe(expected: "local");
         Links(session: opened).ShouldBe(expected: [("guest-player", "survivor-02"), ("third-player", "survivor-03")]);
         opened.Population.Leases.ShouldHaveSingleItem().SurvivorId.ShouldBe(expected: Owner);
         JsonObject run = Capture(session: opened);
-        foreach (string rows in new[] { "Intents", "FoodReceipts", "CampReceipts", "RespawnReceipts", "ItemReceipts" })
+        foreach (string rows in answers)
         {
             run[propertyName: rows].ShouldNotBeNull().AsArray().ShouldAllBe(elementPredicate: row =>
                     Binding(row: row) == "local");
@@ -427,6 +433,20 @@ public sealed class RunResumeTests
     {
         return new ItemActionController(sessionId: "combat", bindingId: "local",
                 generation: session.Population.FindLease(bindingId: "local").ShouldNotBeNull().Generation);
+    }
+
+    /// <summary>A guest eats a berry of its own and asks for a recruit, so the run keeps both answers.</summary>
+    private static void EatAndRecruit(FoundationSession session, string binding)
+    {
+        ControlLease lease = session.Population.FindLease(bindingId: binding).ShouldNotBeNull();
+        var player = new ItemActionController(sessionId: "combat", bindingId: binding, generation: lease.Generation);
+        InventoryItem meal = CampSaleTests.Carry(session: session, definitionId: "IT-08", quantity: 1,
+                owner: lease.SurvivorId, x: 1);
+        session.TryUpdateVitals(survivorId: lease.SurvivorId, health: 50, stamina: 100).ShouldBeTrue();
+        session.ConsumeFood(controller: player, sequence: 2, request: new FoodRequest(expected:
+                session.Inventory.PathTo(itemId: meal.Id).ShouldNotBeNull())).Status.ShouldBe(
+                        expected: FoodStatus.Consumed);
+        _ = CampRecruitTests.Recruit(session: session, sequence: 3, controller: player);
     }
 
     private static ItemActionView View(FoundationSession session)

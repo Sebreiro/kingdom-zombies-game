@@ -2,15 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
-using KingdomZombies.Foundation.Camp;
-using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Saves;
-using KingdomZombies.Foundation.Setup;
 using Shouldly;
 using Xunit;
 
@@ -181,7 +178,7 @@ public sealed class SaveServiceTests
         bench.Work.ShouldBeEmpty();
         bench.Names().ShouldBe(expected: ["00000001-dawn.kzsave"]);
         bench.LastBody().ShouldBe(expected: dawn);
-        bench.Service.Report.Last?.Header?.Day.ShouldBe(expected: 2);
+        bench.Service.Report.Last.ShouldNotBeNull().Header.ShouldNotBeNull().Day.ShouldBe(expected: 2);
         RunResume.Open(saved: bench.Store.Read(entry: bench.Service.Report.Last.ShouldNotBeNull()),
                 sessionId: "again", playerId: "player", actorId: "actor", label: "Player")
                 .LocalWorld.elapsedMilliseconds.ShouldBe(expected: SaveServiceBench.DayLength + 100);
@@ -200,7 +197,7 @@ public sealed class SaveServiceTests
         bench.Settle();
         bench.Step();
         bench.Work.ShouldBeEmpty();
-        bench.Service.Report.Last?.Header?.Day.ShouldBe(expected: 4);
+        bench.Service.Report.Last.ShouldNotBeNull().Header.ShouldNotBeNull().Day.ShouldBe(expected: 4);
         bench.Fail(error: new IOException(message: "injected"));
         for (int dawn = 1; dawn <= 2; dawn++)
         {
@@ -479,37 +476,29 @@ public sealed class SaveServiceTests
         bench.Service.Report.Last.ShouldBeNull();
     }
 
-    /// <summary>N-01: the menu of the host shows two addresses while the game saves. The file has neither.</summary>
+    /// <summary>
+    /// N-01: a real host with a guest who joined saves its run. The addresses that the menu of a host shows, and the
+    /// place of its guest, are in no part of the file. The rule is the one of <see cref="SaveFileTests.Address"/>.
+    /// </summary>
     [Fact]
-    public void Save_WhileTheHostReadsItsAddresses_KeepsThemOut()
+    public void Save_HostWithAGuest_HoldsNoAddress()
     {
-        using var bench = new SaveServiceBench();
-        string[] addresses = [.. RunAdvert.Addresses(all: ["192.168.1.20", "10.0.0.5"])];
-        addresses.Length.ShouldBe(expected: 2);
-        bench.Run = bench.Named(name: "LAN run") with { Hosted = true };
-        bench.Save();
-        var facts = new RunMenuFacts
+        using var subject = new RunExitRoom();
+        _ = subject.Room.Join(sender: 2);
+        subject.Frame(elapsed: 100);
+        subject.Saves.Run = subject.Run;
+        subject.Saves.Save();
+        subject.Saves.Settle();
+        (JsonObject header, byte[] packed) = SaveFileTests.Parts(file: File.ReadAllBytes(path: Path.Combine(
+                path1: subject.Saves.Folder, path2: SaveStoreTests.RunId, path3: subject.Saves.Names().Single())));
+        JsonNode body = JsonNode.Parse(utf8Json: SaveFileTests.Unpacked(packed: packed)).ShouldNotBeNull();
+        SaveFileTests.List(parent: body, "run", "Participants").Count.ShouldBe(expected: 2);
+        SaveFileTests.Address(node: header).ShouldBeNull();
+        SaveFileTests.Address(node: body).ShouldBeNull();
+        foreach (string address in AdapterLook.OfThisComputer().Select(selector: row => row.ToString()))
         {
-            Copy = FoundationCampCopy.Parse(catalog: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
-                    path2: "src/godot-game/game/content/text/en.json")), catalogId: "TXT-01"),
-            Save = bench.Service.Report,
-            Seen = 0,
-            Name = bench.Run.Name,
-            Address = RunAdvert.Reachable(all: addresses, port: 47778),
-            Profile = null,
-        };
-        string shown = RunMenuCopy.HostNote(facts: facts);
-        bench.Settle();
-        byte[] file = File.ReadAllBytes(path: Path.Combine(path1: bench.Folder, path2: SaveStoreTests.RunId,
-                path3: bench.Names()[0]));
-        (JsonObject header, byte[] packed) = SaveFileTests.Parts(file: file);
-        string content = header.ToJsonString() + Encoding.UTF8.GetString(bytes: SaveFileTests.Unpacked(
-                packed: packed));
-        content.ShouldContain(expected: "LAN run");
-        foreach (string address in addresses)
-        {
-            shown.ShouldContain(expected: address);
-            content.Contains(value: address, comparisonType: StringComparison.Ordinal).ShouldBeFalse();
+            header["runName"] = address;
+            SaveFileTests.Address(node: header).ShouldBe(expected: address);
         }
     }
 

@@ -10,7 +10,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using Shouldly;
@@ -373,7 +372,8 @@ public sealed class SaveFileTests
         InvalidDataException inner = error.InnerException.ShouldBeOfType<InvalidDataException>();
         inner.Message.ShouldStartWith(expected: "RUN_DEFINITION_INVALID content/config/time.json");
         inner.Message.ShouldBe(expected: read.Message);
-        inner.InnerException?.Message.ShouldBe(expected: read.InnerException?.Message);
+        inner.InnerException.ShouldNotBeNull().Message.ShouldBe(
+                expected: read.InnerException.ShouldNotBeNull().Message);
     }
 
     /// <summary>The body is no body of a run, or it is packed in no known way.</summary>
@@ -386,14 +386,16 @@ public sealed class SaveFileTests
                 message: "RUN_DEFINITION_INVALID " + TimePath, shown: true, sound: true);
         Refused(file: Repacked(edit: body => body["run"].ShouldNotBeNull()["Version"] = 2),
                 message: "RUN_SNAPSHOT_VERSION_OR_CLOCK", shown: true, sound: true);
-        Refused(file: Repacked(edit: body => body["run"] = new JsonArray()), message: "", shown: true, sound: true);
+        Refused(file: Repacked(edit: body => body["run"] = new JsonArray()),
+                message: "The JSON value could not be converted", shown: true, sound: true);
         Refused(file: Repacked(edit: body => body["more"] = 1), message: "SAVED_RUN_BODY more", shown: true,
                 sound: true);
-        Refused(file: Rebuilt(packed: Packed(body: "no json"u8.ToArray()), limit: 7), message: "", shown: true,
-                sound: true);
+        Refused(file: Rebuilt(packed: Packed(body: "no json"u8.ToArray()), limit: 7),
+                message: "'no json' is an invalid JSON", shown: true, sound: true);
         byte[] broken = [.. Parts(file: Good).packed];
         broken.AsSpan(start: 0, length: 2).Clear();
-        Refused(file: Rebuilt(packed: broken, limit: 1000), message: "", shown: true, sound: true);
+        Refused(file: Rebuilt(packed: broken, limit: 1000),
+                message: "The archive entry was compressed", shown: true, sound: true);
     }
 
     /// <summary>E-18: a file without a byte has its own reason.</summary>
@@ -471,8 +473,13 @@ public sealed class SaveFileTests
                 customMessage: Rule);
         body["run"].ShouldNotBeNull()["Version"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: 3,
                 customMessage: Rule);
-        Files(body: body).Select(selector: member => member.Key).ShouldBe(expected: RunDocuments.Paths,
-                customMessage: Rule);
+        Files(body: body).Select(selector: member => member.Key["content/config/".Length..]).ShouldBe(expected:
+        [
+            "inventory.json", "survivors.json", "items.json", "run.json", "combat.json", "food-wildlife.json",
+            "time.json", "jobs.json", "map-sites.json", "structures.json", "towers.json", "buildings.json",
+            "zombies.json", "zombie-loot.json", "zombie-progression.json", "portals-assaults.json",
+            "session-save.json",
+        ], customMessage: Rule);
     }
 
     /// <summary>Gets a good file of an ordinary run after five seconds.</summary>

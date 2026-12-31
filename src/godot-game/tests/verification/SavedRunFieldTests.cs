@@ -21,7 +21,9 @@ public sealed class SavedRunFieldTests
 {
     /// <summary>
     /// Every kind of field of the run gets each wrong value. The save is then refused with the one kind of exception,
-    /// or it gives a run that goes on for a second. Most of the stash is left out, because it only repeats fields.
+    /// or it gives a run that goes on for a second. A run that opens and then fails in this second is a fault, also
+    /// with the exception of a refusal: the game would stand still. Most of the stash is left out, because it only
+    /// repeats fields.
     /// </summary>
     [Fact]
     public void SavedRun_EveryBrokenField_IsRefusedOrOpens()
@@ -119,12 +121,12 @@ public sealed class SavedRunFieldTests
             return "refused";
         }
 
+        FoundationSession opened;
         try
         {
-            RunResume.Open(saved: new SavedRun(documents: documents, settings: RunSettings.From(documents: documents),
-                    run: run), sessionId: "combat", playerId: "host", actorId: "actor", label: "Host")
-                    .Step(elapsedMilliseconds: 1000);
-            return "opened";
+            opened = RunResume.Open(saved: new SavedRun(documents: documents,
+                    settings: RunSettings.From(documents: documents), run: run), sessionId: "combat",
+                    playerId: "host", actorId: "actor", label: "Host");
         }
         catch (InvalidDataException)
         {
@@ -132,7 +134,17 @@ public sealed class SavedRunFieldTests
         }
         catch (Exception error)
         {
-            return name + ": " + error;
+            return name + ": open: " + error;
+        }
+
+        try
+        {
+            opened.Step(elapsedMilliseconds: 1000);
+            return "opened";
+        }
+        catch (Exception error)
+        {
+            return name + ": step: " + error;
         }
     }
 }

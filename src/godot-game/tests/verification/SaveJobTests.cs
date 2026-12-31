@@ -160,7 +160,8 @@ public sealed class SaveJobTests
         bench.Save();
         bench.Settle();
         bench.Store.Read(entry: bench.Service.Report.Last.ShouldNotBeNull()).ShouldNotBeNull();
-        bench.Service.Report.Last?.Header?.RunName.ShouldBe(expected: name[..kept]);
+        bench.Service.Report.Last.ShouldNotBeNull().Header.ShouldNotBeNull().RunName.ShouldBe(
+                expected: name[..kept]);
     }
 
     internal static RunPublication With(RunPublication root, ImmutableArray<InventoryItem> items)

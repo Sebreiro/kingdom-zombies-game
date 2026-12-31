@@ -79,7 +79,7 @@ public sealed class OldLayoutTests
     /// <summary>
     /// A camp with every job goes on for a day and a night in a game where the goods are larger, the stacks lower, and
     /// the stash and the containers smaller. No step throws, all gear and all money are still there, and a worker has
-    /// stored goods.
+    /// stored goods. Food goes down by one for each meal and wood never, so a loss in any step is seen. Both can grow.
     /// </summary>
     [Fact]
     public void OldLayout_OneCampDay_NeverStops()
@@ -105,7 +105,12 @@ public sealed class OldLayoutTests
         foreach (long step in CampCoherenceTests.Schedule(from: CampCoherenceTests.Elapsed(session: session),
                 to: 901_000))
         {
+            (int food, int wood) = (Food(session: session), Quantity(session: session, id: "IT-27"));
+            decimal? before = CampCoherenceTests.Elapsed(session: session);
             session.Step(elapsedMilliseconds: step);
+            int meals = session.Population.Survivors.Count(predicate: row => row.EatAt > before);
+            Food(session: session).ShouldBeGreaterThanOrEqualTo(expected: food - meals);
+            Quantity(session: session, id: "IT-27").ShouldBeGreaterThanOrEqualTo(expected: wood);
         }
 
         Gear(session: session).Intersect(second: gear).ShouldBe(expected: gear);
@@ -278,6 +283,12 @@ public sealed class OldLayoutTests
     {
         return [.. session.Inventory.Items.Where(predicate: item => session.Definitions.Items[item.DefinitionId]
                 .MaxStack == 1).Select(selector: item => item.Id).Order()];
+    }
+
+    private static int Food(FoundationSession session)
+    {
+        return session.Inventory.Items.Where(predicate: item => session.Definitions.Food.ContainsKey(
+                key: item.DefinitionId)).Sum(selector: item => item.Quantity);
     }
 
     private static int Quantity(FoundationSession session, string id)

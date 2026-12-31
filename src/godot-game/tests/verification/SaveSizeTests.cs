@@ -26,6 +26,43 @@ public sealed class SaveSizeTests
     }
 
     /// <summary>
+    /// Four times as many rows need about four times as long, and never close to sixteen times. This holds on every
+    /// computer, where the fixed limit of the other tests only fits a slow one. A computer that works beside the test
+    /// can stretch one measurement, so the best of three pairs counts.
+    /// </summary>
+    [Theory]
+    [InlineData("piles")]
+    [InlineData("dead")]
+    [InlineData("people")]
+    public void Load_FourTimesTheRows_IsNoSquare(string rows)
+    {
+        Action<JsonNode, int> add = rows switch
+        {
+            "piles" => AddPiles,
+            "dead" => AddDead,
+            _ => AddPeople,
+        };
+        byte[][] files = [.. new[] { Few, 4 * Few }.Select(selector: count => SaveFileTests.Rerun(
+                edit: run => add(arg1: run, arg2: count)))];
+        _ = SaveContainer.Read(file: files[0]);
+        double best = double.MaxValue;
+        for (int round = 0; round < 3 && best > MostGrowth; round++)
+        {
+            double[] times = [.. files.Select(selector: file =>
+            {
+                var watch = Stopwatch.StartNew();
+                _ = SaveContainer.Read(file: file);
+                return watch.Elapsed.TotalMilliseconds;
+            })];
+            best = Math.Min(val1: best, val2: times[1] / times[0]);
+            _output.WriteLine(message: string.Create(provider: CultureInfo.InvariantCulture,
+                    handler: $"{rows}: {times[0]:0} ms and {times[1]:0} ms"));
+        }
+
+        best.ShouldBeLessThanOrEqualTo(expected: MostGrowth);
+    }
+
+    /// <summary>
     /// A camp with 100,000 piles passes every check of a load and opens. Each tenth of them has a thing in it.
     /// </summary>
     [Fact]
@@ -86,6 +123,10 @@ public sealed class SaveSizeTests
     }
 
     private const int Rows = 100_000;
+    private const int Few = 10_000;
+
+    /// <summary>The middle between the growth of a line, 4, and the one of a square, 16.</summary>
+    private const double MostGrowth = 8;
 
     /// <summary>
     /// The most milliseconds of one of these. Each takes about a tenth of it, and took far longer while the checks

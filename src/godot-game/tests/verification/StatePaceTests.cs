@@ -180,7 +180,7 @@ public sealed class StatePaceTests
             Shown(guest: guest).ShouldBe(expected: step < 16 ? before : repeated);
         }
 
-        Sends(room: room, peer: 3).ShouldAllBe(elementPredicate: count => count == 1);
+        Sends(room: room, peer: 3).ShouldBe(expected: [.. Enumerable.Repeat(element: 1, count: 17)]);
         Sends(room: room, peer: 2).ShouldBe(expected: [.. Enumerable.Repeat(element: 1, count: 14), 2, 1]);
     }
 
@@ -206,7 +206,7 @@ public sealed class StatePaceTests
             Step(room: room);
         }
 
-        Sends(room: room, peer: 2).ShouldAllBe(elementPredicate: count => count == 1);
+        Sends(room: room, peer: 2).ShouldBe(expected: [.. Enumerable.Repeat(element: 1, count: 10)]);
     }
 
     /// <summary>
@@ -242,12 +242,17 @@ public sealed class StatePaceTests
         return guest.ReadRunRender().ShouldNotBeNull().Roster.Revision;
     }
 
-    /// <summary>Gets how often each world went to a guest, in the order of the worlds.</summary>
+    /// <summary>
+    /// Gets how often each world went to a guest, in the order of the worlds. Each time has all parts of the world.
+    /// </summary>
     private static int[] Sends(SurvivorsPublicationTests.Room room, int peer)
     {
         int parts = room.Host.Publisher.SharedParts;
-        return [.. room.HostPort.Sent.Where(predicate: row => row.Peer == peer && row.Envelope.Kind is "world-part")
-                .GroupBy(keySelector: row => row.Envelope.Revision).Select(selector: group => group.Count() / parts)];
+        int[] sent = [.. room.HostPort.Sent.Where(predicate: row => row.Peer == peer
+                && row.Envelope.Kind is "world-part").GroupBy(keySelector: row => row.Envelope.Revision).Select(
+                        selector: group => group.Count())];
+        sent.ShouldAllBe(elementPredicate: count => count % parts == 0);
+        return [.. sent.Select(selector: count => count / parts)];
     }
 
     /// <summary>Gets a host with two guests in a camp whose world is too large for one message.</summary>

@@ -217,8 +217,8 @@ public sealed class RunSettingsTests
         RunDocuments shipped = Shipped();
         string edited = Text(documents: With(documents: shipped, row: RunSetting.NightWaves, value: 200).Apply(
                 documents: shipped), path: StagesPath);
-        ConfigurationMutation.At(json: edited, path: "stages.0.regularPerPortal")?.ToJsonString().ShouldBe(
-                expected: "12");
+        ConfigurationMutation.At(json: edited, path: "stages.0.regularPerPortal").ShouldNotBeNull().ToJsonString()
+                .ShouldBe(expected: "12");
         for (int stage = 0; stage < 5; stage++)
         {
             string path = "stages." + stage + ".regularPerPortal";

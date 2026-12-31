@@ -172,7 +172,7 @@ public sealed class RunTurnTests
         if (saves > 0)
         {
             SaveStoreTests.RunId.ShouldBe(expected: bench.Service.Report.Last?.RunId);
-            bench.Service.Report.Last?.Header?.Day.ShouldBe(expected: 2);
+            bench.Service.Report.Last.ShouldNotBeNull().Header.ShouldNotBeNull().Day.ShouldBe(expected: 2);
         }
     }
 

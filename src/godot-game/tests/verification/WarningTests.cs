@@ -22,8 +22,9 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class WarningTests
 {
     /// <summary>
-    /// E-53: with master volume 0, and also with the sound muted, each warning shows. The test reads the same values as
-    /// the parts of the HUD that draw them.
+    /// E-53: each warning shows. The test reads the same values as the parts of the HUD that draw them. These parts
+    /// take no sound setting at all, so the volume 0 and the muted sound that the test sets cannot change its result.
+    /// They stand here to show the case, and nobody has looked at a window with them.
     /// </summary>
     [Theory]
     [InlineData("damage")]
