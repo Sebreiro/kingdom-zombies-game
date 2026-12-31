@@ -74,6 +74,10 @@ internal sealed class FoundationViewInbox
         return true;
     }
 
+    /// <summary>
+    /// Drops the views of a control that ended. The state with the new control can come before its first views, whose
+    /// revision may be lower, so only the last known revision of the old control is closed.
+    /// </summary>
     internal void ObservePublic(JsonElement world, long revision, string binding)
     {
         string actual = world.GetProperty(propertyName: "Actors").EnumerateArray().Where(predicate: actor =>
@@ -84,7 +88,7 @@ internal sealed class FoundationViewInbox
         if (Views.TryGetValue(key: "status", value: out FoundationRunView? status) && revision >= status.Revision
                 && !StringComparer.Ordinal.Equals(x: actual, y: Text(value: status.Header, name: "SurvivorId")))
         {
-            _controlFence = Math.Max(val1: _controlFence, val2: revision);
+            _controlFence = Math.Max(val1: _controlFence, val2: status.Revision + 1);
             ClearScope(scope: "status", serial: Floor(scope: "status"));
             ClearScope(scope: "nearby", serial: Floor(scope: "nearby"));
             ClearScope(scope: "own", serial: Floor(scope: "own"));
