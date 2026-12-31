@@ -425,6 +425,8 @@ test('a view needs its texts and one button of each name that can be pressed', (
   assert.equal(fault(draw => { draw.controls.push({...control(draw, 'Load/Back'), path: 'Load/Other/Back'}); }),
     'load has 2 buttons Back');
   assert.match(fault(draw => { control(draw, 'Load/Back').disabled = true; }), /^Load\/Back is disabled/);
+  assert.equal(fault(draw => { control(draw, 'Load/Back').text = ' '; }, {texts: ['load.title']}),
+    'Load/Back has no text');
 });
 
 test('the picture of the large window shows the same units, only larger', () => {

@@ -61,14 +61,14 @@ const views = [
       'menu.settings.title', 'menu.settings.note', 'menu.run.sound', 'menu.run.picture', 'menu.run.controls',
       'menu.back', 'menu.keys.back'
     ]},
-  {surface: 'Main menu', name: 'sound', layer: paths.runMenu, open: menuPage('Settings', 'Sound'), buttons: ['Back'],
-    texts: [
+  {surface: 'Main menu', name: 'sound', layer: paths.runMenu, open: menuPage('Settings', 'Sound'),
+    buttons: ['Mute', 'Reset', 'Back'], texts: [
       'menu.sound.title', 'menu.sound.note', 'menu.sound.master', 'menu.sound.effects', 'menu.sound.ambience',
-      'menu.sound.music', 'menu.sound.mute-off', 'menu.reset', 'menu.keys.sound'
+      'menu.sound.music', 'menu.sound.mute-off', 'menu.reset', 'menu.back', 'menu.keys.sound'
     ], close: back('leaves the page Sound')},
   {surface: 'Main menu', name: 'picture', layer: paths.runMenu, open: menuPage('Settings', 'Picture'),
-    buttons: ['Back'], texts: [
-      'menu.picture.title', 'menu.picture.note', 'menu.picture.blood-on', 'menu.picture.shock-on',
+    buttons: ['Blood', 'Shock', 'Back'], texts: [
+      'menu.picture.title', 'menu.picture.note', 'menu.picture.blood-on', 'menu.picture.shock-on', 'menu.back',
       'menu.keys.picture'
     ], close: back('leaves the page Picture')},
   {surface: 'Main menu', name: 'controls', layer: paths.runMenu, open: menuPage('Settings', 'Controls'), buttons: [],
@@ -323,7 +323,10 @@ const layersOf = view => [view.layer, view.behind ?? []].flat();
 const buttonOf = (draw, view, name) => layersOf(view).flatMap(layer => visible(draw).filter(entry =>
   entry.interactive && window.belongs(layer)(entry) && run.named(name)(entry)));
 
-/** Null when each text of a view shows and each of its buttons can be pressed. */
+/** The fields that a player fills in. Every other named control needs a text. */
+const fields = ['Name', 'Address'];
+
+/** Null when each text of a view shows and each of its buttons has a text and can be pressed. */
 function viewFault(draw, view, rows) {
   const layers = [view.layer].flat();
   const silent = view.texts.find(id => !layers.some(layer => says(draw, layer, id, rows) === null));
@@ -331,6 +334,7 @@ function viewFault(draw, view, rows) {
   for (const name of view.buttons) {
     const [button, ...others] = buttonOf(draw, view, name);
     if (!button || others.length) return view.name + ' has ' + (others.length + !!button) + ' buttons ' + name;
+    if (!fields.includes(name) && !button.text?.trim()) return button.path + ' has no text';
     const fault = campaign.reachable(draw, [button.path]);
     if (fault) return fault;
   }

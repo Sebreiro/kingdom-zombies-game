@@ -143,7 +143,7 @@ internal sealed class RunMenuPanel : IDisposable
         {
             foreach (RunMenuEntry entry in model.Entries)
             {
-                Write(entry: entry, text: Words.Entry(entry: entry, page: page, role: role,
+                Write(page: Shared(page: page), entry: entry, text: Words.Entry(entry: entry, page: page, role: role,
                         on: model.Picture.Current.Of(entry: entry) ?? sound.Current.Muted), sound: sound.Current,
                         focused: entry == model.Focused);
             }
@@ -179,7 +179,7 @@ internal sealed class RunMenuPanel : IDisposable
     private readonly Label _note;
     private readonly Label _keys;
     private readonly Dictionary<RunMenuPage, Control> _groups = [];
-    private readonly Dictionary<RunMenuEntry, Control> _controls = [];
+    private readonly Dictionary<(RunMenuPage page, RunMenuEntry entry), Control> _controls = [];
     private readonly Dictionary<RunMenuEntry, (Panel focus, Label name, Label percent)> _rows = [];
 
     /// <summary>Gets the texts of the pages.</summary>
@@ -209,7 +209,8 @@ internal sealed class RunMenuPanel : IDisposable
             RunMenuPage.Saving or RunMenuPage.ExitFailed => _exitPane.Target(model: model),
             RunMenuPage.Main or RunMenuPage.Settings when _mainPane.Owns(entry: model.Focused) =>
                 _mainPane.Target(entry: model.Focused),
-            _ => _controls[model.Focused],
+            { } page => _controls[(Shared(page: page), model.Focused)],
+            null => _overlay,
         };
     }
 
@@ -320,18 +321,18 @@ internal sealed class RunMenuPanel : IDisposable
         {
             if (RunMenuModel.BusOf(entry: entry) is { } bus)
             {
-                AddSlider(parent: group, entry: entry, bus: bus);
+                AddSlider(parent: group, page: page, entry: entry, bus: bus);
             }
             else
             {
-                AddButton(parent: group, entry: entry);
+                AddButton(parent: group, page: page, entry: entry);
             }
         }
 
         return group;
     }
 
-    private void AddButton(Control parent, RunMenuEntry entry)
+    private void AddButton(Control parent, RunMenuPage page, RunMenuEntry entry)
     {
         _gateway.RequireThread();
         var button = new Button
@@ -341,13 +342,13 @@ internal sealed class RunMenuPanel : IDisposable
         };
         button.Pressed += () => _use(obj: entry);
         parent.AddChild(node: button);
-        Follow(control: button, entry: entry);
+        Follow(control: button, page: page, entry: entry);
     }
 
     /// <summary>
     /// Adds one volume row. A slider has no focus style of its own, so the row shows the focus frame of the buttons.
     /// </summary>
-    private void AddSlider(Control parent, RunMenuEntry entry, SoundBus bus)
+    private void AddSlider(Control parent, RunMenuPage page, RunMenuEntry entry, SoundBus bus)
     {
         _gateway.RequireThread();
         var frame = new MarginContainer { Name = entry + "Row" };
@@ -392,7 +393,7 @@ internal sealed class RunMenuPanel : IDisposable
         row.AddChild(node: percent);
         _rows[entry] = (ring, name, percent);
         frame.MouseEntered += () => _focus(arg1: entry, arg2: true);
-        Follow(control: slider, entry: entry);
+        Follow(control: slider, page: page, entry: entry);
     }
 
     /// <summary>Builds one part of a slider's bar: the empty track with its outline or the filled part.</summary>
@@ -424,25 +425,26 @@ internal sealed class RunMenuPanel : IDisposable
         };
     }
 
-    private void Follow(Control control, RunMenuEntry entry)
+    /// <summary>Keeps the control of an entry for its page. Two pages can have the same entry.</summary>
+    private void Follow(Control control, RunMenuPage page, RunMenuEntry entry)
     {
         _gateway.RequireThread();
-        _controls[entry] = control;
+        _controls.Add(key: (page, entry), value: control);
         control.MouseEntered += () => _focus(arg1: entry, arg2: true);
         control.FocusEntered += () => _focus(arg1: entry, arg2: false);
     }
 
-    private void Write(RunMenuEntry entry, string text, SoundVolumes sound, bool focused)
+    private void Write(RunMenuPage page, RunMenuEntry entry, string text, SoundVolumes sound, bool focused)
     {
         _gateway.RequireThread();
-        if (_controls[entry] is Button button)
+        if (_controls[(page, entry)] is Button button)
         {
             button.Text = text;
             return;
         }
 
         (Panel ring, Label name, Label percent) = _rows[entry];
-        if (RunMenuModel.BusOf(entry: entry) is not { } bus || _controls[entry] is not HSlider slider)
+        if (RunMenuModel.BusOf(entry: entry) is not { } bus || _controls[(page, entry)] is not HSlider slider)
         {
             return;
         }
