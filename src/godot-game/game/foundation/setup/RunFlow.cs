@@ -88,7 +88,7 @@ internal sealed class RunFlow
     /// <summary>Gets whether a press of the mouse still belongs to a screen that is gone.</summary>
     internal bool IsOldClick(bool second)
     {
-        return _click.IsOld(shown: Shown, second: second);
+        return _click.IsOld(shown: Shown, second: second, now: _tools.Runtime.NowMilliseconds);
     }
 
     /// <summary>Opens the settings of a new run. Start there begins it.</summary>
@@ -311,7 +311,7 @@ internal sealed class RunFlow
 
         Screens.Draw();
         Home.Refresh();
-        _click.See(shown: Shown);
+        _click.See(shown: Shown, now: _tools.Runtime.NowMilliseconds);
         Advertise();
         _tools.Diagnostics.Persistence ??= Describe;
         _turn.Raise();

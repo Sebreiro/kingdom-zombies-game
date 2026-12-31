@@ -1093,10 +1093,13 @@ async function clickOn(state, peer, control) {
 }
 
 // The second press of a double click whose first press has just opened another screen. `control` is what lies there now.
-// The next records show what it did.
-async function pressAgain(state, peer, control) {
-  for (const pressed of [true, false]) {
-    await inject(state, peer, {action: 'click-control', control, pressed, double: pressed});
+// The next records show what it did. More presses can follow at once: `marks` says for each one whether the system calls
+// it a second one. It calls the third press of quick clicks a first one again.
+async function pressAgain(state, peer, control, marks = [true]) {
+  for (const second of marks) {
+    for (const pressed of [true, false]) {
+      await inject(state, peer, {action: 'click-control', control, pressed, double: pressed && second});
+    }
   }
   const {frame} = newest(peer);
   return seen(state, peer, row => row.frame > frame + 5, 'frames after a second press on ' + control);

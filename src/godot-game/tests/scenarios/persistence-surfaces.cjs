@@ -323,7 +323,9 @@ async function exitFailed(state, peer, take) {
   return exits.withBrokenFolder(session.savesOf(state, 'solo'), async () => {
     await reach(steps.Up, now => now.Focused === 'Confirm', 'the button that leaves');
     await reach(Enter, now => now.Page === 'ExitFailed', 'the page after a failed save');
+    const isOpen = exits.mouseWaits();
     const picture = await take('exit-failed', page('ExitFailed'));
+    await after(peer, isOpen, 'the choices take the mouse', 0);
     await run.choose(state, peer, run.named('ReturnToPlay'));
     await after(peer, record => !record.runMenu.Open && !!record.survivors, 'play goes on', 0);
     return [picture];

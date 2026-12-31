@@ -1441,3 +1441,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** call it again; remove it
 - **Chosen:** remove it. No check got lost. Commit `c993ea07` of the quick task 261218-h68 removed its callers on purpose, together with the asset runner that was tied to one commit, and left this function behind. No test used it. `export.portability` makes and checks the two launches itself, with `launchedApart`. U-157 names "the check of the receipt". That was this function, so that sentence has no object any more
 - **Follow-up:** none
+
+## U-162: The choices after a failed exit save take no press of the mouse for half a second
+
+- **Step:** execute 09-22, task 3, round 4
+- **Kind:** design. It extends U-159
+- **Question or problem:** The system calls the third press of quick clicks a first one again, so it always counted. After a failed exit save it could choose "Leave without saving" (4-01). A click out of impatience while "Saving" shows can do the same
+- **Options:** swallow each press that comes within 500 ms after a swallowed one, on every screen (the first idea of the orchestrator); let only this page wait for 500 ms after it shows, as the review proposed; accept it
+- **Chosen:** the second. It is smaller and safer than the first. The first one would go on for as long as the player clicks quickly, so after a panel closed it could swallow every quick blow of a fight. It would also miss the click out of impatience, because the press before that one counted. This page is the only place where a wrong click can lose the run. The defeat screen waits for the same 500 ms. On every other screen a press that is no second one still counts at once. The keyboard does not wait, because the focus starts on "Retry save". The caller gives the time, so `ScreenClick` still has no clock
+- **Follow-up:** two rows with a window click "Return to play" on this page. They wait for the half second now. They run in 09-23
+
+## U-163: A key or the network between two clicks can take the second click, and this is accepted
+
+- **Step:** execute 09-22, task 3, round 4
+- **Kind:** an accepted case. It makes U-159 exact
+- **Question or problem:** U-159 says that no single click is lost. When a key opens or closes a panel between two quick clicks at one place, the system calls the second click the second press of a double click, and it reaches nothing (4-02). In a fight this costs one blow. The same happens when the network closes a panel
+- **Options:** let a key press that changes the screen clear the mark; accept it
+- **Chosen:** accept it. It needs two clicks at the same place within the double click time and a key between them, and it costs one click. The next click counts at once. To clear the mark, the game would have to know whether the key or the click before it brought the screen. A wrong answer opens the way to the faults 3-01 and 3-02 again, and those cost more. The comment of `ScreenClick` names the case now
+- **Follow-up:** none

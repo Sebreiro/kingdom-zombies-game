@@ -820,6 +820,7 @@ The card, its theme and its rules stay. The main page gets one entry and the hos
 Buttons after a failure, in order: **Retry save** (focus), **Return to play**, **Leave without saving**.
 
 - Retry shows the saving step again and can be used any number of times (E-07).
+- The three buttons take no click for the first 500 ms, so quick clicks on the button before them choose nothing (U-162). The keyboard does not wait.
 - Return to play closes the menu. Escape does the same.
 - Leave without saving goes on with what the player wanted: main menu or quit. It asks nothing more.
 - Guests stay connected until the save has succeeded or the host chose to leave without saving (E-08).

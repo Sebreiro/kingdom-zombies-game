@@ -21,6 +21,8 @@ const allowanceMs = 60_000;
 // How long a save is held and how long the choices show, in real time and on the clock of the run.
 const WaitMs = 1000;
 const PlayMs = 2000;
+// How long the choices after a failed exit save take no press of the mouse. The keyboard does not wait.
+const GuardMs = 500;
 const {down, enter} = session.keys;
 const exitFile = /-exit\.kzsave$/;
 
@@ -140,6 +142,12 @@ async function choose(state, peer, entry) {
 const failed = (state, peer, number) => session.seen(state, peer, row => exitIs('Failed')(row)
   && isPage('ExitFailed')(row) && row.persistence.Save.Number > number, 'the choices after a failed exit save');
 
+// Tells when the choices take the mouse. Ask for it when they show.
+function mouseWaits() {
+  const from = Date.now();
+  return () => Date.now() - from > GuardMs;
+}
+
 // Leaves with a save folder that cannot be made, and looks at the run while the choices show.
 async function leaveBroken(state, peer, kept) {
   const {Number: number} = session.newest(peer).persistence.Save;
@@ -240,9 +248,10 @@ async function leaveBehindASave(state, peer, folder) {
   }
 }
 
-// Double clicks the button that leaves, and then the one that tries again, while the save folder is broken. The second
-// press comes when the choices show, and one of them can lie below the pointer. It reaches nothing, and the next click
-// counts.
+// Presses three times at once, first the button that leaves and then the one that tries again, while the save folder is
+// broken. The second and the third press come when the choices show, and one of them can lie below the pointer. They
+// reach nothing, and a click after half a second counts. Every choice gets a second press. Only Retry gets the third one:
+// on a busy PC it can come after the half second, and then the same page shows again and the row tries once more.
 async function doubleClicks(state, peer, folder) {
   const button = name => 'RunMenu/Center/Card/Backing/Column/' + name;
   await withBrokenFolder(folder, async () => {
@@ -250,12 +259,20 @@ async function doubleClicks(state, peer, folder) {
     for (const name of ['LeavePage/Confirm', 'ExitPage/Retry']) {
       const {Number: number} = session.newest(peer).persistence.Save;
       await campaign.clickOn(state, peer, button(name));
-      const {persistence: {Save}} = await failed(state, peer, number);
+      let {persistence: {Save}} = await failed(state, peer, number);
+      for (let tries = 1; ; tries++) {
+        const third = await campaign.pressAgain(state, peer, button('ExitPage/Retry'), [true, false]);
+        if (third.persistence.Save.Number === Save.Number) break;
+        assert(tries < 3, 'a third press after ' + name + ' chose Retry');
+        ({persistence: {Save}} = await failed(state, peer, Save.Number));
+      }
+      const isOpen = mouseWaits();
       for (const choice of ['LeaveUnsaved', 'ReturnToPlay', 'Retry']) {
         const row = await campaign.pressAgain(state, peer, button('ExitPage/' + choice));
         assert.deepEqual([row.ready, row.persistence.Exit.State, row.persistence.Save.Number, row.runMenu.Page],
           [true, 'Failed', Save.Number, 'ExitFailed'], 'a double click on ' + name + ' chose ' + choice);
       }
+      await session.seen(state, peer, isOpen, 'the choices take the mouse');
     }
     await campaign.clickOn(state, peer, button('ExitPage/ReturnToPlay'));
     await session.seen(state, peer, row => !row.runMenu.Open && row.persistence.Exit.State === 'Idle',
@@ -387,4 +404,4 @@ async function run(state) {
     failures: sample.failures, closed: brief(closed), alone: elapsedOf(alone), defeats});
 }
 
-module.exports = {run, allowanceMs, waysOut, tell, answered, release, withBrokenFolder};
+module.exports = {run, allowanceMs, waysOut, tell, answered, release, withBrokenFolder, mouseWaits};

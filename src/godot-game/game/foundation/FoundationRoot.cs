@@ -234,7 +234,7 @@ public sealed partial class FoundationRoot : Control
 
     /// <summary>
     /// Gets whether an input is lost, because the player is on the way out of a run or because it is the second press
-    /// of a double click whose first one belonged to another screen.
+    /// of a double click whose first one belonged to another screen, see <see cref="ScreenClick"/>.
     /// </summary>
     private static bool Holds(RunFlow flow, InputEvent input)
     {

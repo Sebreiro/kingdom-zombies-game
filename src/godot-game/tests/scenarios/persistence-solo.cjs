@@ -269,9 +269,11 @@ async function loadAndFail(state, peer, {folder, own, runId}) {
   const failed = await exits.withBrokenFolder(folder, async () => {
     await askToLeave(state, peer);
     await after(peer, page('ExitFailed'), 'the page after a failed save', 0);
+    const isOpen = exits.mouseWaits();
     const picture = await shot(state, peer, 'screens-exit-failed', (record, draw) => page('ExitFailed')(record)
       && ['Retry', 'ReturnToPlay', 'LeaveUnsaved'].every(name => visible(draw).some(run.named(name)))
       && shows(draw, paths.runMenu));
+    await after(peer, isOpen, 'the choices take the mouse', 0);
     await run.choose(state, peer, run.named('ReturnToPlay'));
     await after(peer, record => !record.runMenu.Open && !!record.survivors, 'play goes on', 0);
     return picture;
