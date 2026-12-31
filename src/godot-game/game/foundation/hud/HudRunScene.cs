@@ -90,7 +90,7 @@ internal sealed class HudRunScene : IDisposable
                 && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now)
                 ? HudNotices.For(kind: vitals.kind, status: vitals.status) : null;
         PaneVitals.UpdateVitals(state: next, note: moving, pulse: _flash.Strength(now: now));
-        Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
+        HudPaneHint.Put(hint: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock(), gateway: _gateway);
         PaneCover.UpdateCover(state: next);
         (long epoch, long at, string kind, string status, string? hand)? action = coordinator.ActionHudFeedback
                 is { } refused && Active(epoch: refused.epoch, at: refused.at, state: next, now: now) ? refused : null;
@@ -277,7 +277,7 @@ internal sealed class HudRunScene : IDisposable
         _sprintUntil = 0;
         _previousSprint = "";
         PaneVitals.ShowParts(living: false);
-        Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
+        HudPaneHint.Put(hint: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock(), gateway: _gateway);
         if (_panel is not null)
         {
             _panel.Visible = true;

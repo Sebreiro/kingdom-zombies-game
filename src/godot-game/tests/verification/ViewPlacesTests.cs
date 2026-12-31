@@ -157,6 +157,17 @@ public sealed class ViewPlacesTests
         ViewPlaces.BelowHint(top: 68, bottom: 165, gone: gone).ShouldBe(expected: expected);
     }
 
+    /// <summary>The hint gets only whole lines, and the last one ends in the room above the action row.</summary>
+    [Theory]
+    [InlineData(550, 23)]
+    [InlineData(547, 23)]
+    [InlineData(546, 22)]
+    [InlineData(10, 1)]
+    public void HintLines_GivenRoom_AreWholeLines(float room, int expected)
+    {
+        ViewPlaces.HintLines(room: room, line: 19, gap: 5).ShouldBe(expected: expected);
+    }
+
     /// <summary>One line has the delivered box. A second line makes the box higher, so no text touches the frame.
     /// </summary>
     [Theory]

@@ -26,8 +26,7 @@ internal sealed class HintSpace
     {
         _context.Gateway.RequireThread();
         Control hint = _context.Root.GetNode<Control>(path: "Hint");
-        double? edge = hint.Visible ? hint.GetRect().End.Y
-                : Taken ? hint.Position.Y + hint.GetCombinedMinimumSize().Y : null;
+        double? edge = hint.Visible || Taken ? hint.GetRect().End.Y : null;
         Taken = ViewPlaces.HintGivesWay(hint: edge, height: height, floor: floor);
         if (Taken)
         {

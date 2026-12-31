@@ -58,6 +58,15 @@ internal static class ViewPlaces
         return hint + HintClearance + height > floor;
     }
 
+    /// <summary>Gets how many lines of the hint fit into the room for its text.</summary>
+    /// <param name="room">The height for the text.</param>
+    /// <param name="line">The height of one line.</param>
+    /// <param name="gap">The room between two lines.</param>
+    internal static int HintLines(float room, float line, float gap)
+    {
+        return Math.Max(val1: 1, val2: (int)((room + gap) / (line + gap)));
+    }
+
     /// <summary>
     /// Gets where the message about the control begins: 8 px below the hint, or at its upper edge while the hint gives
     /// its place to a surface. The message is wider than the hint, so it never begins above the end of the values.
