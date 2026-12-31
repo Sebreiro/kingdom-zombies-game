@@ -48,17 +48,16 @@ internal sealed class SetupForm
 
     /// <summary>
     /// Gets the name that a new run has at first. The name of a profile is shortened when the whole would be too long,
-    /// and never inside a character.
+    /// and never inside a character. A catalog whose own words are too long gives a name that ends early.
     /// </summary>
     internal static string DefaultName(FoundationCampCopy copy, string profile)
     {
         const string Id = "run-settings.name.default";
         string rest = copy.Format(id: Id, arguments: [CampCopyArgument.Label(name: "name", value: "")]);
-        string name = profile.Trim();
-        int[] cuts = [.. StringInfo.ParseCombiningCharacters(str: name), name.Length];
-        int end = cuts.Take(count: LongestName - Length(text: rest) + 1).Last(predicate: cut =>
-                cut <= LongestWire - rest.Length);
-        return copy.Format(id: Id, arguments: [CampCopyArgument.Label(name: "name", value: name[..end])]);
+        string name = Cut(text: profile.Trim(), most: LongestName - Length(text: rest),
+                wire: LongestWire - rest.Length);
+        return Cut(text: copy.Format(id: Id, arguments: [CampCopyArgument.Label(name: "name", value: name)]),
+                most: LongestName, wire: LongestWire).TrimEnd();
     }
 
     /// <summary>Counts the characters of a text as a player sees them.</summary>
@@ -166,6 +165,14 @@ internal sealed class SetupForm
 
     /// <summary>What is wrong with the present values. Judging reads all files again, so it is done once.</summary>
     private ImmutableArray<(SetupFocus field, DefinitionFault fault)> _faults;
+
+    /// <summary>Gets the beginning of a text with at most so many characters and so many UTF-16 units.</summary>
+    private static string Cut(string text, int most, int wire)
+    {
+        int[] cuts = [0, .. StringInfo.ParseCombiningCharacters(str: text).Skip(count: 1), text.Length];
+        return text[..cuts.Take(count: Math.Max(val1: most, val2: 0) + 1).Last(predicate: cut =>
+                cut <= Math.Max(val1: wire, val2: 0))];
+    }
 
     private static decimal? Number(string text)
     {

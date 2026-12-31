@@ -64,10 +64,10 @@ internal static class CampWindowChrome
     }
 
     /// <summary>
-    /// Shares the space between the tabs. A tab that needs no more than its equal part keeps its width, and the wider
-    /// ones share what is left in whole pixels. When all tabs fit, each keeps its width.
+    /// Shares the space between controls of a row. One that needs no more than its equal part keeps its width, and the
+    /// wider ones share what is left in whole pixels. When all fit, each keeps its width.
     /// </summary>
-    private static ImmutableArray<float> Share(float available, ImmutableArray<float> widths)
+    internal static ImmutableArray<float> Share(float available, ImmutableArray<float> widths)
     {
         float[] shared = [.. widths];
         float rest = Math.Max(val1: available, val2: 0);

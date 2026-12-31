@@ -71,7 +71,8 @@ internal sealed class OutcomeCard : IDisposable
         }
 
         int left = ViewPlaces.CardLeft(width: (int)_surface.Size.X, view: frame.View, spectator: _spectator);
-        _surface.Position = new Vector2(x: left, y: Top(right: left + (int)_surface.Size.X));
+        _surface.Position = new Vector2(x: left, y: Top(right: left + (int)_surface.Size.X,
+                lowest: (int)(frame.View.height - _surface.Size.Y)));
         _surface.Show();
         _context.KeepInFront(surface: _surface);
     }
@@ -146,13 +147,13 @@ internal sealed class OutcomeCard : IDisposable
     }
 
     /// <summary>Reads the lower edges above the card in each frame, because the hint and the notice move.</summary>
-    private int Top(int right)
+    private int Top(int right, int lowest)
     {
         _context.Gateway.RequireThread();
         Control roster = _context.Root.GetNode<Control>(path: "Roster");
         return OutcomeLayout.CardTop(right: right, hint: Bottom(name: "Hint"), notice: Bottom(
                 name: "ControlTransferred"), roster: Bottom(name: "Roster") is { } bottom
-                        ? (roster.Position.X - RosterMargin, bottom + RosterMargin) : null);
+                        ? (roster.Position.X - RosterMargin, bottom + RosterMargin) : null, lowest: lowest);
     }
 
     /// <summary>Gets the lower edge of a shown child of the scene root; a hidden or transparent one has none.</summary>

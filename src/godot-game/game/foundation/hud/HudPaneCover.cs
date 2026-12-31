@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
@@ -127,6 +128,7 @@ internal sealed class HudPaneCover
     }
 
     private const float TextHeight = 22;
+    private const float TitleGap = 8;
     /// <summary>The top of a bar inside its meter, and its height.</summary>
     private const float BarTop = 26;
     private const float BarHeight = 6;
@@ -228,6 +230,8 @@ internal sealed class HudPaneCover
         meter.Box.SelfModulate = covered ? Colors.Transparent : Colors.White;
         meter.Title.Visible = covered;
         meter.Bar.Visible = covered;
+        meter.Value.TextOverrunBehavior = covered ? TextServer.OverrunBehavior.TrimEllipsis
+                : TextServer.OverrunBehavior.NoTrimming;
         _owner.Place(control: meter.Bar, at: new Rect2(x: 0, y: BarTop, width: meter.Box.Size.X, height: BarHeight));
         if (meter.Box.GetNodeOrNull<Control>(path: "Fill") is { } fill)
         {
@@ -246,6 +250,7 @@ internal sealed class HudPaneCover
         _gateway.RequireThread();
         Label name = _owner.Text(parent: box, name: "Title", at: default);
         name.ThemeTypeVariation = "QuietLabel";
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         name.Text = _copy.Text(id: title);
         name.Visible = false;
         var bar = new Control { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
@@ -267,7 +272,8 @@ internal sealed class HudPaneCover
     }
 
     /// <summary>
-    /// Sets the bar and puts the name at the left and the value at the right end, each only as wide as its text.
+    /// Sets the bar and puts the name at the left and the value at the right end. They share
+    /// the room when both do not fit, and what is too long is cut with an ellipsis.
     /// </summary>
     private void Fit(CoverMeter? meter, float fraction)
     {
@@ -277,13 +283,23 @@ internal sealed class HudPaneCover
             return;
         }
 
-        _owner.Place(control: meter.Title, at: new Rect2(x: 0, y: 0,
-                width: meter.Title.GetCombinedMinimumSize().X, height: TextHeight));
-        float width = meter.Value.GetCombinedMinimumSize().X;
+        float room = meter.Box.Size.X - TitleGap;
+        ImmutableArray<float> widths = CampWindowChrome.Share(available: room,
+                widths: [Need(label: meter.Title), Need(label: meter.Value)]);
+        float width = widths[1];
+        _owner.Place(control: meter.Title, at: new Rect2(x: 0, y: 0, width: widths[0], height: TextHeight));
         _owner.Place(control: meter.Value, at: new Rect2(x: meter.Box.Size.X - width, y: 0, width: width,
                 height: TextHeight));
         meter.Fraction = fraction;
         meter.Bar.QueueRedraw();
+    }
+
+    /// <summary>Gets the width of a text on one line, also of one that is cut now.</summary>
+    private float Need(Label label)
+    {
+        _gateway.RequireThread();
+        return MathF.Ceiling(x: label.GetThemeFont(name: "font").GetStringSize(text: label.Text,
+                fontSize: label.GetThemeFontSize(name: "font_size")).X);
     }
 
     private Rect2 Frame(Control control)

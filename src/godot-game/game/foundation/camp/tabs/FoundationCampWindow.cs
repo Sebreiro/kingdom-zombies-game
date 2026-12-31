@@ -7,6 +7,7 @@ using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -356,6 +357,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         string close = _copy.Text(id: Model.CloseCopy);
         Button closeCamp = _layout.ButtonAt(parent: parent, name: "CloseCamp", text: close,
                 at: row with { Width = 0 }, action: CloseFromHeader);
+        RowLimit.Apply(control: closeCamp, width: frames.CloseRoom, gateway: _gateway);
         ImmutableArray<float>.Builder widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
         foreach (Button tab in tabs)
         {

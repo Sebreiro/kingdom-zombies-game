@@ -48,6 +48,7 @@ internal sealed class MenuHomePane
         }
 
         StartLook.Fill(button: root.GetNode<Button>(path: "Menu/" + First), gateway: gateway);
+        MenuLongText.Arrange(menu: root.GetNode<Control>(path: "Menu"), gateway: gateway);
     }
 
     /// <summary>Gets the message below the entries, or an empty text while none shows.</summary>

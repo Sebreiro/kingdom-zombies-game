@@ -194,6 +194,8 @@ public sealed class OutcomeCardTests
         OutcomeLayout.CardTop(right: 856, hint: 157, notice: null, roster: null).ShouldBe(expected: 165);
         OutcomeLayout.CardTop(right: 1072, hint: null, notice: null, roster: (932, 172)).ShouldBe(expected: 180);
         OutcomeLayout.CardTop(right: 928, hint: null, notice: null, roster: (932, 172)).ShouldBe(expected: 160);
+        OutcomeLayout.CardTop(right: 856, hint: 445, notice: null, roster: null, lowest: 416).ShouldBe(expected: 416);
+        OutcomeLayout.CardTop(right: 856, hint: 133, notice: null, roster: null, lowest: 416).ShouldBe(expected: 160);
     }
 
     /// <summary>While the notice of a transferred control shows, the card starts 8 px below it and then goes back.

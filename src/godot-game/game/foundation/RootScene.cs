@@ -106,6 +106,9 @@ internal sealed class RootScene : IDisposable
     /// <summary>Gets the shown page of the run menu, or null while it is closed.</summary>
     internal RunMenuPage? MenuPage => _runMenu.Page;
 
+    /// <summary>Gets the first lines of the world hint, which name the keys.</summary>
+    internal string WorldHint => _names.WorldHint;
+
     /// <summary>Gets the open notices of the run.</summary>
     internal NoticeLedger Notices => _campaign.Notices.Ledger;
 
@@ -166,7 +169,7 @@ internal sealed class RootScene : IDisposable
             long now)
     {
         FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId, hosting: hosting,
-                instructions: _names.WorldHint, copy: Copy, gateway: _gateway);
+                copy: Copy, gateway: _gateway);
         string? local = _spectator.State.CanDrive ? control?.survivorId : null;
         _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
                 viewportWidth: viewportWidth);

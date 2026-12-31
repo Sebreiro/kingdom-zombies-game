@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Setup;
 using Shouldly;
 using Xunit;
 using static KingdomZombies.Verification.Tests.PersistenceCopyTable;
@@ -33,6 +34,23 @@ public sealed class PersistenceCopyTests
             Shown(copy: english, id: id, arguments: arguments).ShouldBe(expected: expected, customMessage: id);
             Shown(copy: expanded, id: id, arguments: arguments).ShouldBe(expected: Long(text: expected),
                     customMessage: id);
+        }
+    }
+
+    /// <summary>A new run has a name that Start takes, also when the words of a catalog leave no room for a player. The
+    /// long catalog has more than 40 characters around the name.</summary>
+    [Theory]
+    [InlineData("en.json", "TXT-01")]
+    [InlineData("expanded.json", "TXT-02")]
+    public void DefaultName_OfEachCatalog_IsShortEnough(string file, string catalogId)
+    {
+        FoundationCampCopy copy = Copy(file: file, catalogId: catalogId);
+        foreach (string profile in new[] { "", "Player 1", new string(c: 'W', count: 40), new string(c: '\u68ee',
+                count: 40) })
+        {
+            string name = SetupForm.DefaultName(copy: copy, profile: profile);
+            SetupForm.Length(text: name).ShouldBeInRange(from: 1, to: 40, customMessage: file + " " + profile);
+            name.ShouldBe(expected: name.Trim());
         }
     }
 

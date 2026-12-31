@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -66,6 +67,7 @@ internal sealed class InventoryPaneNearby
                 text: _layout.Texts.Text(id: "inventory.page.next"), at: start,
                 action: () => change(obj: page + 1));
         next.Disabled = page >= pages;
+        RowLimit.Share(controls: [back, count, next], room: row.Width, gateway: _gateway);
         _layout.Flow(left: row.X, top: row.Y, height: row.Height, controls: [back, count]);
         _layout.Flow(left: row.X + row.Width - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),
                 top: row.Y, height: row.Height, controls: [next]);

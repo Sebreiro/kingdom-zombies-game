@@ -150,8 +150,7 @@ internal sealed class RunMenuControlsPane
         {
             Button button = AddButton(parent: row, spot: new ControlsPageSpot(action: action, field: field),
                     size: new Vector2(x: FieldWidth, y: FieldHeight));
-            button.ClipText = true;
-            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
     }
 

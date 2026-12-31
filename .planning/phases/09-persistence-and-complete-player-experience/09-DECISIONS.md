@@ -1135,3 +1135,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** add Dismiss to every notice; leave the click out; make a save fail while the menu is closed
 - **Chosen:** the last one. The row holds the save at the stop `whole`, closes the menu, puts a file in the place of the save folder and lets the save go on. The notice shows with Dismiss, and one click takes it away. The picture of the good save is taken too.
 - **Follow-up:** none
+
+## U-128: The screens make room for longer words
+
+- **Step:** execute 09-21, task 3
+- **Kind:** game bugs, repaired in their own commit
+- **Question or problem:** The walk with the longer texts found faults that the UI contract forbids. The name of a new run stopped the game when the words of the catalog alone have more than 40 characters, so no run could start. Buttons of the main menu, of Load, of the run settings and of the LAN list were cut or lay over each other. The world hint was cut, because its label got a short text first and the whole one later in the same frame. The victory card went below the view under a high hint. The button that closes the inventory or the camp lay under the load meter
+- **Options:** leave the faults for a later phase; judge only the delivered texts; repair the screens
+- **Chosen:** repair them. A start screen wraps the texts of its buttons and gives them more height. The default name ends early when it is too long. A card that would leave the view goes up again over the hint. In the camp window, the inventory and the site panel a text that has no room ends with an ellipsis and has the whole text as its tooltip. Nothing changes with the delivered texts
+- **Follow-up:** the rows of the camp and inventory panels do not grow for a language with longer words. Decide that when a second language comes. The first window run must look at the menus with the longer texts
+
+## U-129: The walk has its own files, and its own rule for an ellipsis
+
+- **Step:** execute 09-21, task 3
+- **Kind:** detail that the plan leaves open
+- **Question or problem:** The plan puts the table of the surfaces into `persistence-window.cjs`. The table needs the drivers of the camp and of the campaign, and the judges must stay free of them. The older panels cut a title with an ellipsis, as their contracts say, and the judge `whole` refused that
+- **Options:** one large file; three files. For the ellipsis: leave the older panels out of the walk, or let the record say that a cut text ends with an ellipsis
+- **Chosen:** `persistence-steps.cjs` has the actions of a player, `persistence-surfaces.cjs` has the table and the walk, and `persistence-window.cjs` has the judges. The record has the new value `shortened`. `whole` accepts it only in the camp window, the inventory, the site panel and the HUD. The survivor dies by the club and not by arrows, because the stand-in needs its arrows for the main building. Behind the victory card only the button of the inventory counts, because the card covers a part of it by design
+- **Follow-up:** none

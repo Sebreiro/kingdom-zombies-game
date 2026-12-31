@@ -7,6 +7,7 @@ using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -143,6 +144,7 @@ internal sealed class InventoryPaneStash
             _layout.Compact(button: button);
         }
 
+        RowLimit.Share(controls: [previous, input, of, go, next], room: row.Width, gateway: _gateway);
         _layout.Flow(left: row.X, top: row.Y, height: row.Height, controls: [previous, input, of, go]);
         _layout.Flow(left: row.X + row.Width
                 - Math.Max(val1: next.Size.X, val2: next.GetCombinedMinimumSize().X),

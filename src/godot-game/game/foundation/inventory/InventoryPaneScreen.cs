@@ -75,6 +75,7 @@ internal sealed class InventoryPaneScreen
         InventoryModelRect row = Frames.TopRow;
         Button close = _layout.ButtonAt(parent: parent, name: "CloseInventory",
                 text: _layout.Texts.Text(id: "inventory.close"), at: row with { Width = 0 }, action: action);
+        RowLimit.Share(controls: [close], room: Frames.CloseRoom, gateway: _gateway);
         _layout.Flow(left: row.X + row.Width
                 - Math.Max(val1: close.Size.X, val2: close.GetCombinedMinimumSize().X),
                 top: row.Y, height: row.Height, controls: [close]);

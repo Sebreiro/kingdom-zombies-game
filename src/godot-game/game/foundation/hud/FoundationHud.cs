@@ -55,13 +55,12 @@ internal sealed class FoundationHud : IDisposable
     /// Shows who plays. A silent host is told by a notice, so the roster has no line about it.
     /// </summary>
     internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
-            string instructions, FoundationCampCopy copy, MainThreadGateway gateway)
+            FoundationCampCopy copy, MainThreadGateway gateway)
     {
         gateway.RequireThread();
         FoundationParticipantState[] ready = [.. snapshot.Participants.Where(predicate: p => p.Ready)
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
-        root.GetNode<Label>(path: "Hint").Text = instructions;
         root.GetNode<Label>(path: "Roster/Header").Text = copy.Format(id: hosting ? "hud.roster.hosting"
                 : "hud.roster.connected", arguments: CampCopyArgument.Integer(name: "number", value: ready.Length));
         for (int index = 0; index < 4; index++)

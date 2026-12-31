@@ -208,18 +208,9 @@ internal sealed class FoundationDrawObserver
         Rect2 rect = control.GetGlobalRect();
         string text = control is Label label ? label.Text
                 : control is Button button ? button.Text : control is LineEdit edit ? edit.Text : "";
-        float measured = control.GetThemeFont(name: "font").GetMultilineStringSize(text: text,
-                fontSize: control.GetThemeFontSize(name: "font_size")).X;
-        float room = control.Size.X - (control is Label or Button
-                ? control.GetThemeStylebox(name: "normal").GetMinimumSize().X : 0);
         Rect2? enclosure = Enclosure(control: control);
-        bool clipped = (text.Length > 0 && (rect.Size.X <= 0 || rect.Size.Y <= 0 || control switch
-        {
-            Label shown => shown.GetLineCount() > shown.GetVisibleLineCount()
-                    || (shown.AutowrapMode == TextServer.AutowrapMode.Off && measured > room + 0.5f),
-            Button => measured > room + 0.5f,
-            _ => false,
-        })) || Obstructed(control: control, rect: rect, enclosure: enclosure);
+        bool covered = Obstructed(control: control, rect: rect, enclosure: enclosure);
+        bool cut = DrawTexts.Cut(control: control, text: text, gateway: _gateway);
         (float Top, float Height) band = (rect.Position.Y, rect.Size.Y);
         if (control is Label words && words.GetThemeStylebox(name: "normal") is StyleBoxEmpty style)
         {
@@ -256,7 +247,8 @@ internal sealed class FoundationDrawObserver
             tooltip = control.TooltipText,
             interactive = Interactive(node: control),
             text,
-            clipped,
+            clipped = cut || covered,
+            shortened = cut && !covered && DrawTexts.Ellipsis(control: control, gateway: _gateway),
             bounds = Edges(edges: enclosure is { } box ? (box.Position.X, box.Position.Y, box.End.X, box.End.Y) : null),
             drawn = Edges(edges: drawn)
         });

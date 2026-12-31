@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
@@ -31,7 +32,7 @@ internal sealed class LoadScreen
         _runs = Pane(target: LoadFocus.Runs, place: new Rect2(x: 80, y: 120, width: 400, height: 512));
         _saves = Pane(target: LoadFocus.Saves, place: new Rect2(x: 496, y: 120, width: 704, height: 448));
         _heading = Heading(name: "SavesTitle", size: 24, place: new Rect2(x: 496, y: 80, width: 704, height: 32));
-        _heading.MaxLinesVisible = 2;
+        _heading.MaxLinesVisible = MostTitleLines;
         _heading.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         _notice = Heading(name: "Notice", size: 24, place: new Rect2(x: 80, y: 280, width: 1120, height: 64));
         _note = Heading(name: "Note", size: 16, place: new Rect2(x: 80, y: 352, width: 1120, height: 32));
@@ -45,6 +46,14 @@ internal sealed class LoadScreen
         AddButton(target: LoadFocus.DeleteRun, text: "load.delete-run", left: 80, width: 192);
         AddButton(target: LoadFocus.Back, text: "load.back", left: 1072, width: 128);
         StartLook.Fill(button: _buttons[LoadFocus.Solo], gateway: tools.Gateway);
+        float grown = LongText.Share(row: [.. _footer.Select(selector: target => _buttons[target])],
+                left: 80 - HalfWidth, right: 1200 - HalfWidth, upward: true, gateway: tools.Gateway);
+        foreach (Control above in new Control[] { _runs.Scroll, _saves.Scroll, _reason })
+        {
+            above.OffsetBottom -= grown;
+        }
+
+        _reason.OffsetTop -= grown;
         _question = new LoadQuestionPane(parent: _screen, copy: _copy, gateway: tools.Gateway,
                 click: target => Visit.Do(action: Visit.Model.Click(target: target, row: 0)),
                 look: target => Visit.Model.Look(target: target));
@@ -116,7 +125,12 @@ internal sealed class LoadScreen
 
     private const int HalfWidth = 640;
     private const int ListTop = 120;
-    private const int SecondLine = 28;
+    /// <summary>The height of each further line of the title. The list of the saves goes down by it.</summary>
+    private const int SecondLine = 37;
+    /// <summary>A name of 40 letters needs two lines. The third one is for a language with longer words.</summary>
+    private const int MostTitleLines = 3;
+    private static readonly LoadFocus[] _footer = [LoadFocus.DeleteRun, LoadFocus.Solo, LoadFocus.Hosted,
+        LoadFocus.DeleteSave, LoadFocus.Back];
     private readonly RunTools _tools;
     private readonly FoundationCampCopy _copy;
     private readonly Control _screen;
@@ -146,7 +160,8 @@ internal sealed class LoadScreen
         _tools.Gateway.RequireThread();
         _reason.Text = model.Message;
         _heading.Text = model.Heading;
-        _saves.Scroll.OffsetTop = ListTop + (_heading.GetLineCount() > 1 ? SecondLine : 0);
+        _saves.Scroll.OffsetTop = ListTop + ((Math.Min(val1: _heading.GetLineCount(),
+                val2: MostTitleLines) - 1) * SecondLine);
         (string title, string note)? notice = model.Notice(now: checked((long)Time.GetTicksMsec()));
         _notice.Text = notice?.title ?? "";
         _note.Text = notice?.note ?? "";

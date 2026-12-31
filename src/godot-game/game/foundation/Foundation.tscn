@@ -311,6 +311,8 @@ offset_top = 0.0
 offset_right = 1120.0
 offset_bottom = 48.0
 theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+max_lines_visible = 2
 text_overrun_behavior = 3
 
 [node name="Refresh" type="Button" parent="Browser"]

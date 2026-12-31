@@ -38,6 +38,13 @@ internal sealed class SetupScreen
         AddButton(target: SetupFocus.Reset, text: "run-settings.reset", left: 336, width: 240);
         AddButton(target: SetupFocus.Back, text: "run-settings.back", left: 1056, width: 144);
         StartLook.Fill(button: _buttons[SetupFocus.Start], gateway: tools.Gateway);
+        float grown = LongText.Share(row: [_buttons[SetupFocus.Start], _buttons[SetupFocus.Reset],
+            _buttons[SetupFocus.Back]], left: 80 - HalfWidth, right: 1200 - HalfWidth, upward: true,
+                gateway: tools.Gateway);
+        foreach (string above in new[] { "Rows", "Side" })
+        {
+            _screen.GetNode<Control>(path: above).OffsetBottom -= grown;
+        }
     }
 
     /// <summary>

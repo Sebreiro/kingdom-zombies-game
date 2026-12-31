@@ -36,6 +36,11 @@ internal sealed class MenuBrowserPane
         {
             root.GetNode<Button>(path: "Browser/" + path).Text = copy.Text(id: id);
         }
+
+        LongText.Widen(button: root.GetNode<Button>(path: "Browser/Refresh"),
+                neighbour: root.GetNode<Control>(path: "Browser/ListHeading"), least: 0, gateway: gateway);
+        LongText.Widen(button: root.GetNode<Button>(path: "Browser/JoinAddress"),
+                neighbour: root.GetNode<Control>(path: "Browser/Address"), least: 0, gateway: gateway);
     }
 
     internal void Lock(bool joining)

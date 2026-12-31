@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Reader = KingdomZombies.Foundation.Camp.CampRosterReader;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -180,6 +181,8 @@ internal sealed class CampJobList
                 at: CampPeopleFrames.Minus(list: list.Width), action: () => _change(arg1: id, arg2: false));
         Button plus = _layout.ButtonAt(parent: root, name: "JobPlus_" + id, text: list.Signs.plus,
                 at: CampPeopleFrames.Plus(list: list.Width), action: () => _change(arg1: id, arg2: true));
+        RowLimit.Apply(control: minus, width: CampPeopleFrames.Minus(list: list.Width).Width, gateway: _gateway);
+        RowLimit.Apply(control: plus, width: CampPeopleFrames.Plus(list: list.Width).Width, gateway: _gateway);
         minus.ActionMode = BaseButton.ActionModeEnum.Press;
         plus.ActionMode = BaseButton.ActionModeEnum.Press;
         return new JobLine

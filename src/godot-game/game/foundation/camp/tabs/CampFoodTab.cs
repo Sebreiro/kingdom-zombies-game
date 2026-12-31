@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
@@ -276,14 +277,17 @@ internal sealed class CampFoodTab
 
         food.Field.Editable = view.FieldEnabled;
         food.Caption.Size = new Vector2(x: 0, y: RowHeight);
-        _layout.Flow(left: QuoteLeft, top: QuantityTop, height: RowHeight,
-                controls: [food.Caption, food.Decrease, food.Field, food.Increase, food.Max]);
+        Control[] quantity = [food.Caption, food.Decrease, food.Field, food.Increase, food.Max];
+        RowLimit.Share(controls: quantity, room: QuoteWidth, gateway: _gateway);
+        _layout.Flow(left: QuoteLeft, top: QuantityTop, height: RowHeight, controls: quantity);
         food.UnitPrice.Text = view.UnitPrice;
         food.Proceeds.Text = view.Proceeds;
         food.After.Text = view.After;
         food.Sell.Text = view.Sell;
         food.Sell.Disabled = !view.SellEnabled;
         food.Sell.Size = new Vector2(x: 0, y: RowHeight);
+        food.Sell.TooltipText = "";
+        RowLimit.Apply(control: food.Sell, width: QuoteWidth, gateway: _gateway);
         _layout.Flow(left: QuoteLeft, top: SellTop, height: RowHeight, controls: [food.Sell]);
         food.Note.Text = view.Note;
         food.Feedback.Text = view.Feedback ?? "";

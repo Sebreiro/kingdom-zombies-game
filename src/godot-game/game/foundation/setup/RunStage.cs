@@ -59,8 +59,8 @@ internal sealed class RunStage
                 readback: readback, control: control, hosting: _tools.Runtime.Hosting,
                 viewportWidth: _tools.Root.GetViewportRect().Size.X, now: _tools.Runtime.NowMilliseconds);
         Label hint = _tools.Root.GetNode<Label>(path: "Hint");
-        hint.Text = HudCopy.World(place: coordinator.LocalWorld, copy: _tools.Scene.Copy, instructions: hint.Text,
-                reach: _tools.Scene.ReachHint);
+        hint.Text = HudCopy.World(place: coordinator.LocalWorld, copy: _tools.Scene.Copy,
+                instructions: _tools.Scene.WorldHint, reach: _tools.Scene.ReachHint);
         hint.Visible = _tools.Scene.CanDrive && !_tools.Scene.Workspace.CapturesWorld;
         coordinator.ObserveWorldHint(hint: hint.Text, visible: hint.IsVisibleInTree());
     }

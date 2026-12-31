@@ -52,13 +52,21 @@ internal sealed record OutcomeLayout
 
     /// <summary>
     /// Gets the top of a card between the given edges: normally y 160, or 8 px below the hint, the transfer notice
-    /// and, if the card reaches under it, the roster. An edge is null while its element does not show.
+    /// and, if the card reaches under it, the roster. An edge is null while its element does not show. A card that
+    /// would leave the view goes up again over the hint, because its buttons matter more.
     /// </summary>
-    internal static int CardTop(int right, double? hint, double? notice, (double left, double bottom)? roster)
+    /// <param name="right">The right edge of the card.</param>
+    /// <param name="hint">The lower edge of the hint.</param>
+    /// <param name="notice">The lower edge of the notice of a transferred control.</param>
+    /// <param name="roster">The left and the lower edge of the player list.</param>
+    /// <param name="lowest">The lowest top with which the whole card stays in the view.</param>
+    internal static int CardTop(int right, double? hint, double? notice, (double left, double bottom)? roster,
+            int lowest = int.MaxValue)
     {
         double free = Math.Max(val1: hint ?? 0, val2: notice ?? 0);
         free = roster is { } list && right > list.left ? Math.Max(val1: free, val2: list.bottom) : free;
-        return Math.Max(val1: NormalTop, val2: (int)Math.Ceiling(a: free) + Clearance);
+        return Math.Min(val1: lowest, val2: Math.Max(val1: NormalTop,
+                val2: (int)Math.Ceiling(a: free) + Clearance));
     }
 
     /// <summary>
