@@ -335,7 +335,7 @@ internal sealed class FoundationHostAdmission
         string binding = Guid.NewGuid().ToString(format: "N");
         string actor = Guid.NewGuid().ToString(format: "N");
         bool moved = Session is { } session && SessionEntry.Replace(session: session, oldBindingId: old.peer.BindingId,
-                bindingId: binding, actorId: actor, label: hello.Label);
+                bindingId: binding, actorId: actor, label: FoundationDisplay.Line(value: hello.Label));
         Lifetime.RemovePeer(sender: old.sender, peer: old.peer, reason: "connection-replaced");
         if (moved)
         {
@@ -352,7 +352,7 @@ internal sealed class FoundationHostAdmission
         string binding = Guid.NewGuid().ToString(format: "N");
         string actor = Guid.NewGuid().ToString(format: "N");
         if (Session?.AddParticipant(bindingId: binding, playerId: envelope.PlayerId, actorId: actor,
-                label: envelope.Label) != true)
+                label: FoundationDisplay.Line(value: envelope.Label)) != true)
         {
             Refuse(sender: sender, hello: envelope, reason: Session?.Ended == true ? SessionReason.Ended
                     : SessionReason.Full);

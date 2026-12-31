@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using System.Linq;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
@@ -97,7 +96,7 @@ public sealed class LanGuardTests
 
     /// <summary>
     /// A name with a line break would cover the rows below it on every screen. The game cleans its own name, and a
-    /// host does not take such a name from a changed game.
+    /// host cleans the one of a changed game. A name of which nothing is left gets no place.
     /// </summary>
     [Fact]
     public void Name_WithALineBreak_StaysInItsLine()
@@ -110,9 +109,15 @@ public sealed class LanGuardTests
             Own = PeerVersion.Unknown,
         };
         services.Create(connected: false, nowMilliseconds: () => 0).Link.Label.ShouldBe(expected: "Known  name");
-        ReadOnlyMemory<byte> hello = FoundationProtocol.Encode(envelope: new FoundationEnvelope(kind: "hello",
-                playerId: "p", label: "Known\nname"));
-        Should.Throw<InvalidDataException>(actual: () => FoundationProtocol.Decode(bytes: hello)).Message.ShouldBe(
-                expected: "WIRE_REQUIRED");
+        var room = new SurvivorsPublicationTests.Room();
+        foreach ((int sender, string label) in new[] { (2, "Known\nname"), (3, "\u0001") })
+        {
+            room.HostPort.Enqueue(sender: sender, envelope: new FoundationEnvelope(kind: "hello",
+                    playerId: "p" + sender, label: label));
+        }
+
+        room.Host.Update(elapsedMilliseconds: 0);
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Select(selector: row => row.Label).ShouldBe(
+                expected: ["Host", "Known name"]);
     }
 }
