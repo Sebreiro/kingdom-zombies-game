@@ -192,6 +192,8 @@ internal static class FoundationAutomation
             FoundationNativeRegression.Projection(root: root, gateway: gateway);
             ScreenRegression.Menu(root: root, gateway: gateway);
             ScreenRegression.Roster(root: root, gateway: gateway);
+            ScreenRegression.OldMessage(root: root, gateway: gateway);
+            ScreenRegression.HeldView(root: root, gateway: gateway);
             ConnectionRegression.SlowGuest(gateway: gateway);
         }
         else if (action is "key")

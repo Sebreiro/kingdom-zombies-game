@@ -1243,3 +1243,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** drop the limit from the text; pass it in
 - **Chosen:** the second one. The rows have the whole number `{limit}`. A guest uses the rules that the host sent
 - **Follow-up:** none. The two rows of `PlayerCopyTable` now have the limits 3 and 2
+
+## U-140: The view of a guest stands still in a wide window while the host is silent
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-51)
+- **Kind:** decision of the orchestrator, a bug that is older than the phase
+- **Question or problem:** In a view wider than 16:9 the held picture moved by 40 px or more in each frame, because its place was read with the real width and written with the fixed one. The fault is older than phase 9. But losing the host is a rule of this phase
+- **Options:** an issue for later; repair it now
+- **Chosen:** the second one. The place is read back in the same way as it is written. `ScreenRegression.HeldView` proves it in the engine with a view of 1359 px
+- **Follow-up:** none

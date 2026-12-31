@@ -7,8 +7,10 @@ using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Saves;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
@@ -67,6 +69,50 @@ internal static class ScreenRegression
         string text = root.GetNode<Label>(path: "Roster/Header").Text;
         Require(value: text.EndsWith(value: "2/2 players", comparisonType: StringComparison.Ordinal),
                 message: "ROSTER_LIMIT_" + text);
+    }
+
+    /// <summary>
+    /// A guest with a view wider than 16:9 waits for its host. The picture stays where it is, however long that takes.
+    /// </summary>
+    internal static void HeldView(Control root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        var wide = new SubViewport { Size = new Vector2I(x: 1359, y: 720) };
+        var screen = new Control();
+        var world = new Node2D();
+        root.AddChild(node: wide);
+        wide.AddChild(node: screen);
+        screen.AddChild(node: world);
+        using var panel = new FoundationSpectatorPanel(root: screen, gateway: gateway,
+                copy: CampCopyLoader.Load(gateway: gateway), authority: () => null);
+        var guest = new FoundationCoordinator(playerId: "guest", label: "Guest");
+        world.Position = new Vector2(x: 300, y: 0);
+        for (int frame = 0; frame < 3; frame++)
+        {
+            panel.Observe(world: world, readback: null, coordinator: guest, now: frame);
+            (double x, double _) = WorldCamera.Offset(camera: panel.State.Camera ?? double.NaN);
+            Require(value: Math.Abs(value: x - 300) < 0.01, message: "HELD_VIEW_MOVES_" + (x - 300));
+            world.Position = new Vector2(x: (float)x, y: 0);
+        }
+
+        wide.QueueFree();
+    }
+
+    /// <summary>
+    /// The connection of a player breaks while the inventory shows a message. The next opening does not show it again.
+    /// </summary>
+    internal static void OldMessage(Control root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
+        var controls = new ControlSettings();
+        var inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: () => null,
+                controls: controls, names: new ControlNames(gateway: gateway, settings: controls, copy: copy),
+                copy: copy);
+        inventory.Observe(readback: null, owner: "survivor-01", epoch: 1, connected: true);
+        inventory.PaneSend.FeedbackText = "Moving";
+        inventory.Observe(readback: null, owner: "survivor-01", epoch: 1, connected: false);
+        Require(value: inventory.PaneSend.FeedbackText.Length == 0, message: "INVENTORY_KEEPS_OLD_MESSAGE");
     }
 
     private static void Open(RunMenuModel menu, RunMenuPage page)

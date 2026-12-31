@@ -182,6 +182,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _readback = null;
         PaneBags.ResetRequests();
         PaneSend.Pending = null;
+        PaneSend.FeedbackText = "";
         _epoch = 0;
         _owner = "";
         _campHeader = null;

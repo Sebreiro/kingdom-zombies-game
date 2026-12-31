@@ -57,13 +57,16 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         }
     }
 
+    /// <summary>
+    /// Shows the state of this frame. The view keeps its place while the host is silent, so the place is read back as
+    /// <see cref="WorldCamera.Offset"/> writes it, which does not know how wide the view is.
+    /// </summary>
     internal void Observe(Node2D world, FoundationRunReadback? readback, FoundationCoordinator coordinator, long now)
     {
         _gateway.RequireThread();
-        double span = _root.GetViewportRect().Size.X;
         State.Observe(readback: coordinator.WaitingForHost ? null : readback, binding: coordinator.BindingId,
-                now: now, center: WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: span),
-                span: span / WorldCamera.Zoom, entry: coordinator.Entry);
+                now: now, center: WorldCamera.At(worldOffsetX: world.Position.X),
+                span: _root.GetViewportRect().Size.X / WorldCamera.Zoom, entry: coordinator.Entry);
         if (State.Visible || State.TransferNotice.Length > 0)
         {
             Build();
