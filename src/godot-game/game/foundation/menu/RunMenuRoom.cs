@@ -11,15 +11,16 @@ internal static class RunMenuRoom
     internal const int CardEdge = 40;
 
     /// <summary>
-    /// Gets where the room of the card begins and how high the card may be. A clock with one line changes nothing. A
-    /// higher one stays free, because it is drawn above the menu.
+    /// Gets where the room of the card begins, how much stays free below it, and how high the card may be. The card
+    /// stands in the middle of the room. A clock with one line changes nothing. A higher one stays free, because it is
+    /// drawn above the menu.
     /// </summary>
     /// <param name="clock">The lower edge of the clock, or 0 without one.</param>
     /// <param name="view">The height of the view.</param>
-    internal static (double top, double tallest) Of(double clock, double view)
+    internal static (double top, double below, double tallest) Of(double clock, double view)
     {
         double top = clock <= CardEdge ? 0 : clock + ClockGap;
-        return (top, view - Math.Max(val1: CardEdge, val2: top) - CardEdge);
+        return (top, top > 0 ? CardEdge : 0, view - Math.Max(val1: CardEdge, val2: top) - CardEdge);
     }
 
     /// <summary>

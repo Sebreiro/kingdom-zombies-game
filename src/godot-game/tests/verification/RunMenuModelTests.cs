@@ -234,14 +234,20 @@ public sealed class RunMenuModelTests
         RunMenuModel.ScrollHeight(rows: rows, beside: beside).ShouldBe(expected: height);
     }
 
-    /// <summary>A clock with one line moves nothing. A clock with three lines stays free above the card.</summary>
+    /// <summary>
+    /// A clock with one line moves nothing. A clock with three lines stays free above the card. The highest card, in
+    /// the middle of its room, keeps 40 px to the lower edge of the view each time.
+    /// </summary>
     [Theory]
-    [InlineData(0, 0, 640)]
-    [InlineData(32, 0, 640)]
+    [InlineData(0, 40, 640)]
+    [InlineData(32, 40, 640)]
     [InlineData(80, 88, 592)]
-    public void CardRoom_HighClock_PushesTheCardDown(double clock, double top, double tallest)
+    public void CardRoom_HighClock_PushesTheCardDown(double clock, double from, double tallest)
     {
-        RunMenuRoom.Of(clock: clock, view: 720).ShouldBe(expected: (top, tallest));
+        (double top, double below, double height) = RunMenuRoom.Of(clock: clock, view: 720);
+        height.ShouldBe(expected: tallest);
+        double card = top + ((720 - top - below - height) / 2);
+        (card, card + height).ShouldBe(expected: (from, 680));
         RunMenuModel.ScrollHeight(rows: 900, beside: 240, tallest: tallest).ShouldBe(expected: tallest - 240);
     }
 

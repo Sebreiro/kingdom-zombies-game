@@ -16,8 +16,10 @@ internal static class MenuCardPane
         Control? clock = overlay.GetParent().GetNodeOrNull<Control>(path: "RunHud/ClockBackplate");
         double edge = clock?.IsVisibleInTree() == true && clock.GlobalPosition.Y < RunMenuRoom.CardEdge
                 ? clock.GetGlobalRect().End.Y : 0;
-        (double top, double tallest) = RunMenuRoom.Of(clock: edge, view: overlay.GetViewportRect().Size.Y);
-        overlay.GetNode<Control>(path: "Center").OffsetTop = (float)top;
+        (double top, double below, double tallest) = RunMenuRoom.Of(clock: edge,
+                view: overlay.GetViewportRect().Size.Y);
+        Control room = overlay.GetNode<Control>(path: "Center");
+        (room.OffsetTop, room.OffsetBottom) = ((float)top, (float)-below);
         return tallest;
     }
 }
