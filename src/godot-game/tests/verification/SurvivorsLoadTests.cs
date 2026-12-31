@@ -18,6 +18,19 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class SurvivorsLoadTests
 {
+    /// <summary>
+    /// A host sets both limits of the load so close that no number holds their quotient. Every weight still has its
+    /// speed.
+    /// </summary>
+    [Fact]
+    public void Speed_LimitsAlmostTouch_IsCalculated()
+    {
+        var curve = new LocomotionLoadCurve(soft: 0.1m, severe: 0.1000000000000000000000000001m, minimumSpeed: 0.5m,
+                maximumCost: 2);
+        RunLocomotion.Speed(curve: curve, weight: 9).ShouldBe(expected: 0.5m);
+        RunLocomotion.Speed(curve: curve, weight: 0).ShouldBe(expected: 1);
+    }
+
     /// <summary>Two adjacent identical stacks inside a nested pouch each contribute their own quantity.</summary>
     [Fact]
     public void Phase06_E022_AdjacentNestedStacksCountTheirOwnWeights()

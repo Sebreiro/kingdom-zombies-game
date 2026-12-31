@@ -37,12 +37,12 @@ internal static class FightFixture
     }
 
     internal static FoundationSession Create(string mode, string sessionId, string playerId, string actorId,
-            RunDefinitions definitions)
+            RunDefinitions definitions, RunDocuments? documents = null)
     {
         var session = new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: mode,
                 world: new RunWorld(origin: default, groundContactSubunits: 0, mainBuilding: default,
                         ranges: definitions.Ranges, defenses: [], blockers: [], hostiles: [], anchors: []),
-                definitions: definitions, fixtureMode: mode);
+                definitions: definitions, fixtureMode: mode, documents: documents);
         RunPublication root = session.Publication;
         ImmutableArray<RunSurvivor> bodies = [.. Places(mode: mode).Select(selector: (row, index) => Body(
                 definitions: definitions, number: index + 1, archetype: row.archetype, away: row.away))];

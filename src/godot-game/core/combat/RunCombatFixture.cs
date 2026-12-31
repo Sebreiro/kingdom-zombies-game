@@ -52,7 +52,7 @@ internal static class RunCombatFixture
         if (FightFixture.IsFight(mode: mode))
         {
             return FightFixture.Create(mode: mode, sessionId: sessionId, playerId: playerId, actorId: actorId,
-                    definitions: definitions);
+                    definitions: definitions, documents: documents);
         }
 
         if (mode is not ("field" or "bow" or "life" or "far" or "wire"))

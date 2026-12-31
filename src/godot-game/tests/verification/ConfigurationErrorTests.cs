@@ -49,6 +49,23 @@ public sealed class ConfigurationErrorTests
     }
 
     /// <summary>
+    /// The gravity of an arrow is 0 or at least 0.001. The host reads that 0 is allowed, except for a number that lies
+    /// just above it.
+    /// </summary>
+    [Theory]
+    [InlineData("-1", 0)]
+    [InlineData("1001", 0)]
+    [InlineData("0.0001", 0.001)]
+    public void Gravity_Wrong_TellsWhatIsAllowed(string value, double least)
+    {
+        InvalidDataException error = Should.Throw<InvalidDataException>(actual: () => RunDocuments.Read(read: Changed(
+                path: "content/config/combat.json", edit: root => root["projectiles"].ShouldNotBeNull()[0]
+                        .ShouldNotBeNull()["gravityUnitsPerSecondSquared"] = JsonNode.Parse(json: value))));
+        DefinitionFault fault = DefinitionFault.Of(error: error).ShouldNotBeNull();
+        (fault.Value, fault.Minimum, fault.Maximum).ShouldBe(expected: (value, (decimal)least, 1000m));
+    }
+
+    /// <summary>
     /// The game can make a fault for a value of its screen. It cannot set the numbers, and a long name is cut.
     /// </summary>
     [Theory]

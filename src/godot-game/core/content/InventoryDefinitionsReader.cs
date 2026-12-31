@@ -137,7 +137,8 @@ internal static class InventoryDefinitionsReader
     {
         Require(condition: value.ValueKind is JsonValueKind.Array && value.GetArrayLength() == 2, field: field,
                 place: value, cause: FaultCause.Entries);
-        return new GridSize(width: ReadInteger(value: value[0], field: field, minimum: 1, maximum: 64),
-                height: ReadInteger(value: value[1], field: field, minimum: 1, maximum: 64));
+        return new GridSize(width: ReadInteger(value: value[0], field: field, minimum: 1,
+                maximum: GridSize.Longest),
+                height: ReadInteger(value: value[1], field: field, minimum: 1, maximum: GridSize.Longest));
     }
 }

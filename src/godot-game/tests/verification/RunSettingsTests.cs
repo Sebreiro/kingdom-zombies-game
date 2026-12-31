@@ -229,6 +229,23 @@ public sealed class RunSettingsTests
         edited.ShouldBe(expected: JsonNode.Parse(json: Text(documents: shipped, path: StagesPath))?.ToJsonString());
     }
 
+    /// <summary>
+    /// The host's file has a field that nobody knows, with half a character in it. Its row tells that the file is
+    /// wrong. Another file with letters from outside of ASCII keeps them and does not grow by them.
+    /// </summary>
+    [Fact]
+    public void Apply_StrangeTextInTheFile_IsNamedOrKept()
+    {
+        RunDocuments half = Noted(note: "\\uD800");
+        DefinitionFault fault = Fault(documents: half, row: RunSetting.StartNight, value: 4);
+        (fault.File, fault.Reason).ShouldBe(expected: ("time.json", DefinitionReason.Format));
+        string words = string.Concat(values: Enumerable.Repeat(element: "\u0436", count: 10_000));
+        RunDocuments foreign = Noted(note: words);
+        RunSettings settings = With(documents: foreign, row: RunSetting.StartNight, value: 4);
+        settings.Check(documents: foreign).ShouldBeNull();
+        Text(documents: settings.Apply(documents: foreign), path: TimePath).ShouldContain(expected: words);
+    }
+
     /// <summary>A file value outside the range stays while nobody touches it, and only then.</summary>
     [Fact]
     public void Apply_UntouchedFileValueOutsideTheRange_Stays()
@@ -333,6 +350,18 @@ public sealed class RunSettingsTests
 
     private const string StagesPath = "content/config/zombie-progression.json";
     private const string PortalsPath = "content/config/portals-assaults.json";
+
+    /// <summary>Gives the files with a field in the first one that no reader knows. Its text stands as it is.</summary>
+    private static RunDocuments Noted(string note)
+    {
+        return RunDocuments.Read(read: (path, limit) =>
+        {
+            byte[] shipped = SurvivorsLoadTests.Resource(path: path, limit: limit);
+            string text = Encoding.UTF8.GetString(bytes: shipped);
+            return path is TimePath ? Encoding.UTF8.GetBytes(s: text.Insert(startIndex: text.IndexOf(value: '{') + 1,
+                    value: "\"note\": \"" + note + "\",")) : shipped;
+        });
+    }
 
     /// <summary>Gives the values of the files with another one in a row, in the unit of the run.</summary>
     private static RunSettings With(RunDocuments documents, RunSetting row, decimal value)

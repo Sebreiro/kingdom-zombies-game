@@ -926,7 +926,7 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Kind:** design
 - **Question or problem:** Living fights brought eleven new values of a survivor or zombie. On dev no save holds them. In phase 09 a player saves at any moment, also in the middle of a fight. Which values must a save hold?
 - **Options:** none, as on dev; all; only those that still do something
-- **Chosen:** only those that still do something: the end of a stagger, the fall with its time, its side and its end, the blow that a zombie winds up, and the last shove. Without them "save, load" would raise a player that lies, stop every blow in the air and make the shove ready. Not saved: the last hit, the number of hits, the way of the pushes and the time of the last landing, because they are only for pictures; and the heavy blow of a player, because a load ends the control, as with a drawn bow. Its stamina and its wait stay paid. The six values stand in the field `Fight` of a survivor, which every save must have; it is `null` for a body that no fight touched. The load refuses what the rules cannot give: a stagger longer than the longest one, a fall in the future, without a side or with another end, a blow of a dead, fallen or staggering zombie or at another time than its wind-up gives, a shove of a zombie. So no changed file can hold a body for ever. A time that is over is accepted and holds nobody.
+- **Chosen:** only those that still do something: the end of a stagger, the fall with its time, its side and its end, the blow that a zombie winds up, and the last shove. Without them "save, load" would raise a player that lies, stop every blow in the air and make the shove ready. Not saved: the last hit, the number of hits, the way of the pushes and the time of the last landing, because they are only for pictures; and the heavy blow of a player, because nobody holds the button any more after a load, as with a drawn bow (reason corrected in 09-22, the control itself goes on). Its stamina and its wait stay paid. The six values stand in the field `Fight` of a survivor, which every save must have; it is `null` for a body that no fight touched. The load refuses what the rules cannot give: a stagger longer than the longest one, a fall in the future, without a side or with another end, a blow of a dead, fallen or staggering zombie or at another time than its wind-up gives, a shove of a zombie. So no changed file can hold a body for ever. A time that is over is accepted and holds nobody.
 - **Follow-up:** none. The version of the run part stays 3 and the format stays 1: no save of phase 09 has been given to a player yet (compare U-80), so no older save lacks the field.
 
 ## U-105: The block `blood` stands alone in the presentation file
@@ -1251,4 +1251,49 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Question or problem:** In a view wider than 16:9 the held picture moved by 40 px or more in each frame, because its place was read with the real width and written with the fixed one. The fault is older than phase 9. But losing the host is a rule of this phase
 - **Options:** an issue for later; repair it now
 - **Chosen:** the second one. The place is read back in the same way as it is written. `ScreenRegression.HeldView` proves it in the engine with a view of 1359 px
+- **Follow-up:** none
+
+## U-141: A save holds that the last strike of a hand was a heavy blow
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-12)
+- **Kind:** decision of the orchestrator, a new required field
+- **Question or problem:** The save had the start, the wait and the weapon of the last strike of each hand, but not that it was a heavy one. After a load a strike of the other hand could join it within 50 ms, which no heavy blow allows
+- **Options:** say in a comment that a save does not hold it; save it
+- **Chosen:** the second one: `Heavy` in `LeftStrike` and `RightStrike`, required like the other fields. `format`, `compatibility` and the version of the run part stay 1, 1 and 3, because no save has been given to a player yet
+- **Follow-up:** none. After the first release such a field needs a step
+
+## U-142: The used up draws for a survivor stop no save
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-01)
+- **Kind:** bug of this phase, a tested rule changes
+- **Question or problem:** A run draws a survivor for a guest who comes. From the end of the 1,000,000 draws on it takes the first free one, so the run goes on. But the check of a save refused a number above the half, so every save of such a run failed
+- **Options:** take the first survivor from the half on; drop this one row of the check
+- **Chosen:** the second one. The end of this counter stops no step, and the number itself is still limited. The case with 500,000 left `CounterWithRoom_LoadsAndGoesOn`. `Draws_UsedUpByGuests_KeepEverySave` tests the values around the half and at the end
+- **Follow-up:** none
+
+## U-143: Old item answers are compared with the largest grid
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-03, hand-off A-07)
+- **Kind:** detail that the plan leaves open
+- **Question or problem:** The last answer to a player names the changed cells of the stash. After a later step with a smaller grid such a cell would lie outside, and each save would fail until the next action of this player
+- **Options:** a rule in `saves.md` for the author of the step; a check that does not depend on the present grid
+- **Chosen:** the second one. The cells must lie inside of 64 by 64, the largest grid of the reader. It cannot happen with format 1, but it costs two words now
+- **Follow-up:** none
+
+## U-144: A disk that hangs keeps the player waiting
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-15 and 1-21, hand-off A-06)
+- **Kind:** decision of the orchestrator
+- **Question or problem:** When a call to the disk never returns, the exit save never ends. The player waits at "Saving the run…", at the defeat screen or at Quit
+- **Options:** give up after about 20 s and offer to leave without saving; no new way out in this phase
+- **Chosen:** the second one. The UI contract allows the wait. Mostly the system gives an error after a while, and then the known choices come. To leave earlier would lose the run
+- **Follow-up:** none in this phase. A later phase can add the choice when a player reports such a disk
+
+## U-145: The host ignores a confirmation of a state that it never sent
+
+- **Step:** execute 09-22, task 3, round 1, part A (1-34, 1-35, 1-40 and 1-41, hand-off B-12)
+- **Kind:** decision of the orchestrator
+- **Question or problem:** A changed guest can confirm a revision from the future and so stop the parts that it still needs. It can also send greetings without end
+- **Options:** a limit for messages of each guest; only refuse what cannot be true
+- **Chosen:** the second one. A confirmation above the newest revision of the host changes nothing. A flood limit is not part of this phase: the game is for a LAN of people who trust each other, and one update reads at most 64 messages
 - **Follow-up:** none

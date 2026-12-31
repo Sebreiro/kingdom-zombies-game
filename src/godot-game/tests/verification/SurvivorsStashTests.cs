@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -58,6 +60,32 @@ public sealed class SurvivorsStashTests
         effect.ChangedCells.AsEnumerable().ShouldBe(expected: [(0, 0)]);
         effect.MorePages.ShouldBe(expected: 0);
         session.LocalWorld.elapsedMilliseconds.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// The answer of an old action names a cell outside of the present stash grid, as after a smaller grid. The run
+    /// loads and saves. A cell that no grid can have is refused.
+    /// </summary>
+    [Theory]
+    [InlineData(63, true)]
+    [InlineData(64, false)]
+    public void OldAnswer_CellOutsideOfTheGrid_LoadsUpToTheLargestGrid(int x, bool loads)
+    {
+        FoundationSession session = Start(stacks: [Stack(id: "IT-01", quantity: 500, count: 64)]);
+        ItemPath source = Seed(session: session, id: "IT-01", quantity: 7,
+                location: Pocket(session: session, id: "IT-01"));
+        _ = Open(session: session);
+        _ = Quick(session: session, source: source, sequence: 2);
+        JsonNode root = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull();
+        JsonNode cell = root["ItemReceipts"].ShouldNotBeNull().AsArray().Select(selector: row => row?["StashEffect"])
+                .OfType<JsonNode>().Single()["ChangedCells"].ShouldNotBeNull()[0].ShouldNotBeNull();
+        cell["X"] = x;
+        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out string? error)
+                .ShouldBe(expected: loads, customMessage: error);
+        if (loads)
+        {
+            CampOrderTests.RoundTrip(session: session);
+        }
     }
 
     /// <summary>Two authorized depositors reuse the same new page without overlaps or copies.</summary>

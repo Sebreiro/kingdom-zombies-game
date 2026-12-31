@@ -3,8 +3,8 @@ namespace KingdomZombies.Core.Snapshot;
 /// <summary>
 /// What a hit or a blow still does to a survivor or zombie at the time of the save. The row is missing when nothing
 /// ever did. The last hit itself, the number of hits and the way of the pushes are only for the pictures, so a save
-/// does not hold them. It does not hold the heavy blow of a player either: a load ends the control, and that ends the
-/// blow.
+/// does not hold them. It does not hold the heavy blow of a player either: nobody holds the button any more after
+/// a load.
 /// </summary>
 internal sealed class SnapshotFightData
 {

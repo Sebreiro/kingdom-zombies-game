@@ -35,6 +35,16 @@ public sealed class FightFixtureTests
         SurvivorsMeleeTests.Survivor(session: session).Health.ShouldBe(expected: 100);
     }
 
+    /// <summary>A fight plays by the files that it was started with, and names them as its own.</summary>
+    [Fact]
+    public void Start_WithEditedFiles_NamesThem()
+    {
+        RunDocuments edited = RunSettingsTests.Edited(edits: ("content/config/time.json", "daylightSeconds", "61"));
+        var session = FoundationSession.CreateFromResources(sessionId: "combat", playerId: "host", actorId: "actor",
+                secret: "combat", read: edited.Bytes, fixture: FightFixture.Brute);
+        RunSettings.From(documents: session.Documents).DaySeconds.ShouldBe(expected: 61);
+    }
+
     /// <summary>In reach of its hands a zombie of a fight strikes by the rules: it winds up and then lands.</summary>
     [Fact]
     public void Brute_WithASurvivorInReach_WindsUpAndThrowsDown()

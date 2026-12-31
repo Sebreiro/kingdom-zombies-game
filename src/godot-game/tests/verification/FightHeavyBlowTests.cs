@@ -301,6 +301,22 @@ public sealed class FightHeavyBlowTests
     }
 
     /// <summary>
+    /// A run is saved just after the start of a heavy blow. After the load the blow is still known as a heavy one, so a
+    /// strike of the other hand does not join it.
+    /// </summary>
+    [Fact]
+    public void Heavy_SavedAndLoaded_StaysABlowOfItsOwn()
+    {
+        FoundationSession session = Facing();
+        Heavy(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
+        session.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        Body(session: session).RightStrike.ShouldNotBeNull().Heavy.ShouldBeTrue();
+        Strike(session: session, sequence: 2, hand: CombatHand.Left).Status.ShouldBe(expected: CombatStatus.Accepted);
+        Body(session: session).StrikeHand.ShouldBe(expected: CombatHand.Left);
+    }
+
+    /// <summary>
     /// A stagger, a fall, death and a lost connection take the blow back at once. It hits nobody, and
     /// what it cost stays paid.
     /// </summary>

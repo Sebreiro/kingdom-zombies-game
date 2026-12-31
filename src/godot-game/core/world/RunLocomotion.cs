@@ -183,10 +183,14 @@ internal static class RunLocomotion
         }
     }
 
-    /// <summary>Gives how far the weight lies from the soft to the severe load, from 0 to 1.</summary>
+    /// <summary>
+    /// Gives how far the weight lies from the soft to the severe load, from 0 to 1. It divides only between the two,
+    /// because a host can set them so close that no number holds the result for a weight outside.
+    /// </summary>
     private static decimal Fraction(LocomotionLoadCurve curve, decimal weight)
     {
-        return Math.Clamp(value: (weight - curve.Soft) / (curve.Severe - curve.Soft), min: 0, max: 1);
+        return weight <= curve.Soft ? 0 : weight >= curve.Severe ? 1
+                : (weight - curve.Soft) / (curve.Severe - curve.Soft);
     }
 
     /// <summary>

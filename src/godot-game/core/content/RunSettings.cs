@@ -1,10 +1,12 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Campaign.Definitions;
@@ -195,9 +197,9 @@ public sealed record RunSettings
             }
         }
 
-        Dictionary<string, byte[]> edited = Edit(documents: documents, changed: changed);
         try
         {
+            Dictionary<string, byte[]> edited = Edit(documents: documents, changed: changed);
             return (RunDocuments.Read(read: (path, limit) => edited.GetValueOrDefault(key: path)
                     ?? documents.Bytes(path: path, limit: limit)), null);
         }
@@ -205,6 +207,11 @@ public sealed record RunSettings
         {
             return (documents, DefinitionFault.Of(error: error) is { } fault ? Blame(fault: fault, changed: changed)
                     : null);
+        }
+        catch (InvalidOperationException)
+        {
+            return (documents, (changed[0], Fault(setting: changed[0],
+                    cause: new FaultCause { Reason = DefinitionReason.Format })));
         }
     }
 
@@ -253,15 +260,33 @@ public sealed record RunSettings
         var edited = new Dictionary<string, byte[]>(comparer: StringComparer.Ordinal);
         if (changed.Any(predicate: row => !IsWave(setting: row)))
         {
-            edited[key: TimePath] = Encoding.UTF8.GetBytes(s: time.ToJsonString());
+            edited[key: TimePath] = Written(file: time);
         }
 
         if (changed.Any(predicate: row => row is RunSetting.StageDays || IsWave(setting: row)))
         {
-            edited[key: StagesPath] = Encoding.UTF8.GetBytes(s: progression.ToJsonString());
+            edited[key: StagesPath] = Written(file: progression);
         }
 
         return edited;
+    }
+
+    /// <summary>
+    /// Writes a file with its letters as they are. Written as numbers they would need more room, and a file near its
+    /// limit would get too large. A text with half a character throws an <see cref="InvalidOperationException"/>.
+    /// </summary>
+    private static byte[] Written(JsonObject file)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(bufferWriter: buffer, options: new JsonWriterOptions
+        {
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        }))
+        {
+            file.WriteTo(writer: writer);
+        }
+
+        return buffer.WrittenSpan.ToArray();
     }
 
     /// <summary>Makes the fault of a row, with the value as the host typed it.</summary>

@@ -103,7 +103,7 @@ internal sealed record RunSurvivor
     /// begins no attack. The blow of a player's survivor is a heavy one: it is that of <see cref="HeavyHand"/>, it
     /// began with the last strike of this hand, and the survivor walks and strikes with the other hand meanwhile. A
     /// stagger, a fall, death and the end of the control cancel a blow. A save holds the blow of a zombie. It does not
-    /// hold a heavy one, because a load ends the control.
+    /// hold a heavy one, because nobody holds the button any more after a load.
     /// </summary>
     internal decimal? LandsAt { get; init; }
 

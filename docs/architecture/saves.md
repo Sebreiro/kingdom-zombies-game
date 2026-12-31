@@ -36,7 +36,7 @@ A run plays by the 17 files of its save, not by those of the installed game. So 
 ## 2. What never changes
 
 - The mark, the length field and the header check.
-- The names of the header fields and their meaning. A new header field may only be added, and an older game ignores it.
+- The names of the header fields and their meaning. A new header field may only be added, and an older game ignores it. The reader must accept an older header without the new field, as it does with `elapsed`: a step cannot add it, because a step sees only the body.
 - The meaning of `format` and `compatibility`.
 - A load never writes to the file. An older save has the same bytes after it was opened, and only the next save of the run has the present format.
 
@@ -49,16 +49,16 @@ A run plays by the 17 files of its save, not by those of the installed game. So 
 | `release` | Shown to the player only. No code decides by it |
 | `Version` in `run` | The form of the run part. It changes only together with `format` |
 
-A format that is too new is refused as another release. A format that is too old has all its steps or is refused as damaged. A refused save stays in the list and on the disk.
+A format that is too new is refused as another release. A format that is too old has all its steps or is refused as damaged. A refused save stays in the list, and no load deletes it. The rules for dawn saves and exit saves count it like any other save, so a later save of the run can remove it.
 
 ## 4. When you change something
 
-There is no optional field that a reader fills by itself, because all readers are strict. This is the way for a new required field in a configuration file, a new or changed member of the run part, a new item size and a lower maximum:
+The content has no optional field that a reader fills by itself, because all its readers are strict. For a new field of the header section 2 counts. This is the way for a new required field in a configuration file, a new or changed member of the run part, a new item size and a lower maximum:
 
 1. Raise `format` in `SaveContainer` by one.
 2. Write one step in `SaveConversions` that reads the format before. It adds what is new and gives it the value that an old run had without it.
 3. When the run part changed, raise its version in `RunSnapshotCodec` and let the step write the new `Version`.
-4. Bring every value that is now illegal inside its limits within the step, for example a durability above a lower maximum. The strict readers check the result of the step like any other save. A new item size needs nothing more, see section 5.
+4. Bring every value that is now illegal inside its limits within the step, for example a durability above a lower maximum. The strict readers check the result of the step like any other save. They do not refuse a forgotten best durability of an item, so the test of the step must check it. For a new item size the step changes only the text of `items.json` in `documents`, see section 5.
 5. Keep one real save of every released format as a tracked test file, and open it in a test. Write it with the released game, not with the new code.
 6. Extend the test `Format_OfToday_IsPinned` in [SaveFileTests](../../src/godot-game/tests/verification/SaveFileTests.cs). It pins the pair of `format` and inner version, and the list of the files.
 
@@ -74,6 +74,8 @@ There is no optional field that a reader fills by itself, because all readers ar
 | The forms of the IDs that the code makes: [zombies, waves and orders](../../src/godot-game/core/campaign/CampaignChecks.cs), [corpses and piles](../../src/godot-game/core/snapshot/SnapshotHistoryValidation.cs), [animals](../../src/godot-game/core/camp/resources/RunCampResources.cs), people | A check writes the ID again from its number and compares it | A step that rewrites the ID in every place that names it |
 | The readers of the [17 files](../../src/godot-game/core/content/RunDocuments.cs) | The files of a save pass the readers of today. A new field, a removed field, a narrower range or an 18th file refuses them | A step that changes the texts in `documents` |
 | The agreement of the run part with its files | The checks compare both: each plant, animal zone, building place, portal, role and item of the run must be in the files, and each plant of the files must be in the run | A step that changes the files also changes the run part |
+| Values of the world that stand twice: the ranges, the origin and the main building in `World` of the run part, and the same in the files | The run plays by the values in `World`. No check compares them, so a step that changes only the files has no effect on an old run | A step that changes both |
+| The times of a fall, a stagger and a blow: [the state of a fight](../../src/godot-game/core/snapshot/SnapshotFightRecords.cs) | `ActsAt`, `StaggerUntil` and `LandsAt` must agree with the times in `combat.json` and `zombies.json` of the save. `ActsAt` stays after the fall, so this counts for everybody who ever fell | A step that changes these times writes the values of the run again |
 | Fixed counts: [six portals and one weight for each zombie kind](../../src/godot-game/core/campaign/CampaignChecks.cs) | A run with another count is refused | A step that adds or removes the rows |
 | The checks and limits of the run part: [population](../../src/godot-game/core/snapshot/SnapshotPopulationValidation.cs), [history and counters](../../src/godot-game/core/snapshot/SnapshotHistoryValidation.cs), [people of the camp](../../src/godot-game/core/camp/people/CampPeopleValidation.cs), [buildings](../../src/godot-game/core/camp/sites/CampSiteValidation.cs), [campaign](../../src/godot-game/core/campaign/CampaignChecks.cs) | A new check or a lower limit refuses a state that was legal, for example the travel limit, the draw position, 64 links, or the length of an ID | A step that brings the state inside, or no new check for old states |
 | The container | SHA-256, gzip, JSON depth 64, 32 MB for the file and 64 MB for the content | The limits only rise. A release refuses a save above its own limits as another release, not as damaged. The rest is fixed by section 2 |
@@ -88,6 +90,8 @@ After a step changed an item, some things of the run may no longer fit: a longer
 - Ask [InventoryCellSearch](../../src/godot-game/core/inventory/InventoryCellSearch.cs) for the free room of a container or of the stash, never the saved size itself.
 - A search that finds no place leaves the thing where it is. A worker keeps it and goes on.
 - When the last old thing is gone, the run is an ordinary one.
+- The best durability of an item is part of its old rule too. An item whose durability is above the present maximum keeps its old maximum, so a step that lowers the maximum must cut the value itself.
+- The last answer to each player can name cells of a stash page. They are compared with the largest grid that a file can give, 64 by 64, so an older answer never stops a save after the grid got smaller.
 
 ## 6. A break
 

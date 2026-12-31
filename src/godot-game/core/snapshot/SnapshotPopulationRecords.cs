@@ -176,12 +176,14 @@ internal static class SnapshotPopulationRecords
             ReadyAt = row.ReadyAt,
             Turn = row.Turn,
             Item = row.Item,
+            Heavy = row.Heavy,
         };
     }
 
     private static HandStrike? Restore(SnapshotHandStrikeData? row)
     {
-        return row is null ? null : new HandStrike(at: row.At, readyAt: row.ReadyAt, turn: row.Turn, item: row.Item);
+        return row is null ? null : new HandStrike(at: row.At, readyAt: row.ReadyAt, turn: row.Turn, item: row.Item,
+                heavy: row.Heavy);
     }
 
     private static SnapshotWaitData Capture(SuccessionWait row)

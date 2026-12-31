@@ -62,18 +62,37 @@ public sealed class SavedCounterTests
     [InlineData("Camp/NextEventSequence", "CAMP_EVENT")]
     [InlineData("Loot/LastTargetId", "LOOT_TARGET")]
     [InlineData("Intents/0/Sequence", "INTENT")]
-    [InlineData("Succession/DrawPosition", "SUCCESSION_DRAW", 500_000)]
-    public void CounterWithRoom_LoadsAndGoesOn(string counter, string name, long limit = long.MaxValue / 2)
+    public void CounterWithRoom_LoadsAndGoesOn(string counter, string name)
     {
+        const long Limit = long.MaxValue / 2;
         FoundationSession run = CampaignRootTests.Authored();
-        CampCoherenceTests.Rejects(session: run, data: Changed(counter: counter, value: limit + 1)).ShouldBe(
+        CampCoherenceTests.Rejects(session: run, data: Changed(counter: counter, value: Limit + 1)).ShouldBe(
                 expected: "RUN_SNAPSHOT_COUNTER_" + name);
-        run.TryRestoreRunSnapshot(data: Changed(counter: counter, value: limit), error: out string? error).ShouldBeTrue(
+        run.TryRestoreRunSnapshot(data: Changed(counter: counter, value: Limit), error: out string? error).ShouldBeTrue(
                 customMessage: error);
         Played(run: run).ShouldBe(expected: ["Accepted", "Accepted", "Assigned"]);
         Value(root: Parsed(data: run.CaptureRunSnapshot()), path: counter).GetValue<long>().ShouldBeGreaterThan(
-                expected: limit);
+                expected: Limit);
         run.Population.Survivors.Single(predicate: row => row.Id is Victim).Health.ShouldBe(expected: 0);
+    }
+
+    /// <summary>
+    /// Guests who come and go can use up the draws for a survivor. Every save of the run still loads, and a number
+    /// above the last one is refused.
+    /// </summary>
+    [Fact]
+    public void Draws_UsedUpByGuests_KeepEverySave()
+    {
+        FoundationSession run = CampaignRootTests.Authored();
+        foreach (long draws in new[] { 500_000L, 500_001L, 999_999L, 1_000_000L })
+        {
+            run.TryRestoreRunSnapshot(data: Changed(counter: "Succession/DrawPosition", value: draws),
+                    error: out string? error).ShouldBeTrue(customMessage: error);
+            CampOrderTests.RoundTrip(session: run);
+        }
+
+        run.TryRestoreRunSnapshot(data: Changed(counter: "Succession/DrawPosition", value: 1_000_001),
+                error: out _).ShouldBeFalse();
     }
 
     /// <summary>

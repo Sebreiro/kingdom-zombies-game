@@ -27,7 +27,8 @@ internal static class SnapshotHistoryValidation
     /// such a counter each step fails, and no run that plays comes near the half. Of the movements only the number of
     /// the host's own player counts: a guest chooses its number itself, and no step counts it on. The other counters
     /// need no rule here: at the end of the items, arrows, pages, recruits and controls the action is refused and the
-    /// run goes on, and the campaign checks its own counters.
+    /// run goes on, at the end of the draws for a survivor the first one is taken, and the campaign checks its own
+    /// counters.
     /// </summary>
     internal static void ValidateCounters(RunSnapshotDocument document)
     {
@@ -36,7 +37,6 @@ internal static class SnapshotHistoryValidation
             ("REVISION", document.Revision, long.MaxValue), ("ELAPSED", document.Elapsed, long.MaxValue),
             ("CAMP_EVENT", document.Camp.NextEventSequence, long.MaxValue),
             ("LOOT_TARGET", document.Loot.LastTargetId, long.MaxValue),
-            ("SUCCESSION_DRAW", document.Succession.DrawPosition, ReplayRandom.MaxDrawPosition),
             ("INTENT", document.Intents.Where(predicate: intent => intent.BindingId is "local").Select(
                     selector: intent => intent.Sequence).DefaultIfEmpty().Max(), long.MaxValue),
         })
@@ -351,9 +351,12 @@ internal static class SnapshotHistoryValidation
                 && ValidPast(time: hit.At, now: root.ElapsedMilliseconds);
     }
 
+    /// <summary>
+    /// Checks an old answer. Its cells may lie outside of a stash grid that got smaller since, so they are compared
+    /// with the largest grid that there is.
+    /// </summary>
     private static bool ValidItemReceipt(RunPublication root, SnapshotItemReceiptData row)
     {
-        GridSize stash = root.Inventory.StashGrid;
         return ValidFence(population: root.Population, binding: row.BindingId, generation: row.Generation)
                 && row.Sequence >= 0 && Enum.IsDefined(value: row.Status)
                 && (row.Selection is not { } selection || !row.SelectionLost && ValidId(id: selection.Id)
@@ -365,7 +368,7 @@ internal static class SnapshotHistoryValidation
                         && effect.PageNumber <= root.Inventory.StashPageCount && effect.MorePages >= 0
                         && effect.ChangedCells.Select(selector: cell => (cell.X, cell.Y)).Distinct().Count()
                                 == effect.ChangedCells.Length
-                        && effect.ChangedCells.All(predicate: cell => cell.X >= 0 && cell.X < stash.Width
-                                && cell.Y >= 0 && cell.Y < stash.Height));
+                        && effect.ChangedCells.All(predicate: cell => cell.X >= 0
+                                && cell.X < GridSize.Longest && cell.Y >= 0 && cell.Y < GridSize.Longest));
     }
 }

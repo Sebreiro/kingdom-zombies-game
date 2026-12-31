@@ -75,16 +75,20 @@ internal static class CombatDefinitionsReader
     }
 
     /// <summary>
-    /// Reads no gravity at all, or one that is large enough to calculate the arc of a shot at a near target with.
+    /// Reads no gravity at all, or one that is large enough to calculate the arc of a shot at a near target with. The
+    /// host reads that 0 is allowed, and for a number just above it the smallest one that is.
     /// </summary>
     private static decimal ReadGravity(JsonElement row)
     {
         const string Name = "gravityUnitsPerSecondSquared";
-        return CampaignFields.Find(parent: row, field: Name) is { ValueKind: JsonValueKind.Number } value
-                && value.TryGetDecimal(value: out decimal gravity) && gravity is 0 or >= 0.001m and <= 1000 ? gravity
+        decimal gravity = -1;
+        bool number = CampaignFields.Find(parent: row, field: Name) is { ValueKind: JsonValueKind.Number } value
+                && value.TryGetDecimal(value: out gravity);
+        return number && gravity is 0 or >= 0.001m and <= 1000 ? gravity
                 : throw CampaignFields.Refuse(parent: row, field: Name,
                         reason: "must be 0 or a number from 0.001 to 1000",
-                        cause: FaultCause.Between(minimum: 0.001m, maximum: 1000));
+                        cause: FaultCause.Between(minimum: number && gravity is > 0 and < 0.001m ? 0.001m : 0,
+                                maximum: 1000));
     }
 
     private static BowDrawDefinition ReadDraw(JsonElement root)
