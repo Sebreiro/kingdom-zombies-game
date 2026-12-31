@@ -43,29 +43,34 @@ public sealed class InventoryTextsTests
     }
 
     /// <summary>An action that was done says nothing. Each refusal has its text, also an unknown one.</summary>
-    [Theory]
-    [InlineData("Ready", null)]
-    [InlineData("Accepted", null)]
-    [InlineData("Applied", null)]
-    [InlineData("Consumed", null)]
-    [InlineData("StaleItem", "That item moved. Choose an item from the updated inventory.")]
-    [InlineData("StaleRequest", "That item moved. Choose an item from the updated inventory.")]
-    [InlineData("StaleFood", "That item moved. Choose an item from the updated inventory.")]
-    [InlineData("AccessLost", "Move closer to a reachable inventory.")]
-    [InlineData("Occupied", "Unequip the current item before replacing it.")]
-    [InlineData("Capacity", "No room in this storage. Make space or choose another stack.")]
-    [InlineData("InvalidPage", "That stash page is unavailable. Choose a page from the updated inventory.")]
-    [InlineData("Cycle", "A container cannot hold itself. Choose another container.")]
-    [InlineData("Nesting", "Container nesting limit reached. Choose a shallower grid.")]
-    [InlineData("Cooldown", "Food cooling down.")]
-    [InlineData("NoFreeSlot", "No free slot for this item.")]
-    [InlineData("NoDestination", "Nothing to move this item to.")]
-    [InlineData("Rejected", "Knocked down. Wait until you stand.")]
-    [InlineData("Shape", "Item does not fit. Rotate it or choose another grid.")]
-    [InlineData("anything else", "Item does not fit. Rotate it or choose another grid.")]
-    public void Blocked_AnyStatus_HasItsText(string reason, string? text)
+    [Fact]
+    public void Blocked_AnyStatus_HasItsText()
     {
-        _texts.Blocked(reason: reason).ShouldBe(expected: text);
+        foreach ((string reason, string? text) in new (string, string?)[]
+        {
+            ("Ready", null),
+            ("Accepted", null),
+            ("Applied", null),
+            ("Consumed", null),
+            ("StaleItem", "That item moved. Choose an item from the updated inventory."),
+            ("StaleRequest", "That item moved. Choose an item from the updated inventory."),
+            ("StaleFood", "That item moved. Choose an item from the updated inventory."),
+            ("AccessLost", "Move closer to a reachable inventory."),
+            ("Occupied", "Unequip the current item before replacing it."),
+            ("Capacity", "No room in this storage. Make space or choose another stack."),
+            ("InvalidPage", "That stash page is unavailable. Choose a page from the updated inventory."),
+            ("Cycle", "A container cannot hold itself. Choose another container."),
+            ("Nesting", "Container nesting limit reached. Choose a shallower grid."),
+            ("Cooldown", "Food cooling down."),
+            ("NoFreeSlot", "No free slot for this item."),
+            ("NoDestination", "Nothing to move this item to."),
+            ("Rejected", "Knocked down. Wait until you stand."),
+            ("Shape", "Item does not fit. Rotate it or choose another grid."),
+            ("anything else", "Item does not fit. Rotate it or choose another grid."),
+        })
+        {
+            _texts.Blocked(reason: reason).ShouldBe(expected: text, customMessage: reason);
+        }
     }
 
     /// <summary>
