@@ -206,9 +206,6 @@ internal sealed class MenuBrowserPane
     private string _told = "";
 
     /// <summary>
-    /// Writes in the feedback line why the chosen session cannot be joined. It leaves every other message there alone.
-    /// </summary>
-    /// <summary>
     /// Gives a title that is longer than ours the whole width, with the line about the own profile below it. The
     /// buttons at the bottom get a smaller font when they would leave the screen.
     /// </summary>
@@ -253,6 +250,9 @@ internal sealed class MenuBrowserPane
         _root.GetNode<Control>(path: "Browser/Detail").OffsetTop = top;
     }
 
+    /// <summary>
+    /// Writes in the feedback line why the chosen session cannot be joined. It leaves every other message there alone.
+    /// </summary>
     private void Tell(string text)
     {
         _gateway.RequireThread();

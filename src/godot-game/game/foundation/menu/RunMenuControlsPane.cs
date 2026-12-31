@@ -98,7 +98,7 @@ internal sealed class RunMenuControlsPane
     private readonly ScrollContainer _scroll;
     private readonly VBoxContainer _rows;
     private readonly Dictionary<ControlsPageSpot, Button> _controls = [];
-    private (ControlsPageSpot spot, float height)? _shown;
+    private (ControlsPageSpot spot, float height, float rows)? _shown;
 
     private ScrollContainer Scroll(Control parent)
     {
@@ -169,13 +169,13 @@ internal sealed class RunMenuControlsPane
     }
 
     /// <summary>
-    /// Scrolls to the row of the focus when the focus or the height of the scroll area has changed. In between the
-    /// mouse wheel can move the rows freely.
+    /// Scrolls to the row of the focus when the focus, the height of the scroll area or the height of the rows has
+    /// changed. In between the mouse wheel can move the rows freely.
     /// </summary>
     private void Follow(ControlsPageSpot spot)
     {
         _gateway.RequireThread();
-        (ControlsPageSpot spot, float height) shown = (spot, _scroll.Size.Y);
+        (ControlsPageSpot spot, float height, float rows) shown = (spot, _scroll.Size.Y, _rows.Size.Y);
         if (_shown == shown)
         {
             return;

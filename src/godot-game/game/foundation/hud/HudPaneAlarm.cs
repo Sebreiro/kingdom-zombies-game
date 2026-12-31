@@ -56,7 +56,13 @@ internal sealed class HudPaneAlarm
         }
 
         _box ??= Build();
-        Fit(box: _box, line: _owner.PaneCover.AlarmPlace is not null);
+        bool line = _owner.PaneCover.AlarmPlace is not null;
+        if (_line != line)
+        {
+            _line = line;
+            Fit(box: _box, line: line);
+        }
+
         Vector2 place = _owner.PaneCover.AlarmPlace is { } covered ? new Vector2(x: covered.X, y: covered.Y)
                 : new Vector2(x: _home.X, y: Below());
         _box.ZIndex = _owner.PaneCover.PlateLayer;
@@ -100,6 +106,11 @@ internal sealed class HudPaneAlarm
 
     /// <summary>The width of the text on one line.</summary>
     private float _whole;
+
+    /// <summary>
+    /// Whether the box was measured for the row of a full screen, or null before it was. The text never changes.
+    /// </summary>
+    private bool? _line;
 
     /// <summary>
     /// Gets where the sign begins in play. A short message with more lines than ours pushes it down. The names of the
@@ -148,6 +159,7 @@ internal sealed class HudPaneAlarm
         words.Text = _text;
         _owner.Emphasize(label: words, active: true);
         _whole = words.GetCombinedMinimumSize().X;
+        _line = null;
         return box;
     }
 }
