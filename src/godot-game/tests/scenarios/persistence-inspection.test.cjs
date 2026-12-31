@@ -10,6 +10,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const inspection = require('./persistence-inspection.cjs');
+const survivors = require('./survivors-inspection.cjs');
+const {loadCatalog, select} = require('../../tools/game-tests/catalog.cjs');
+const {groupLimit, limitMarginMs, maximumBudgetMs} = require('../../tools/game-tests/scenario-group.cjs');
 
 const repository = path.resolve(__dirname, '../../../..');
 const gameRoot = path.join(repository, 'src/godot-game/game');
@@ -643,6 +646,30 @@ test('Rows_Handoff9_AreTheExactTwentyNineOfTheRegister', () => {
   assert.deepEqual(Object.keys(inspection.cases), handoff.map(id => 'asset-pipeline.' + id));
   assert.deepEqual(Object.values(Object.groupBy(handoff, id => id.slice(0, id.lastIndexOf('.')))).map(rows => rows.length),
     [7, 7, 8, 7]);
+  assert.equal(inspection.close, survivors.close);
+  assert.equal(inspection.reset, survivors.reset);
   const source = fs.readFileSync(path.join(__dirname, 'persistence-inspection.cjs'), 'utf8');
+  assert.match(source, /processes\.timeBudget\(budgetMs\(context\.selectedCases\), controller\.signal\)/);
   assert.match(source, /assert\.deepEqual\(\[\.\.\.ordered\.keys\(\)\], handoff, 'exact persistence hand-off recipes'\);/);
+});
+
+test('Budget_BothGroups_StayBelowTheLimitOfOneSession', () => {
+  const catalog = loadCatalog(repository);
+  const group = name => select(catalog, {mode: 'group', value: 'persistence.inspection.' + name}).selected.map(row => row.id);
+  const data = group('data'), audio = group('audio');
+  assert.deepEqual([...data, ...audio].toSorted(), Object.keys(inspection.cases).toSorted(), 'both groups are the register');
+  for (const [rows, count, whole] of [[data, 15, 1_620_000], [audio, 14, 2_570_000]]) {
+    assert.equal(rows.length, count);
+    assert.equal(inspection.budgetMs(rows), whole);
+    assert(whole < maximumBudgetMs);
+    assert.equal(groupLimit(inspection, rows), whole + limitMarginMs);
+  }
+  for (const [id, one] of [[texts + 'empty', 160_000], [fields + 'overflow', 190_000], [sounds + 'empty', 180_000],
+    [sounds + 'error', 220_000], ['heldout.H19', 270_000], ['heldout.H25', 310_000]]) {
+    assert.equal(inspection.budgetMs(['asset-pipeline.' + id]), one, id);
+  }
+  for (const id of [texts + 'long-text', sounds + 'populated', 'heldout.H14']) {
+    assert.throws(() => inspection.budgetMs(['asset-pipeline.' + id]), /INSPECTION_BUDGET_CASE/);
+  }
+  assert.throws(() => inspection.budgetMs([]), /INSPECTION_BUDGET_SELECTION/);
 });
