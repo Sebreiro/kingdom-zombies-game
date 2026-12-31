@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using KingdomZombies.Foundation.Campaign;
+using KingdomZombies.Foundation.Inventory;
 using Shouldly;
 using Xunit;
 
@@ -59,6 +61,37 @@ public sealed class StartSceneTests
                 line: "vertical_alignment = 1");
     }
 
+    /// <summary>The box of the player list begins as high as the clock, ends 24 px before the edge of the view and
+    /// leaves the rally prompt in its place.</summary>
+    [Fact]
+    public void Roster_Box_StandsBesideTheClock()
+    {
+        InventoryModelRect rows = ViewPlaces.Roster;
+        string[] list = Part(head: "[node name=\"Roster\" type=\"VBoxContainer\"");
+        double[] edges = [.. _sides.Select(selector: side => Number(part: list, key: "offset_" + side))];
+        edges.ShouldBe(expected: [rows.X, rows.Y, rows.X + rows.Width, rows.Y + rows.Height]);
+        (rows.Y - ViewPlaces.RosterDown).ShouldBe(expected: 8);
+        (rows.X + rows.Width + ViewPlaces.RosterAcross).ShouldBe(expected: 1256);
+        RallyLayout.Drop(hint: 133, transfer: null, notice: null, roster: rows.Y + rows.Height
+                + ViewPlaces.RosterDown).ShouldBe(expected: 0);
+    }
+
+    /// <summary>The theme of the in-run menu has only wide boxes for a scroll bar. Each scroll area of the menu takes
+    /// the slim bar, and its handle shows on the card and on its track.</summary>
+    [Theory]
+    [InlineData("menu/RunMenuMainPane.cs")]
+    [InlineData("menu/RunMenuControlsPane.cs")]
+    public void ScrollBar_InRunMenu_IsSlimAndShows(string file)
+    {
+        string text = File.ReadAllText(path: Path.Combine(path1: Folder, path2: file));
+        text.Split(separator: "new ScrollContainer").Length.ShouldBe(expected: text.Split(
+                separator: "StyleScroll.Slim(").Length);
+        foreach (string ground in new[] { "StartGround", "EmptySlot" })
+        {
+            ((Light(color: "MenuHandle") + 0.05) / (Light(color: ground) + 0.05)).ShouldBeGreaterThan(expected: 3);
+        }
+    }
+
     /// <summary>The engine takes the direction of a line from its first letter. An Arabic name in front would turn the
     /// whole English sentence around.</summary>
     [Fact]
@@ -100,6 +133,20 @@ public sealed class StartSceneTests
         string[] part = [.. rest.Skip(count: 1).TakeWhile(predicate: line => !line.StartsWith(value: '['))];
         part.ShouldNotBeEmpty();
         return part;
+    }
+
+    /// <summary>Gets the relative luminance of a color of the palette, as the contrast rules define it.</summary>
+    private static double Light(string color)
+    {
+        string start = " " + color + " = new(code: \"#";
+        string text = File.ReadAllText(path: Path.Combine(path1: Folder, path2: "style/StylePalette.cs"));
+        int at = text.IndexOf(value: start, comparisonType: StringComparison.Ordinal) + start.Length;
+        at.ShouldBeGreaterThan(expected: start.Length);
+        double[] parts = [.. Enumerable.Range(start: 0, count: 3).Select(selector: index => int.Parse(s: text.AsSpan(
+                start: at + (2 * index), length: 2), style: NumberStyles.HexNumber,
+                provider: CultureInfo.InvariantCulture) / 255d).Select(selector: part => part <= 0.04045 ? part / 12.92
+                        : Math.Pow(x: (part + 0.055) / 1.055, y: 2.4))];
+        return (0.2126 * parts[0]) + (0.7152 * parts[1]) + (0.0722 * parts[2]);
     }
 
     private static void Has(string[] part, string line)

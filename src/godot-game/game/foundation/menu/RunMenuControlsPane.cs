@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -109,6 +110,7 @@ internal sealed class RunMenuControlsPane
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             FocusMode = Control.FocusModeEnum.None,
         };
+        StyleScroll.Slim(scroll: scroll, gateway: _gateway);
         parent.AddChild(node: scroll);
         return scroll;
     }

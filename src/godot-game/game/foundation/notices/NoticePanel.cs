@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
@@ -102,9 +103,6 @@ internal sealed class NoticePanel : IDisposable
     private const int StackGap = 8;
     private const int TextMargin = 4;
 
-    /// <summary>How far the box of the roster reaches beyond its rows.</summary>
-    private const float RosterMargin = 4;
-
     /// <summary>A clock with one line. A higher one shows a hint about the night.</summary>
     private const float ClockLine = 24;
 
@@ -137,7 +135,7 @@ internal sealed class NoticePanel : IDisposable
             Covered = (Shown(path: "InventoryWorkspace") ?? Shown(path: "CampWindow")) is not null,
             Map = _context.Workspace.MapOpen,
             Site = Shown(path: "SitePanel") is not null,
-            Roster = roster is null ? null : (int)MathF.Ceiling(x: roster.Position.Y + RosterMargin
+            Roster = roster is null ? null : (int)MathF.Ceiling(x: roster.Position.Y + ViewPlaces.RosterDown
                     + roster.GetCombinedMinimumSize().Y),
             Card = Shown(path: "OutcomeCard") is { } card ? (int)card.GetRect().End.Y : null,
             Alarm = alarm is null ? null : (int)MathF.Ceiling(x: alarm.GetRect().End.X),

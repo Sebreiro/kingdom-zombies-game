@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -241,8 +242,6 @@ internal sealed class HudRunScene : IDisposable
         control.Size = at.Size;
     }
 
-    /// <summary>How far the box behind the player list passes its texts.</summary>
-    private const float RosterMargin = 4;
     private static readonly Color _boxFill = StylePalette.Panel with { A = 0.92f };
 
     private readonly Control _root;
@@ -304,8 +303,8 @@ internal sealed class HudRunScene : IDisposable
             BgColor = _boxFill,
             BorderColor = StylePalette.PanelLine,
             AntiAliasing = false,
-            ContentMarginLeft = 4,
-            ContentMarginRight = 4,
+            ContentMarginLeft = 8,
+            ContentMarginRight = 8,
             ContentMarginTop = 3,
             ContentMarginBottom = 3
         };
@@ -324,7 +323,6 @@ internal sealed class HudRunScene : IDisposable
         VBoxContainer roster = _root.GetNode<VBoxContainer>(path: "Roster");
         roster.Theme = theme;
         roster.ZIndex = HudPaneCover.HudLayer;
-        roster.Position = new Vector2(x: 936, y: 4);
         roster.Draw += () => BackRoster(roster: roster);
         roster.SortChildren += roster.QueueRedraw;
     }
@@ -332,7 +330,9 @@ internal sealed class HudRunScene : IDisposable
     private void BackRoster(VBoxContainer roster)
     {
         _gateway.RequireThread();
-        Rect2 rows = new Rect2(position: Vector2.Zero, size: roster.GetCombinedMinimumSize()).Grow(by: RosterMargin);
+        Rect2 rows = new Rect2(position: Vector2.Zero, size: roster.GetCombinedMinimumSize())
+                .GrowIndividual(left: ViewPlaces.RosterAcross, top: ViewPlaces.RosterDown,
+                        right: ViewPlaces.RosterAcross, bottom: ViewPlaces.RosterDown);
         roster.DrawRect(rect: rows, color: _boxFill);
         Outline(target: roster, rect: rows);
     }

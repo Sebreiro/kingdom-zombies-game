@@ -478,39 +478,39 @@ theme_override_styles/normal = SubResource("DetailBacking")
 
 [node name="Roster" type="VBoxContainer" parent="."]
 visible = false
-offset_left = 936.0
-offset_top = 24.0
-offset_right = 1256.0
-offset_bottom = 168.0
+offset_left = 940.0
+offset_top = 12.0
+offset_right = 1248.0
+offset_bottom = 132.0
 mouse_filter = 2
 theme_override_constants/separation = 0
 theme_override_font_sizes/font_size = 16
 
 [node name="Header" type="Label" parent="Roster"]
-custom_minimum_size = Vector2(320, 24)
+custom_minimum_size = Vector2(308, 24)
 vertical_alignment = 1
 mouse_filter = 2
 
 [node name="Player1" type="Label" parent="Roster"]
-custom_minimum_size = Vector2(320, 24)
+custom_minimum_size = Vector2(308, 24)
 vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player2" type="Label" parent="Roster"]
-custom_minimum_size = Vector2(320, 24)
+custom_minimum_size = Vector2(308, 24)
 vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player3" type="Label" parent="Roster"]
-custom_minimum_size = Vector2(320, 24)
+custom_minimum_size = Vector2(308, 24)
 vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2
 
 [node name="Player4" type="Label" parent="Roster"]
-custom_minimum_size = Vector2(320, 24)
+custom_minimum_size = Vector2(308, 24)
 vertical_alignment = 1
 text_overrun_behavior = 3
 mouse_filter = 2

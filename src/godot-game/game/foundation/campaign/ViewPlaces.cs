@@ -18,6 +18,16 @@ internal static class ViewPlaces
     internal const int ActionsTop = 72;
     internal const int ActionsBottom = 24;
 
+    /// <summary>How far the box of the player list reaches beyond its rows, to the sides and up and down.</summary>
+    internal const int RosterAcross = 8;
+    internal const int RosterDown = 4;
+
+    /// <summary>
+    /// The rows of the player list: a head line and four players. The box around them begins as high as the clock and
+    /// ends 24 px before the right edge, as the notices below it.
+    /// </summary>
+    internal static readonly InventoryModelRect Roster = new(x: 940, y: 12, width: 308, height: 120);
+
     /// <summary>
     /// Gets whether the hint has to hide for a surface that begins below it. Only a text much longer than ours does
     /// this. The buttons and the offer of a surface matter more than the names of the keys.

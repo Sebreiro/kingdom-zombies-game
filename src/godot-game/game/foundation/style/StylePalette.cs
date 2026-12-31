@@ -52,6 +52,10 @@ internal static class StylePalette
     /// <summary>Condition of 30% and below.</summary>
     internal static readonly Color Bad = new(code: "#b03a2a");
 
+    /// <summary>The handle of a scroll bar in the in-run menu, lighter than its wood so it shows on the dark card.
+    /// </summary>
+    internal static readonly Color MenuHandle = new(code: "#a8764a");
+
     internal static readonly Color Button = new(code: "#241e19");
     internal static readonly Color ButtonHover = new(code: "#30271f");
 

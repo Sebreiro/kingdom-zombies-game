@@ -106,9 +106,6 @@ internal sealed class OutcomeCard : IDisposable
     /// <summary>How much of the steel covers what lies below.</summary>
     private const float Opacity = 0.96f;
 
-    /// <summary>How far the box of the roster reaches beyond its rows.</summary>
-    private const float RosterMargin = 4;
-
     private readonly SurfaceContext _context;
     private readonly OutcomeRows _rows;
     private FoundationInventoryArt? _art;
@@ -162,7 +159,8 @@ internal sealed class OutcomeCard : IDisposable
         Control roster = _context.Root.GetNode<Control>(path: "Roster");
         return OutcomeLayout.CardTop(right: right, hint: Hint.Edge(height: 0, floor: lowest), notice: Bottom(
                 name: "ControlTransferred"), roster: Bottom(name: "Roster") is { } bottom
-                        ? (roster.Position.X - RosterMargin, bottom + RosterMargin) : null, lowest: lowest);
+                        ? (roster.Position.X - ViewPlaces.RosterAcross, bottom + ViewPlaces.RosterDown) : null,
+                lowest: lowest);
     }
 
     /// <summary>Gets the lower edge of a shown child of the scene root; a hidden or transparent one has none.</summary>

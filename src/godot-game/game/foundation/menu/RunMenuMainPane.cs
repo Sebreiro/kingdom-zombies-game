@@ -128,7 +128,7 @@ internal sealed class RunMenuMainPane
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             FocusMode = Control.FocusModeEnum.None,
         };
-        scroll.GetVScrollBar().FocusMode = Control.FocusModeEnum.None;
+        StyleScroll.Slim(scroll: scroll, gateway: _gateway);
         parent.AddChild(node: scroll);
         return scroll;
     }
