@@ -28,6 +28,9 @@ const paths = Object.freeze({
   menuQuit: 'Menu/Quit',
   menuProfiles: 'Menu/Profiles',
   menuName: 'Menu/Name',
+  address: 'Browser/Address',
+  joinAddress: 'Browser/JoinAddress',
+  joinCancel: 'Joining/Cancel',
   load: 'Load',
   loadRuns: 'Load/Runs/Rows/',
   loadSaves: 'Load/Saves/Rows/',
@@ -68,6 +71,8 @@ const sources = Object.freeze({
     ...focusNames('LoadFocus.cs', ['Runs', 'Saves', 'Solo', 'Hosted', 'DeleteSave', 'DeleteRun', 'Back', 'Keep',
       'Delete']),
   },
+  Browser: {Browser: scene('Browser'), Address: scene('Address'), JoinAddress: scene('JoinAddress')},
+  Joining: {Joining: ['LoadingScreen.cs', 'Name = "Joining"'], Cancel: ['LoadingScreen.cs', 'Name = "Cancel"']},
   Notices: {Notices: ['NoticePanel.cs', 'Name = "Notices"'], Dismiss: ['NoticePanel.cs', 'Name = "Dismiss"']},
   RunMenu: {RunMenu: ['RunMenuPanel.cs', 'Name = "RunMenu"']},
   TargetSelector: {TargetSelector: ['TargetPanel.cs', 'name: "TargetSelector"'],
@@ -115,8 +120,10 @@ const lacking = entry => Object.entries(wholeFields).find(([field, type]) => typ
  * Null when a screen, or a named part of one, is complete: it shows, no text of it is cut, each button and each field
  * lies inside its panel and the window, no two of them overlap, and no other screen lies over one of them. The clock
  * plate and the sign of the alarm lie above the open run menu on purpose, so they count like every other screen: they
- * may show there, and they may cover no button. A row that a list has scrolled away is not judged.
+ * may show there, and they may cover no button. A row that a list has scrolled away is not judged. The panels of the
+ * camp and of the inventory cut a long title with an ellipsis, as their own contracts say. No other screen may.
  */
+const olderPanels = /^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//;
 function whole(draw, layer) {
   const shown = visible(draw);
   const mine = shown.filter(belongs(layer));
@@ -126,7 +133,8 @@ function whole(draw, layer) {
     if (field) return entry.path + ' has no ' + field;
   }
   const drawn = mine.filter(entry => entry.drawn !== null);
-  const cut = drawn.find(entry => entry.text && entry.clipped);
+  const cut = drawn.find(entry => entry.text && entry.clipped && !(entry.shortened === true
+    && olderPanels.test(entry.path)));
   if (cut) return cut.path + ' is cut';
   const buttons = drawn.filter(entry => entry.interactive);
   for (const [index, button] of buttons.entries()) {
@@ -158,6 +166,7 @@ const clockOf = row => ({Run: row.persistence?.RunId, Real: row.nowMilliseconds,
 // What is open in a record, as the table "Order of panels and Escape" counts it. `none` stands for nothing.
 const openOf = row => ({
   Screen: row.persistence?.Screen,
+  Locked: row.persistence?.Screen === 'Setup' && row.persistence.Setup?.Locked === true,
   Question: row.persistence?.Load?.Question ?? 'None',
   Defeat: row.campaign?.Outcome?.Screen === true,
   Menu: row.runMenu?.Open === true ? row.runMenu.Page : 'none',
@@ -167,9 +176,10 @@ const openOf = row => ({
     : 'none'),
   Card: row.campaign?.Outcome?.Card === true,
 });
-const openShape = {Screen: 'text', Question: 'text', Defeat: 'flag', Menu: 'text', Targets: 'flag', Map: 'flag',
-  Panel: 'text', Card: 'flag'};
-// Where Escape leads from each page of the card. The pages of the settings go back to the page that opened them.
+const openShape = {Screen: 'text', Locked: 'flag', Question: 'text', Defeat: 'flag', Menu: 'text', Targets: 'flag',
+  Map: 'flag', Panel: 'text', Card: 'flag'};
+// Where Escape leads from each page of the card. The settings of a save lead back to the saves.
+// The pages of the card go back to the page that opened them.
 const startScreens = {Menu: 'Menu', Setup: 'Menu', Load: 'Menu', Browser: 'Menu', Joining: 'Browser'};
 function wantedAfter(open) {
   if (open.Question !== 'None') return {...open, Question: 'None'};
@@ -181,6 +191,7 @@ function wantedAfter(open) {
   if (open.Targets) return {...open, Targets: false};
   if (open.Map) return {...open, Map: false};
   if (open.Panel !== 'none') return {...open, Panel: 'none'};
+  if (open.Locked) return {...open, Screen: 'Load', Locked: false};
   if (Object.hasOwn(startScreens, open.Screen)) return {...open, Screen: startScreens[open.Screen]};
   return {...open, Menu: 'Main'};
 }
@@ -251,6 +262,20 @@ function selectorRows(draw) {
   return crossing(body, boxOf(panel)) ? 'the list covers the own survivor' : null;
 }
 
+/**
+ * Null when a text of a layer is the text `key` of the catalog `rows`, with any words in the place of a placeholder.
+ * The rows are the ones that the game reads, so another text for the same key fails.
+ */
+function says(draw, layer, key, rows) {
+  const row = rows?.find(({id}) => id === key);
+  if (!row) throw new Error('PERSISTENCE_TEXT the catalog has no ' + key);
+  const words = row.text.split(/\{[A-Za-z]+\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.some(part => /\p{L}/u.test(part))) throw new Error('PERSISTENCE_TEXT ' + key + ' has no words');
+  const whole = new RegExp('^' + words.join('[^]+?') + '$', 'u');
+  return visible(draw).some(entry => belongs(layer)(entry) && extent(entry) && whole.test(entry.text ?? '')) ? null
+    : layer + ' does not say ' + key;
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // Prepared saves.
 
@@ -277,13 +302,15 @@ function addSave(folder, base, {damaged = false, ...changes}) {
 const verdict = value => value === null || value === true ? null : typeof value === 'string' ? value : 'its state';
 
 /**
- * Takes the picture of a screen of the main menu when the screen is whole and the rule holds. The picture of the older
- * drivers needs a run. This one proves that none is open.
+ * Takes the picture of a screen when all named parts of it are whole and the rule holds. The picture of the older drivers
+ * needs a run. This one is also for the screens of the main menu, and it proves whether a run is open.
  */
-async function screenPicture(state, peer, label, layer, rule = () => null) {
+async function screenPicture(state, peer, label, layer, rule = () => null, running = false) {
   let why = 'no draw';
   const good = draw => {
-    why = draw.input.survivors ? 'a run is open' : whole(draw, layer) ?? verdict(rule(draw.input, draw));
+    const open = !!draw.input.survivors;
+    why = open !== running ? open ? 'a run is open' : 'no run is open'
+      : [layer].flat().reduce((found, part) => found ?? whole(draw, part), null) ?? verdict(rule(draw.input, draw));
     return why === null;
   };
   try { await run.after(peer, good, label); }
@@ -303,4 +330,4 @@ async function screenPicture(state, peer, label, layer, rule = () => null) {
 const rowOf = header => records.saveRow(header);
 
 module.exports = {rowOf, paths, sources, sizes, whole, verdict, screenPicture, boxOf, rootOf, belongs, visible, found, extent,
-  clockWent, clockOf, OpenMs, escapeStep, openOf, sixFacts, threeLooks, looksOf, rowText, rowsOf, selectorRows, addSave};
+  clockWent, clockOf, OpenMs, escapeStep, openOf, sixFacts, threeLooks, looksOf, rowText, rowsOf, selectorRows, says, addSave};

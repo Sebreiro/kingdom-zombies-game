@@ -6,7 +6,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {WINDOWS_KEYS, LEAVE_STEPS} = require('../../tools/gameplay-checks/run-menu.cjs');
 const run = require('./survivors-rendered.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 const {helpers: base} = require('./campaign-headless.cjs');
@@ -14,105 +13,36 @@ const {helpers: solo} = require('./camp-solo.cjs');
 const {helpers: fights} = require('./campaign-solo.cjs');
 const campaign = require('./campaign-window.cjs');
 const session = require('./persistence-session.cjs');
-const {readSave, savesIn, hashes, runRow} = require('./persistence-records.cjs');
+const {hashes, runRow} = require('./persistence-records.cjs');
 const exits = require('./persistence/exit.cjs');
 const window = require('./persistence-window.cjs');
+const steps = require('./persistence-steps.cjs');
+const {walkSurfaces} = require('./persistence-surfaces.cjs');
 
 const {key} = run;
 const {requireRule, reading} = base;
-const {paths, whole, screenPicture, visible, found, extent, openOf, escapeStep, clockOf, clockWent, selectorRows,
-  rowText, rowsOf} = window;
+const {paths, screenPicture, visible, found, extent, openOf, clockOf, clockWent, selectorRows, whole, rowText,
+  rowsOf} = window;
 const {after, shot, clickedOnly, ownFacts} = campaign;
-const [Tab, Up, Down, Left, Delete] = [9, 38, 40, 37, 46];
+const {Tab, Up, Down, Left, Delete, press, focused, screenOf, page, row, all, keyTo, escape, tabTo, write, controlRows,
+  setupOf, rename, prepareSaves, inMenu, shows, saveByMenu, saved, askToLeave, loadOf, asks, openLoad, selectByMouse,
+  home} = steps;
 
 const at = state => state.peers[0];
 const started = state => { [state.steps, state.earlierSteps] = [[], []]; return state.input.records.length; };
-const press = (state, peer, name) => run.choose(state, peer, entry => entry.path === name);
-const focused = (draw, name) => found(draw, name)?.focused === true;
-const screenOf = row => row.persistence?.Screen;
-const page = name => row => row.runMenu?.Open === true && row.runMenu.Page === name;
-const row = peer => run.last(peer).input;
-const all = (...rules) => rules.reduce((why, rule) => why ?? rule(), null);
-
-/** Presses a key and waits for what it does. */
-async function keyTo(state, peer, code, rule, label) {
-  const before = run.last(peer).drawFrame;
-  await run.tap(state, peer, code);
-  return after(peer, rule, label, before);
-}
-
-/** Escape does the one step of the table and nothing else. */
-async function escape(state, peer, label) {
-  const before = openOf(row(peer));
-  let later = null;
-  try {
-    return await keyTo(state, peer, key.escape, next => {
-      later = openOf(next);
-      return escapeStep({before, after: later}) === null;
-    }, 'Escape ' + label);
-  } catch (error) {
-    requireRule('escapeStep ' + label, escapeStep({before, after: later ?? openOf(row(peer))}));
-    throw error;
-  }
-}
-
-/** Goes with Tab to a control. A screen has fewer than twenty places for the focus. */
-async function tabTo(state, peer, name) {
-  for (let count = 0; !focused(run.last(peer), name); count++) {
-    if (count > 20) throw new Error('PERSISTENCE_TAB does not reach ' + name);
-    const before = run.last(peer).drawFrame;
-    await run.tap(state, peer, Tab);
-    await run.after(peer, () => true, 'the frame after Tab', before + 1);
-  }
-}
-
-/** Writes a text over what a field holds. The field has the focus already. */
-async function write(state, peer, text) {
-  await run.press(state, peer, key.control, true);
-  try { await run.tap(state, peer, 65); }
-  finally { await run.press(state, peer, key.control, false); }
-  if (text) await run.send(state, peer, {action: 'text', text});
-  else await run.tap(state, peer, Delete);
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // The settings card with its pages, in the main menu and in a run.
-
-/** Goes down the page Controls until `take(label, rule)` has a picture of each of its rows, then back one page. */
-const MostControlPictures = 5;
-async function controlRows(state, peer, take) {
-  const {menu, reach, Down: down} = campaign.menuKeys(state, peer);
-  const names = campaign.controlNames;
-  const pictures = [];
-  for (let next = 0; next < names.length;) {
-    if (pictures.length === MostControlPictures) throw new Error('PERSISTENCE_CONTROLS shows no ' + names[next]);
-    const picture = await take('controls-' + (pictures.length + 1), (record, draw) => page('Controls')(record)
-      && campaign.wholeControlRows(draw).some(({action}) => action === names[next]) || 'no ' + names[next]);
-    pictures.push(picture);
-    const rows = campaign.wholeControlRows(picture.draw);
-    next = names.indexOf(rows.at(-1).action) + 1;
-    // The row of the focus becomes the lowest one, so the next picture begins right after this one.
-    const wanted = names[Math.min(next + rows.length, names.length) - 1];
-    for (let count = 0; next < names.length && menu().BindingAction !== wanted; count++) {
-      if (count > names.length) throw new Error('PERSISTENCE_CONTROLS the focus never reaches ' + wanted);
-      const {BindingAction} = menu();
-      await reach(down, now => now.BindingAction !== BindingAction, 'Down leaves ' + BindingAction);
-    }
-  }
-  return pictures;
-}
 
 // ---------------------------------------------------------------------------------------------------------------
 // persistence.solo.screens
 
 const shortName = 'Survivor';
-const wideName = '\u5e9f\u571f'.repeat(20);
 const profileName = '\u68ee\u6797\u5b88\u671b'.repeat(10);
 const runName = '\u041b\u0430\u0433\u0435\u0440\u044c \u0437\u0438\u043c\u044b \u96ea';
 const setupOrder = ['Name', 'StartNight', 'DayLength', 'NightLength', 'StageDays', 'NightWaves', 'RetaliationWaves',
   'Start', 'Reset', 'Back'];
 const field = name => paths.setupRows + name + '/Field';
-const setupOf = record => record.persistence.Setup;
 
 /** The picture of a screen of the main menu with its three looks, whose rectangles go into the record of the row. */
 async function looked(state, peer, label, layer, looks, rule = () => null) {
@@ -120,12 +50,6 @@ async function looked(state, peer, label, layer, looks, rule = () => null) {
     () => window.verdict(rule(record, draw)), () => window.threeLooks(draw)));
   looks[label] = window.looksOf(picture.draw);
   return picture;
-}
-
-async function rename(state, peer, name) {
-  await press(state, peer, paths.menuName);
-  await write(state, peer, name);
-  await keyTo(state, peer, key.enter, record => record.profile?.DisplayName === name, 'Enter keeps the name');
 }
 
 async function nameProfile(state, peer, looks) {
@@ -220,30 +144,6 @@ async function fillSettings(state, peer, looks) {
   return [wrong, clean];
 }
 
-const inMenu = record => screenOf(record) === 'Menu' && !record.survivors && !record.runMenu?.Open;
-const shows = (draw, layer) => whole(draw, layer) ?? true;
-
-/** Chooses Save game with the keys and waits for the end of the save. The menu stays open. */
-async function saveByMenu(state, peer) {
-  const {reach, to, Enter} = campaign.menuKeys(state, peer);
-  if (!row(peer).runMenu.Open) await reach(key.escape, now => now.Open && now.Page === 'Main', 'the in-run menu');
-  await to('Main', 'Save');
-  const {Number: number} = row(peer).persistence.Save;
-  await run.tap(state, peer, Enter);
-  return number;
-}
-const saved = (peer, number) => after(peer, record => record.persistence.Save.Number > number
-  && record.persistence.Save.Progress === 'Done', 'the end of the save', 0);
-
-/** Goes to the question before leaving and says yes. It does not wait for the end of the run. */
-async function askToLeave(state, peer) {
-  for (const step of LEAVE_STEPS) {
-    const before = run.last(peer).drawFrame;
-    await run.tap(state, peer, WINDOWS_KEYS[step.key]);
-    if (step !== LEAVE_STEPS.at(-1)) await after(peer, record => step.reached(record.runMenu), step.state, before);
-  }
-}
-
 const failedNotice = record => record.persistence.Notices.some(({Type}) => Type === 'SaveFailed');
 
 /**
@@ -293,24 +193,6 @@ async function saveAndLeave(state, peer) {
   return [notice, failed, saving];
 }
 
-// The newest save of the row, and four more files beside it that only the row knows.
-function prepareSaves(state) {
-  const folder = session.savesOf(state, 'solo');
-  const [runId] = Object.keys(hashes(folder)).map(file => file.split('/')[0]);
-  const own = savesIn(path.join(folder, runId)).map(({file}) => ({file, ...readSave(file)}));
-  const content = own.at(-1);
-  const [other, wide] = ['a'.repeat(32), 'c'.repeat(32)];
-  const {savedAt} = content.header;
-  const add = changes => window.addSave(folder, content, {kind: 'manual', runName: 'Second camp', runId: other,
-    savedAt: savedAt - 600, sequence: 1, ...changes});
-  const added = {good: add({}), damaged: add({damaged: true, sequence: 2, savedAt: savedAt - 500}),
-    foreign: add({sequence: 3, savedAt: savedAt - 400, compatibility: content.header.compatibility + 1,
-      release: '1.0.0'}), wide: add({runId: wide, runName: wideName, savedAt: savedAt - 900})};
-  return {folder, runId, own, added};
-}
-
-const loadOf = record => record.persistence.Load;
-const asks = record => (loadOf(record).Question ?? 'None') !== 'None';
 const listRows = (draw, list) => rowsOf(draw, list).map(entry => rowText(draw, entry.path));
 
 // Runs left, saves right, the newest first, and each save with its six facts.
@@ -326,12 +208,6 @@ const listBoxes = (draw, list) => rowsOf(draw, list).map(window.boxOf);
 
 const newestFirst = headers => [...headers].sort((one, other) => other.header.savedAt - one.header.savedAt
   || other.header.sequence - one.header.sequence);
-
-async function openLoad(state, peer) {
-  await press(state, peer, paths.menuLoad);
-  return after(peer, record => screenOf(record) === 'Load' && loadOf(record).Reading === false, 'the list of the saves',
-    0);
-}
 
 async function loadScreen(state, peer, prepared, looks) {
   const {added, own, folder} = prepared;
@@ -378,13 +254,6 @@ async function loadScreen(state, peer, prepared, looks) {
   assert(lost, 'the damaged save was there');
   assert.deepEqual(hashes(folder), kept, 'only this file is gone');
   return pictures;
-}
-
-/** Clicks the row of a save with this text. */
-async function selectByMouse(state, peer, text) {
-  const rowWith = draw => rowsOf(draw, paths.loadSaves).find(entry => rowText(draw, entry.path) === text);
-  await run.click(state, peer, rowWith(await run.after(peer, draw => !!rowWith(draw), 'the row ' + text)));
-  await after(peer, record => loadOf(record).Row === text, 'a click selects ' + text, 0);
 }
 
 async function loadAndFail(state, peer, {folder, own, runId}) {
@@ -589,18 +458,53 @@ async function playOnCase(state) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// Between the rows.
+// persistence.solo.surfaces and persistence.solo.surfaces-large
 
-/** Goes back to the main menu from any screen before a run. A row that failed can leave each of them open. */
-async function home(state, peer) {
-  exits.release(peer);
-  for (let count = 0; !row(peer).survivors && !inMenu(row(peer)); count++) {
-    if (count > 6) throw new Error('PERSISTENCE_HOME stays on ' + screenOf(row(peer)));
-    await run.focus(state, peer);
-    const before = JSON.stringify(openOf(row(peer)));
-    await keyTo(state, peer, key.escape, record => JSON.stringify(openOf(record)) !== before, 'Escape on the way home');
+const surfacesId = 'persistence.solo.surfaces';
+const largeId = 'persistence.solo.surfaces-large';
+const walkSizes = {[surfacesId]: window.sizes.small, [largeId]: window.sizes.large};
+// The place of New solo run with the longer texts: MenuLongText gives it a whole row of the menu and two lines. A window
+// of 1920x1080 shows the same 1280x720 units larger, so the record has the same numbers and only the picture has more
+// pixels.
+const StartPlace = {left: 32, right: 632, top: 264, bottom: 328};
+const NearUnits = 1;
+function sameUnits(draw, [imageWidth, imageHeight]) {
+  if (draw?.width !== 1280 || draw.height !== 720) return 'the game does not count in 1280x720';
+  if (draw.imageWidth !== imageWidth || draw.imageHeight !== imageHeight) {
+    return 'the picture has ' + draw.imageWidth + 'x' + draw.imageHeight + ' pixels';
   }
+  const start = found(draw, paths.menuStart);
+  if (!start) return 'New solo run does not show';
+  const box = window.boxOf(start);
+  const side = Object.keys(StartPlace).find(name => !(Math.abs(box[name] - StartPlace[name]) <= NearUnits));
+  return side ? 'the ' + side + ' edge of New solo run is at ' + box[side] : null;
 }
+
+const surfacesCase = id => async state => {
+  const size = walkSizes[id];
+  const peer = at(state), start = started(state);
+  await run.focus(state, peer);
+  const units = await after(peer, (record, draw) => inMenu(record) && sameUnits(draw, size) === null,
+    'the menu in the units of the game', 0);
+  const pictures = await walkSurfaces(state, peer, gameTexts(state));
+  return run.finish(state, id, [peer], start, {size: [units.imageWidth, units.imageHeight],
+    menuStart: window.boxOf(found(units, paths.menuStart)), views: pictures.length, steps: base.allSteps(state)},
+  pictures);
+};
+
+/** The texts that the game of this row reads: the file in its own copy, which has the longer ones. */
+const gameTexts = state => JSON.parse(fs.readFileSync(path.join(state.project, 'content/text/en.json'), 'utf8')).rows;
+
+// The game reads its texts and its size once, so each row of the walk has a process of its own.
+function preparation(selected) {
+  const walks = [surfacesId, largeId].filter(id => selected.includes(id));
+  if (walks.length && selected.length > 1) throw new Error('PERSISTENCE_SELECTION ' + walks[0] + ' runs alone');
+  return {windowSize: walks[0] === largeId ? window.sizes.large : undefined,
+    prepare: walks.length ? state => campaign.prepareExpanded(state) : null};
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Between the rows.
 
 async function reset(state) {
   for (const peer of state.peers) await home(state, peer);
@@ -620,6 +524,8 @@ const resetAllowanceMs = 20_000;
 const caseAllowanceMs = {
   'persistence.solo.screens': 360_000,
   'persistence.solo.play-on': 360_000,
+  [surfacesId]: 600_000,
+  [largeId]: 600_000,
 };
 
 function budgetMs(ids) {
@@ -631,7 +537,10 @@ function budgetMs(ids) {
 }
 
 module.exports = {
-  open: context => run.open(context, ['solo']),
+  open(context) {
+    const {windowSize, prepare} = preparation(context.selectedCases ?? []);
+    return run.open(context, ['solo'], prepare, {windowSize});
+  },
   reset,
   close,
   budgetMs,
@@ -639,7 +548,9 @@ module.exports = {
   cases: native.tracked(campaign.limitedRows({
     'persistence.solo.screens': screensCase,
     'persistence.solo.play-on': playOnCase,
+    [surfacesId]: surfacesCase(surfacesId),
+    [largeId]: surfacesCase(largeId),
   }, caseAllowanceMs)),
-  helpers: {...window, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, surfacesOfPlay, keyTo, escape, tabTo,
-    press, home},
+  helpers: {...window, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs, surfacesOfPlay, preparation, sameUnits,
+    surfacesId, largeId, walkSizes},
 };

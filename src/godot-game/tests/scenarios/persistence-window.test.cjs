@@ -13,6 +13,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const window = require('./persistence-window.cjs');
 const solo = require('./persistence-solo.cjs');
+const surfaces = require('./persistence-surfaces.cjs');
 
 const {paths, sources, sizes, whole} = window;
 const gameRoot = path.resolve(__dirname, '../../game');
@@ -310,4 +311,147 @@ test('the points of a large window are scaled, and the script gets its size', as
   assert.deepEqual(small.args.slice(-4), ['-OwnedPids', '4242', '-Nonce', nonce], 'no new argument for the normal size');
   const older = await typed(t, undefined, requests);
   assert.deepEqual([points(older), older.args], [points(small), small.args], 'a peer of an older driver has no size');
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// The walk over all screens.
+
+const catalog = file => JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/text', file), 'utf8')).rows;
+const wanted = {
+  'Main menu': ['menu', 'settings', 'sound', 'picture', 'controls'],
+  'Run settings and hosting': ['setup-solo', 'setup-wrong', 'setup-locked'],
+  HUD: ['play', 'save-notice'],
+  'Main-building people menu': ['people'],
+  'Food-sale menu': ['food'],
+  Inventory: ['inventory'],
+  'Shared stash': ['stash'],
+  'Nearby NPC / corpse / loot pile': ['corpse'],
+  'Construction site / structure': ['site-built', 'site-empty'],
+  'Rally point': ['rally'],
+  Minimap: ['strip', 'map', 'map-note'],
+  Spectator: ['spectator'],
+  'Save/load': ['load-empty', 'load', 'load-foreign', 'load-damaged', 'question'],
+  'Victory / defeat': ['victory', 'victory-inventory', 'defeat'],
+  'LAN list': ['lan-empty', 'joining'],
+  'In-run menu': ['run-menu', 'leave', 'exit-failed'],
+  'Target selector': ['targets'],
+};
+
+/** The names of the table of section 13.1, as the specification has them. */
+function requiredSurfaces() {
+  const text = fs.readFileSync(path.resolve(gameRoot, '../../../specs/0.1/initial-spec.md'), 'utf8');
+  const [section] = text.split(/^### 13\.1 /m)[1].split(/^### /m);
+  return section.split('\n').filter(line => line.startsWith('| ')).slice(2).map(line => line.split('|')[1].trim());
+}
+
+test('the walk has each surface of section 13.1 of the specification, by its name', () => {
+  const lacks = table => {
+    for (const surface of new Set([...requiredSurfaces(), ...Object.keys(wanted)])) {
+      const names = table.filter(view => view.surface === surface).map(({name}) => name);
+      const missing = (wanted[surface] ?? ['?']).find(name => !names.includes(name));
+      if (missing) return surface + ' has no view ' + missing;
+    }
+    return table.find(({surface}) => !Object.hasOwn(wanted, surface))?.surface ?? null;
+  };
+  assert.equal(requiredSurfaces().length, 14);
+  assert.equal(lacks(surfaces.views), null);
+  for (const [index, view] of surfaces.views.entries()) {
+    assert.equal(lacks(surfaces.views.toSpliced(index, 1)), view.surface + ' has no view ' + view.name);
+  }
+});
+
+test('each view of the walk has a way in and texts that both catalogs have', () => {
+  const texts = {short: catalog('en.json'), long: catalog('expanded.json')};
+  const names = surfaces.views.map(({name}) => name);
+  assert.equal(new Set(names).size, names.length, 'two views share a name');
+  const known = ['Start', 'Run', 'Controls'].flatMap(listed);
+  for (const view of surfaces.views) {
+    assert.equal(typeof view.open, 'function', view.name + ' has no way in');
+    assert(view.texts.length || view.name === 'strip', view.name + ' proves no text');
+    for (const id of view.texts) {
+      for (const rows of Object.values(texts)) assert(rows.some(entry => entry.id === id), view.name + ': no text ' + id);
+    }
+    for (const layer of [view.layer, view.behind ?? []].flat()) {
+      assert(known.some(name => layer === name || layer.startsWith(name + '/') || name.startsWith(layer + '/')), view.name + ': ' + layer
+        + ' is not observed');
+    }
+  }
+});
+
+test('only the panels of the camp and the bags may end a long text with an ellipsis', () => {
+  const draw = sample('load');
+  const heading = control(draw, 'Load/SavesTitle');
+  heading.clipped = heading.shortened = true;
+  assert.equal(whole(draw, paths.load), 'Load/SavesTitle is cut');
+  for (const entry of draw.controls) entry.path = entry.path.replace(/^Load(?=\/|$)/, 'CampWindow');
+  assert.equal(whole(draw, 'CampWindow'), null);
+  heading.shortened = false;
+  assert.equal(whole(draw, 'CampWindow'), 'CampWindow/SavesTitle is cut');
+});
+
+test('Escape goes from the settings of a save back to the saves', () => {
+  const before = {...openOf(world), Screen: 'Setup', Locked: true};
+  assert.equal(escapeStep({before, after: {...before, Screen: 'Load', Locked: false}}), null);
+  assert.match(escapeStep({before, after: {...before, Screen: 'Menu', Locked: false}}), /^after Escape Screen is Menu/);
+});
+
+test('says finds the text of the catalog that the game reads', () => {
+  const rows = catalog('en.json'), long = catalog('expanded.json');
+  const draw = sample('load');
+  assert.equal(window.says(draw, paths.load, 'load.title', rows), null);
+  assert.equal(window.says(draw, paths.load, 'load.saves', rows), null, 'a text with a name in it');
+  assert.equal(window.says(draw, paths.load, 'load.title', long), 'Load does not say load.title',
+    'the short text is not the long one');
+  assert.equal(window.says(draw, paths.load, 'join.title', rows), 'Load does not say join.title');
+  assert.equal(window.says(draw, 'Menu', 'load.title', rows), 'Menu does not say load.title', 'another layer has it');
+  control(draw, 'Load/Title').visible = false;
+  assert.equal(window.says(draw, paths.load, 'load.title', rows), 'Load does not say load.title');
+  assert.throws(() => window.says(draw, paths.load, 'load.nothing', rows), /the catalog has no load.nothing/);
+  assert.throws(() => window.says(draw, paths.load, 'camp.people.name-suffix', rows), /has no words/);
+});
+
+test('a view needs its texts and one button of each name that can be pressed', () => {
+  const rows = catalog('en.json');
+  const view = {name: 'load', layer: paths.load, texts: ['load.title', 'load.back'], buttons: ['Back', 'Solo']};
+  const fault = (change, other = {}) => {
+    const draw = sample('load');
+    change(draw);
+    return surfaces.viewFault(draw, {...view, ...other}, rows);
+  };
+  assert.equal(fault(() => {}), null);
+  assert.equal(fault(() => {}, {texts: ['join.title']}), 'load does not say join.title');
+  assert.equal(fault(() => {}, {buttons: ['Retry']}), 'load has 0 buttons Retry');
+  assert.equal(fault(draw => { draw.controls.push({...control(draw, 'Load/Back'), path: 'Load/Other/Back'}); }),
+    'load has 2 buttons Back');
+  assert.match(fault(draw => { control(draw, 'Load/Back').disabled = true; }), /^Load\/Back is disabled/);
+});
+
+test('the picture of the large window shows the same units, only larger', () => {
+  const {sameUnits} = solo.helpers;
+  const draw = sample('load');
+  control(draw, 'Load/Back').path = paths.menuStart;
+  Object.assign(draw, {width: 1280, height: 720, imageWidth: 1920, imageHeight: 1080});
+  const [left, right, top, bottom] = [32, 632, 264, 328];
+  Object.assign(control(draw, paths.menuStart), {x: (left + right) / 2, y: (top + bottom) / 2, width: right - left,
+    height: bottom - top});
+  const bad = change => { const other = structuredClone(draw); change(other); return sameUnits(other, sizes.large); };
+  assert.equal(sameUnits(draw, sizes.large), null);
+  assert.equal(sameUnits(draw, sizes.small), 'the picture has 1920x1080 pixels');
+  assert.equal(bad(other => { other.width = 1920; }), 'the game does not count in 1280x720');
+  assert.equal(bad(other => { control(other, paths.menuStart).x += 3; }), 'the left edge of New solo run is at 35');
+  assert.equal(bad(other => { control(other, paths.menuStart).visible = false; }), 'New solo run does not show');
+});
+
+test('each row of the walk runs alone, and the two differ only in the size of the window', () => {
+  const {preparation, surfacesId, largeId, caseAllowanceMs, walkSizes} = solo.helpers;
+  const [small, large] = [preparation([surfacesId]), preparation([largeId])];
+  assert.equal(small.windowSize, undefined);
+  assert.deepEqual(large.windowSize, sizes.large);
+  assert.equal(typeof small.prepare, 'function');
+  assert.equal(typeof large.prepare, 'function');
+  assert.deepEqual(preparation(['persistence.solo.screens']), {windowSize: undefined, prepare: null});
+  for (const list of [[surfacesId, largeId], [surfacesId, 'persistence.solo.screens'], ['persistence.solo.play-on',
+    largeId]]) assert.throws(() => preparation(list), /^Error: PERSISTENCE_SELECTION /);
+  assert.equal(caseAllowanceMs[surfacesId], caseAllowanceMs[largeId]);
+  assert.deepEqual(walkSizes, {[surfacesId]: sizes.small, [largeId]: sizes.large});
 });
