@@ -69,8 +69,11 @@ internal sealed class FoundationSitePanel : IDisposable
         Button closeSite = _layout.ButtonAt(parent: panel, name: "CloseSite", text: close,
                 at: new Rect(x: 0, y: 4, width: 0, height: 40), action: _close);
         closeSite.AccessibilityName = close;
+        float width = Math.Min(val1: _layout.Width(control: closeSite), val2: MostClose);
+        closeSite.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        closeSite.Size = new Vector2(x: width, y: 40);
         (float closeLeft, float titleLimit) = Sites.SiteHeader(frameWidth: frame.Width,
-                closeWidth: _layout.Width(control: closeSite));
+                closeWidth: width);
         _layout.Flow(left: closeLeft, top: 4, height: 40, controls: [closeSite]);
         var body = new ScrollContainer
         {
@@ -145,6 +148,8 @@ internal sealed class FoundationSitePanel : IDisposable
         _controls = null;
     }
 
+    /// <summary>The widest Close site button. A longer text ends with an ellipsis.</summary>
+    private const float MostClose = 200;
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampLayout _layout;
