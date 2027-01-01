@@ -89,6 +89,25 @@ public sealed class NoticeFrameTests
     }
 
     /// <summary>
+    /// The sentence about a new control has the left end of the lower band. Alone it can have all of it. Beside other
+    /// notices it leaves the 240 px of a lost connection, also in the shortest band.
+    /// </summary>
+    [Theory]
+    [InlineData(800, 200, false, 224, 560)]
+    [InlineData(800, 200, true, 224, 560)]
+    [InlineData(800, 600, true, 544, 240)]
+    [InlineData(800, 900, false, 800, 0)]
+    [InlineData(492, 400, true, 236, 240)]
+    [InlineData(332, 300, true, 76, 240)]
+    public void LowerBand_NewControl_StandsAtTheLeft(int width, int text, bool shared, int own, int rest)
+    {
+        var band = new InventoryModelRect(x: 456, y: 692, width: width, height: 24);
+        NoticeBand.Split(band: band, text: text, shared: shared).ShouldBe(expected: (
+                new InventoryModelRect(x: 456, y: 692, width: own, height: 24),
+                new InventoryModelRect(x: 456 + width - rest, y: 692, width: rest, height: 24)));
+    }
+
+    /// <summary>
     /// On the map the notices are a row at its lower right end, and they stay there in a larger view.
     /// </summary>
     [Theory]

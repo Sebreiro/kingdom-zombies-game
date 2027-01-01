@@ -135,12 +135,20 @@ internal sealed class RootScene : IDisposable
 
     /// <summary>
     /// Keeps the sound page and the notices current and moves the music and every character sound on; it runs in every
-    /// frame, in the start menu too, and after everything else that draws.
+    /// frame, in the start menu too, and after everything else that draws. The page of an exit save takes the place of
+    /// the sentence about a new control.
     /// </summary>
     internal void Listen(Control root, double delta, long now)
     {
         _runMenu.Observe(now: now);
-        _campaign.Notices.Observe(now: now);
+        bool exits = _runMenu.Page is RunMenuPage.Saving or RunMenuPage.ExitFailed;
+        _spectator.State.NoticeHeld = exits;
+        if (exits)
+        {
+            _spectator.Entry?.Hide();
+        }
+
+        _campaign.Notices.Observe(now: now, entry: _spectator.Entry);
         _sound.Advance(parent: root, delta: delta, taken: _campAudio.Playing);
     }
 

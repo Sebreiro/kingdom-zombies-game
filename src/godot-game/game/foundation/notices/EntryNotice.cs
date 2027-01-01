@@ -16,6 +16,20 @@ internal sealed class EntryNotice
     /// <summary>Gets the sentence that stands now, or an empty text.</summary>
     internal string Text { get; private set; } = "";
 
+    /// <summary>
+    /// Gets or sets whether the page of an exit save covers the place. The sentence that stands goes at once and does
+    /// not come back. A new one waits until the player is back in play.
+    /// </summary>
+    internal bool Held
+    {
+        get => _held;
+        set
+        {
+            _held = value;
+            Text = value ? "" : Text;
+        }
+    }
+
     /// <summary>Makes the sentence of a new control the next one. Without a kind there is nothing to say.</summary>
     internal void Announce(EntryKind? kind)
     {
@@ -29,6 +43,11 @@ internal sealed class EntryNotice
     /// </summary>
     internal void Observe(JsonElement? world, string survivor, long now)
     {
+        if (Held)
+        {
+            return;
+        }
+
         long? named = _due is EntryKind.Waiting ? 0 : world is null ? null
                 : InventoryTargetLabels.Ordinal(id: survivor, world: world);
         if (_due is { } kind && named is { } ordinal)
@@ -56,4 +75,5 @@ internal sealed class EntryNotice
     /// <summary>What the next sentence says. It waits here until the world is known.</summary>
     private EntryKind? _due;
     private long _until;
+    private bool _held;
 }

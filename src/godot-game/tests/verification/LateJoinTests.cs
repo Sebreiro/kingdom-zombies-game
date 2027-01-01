@@ -12,6 +12,7 @@ using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using Shouldly;
 using Xunit;
@@ -63,6 +64,35 @@ public sealed class LateJoinTests
         (screen.CanDrive, screen.Visible).ShouldBe(expected: (true, false));
         screen.TransferNotice.ShouldBe(expected: "You now control Survivor " + RunPopulation.Ordinal(id: recruit)
                 + ".");
+    }
+
+    /// <summary>
+    /// The page of an exit save opens while the sentence stands. The sentence goes at once and does not come back. A
+    /// new one that comes meanwhile waits for the play, and then has its whole time.
+    /// </summary>
+    [Fact]
+    public void Notice_PageOfAnExitSave_TakesItAway()
+    {
+        var notice = new EntryNotice(copy: CampClockTests.Copy());
+        notice.Announce(kind: EntryKind.Waiting);
+        notice.Observe(world: null, survivor: "", now: 0);
+        notice.Text.ShouldNotBeEmpty();
+        notice.Held = true;
+        notice.Text.ShouldBeEmpty();
+        notice.Held = false;
+        notice.Observe(world: null, survivor: "", now: 100);
+        notice.Text.ShouldBeEmpty();
+        notice.Held = true;
+        notice.Announce(kind: EntryKind.Waiting);
+        notice.Observe(world: null, survivor: "", now: 200);
+        notice.Text.ShouldBeEmpty();
+        notice.Held = false;
+        notice.Observe(world: null, survivor: "", now: 9000);
+        notice.Text.ShouldNotBeEmpty();
+        notice.Observe(world: null, survivor: "", now: 12_999);
+        notice.Text.ShouldNotBeEmpty();
+        notice.Observe(world: null, survivor: "", now: 13_000);
+        notice.Text.ShouldBeEmpty();
     }
 
     /// <summary>

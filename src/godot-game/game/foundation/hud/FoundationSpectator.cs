@@ -85,6 +85,12 @@ internal sealed class FoundationSpectator
     /// <summary>Gets the sentence about the control that this player has just got, or an empty text.</summary>
     internal string TransferNotice => _notice.Text;
 
+    /// <summary>Sets whether a page needs the place of the sentence, see <see cref="EntryNotice.Held"/>.</summary>
+    internal bool NoticeHeld
+    {
+        set => _notice.Held = value;
+    }
+
     /// <summary>
     /// Follows the control of this player. <paramref name="entry"/> is what the player got at the entry into the run,
     /// or null for the host of a new run.

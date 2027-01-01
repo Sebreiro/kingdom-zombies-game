@@ -38,13 +38,15 @@ internal sealed class NoticePanel : IDisposable
 
     /// <summary>
     /// Shows what the ledger has now. Call it in every frame after all other views, also while no world draws, because
-    /// a notice goes away in its own time and gives way to a panel in the frame in which the panel opens.
+    /// a notice goes away in its own time and gives way to a panel in the frame in which the panel opens. The sentence
+    /// about a new control, <paramref name="entry"/>, has the left end of the lower band.
     /// </summary>
-    internal void Observe(long now)
+    internal void Observe(long now, EntryNoticePanel? entry)
     {
         _context.Gateway.RequireThread();
         NoticeFrame frame = Frame();
-        InventoryModelRect area = frame.Area;
+        InventoryModelRect area = frame.Place is NoticePlace.LowerBand && entry is not null
+                ? entry.Settle(band: frame.Area, shared: !Ledger.Empty) : frame.Area;
         ImmutableArray<NoticeRow> rows = Ledger.Show(place: frame.Place, width: area.Width, now: now);
         if (rows.IsEmpty)
         {

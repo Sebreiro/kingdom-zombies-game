@@ -5,6 +5,7 @@ using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -35,6 +36,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     }
 
     internal FoundationSpectator State { get; }
+
+    /// <summary>Gets the sentence about a new control, or null before the first one.</summary>
+    internal EntryNoticePanel? Entry { get; private set; }
 
     /// <summary>
     /// Gets or sets whether a screen lies over the card. A covered card hides, keeps its state and comes back with
@@ -95,9 +99,6 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         State.Clear();
         Draw();
     }
-
-    /// <summary>The room beside the message about the control.</summary>
-    private const int MessageMargin = 12;
 
     /// <summary>Living teammates a spectator can follow: up to four players, one of them spectating.</summary>
     private const int MaximumTeammates = 3;
@@ -161,17 +162,12 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             MouseFilter = Control.MouseFilterEnum.Pass
         };
         _card.AddChild(node: choices);
-        _transfer = Text(parent: _root, name: "ControlTransferred",
+        Label transfer = Text(parent: _root, name: "ControlTransferred",
                 at: new Rect2(x: 424, y: 141, width: 432, height: 42));
-        _transfer.Theme = _art.Theme;
-        _transfer.ZIndex = 53;
-        _transfer.HorizontalAlignment = HorizontalAlignment.Center;
-        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty
-        {
-            ContentMarginLeft = MessageMargin,
-            ContentMarginRight = MessageMargin,
-        });
-        Back(decor: decor, control: _transfer);
+        transfer.Theme = _art.Theme;
+        transfer.ZIndex = 53;
+        Entry = new EntryNoticePanel(label: transfer, steel: Back(decor: decor, control: transfer), gateway: _gateway);
+        _transfer = transfer;
         Arrange(card: _card, heading: heading, respawn: _respawn, status: _status, previous: _previous, next: _next,
                 following: _following, choices: choices);
         _waiting.Attach(card: _card, replaced: [_respawn, _status], below: [_previous, _next, _following, choices]);
@@ -225,7 +221,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     {
         _gateway.RequireThread();
         if (_card is null || _respawn is null || _previous is null || _next is null || _status is null
-                || _following is null || _choices is null || _transfer is null)
+                || _following is null || _choices is null || Entry is null)
         {
             return;
         }
@@ -243,9 +239,9 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _previous.Disabled = State.Teammates.IsEmpty;
         _next.Disabled = State.Teammates.IsEmpty;
         _following.Text = FollowingText();
-        _transfer.Text = State.TransferNotice;
-        PlaceTransfer(notice: _transfer);
-        _transfer.Visible = State.TransferNotice.Length > 0;
+        Label hint = _root.GetNode<Label>(path: "Hint");
+        Entry.Show(text: State.TransferNotice, hint: !State.Visible ? hint.GetRect()
+                : HudPaneVitals.HintFrame(top: (int)hint.Position.Y), gone: HintGone);
         _choices.Show(teammates: State.Teammates, followed: State.Followed);
         if (SpectatorFocus.Takes(shown: _card.Visible, held: _root.GetViewport().GuiGetFocusOwner() is not null))
         {
@@ -267,22 +263,6 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         InventoryModelRect at = ViewPlaces.Spectator(card: ((int)card.Size.X, (int)Math.Ceiling(a: card.Size.Y)),
                 view: ((int)view.X, (int)view.Y));
         card.Position = new Vector2(x: at.X, y: at.Y);
-    }
-
-    /// <summary>
-    /// Lays the message about the control under the hint, whose box can grow with its text, or in its place when the
-    /// hint gave way. The message grows down with a second line and goes back to one line with the next text.
-    /// </summary>
-    private void PlaceTransfer(Label notice)
-    {
-        _gateway.RequireThread();
-        Label shown = _root.GetNode<Label>(path: "Hint");
-        Rect2 hint = !State.Visible ? shown.GetRect()
-                : HudPaneVitals.HintFrame(top: (int)shown.Position.Y);
-        Place(control: notice, at: new Rect2(x: notice.Position.X, y: ViewPlaces.BelowHint(top: hint.Position.Y,
-                bottom: hint.End.Y, gone: HintGone), width: 432, height: ViewPlaces.MessageHeight(
-                        lines: notice.GetLineCount(), line: notice.GetLineHeight(),
-                        gap: notice.GetThemeConstant(name: "line_spacing"))));
     }
 
     private string FollowingText()
@@ -363,13 +343,14 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     }
 
     /// <summary>Lays steel behind a control and its texts. It follows the size of the control.</summary>
-    private void Back(StyleDecor decor, Control control)
+    private Control Back(StyleDecor decor, Control control)
     {
         _gateway.RequireThread();
         Control steel = decor.AddSteel(parent: control, name: "Steel", rect: new Rect2(position: Vector2.Zero,
                 size: control.Size), blood: false);
         steel.ShowBehindParent = true;
         steel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        return steel;
     }
 
     private void Place(Control control, Rect2 at)

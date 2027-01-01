@@ -11,6 +11,9 @@ namespace KingdomZombies.Foundation.Notices;
 /// </summary>
 internal sealed class NoticeLedger
 {
+    /// <summary>What a lost connection gets at least in the lower band. On the map it is less.</summary>
+    internal const int LostInBand = 240;
+
     /// <summary>Uses <paramref name="measure"/> for the width of a text of 16 px.</summary>
     internal NoticeLedger(Func<string, int> measure)
     {
@@ -19,6 +22,9 @@ internal sealed class NoticeLedger
 
     /// <summary>Gets what the last <see cref="Show"/> put on the screen, for the frame record.</summary>
     internal (NoticePlace place, ImmutableArray<NoticeRow> rows) Shown { get; private set; } = (NoticePlace.Stack, []);
+
+    /// <summary>Gets whether nothing is open.</summary>
+    internal bool Empty => _entries.Count == 0;
 
     /// <summary>Gets whether a failed save is open, also while it has no place on the screen.</summary>
     internal bool Failing => _entries.Exists(match: entry => entry.Kind is NoticeKind.SaveFailed);
@@ -121,8 +127,6 @@ internal sealed class NoticeLedger
 
     private const int StackLimit = 3;
 
-    /// <summary>What a lost connection gets at least in a row.</summary>
-    private const int LostInBand = 240;
     private const int LostOnMap = 200;
     private const long SavingLeast = 500;
     private const long SavedTime = 3000;

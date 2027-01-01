@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.Notices;
 
@@ -53,6 +54,20 @@ internal static class NoticeBand
         free = Grow(boxes: [.. boxes.Where(predicate: box => box.Entry.Kind is NoticeKind.Lost)], free: free);
         Grow(boxes: boxes, free: free);
         return Place(boxes: boxes, width: width, measure: measure);
+    }
+
+    /// <summary>
+    /// Cuts the place of the sentence about a new control from the left end of a row. It is as wide as its text, which
+    /// is <paramref name="text"/> px. While other notices are open it leaves room for a lost connection, and a longer
+    /// sentence ends with an ellipsis.
+    /// </summary>
+    internal static (InventoryModelRect own, InventoryModelRect rest) Split(InventoryModelRect band, int text,
+            bool shared)
+    {
+        int own = Math.Min(val1: text + BoxMargin, val2: shared ? band.Width - Gap - NoticeLedger.LostInBand
+                : band.Width);
+        int taken = Math.Min(val1: own + Gap, val2: band.Width);
+        return (band with { Width = own }, band with { X = band.X + taken, Width = band.Width - taken });
     }
 
     private const int Gap = 16;

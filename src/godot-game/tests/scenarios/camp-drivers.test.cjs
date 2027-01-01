@@ -1203,6 +1203,21 @@ test('BandsKept_FullScreenLayers_StayInTheirPanels', async t => {
     assert.equal(bandsKept(sign(210, 690)), false, 'over the last quick slot');
     assert.equal(bandsKept(sign(980, 670)), false, 'over the clock');
   });
+  // The sentence covered values of the camp window at its place under the hint.
+  await t.test('the sentence about a new control stands in the row of the notices', () => {
+    const line = (left, top, right = left + 240, more = []) => screen([placedAt('ControlTransferred',
+      'You now control Survivor 5.', left, top, right, top + 24), ...more]);
+    const box = left => placedAt('Notices/Box0/Text', 'Bob joined', left, 692, left + 90, 716);
+    assert.equal(bandsKept(line(456, 692)), true, 'its place');
+    assert.equal(bandsKept(line(456, 692, 696, [box(724)])), true, 'beside a notice');
+    assert.equal(bandsKept(line(456, 692, 696, [box(600)])), false, 'over a notice');
+    assert.equal(bandsKept(line(424, 141)), false, 'over the window');
+    assert.equal(bandsKept(line(456, 680)), false, 'over the hints');
+    assert.equal(bandsKept(line(456, 692, 1260)), false, 'past the margin');
+    const play = {input: {inventoryOpen: false}, controls: [...vitals(), placedAt('ControlTransferred', 'You now', 424,
+      141, 856, 183)]};
+    assert.equal(bandsKept(play), true, 'under the hint in play');
+  });
   await t.test('a tab or title that crosses the vitals, or a vital that crosses its title, is rejected', () => {
     assert.equal(bandsKept(moved(stash('CampTab_Main'), {x: 460})), false, 'a tab over the health meter');
     assert.equal(bandsKept(screen([placedAt(stash('ScreenTitle'), 'Inventory', 480, 21, 540, 45)])), false);

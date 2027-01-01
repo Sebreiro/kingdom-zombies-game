@@ -160,6 +160,7 @@ const carriedPanel = band(408, 68, 372, 576);
 const carriedWide = band(408, 68, 848, 576);
 const thirdPanel = band(792, 68, 464, 576);
 const screenMargin = band(24, 24, 1232, 672);
+const noticeBand = band(456, 692, 800, 24);
 const workspacePanels = 'InventoryWorkspace/InventoryPanels/';
 const layerName = name => name.replace(/^(?:InventoryWorkspace\/InventoryPanels|CampWindow\/CampPanels)\//, '');
 const inTopRow = name => /^(?:CampTab_[^/]+|CloseCamp|CloseInventory|ScreenTitle)$/.test(layerName(name));
@@ -214,7 +215,8 @@ function noticesKept(shown) {
 
 // Spec 17.6: every control of the inventory and the camp window draws inside its own band, the controls of the top row
 // and the vitals of the HUD stay apart, the quick slots, the key hints, the clock and the sign of the alarm below the
-// hints stay apart, and Close inventory ends at the right margin. The screens have no panel node that
+// hints stay apart, and Close inventory ends at the right margin. The sentence about a new control stands in the row of
+// the notices and beside each of them, so it covers no value and no item. The screens have no panel node that
 // FoundationDrawObserver can report as `bounds`, so this rule keeps their controls in their panels. A hover tooltip is
 // no part of the layout (inTooltip).
 function bandsKept(draw) {
@@ -224,6 +226,10 @@ function bandsKept(draw) {
   if (!layers.every(entry => insideBand(drawnExtent(entry), bandOf(entry.path, third)))) return false;
   const close = layers.find(entry => entry.path === workspacePanels + 'CloseInventory');
   if (close && Math.abs(edges(close).right - topRow.right) > 0.5) return false;
+  const sentence = shown.find(entry => entry.path === 'ControlTransferred');
+  const notices = shown.filter(entry => /^Notices\/Box\d+\/Text$/.test(entry.path) || entry.path === 'AlarmSign/Text');
+  if (layers.length && sentence && (!insideBand(edges(sentence), noticeBand)
+    || notices.some(entry => crossing(edges(sentence), edges(entry))))) return false;
   const quick = entry => /\/Quick_[1-4]\//.test(entry.path);
   return apart([...layers.filter(entry => inTopRow(entry.path)),
     ...shown.filter(entry => /^RunHud\/(?:Health|Stamina|Load)\//.test(entry.path))])
