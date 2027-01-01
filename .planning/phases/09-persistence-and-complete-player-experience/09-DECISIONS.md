@@ -1558,3 +1558,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** only name the gap in `saves.md`; a save of a row with a test scene; a run of its own with the shipped rules and settings
 - **Chosen:** the third. A script that is not tracked used the driver of the LAN rows, hired people, built, sent a squad to a portal and saved at many moments. The file is save 17 of run `fc7c849f-955a-40dc-a81d-f22932710980` on commit `68c6e5c8`, because it has the fewest empty lists, 7 of 53, and all seven are empty in the first save too. Of the debug requests only `fixture-step` and `fixture-hold` were used. They move and stop the time and change nothing else. Nobody changed a byte of the file. Two earlier runs were tries: the first had 14 empty lists, the second stopped on day 1 because the script left a panel open
 - **Follow-up:** none. After the release the file never changes. The seven lists that stay empty need a test of their own when a step touches them, and `saves.md` says so
+
+## U-175: The window runs start beside one session that keeps building
+
+- **Step:** execute 09-23, task 1
+- **Kind:** test
+- **Question or problem:** Ten other sessions were asked for a free desktop on 2027-01-01 at 02:53. Nine said yes by 03:00. One has a long unattended job for the same user and cannot stop its builds. It promised to open no window and to leave mouse, keyboard and desktop alone
+- **Options:** wait for that job, which has no known end; stop it, which no session may do to another one; start, and repeat a row alone when only the load made it fail
+- **Chosen:** the third. Window rows need the screen and the input, and every session agreed to leave both free. `basic.pure` passed in 293.5 s in the same night, with that session open. A limit does not change because of the load, and both results of a repeated row stay on the evidence page
+- **Follow-up:** the daily video job of another session is due at about 13:06 and waits for our word, so no run may go on past that time without telling it
