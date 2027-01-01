@@ -133,7 +133,7 @@ internal sealed class TargetChoice
 
     /// <summary>
     /// Follows one frame. The list closes without a word when the player lost the control or something else opened;
-    /// else it gets the rows of the frame. A focus that loses its target here passes on by itself, so the keys wait.
+    /// else it gets the rows of the frame.
     /// </summary>
     internal void Observe(CampaignViewFrame frame, ImmutableArray<TargetRow> rows)
     {
@@ -152,26 +152,29 @@ internal sealed class TargetChoice
             return;
         }
 
-        TargetRow focused = Rows[index: Focus];
+        ImmutableArray<(TargetKind, string)> old = Targets;
+        (TargetKind, string) focused = old[index: Focus];
         Show(rows: kept ? rows : []);
-        if (Open && !Same(row: focused, kind: Rows[index: Focus].Kind, id: Rows[index: Focus].Id))
+        if (!Open || old.SequenceEqual(second: Targets))
         {
-            Sight.Slip(now: frame.Now);
+            return;
+        }
+
+        Sight.Change(now: frame.Now);
+        if (focused != Targets[index: Focus])
+        {
+            Sight.Focus();
         }
     }
 
     /// <summary>
-    /// Moves the focus by one row, and from each end to the other. The keys answer at once on a row that the player
-    /// reached in this way. An only row keeps the focus and its wait.
+    /// Moves the focus by one row, and from each end to the other. An arrow just after a change was counted from the
+    /// old rows, so the keys wait then, also when only one row is left.
     /// </summary>
     internal void Move(int step)
     {
-        int old = Focus;
         Focus = Open ? (Focus + step + Rows.Length) % Rows.Length : 0;
-        if (Focus != old)
-        {
-            Sight.Hold();
-        }
+        Sight.Focus();
     }
 
     /// <summary>
@@ -200,8 +203,8 @@ internal sealed class TargetChoice
     }
 
     /// <summary>
-    /// Closes the list with its focused row. Gives null for a row that cannot be used, and while the focus has only
-    /// just passed to the row by itself.
+    /// Closes the list with its focused row. Gives null for a row that cannot be used, and while the keys wait
+    /// after a change.
     /// </summary>
     internal TargetRow? Choose()
     {
@@ -269,6 +272,9 @@ internal sealed class TargetChoice
     private const double BackFrom = 608;
 
     private (string? survivor, long generation) _control;
+
+    /// <summary>Gets the targets of the rows, whatever the rows say about them.</summary>
+    private ImmutableArray<(TargetKind, string)> Targets => [.. Rows.Select(selector: row => (row.Kind, row.Id))];
 
     private static ImmutableArray<(TargetKind kind, string id, int count)> None => [];
 

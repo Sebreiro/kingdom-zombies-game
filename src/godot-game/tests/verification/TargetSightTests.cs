@@ -34,7 +34,7 @@ public sealed class TargetSightTests
         void Show(long now, ImmutableArray<TargetRow> rows)
         {
             choice.Show(rows: rows);
-            choice.Sight.See(picture: TargetPictures.Of(rows: rows), now: now);
+            choice.Sight.See(picture: Of(rows: rows), now: now);
         }
 
         var rally = new TargetRow { Kind = TargetKind.Rally, Id = "left.rally", Enabled = true };
@@ -64,7 +64,7 @@ public sealed class TargetSightTests
         ImmutableArray<TargetRow> rows = Named(ids: "a b c");
         choice.Show(rows: rows);
         choice.Point(x: 360, y: 558).ShouldBe(expected: TargetKey.Taken, customMessage: "it was not drawn yet");
-        choice.Sight.See(picture: TargetPictures.Of(rows: rows), now: 0);
+        choice.Sight.See(picture: Of(rows: rows), now: 0);
         (int y, TargetKey key, int focus)[] presses = [(558, TargetKey.Choose, 2), (470, TargetKey.Choose, 0),
             (414, TargetKey.Taken, 0), (300, TargetKey.Close, 0), (514, TargetKey.Choose, 1)];
         foreach ((int y, TargetKey key, int focus) in presses)
@@ -73,7 +73,7 @@ public sealed class TargetSightTests
         }
 
         choice.Show(rows: Named(ids: "a b"));
-        choice.Sight.See(picture: TargetPictures.Of(rows: choice.Rows), now: 1000);
+        choice.Sight.See(picture: Of(rows: choice.Rows), now: 1000);
         foreach ((int y, _, _) in presses[..^2])
         {
             (choice.Point(x: 360, y: y), choice.Focus).ShouldBe(expected: (TargetKey.Taken, 1));
@@ -147,10 +147,10 @@ public sealed class TargetSightTests
         ImmutableArray<TargetRow> told = [rows[index: 0], rows[index: 1] with { Text = "2", Enabled = false },
             rows[index: 2]];
         var sight = new TargetSight();
-        sight.See(picture: TargetPictures.Of(rows: rows), now: 0);
-        sight.See(picture: TargetPictures.Of(rows: told), now: 1000);
+        sight.See(picture: Of(rows: rows), now: 0);
+        sight.See(picture: Of(rows: told), now: 1000);
         Name(press: sight.Press(x: 360, y: 514)).ShouldBe(expected: "b");
-        sight.See(picture: TargetPictures.Of(rows: told, heights: [44, 64, 44]), now: 2000);
+        sight.See(picture: Of(rows: told, heights: [44, 64, 44]), now: 2000);
         int[] heights = [558, 514, 485, 470, 440];
         heights.Select(selector: y => Name(press: sight.Press(x: 360, y: y))).ShouldBe(expected: ["c", "b", "-", "a",
             "-"]);
@@ -246,6 +246,23 @@ public sealed class TargetSightTests
         Name(press: Picture(ids: "a b").At(x: x, y: y)).ShouldBe(expected: expected);
     }
 
+    /// <summary>
+    /// Gets the picture of some rows as the panel places them, each 44 px high if nothing else is given.
+    /// </summary>
+    internal static TargetPicture Of(ImmutableArray<TargetRow> rows, int left = TargetLayout.Left, int scroll = 0,
+            ImmutableArray<int>? heights = null)
+    {
+        ImmutableArray<int> high = heights ?? [.. Enumerable.Repeat(element: TargetLayout.Row(lines: 1),
+                count: rows.Length)];
+        return new TargetPicture
+        {
+            List = TargetLayout.Frame(left: left, shown: TargetLayout.Shown(rows: high), viewWidth: 1280),
+            Rows = rows,
+            Heights = high,
+            Scroll = scroll,
+        };
+    }
+
     /// <summary>Gives a press one word: the target, the frame with its title, the world beside, or nothing.</summary>
     private static string Name((bool inside, TargetKind kind, string? id)? press)
     {
@@ -259,6 +276,6 @@ public sealed class TargetSightTests
 
     private static TargetPicture Picture(string ids, int left = TargetLayout.Left, int scroll = 0)
     {
-        return TargetPictures.Of(rows: Named(ids: ids), left: left, scroll: scroll);
+        return Of(rows: Named(ids: ids), left: left, scroll: scroll);
     }
 }

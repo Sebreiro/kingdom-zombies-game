@@ -9,8 +9,9 @@ using Command = KingdomZombies.Foundation.InputWorkspaceCommand;
 namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
-/// Proves that a key chooses nothing for half a second after the focused target of the open list went and the focus
-/// passed to another one by itself. A focus that the player moved, and one that kept its target, answer at once.
+/// Proves that a key chooses only a target that the player can have meant. When the focus came to its target within
+/// half a second after the targets of the open list changed, by itself or with an arrow, the keys wait until the half
+/// second after this change is over. A focus that stands on its target answers at once.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class TargetFocusTests
@@ -60,8 +61,18 @@ public sealed class TargetFocusTests
     [Theory]
     [InlineData("a b c", 2, "a b", "-", "the focused target went")]
     [InlineData("a b c", 1, "a c", "-", "the next one takes its place")]
-    [InlineData("a b c", 2, "a b,up", "a", "the player moved the focus after that")]
-    [InlineData("a b", 1, "a,up", "-", "an arrow moves nothing in a list with one row")]
+    [InlineData("a b c", 2, "a b,up", "-", "the arrow was counted from the old list")]
+    [InlineData("a b c", 1, "a b,down", "-", "another target went, and the arrow lands on the first row")]
+    [InlineData("a b c", 1, "a b,down,a b,a b,a b", "-", "400 ms after the change")]
+    [InlineData("a b c", 1, "a b,down,a b,a b,a b,a b", "a", "500 ms after the change")]
+    [InlineData("a b c", 2, "a b,a b,a b,a b,a b,a b,up", "a", "the arrow comes 500 ms after the change")]
+    [InlineData("a b", 1, "n a b,up", "-", "a new target came before the arrow")]
+    [InlineData("a b", 1, "b a,down", "-", "the order changed before the arrow")]
+    [InlineData("a b", 0, "a,down", "-", "the arrow was for the row that went, and only one is left")]
+    [InlineData("a b", 1, "a,up", "-", "the focused target went and only one is left")]
+    [InlineData("a b", 1, "a b,up", "a", "the list did not change")]
+    [InlineData("a b c", 0, "a b,a b c,a b,a b c", "a", "a target flickers and the focus stands still")]
+    [InlineData("a b c", 0, "a b,down,a b c,a b,a b c,a b", "b", "a target flickers on after the arrow")]
     [InlineData("a b c", 2, "up,a b", "b", "the player left the target before it went")]
     [InlineData("a b c", 2, "a b,up,b", "-", "the new target went too")]
     [InlineData("a b c", 1, "a b", "b", "another target went")]
@@ -84,9 +95,9 @@ public sealed class TargetFocusTests
         foreach (string step in steps.Split(separator: ','))
         {
             now += 100;
-            if (step is "up")
+            if (step is "up" or "down")
             {
-                choice.Move(step: -1);
+                choice.Move(step: step is "up" ? -1 : 1);
                 continue;
             }
 
@@ -142,7 +153,7 @@ public sealed class TargetFocusTests
         choice.Observe(frame: Frame() with { Now = now }, rows: rows);
         if (choice.Open)
         {
-            choice.Sight.See(picture: TargetPictures.Of(rows: choice.Rows), now: now);
+            choice.Sight.See(picture: TargetSightTests.Of(rows: choice.Rows), now: now);
         }
     }
 }
