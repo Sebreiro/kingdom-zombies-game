@@ -80,7 +80,7 @@ Delivered positions that are no multiple of 4 stay as they are:
 
 | Delivered part | Values |
 | --- | --- |
-| Entry notice, in the place of "Control transferred" | y 141, height 42 |
+| Entry notice in play, in the place of "Control transferred" | y 141, height 42 |
 | Spectator card, place of the Respawn button | x 14, y 54, height 46 |
 | Key hints, drop field and alarm sign of a full screen | x 318 to 950, y 654 to 712 |
 | Lower end of the player roster | about y 170 with four players |
@@ -96,6 +96,8 @@ Delivered positions that are no multiple of 4 stay as they are:
 
 Four sizes and two weights. Size 11 px stays on item tiles only.
 
+The font of the engine has one file with the weight 600. The start screens make both weights from it: thinner for 400 and bolder for 700. So no second font is needed, and letters of every language get them (U-191). On these screens each text of 24 px and more is a heading, but not a button. In the run the pixel fonts of `StyleFonts` stay as delivered.
+
 Two groups of buttons keep 20 px at any width: the buttons of the in-run menu (440 px wide, in the pixel font of its theme) and the buttons of the defeat screen, also when they stack to 544 px.
 
 ## Color
@@ -107,7 +109,7 @@ Start look:
 | Dominant (60 %) | `#18252B` | Background of every start screen |
 | Secondary (30 %) | `#35433F`, hover `#44554F`, pressed `#252F2C`, disabled `#2F3331` | Buttons, fields, list rows, side panels |
 | Accent (10 %) | `#F0C46A` | Only: the focus ring, the fill of the one main button of a screen, the bar at the left of the selected row, the bar at the left of the recovery line, the "Changed" mark |
-| Error | `#FFB39E` | Text of errors and of rows that cannot be used, border of an invalid field |
+| Error | `#FFB39E` | Text of errors and of rows that cannot be used, border of an invalid field. A sentence that says what failed is an error too, see "Lines that tell a failure" |
 | Text | `#F4F2E8`, quiet `#B8BDB2` | Text. Quiet for ranges, dates and disabled text |
 
 Three signs that never look alike (start look):
@@ -123,6 +125,16 @@ A selected row with the focus has fill, bar and ring. When the focus leaves the 
 In the in-run menu the ring is the only use of the accent, as delivered. In the run look the delivered 2 px ring stays: `#D8792B` on plain controls and `#E6DCC8` on controls filled with the accent.
 
 Run look: the colours of `StylePalette`. Dominant is the panel `#191613`, secondary is `#241E19`, accent is `#D8792B`. Accent is only for the bar of a normal notice, the first button of the defeat screen when it goes on with a game, and the focus ring of plain controls. Warnings use `#FFB39E` for text and bar. The only button of a guest on the defeat screen is a plain button.
+
+**Lines that tell a failure (U-192).** They have the error colour on the start screens and in the in-run menu:
+
+- the reason below the list of saves, for a save that cannot be loaded, and a delete that failed
+- the reason of a refused, failed or lost join in the feedback line
+- a profile that cannot be used or kept, and a run that did not start
+- the line in the main menu after the host was lost during a run
+- title and reason of the page "The run was not saved", and the line of a setting that was not kept
+
+Everything that somebody chose or that is no fault keeps the usual colour: "Join cancelled…", "The host closed the session.", "Choose a local profile", each end after a defeat, and the line about the last good save on the page of a failed exit.
 
 Destructive: Delete and Leave without saving use a plain button. The question before them and the safe first focus protect the player. No red button is used.
 
@@ -538,7 +550,8 @@ Rules for longer text, which the expanded catalog needs (its texts are more than
 | In-run menu card | centred, 520 wide, about 760 on the Controls page (680 of content, x 260 to 1020), never higher than 640. There the notice stack covers the right frame and padding of the card, never its content, which ends at x 980 |
 | Notice stack in play | x 984 to 1256, from y 12 or below the player roster |
 | Notices over the inventory and the camp window | x 456 to 1256, y 692 to 716 |
-| Entry notice | x 424 to 856, y 141 to 183 |
+| Entry notice in play and on the map | x 424 to 856, y 141 to 183 |
+| Entry notice over the inventory and the camp window | x from 456, y 692 to 716, as wide as its text. Other notices get the rest of the band to its right |
 | Target selector | x 200 to 520, or x 656 to 976 when the survivor stands left of the middle. Bottom at y 596, grows up (U-38) |
 | Defeat card | x 344 to 936, centred in height |
 
@@ -847,7 +860,7 @@ Save notices and session notices share one set of places. They are drawn above t
 | Expanded map | x 616 to 1248, y 592 to 628, below the note of the map | Row |
 | Defeat screen | Not shown. A notice that was open is dropped, and what happens meanwhile is not shown later | |
 
-**The lower band.** It is the free strip below the drop field and the clock. In a higher window it keeps its distance to the bottom row.
+**The lower band.** It is the free strip below the drop field and the clock. In a higher window it keeps its distance to the bottom row. The entry notice has the left end, because it is short and stands for 4 s only. The others start 16 px to its right. Beside them it leaves at least 240 px, which is the room of a lost connection, and a longer sentence ends with an ellipsis. The shipped sentences are shorter.
 
 | Neighbour | Area | Distance to the band |
 | --- | --- | --- |
@@ -895,9 +908,11 @@ No place covers the vitals, the clock, the roster, the alarm sign, the drop fiel
 
 - A failure has a **Dismiss** button, 16 px: 96×36 below its text in a stack, 80×36 at the right end on the map, 80×24 in the lower band. Only this button takes the mouse. The rest of every notice lets clicks through.
 - With the keyboard the host opens the in-run menu. It shows the same failure under Save game. Closing the menu dismisses the notice.
-- A later good save removes a failure notice of the same kind. A later failure replaces its text.
+- **Only one result of saving is true (U-193).** A new failure takes each older "Saving…", "Saved" and "Autosaved" and each older failure away at once, also one that waits for its turn. What happens after the failure stands beside it.
+- A later good save removes a failure notice of the same kind. A good save of the other kind stands beside the failure, because the failure stays true for its own kind.
+- The same good result stands once. "Saved" and "Autosaved" may stand together, because both are true.
 - A manual save from the in-run menu shows its result in the menu and in the stack.
-- The exit save shows no notice, because its page tells the result.
+- The exit save shows no notice, because its page tells the result. While it runs and while its page tells a failure, no older good result stands either. An older failure stays.
 - A guest sees nothing about saves.
 - The silent-host notice replaces the text "Waiting for host…" of the player roster. The roster has no line for it any more. While the roster is empty the stack starts at y 12.
 - When a returning player replaces a silent connection, the others read "… lost connection" and then "… joined".
@@ -953,6 +968,8 @@ No place covers the vitals, the clock, the roster, the alarm sign, the drop fiel
 | Nobody free | `entry.spectate`, together with the spectator card in its waiting state |
 
 A host gets the same notice after loading a save: `entry.back` for the survivor of the loading profile, `entry.control` for another one (U-13).
+
+**With a page open (U-194).** Over the inventory and the camp window the notice stands in the lower band, see "Bands". While an exit save runs, and on the page of a failed exit, it does not show. A text that stood there is gone. A text that comes meanwhile waits for the play. In the other pages of the in-run menu it stays behind the card, as before.
 
 A change of the survivor during play uses `entry.control` too. It replaces "Control transferred · survivor-07", which shows an internal ID.
 

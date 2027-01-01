@@ -56,7 +56,7 @@ The tokens are a quarter of the characters of the diff outside `.planning/`. The
 
 | Task | Result |
 | --- | --- |
-| 1. Free space, desktop, pictures of 09-22 | Done by the orchestrator. Its times and answers are not recorded here |
+| 1. Free space, desktop, pictures of 09-22 | Done by the orchestrator. Its numbers stand in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md), "Before the full pass" |
 | 2. The new window rows | 7 rows and 29 hub rows passed, after repairs of scripts |
 | 3. The one full pass | Ran once. **276 of 278 passed, 2 failed** |
 | 4. A decision for each red row | Both faults lay in tests and are repaired. A fault of the game found on the way is repaired too. 278 rows, 0 open |

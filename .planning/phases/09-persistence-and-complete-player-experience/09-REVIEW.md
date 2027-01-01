@@ -6152,6 +6152,23 @@ Seven lists are empty in both saves: `World.Blockers`, `Succession.Waiting`, `Re
 
 Before the copy the file was searched for private data in 22,096 texts, in the same way as the first one: none was found. `FirstFormatFightTests` has the same five proofs, and compares each part of the run that opening it leaves as it is: world, survivors, goods, fight, dead, camp, campaign, succession and receipts. It also pins a few values of the file (7-01). Each of its tests was seen red: with one changed byte in the file, without the changed byte, with another name for `elapsed`, with lost zombies, with a lost survivor, with lost links and with wrong links.
 
+## Second look at the pictures
+
+Written on 2027-01-01 after the security check, for the threat T-09-110: a picture is described without having been looked at. Its answer asks for one row for each picture and for a second look by somebody else.
+
+**Which looks count.** The UI check looked at 131 pictures of the persistence rows at full size and at about 185 others as small copies. The agent of plan 23 looked at the pictures of the rows with a window on sheets. Both looked at other pictures than the 347 of the table above, and nobody compared a row with its picture. So these looks say much about the screens, but they are not the second look that the threat asks for.
+
+**What was done.** An agent that wrote none of the rows opened 17 of the described pictures at full size and compared each one with its row. The choice follows a rule, so nobody picked easy ones: from the rows in the order of the table, number 8 and then each 15th up to 173, and after that each 30th from 203 on.
+
+- `small`: `2-errors-name-long`, `7-menu-failed`, `7-menu`, `8-waiting`, `4-one`, `0-blow-1`
+- `large`: `0-blow-1`, `4-damaged`, `9-ends-left`, `12-four`, `1-host-lost`, `0-hint-rally`
+- `small-long`: `7-four`, `7-camp`
+- `large-long`: `2-thirty`, `10-defeat`, `8-list`
+
+**Result.** All 17 rows say what the picture shows, also in small things such as the cut "Quit game", the health of 82 and the number of lines. No row describes something that is not there. The pictures also show W1, W2 and N3 of the UI check: one weight, "This save is damaged" and "The connection to the host was lost." in the usual colour, and a large "Back". The rows named none of these three as a fault. So a true row is not yet a good judgement.
+
+The threat counts as closed with a thin proof (U-198).
+
 ## Verdict
 
 **Clean on commit `f805504b`.** The fourth look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
@@ -6186,7 +6203,8 @@ Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is r
 | Rows that run again | The full pass `65a68009` on `5e590908` passed 276 of 278 rows. After its repairs 116 rows ran again, and each of them has passed, also `basic.pure` and the 41 rows with a window. 127 rows have an older pass that holds only by content (U-189, U-190). Each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | Closed |
 | Older runs | Answered by the full pass. It ran all 278 rows on one commit, also `basic.headless`, `survivors.packaged` and the 53 content rows | Closed |
 | The tree of the older headless runs | Answered by the full pass, whose tree was clean. The runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` on `1be4e00b` had a tree that was not clean, and the full pass ran each of their rows again | Closed |
-| Second look at the pictures | The executors looked at each picture with a row. In 09-23 an agent opened all pictures of the persistence rows with a window, which show most of the same screens, and found no new fault. A second look at the 347 pictures themselves does not stand on this page | Creator |
+| Second look at the pictures | 17 of the 347 pictures were compared with their rows by an agent that wrote none of them, and all 17 rows are right. See "Second look at the pictures". The other 330 have only the look of their author | The creator may look at more |
+| Repairs after the two checks | The repairs `e5597842`, `fbeb3275`, `44854b55` and `1486e377` came after the last reading. No reviewer has read them yet, so "clean" does not speak about them | A reader follows |
 | Kept saves | A step that changes a value outside of the pinned ones stays green. `saves.md` gives this to the test of the step | The author of the first step |
 | Accepted limits | A disk that hangs (U-144), one program that fills a host (U-145), an ended session in the list for 3.5 s (U-146), a lost goodbye (U-147), a second click that a key takes (U-163) | Accepted |
 | Older fault | The line of a later player goes over the markers of others on the map. It comes from phase 8 and is issue 65, which is open | Not part of this phase |

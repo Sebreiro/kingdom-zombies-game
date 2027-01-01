@@ -1707,3 +1707,103 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** run the 59 rows again, about 56 minutes, 37 of the rows in a window; count the old pass without a word; keep it and say so
 - **Chosen:** the third. The game changed only in the list of targets. In the logs of the full pass this list was never open in these rows. Two things back that up: the drivers of `gameplay-checks` and of the hub rows do not press the key that opens it, and all 11 rows of `persistence.headless` passed again after the first repair of the list. With a closed list four new values in the record of a draw are the only difference. [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) lists the 59 rows and calls each such pass "holds only by content"
 - **Follow-up:** none. Who wants a run for each row on the last commit starts the full pass again, see "How to reproduce" there
+
+## U-191: Both weights of the start screens come from the one font of the engine
+
+- **Step:** execute 09-23, repairs after the UI check, W1 and N3
+- **Kind:** design
+- **Question or problem:** the contract wants 400 and 700. `StartLook.Text` set only the size and the colour, so all texts had the one weight of the font that the engine brings. That is Open Sans with the weight 600. Only the game title was made bolder
+- **Options:** deliver two font files; make only the headings bolder; make both weights from the one font
+- **Chosen:** the third. `StartLook.Weigh` gives each start screen a theme. Its normal text is thinner by 0.4 and its headings are bolder by 0.5, in the units of the engine. Measured stems: 0.090 em and 0.147 em instead of 0.115 em. A label of 24 px or more is a heading, and a button never is. New files would not cover names in every language
+  - **Nothing is cut by it.** Normal text gets narrower, by about 1 %. A heading grows by 1.5 %, and the title is a little narrower than before. 40 Chinese letters at 24 px are 968 px wide instead of 960, and they need two lines as before. All labels with a name wrap
+  - "Back" of the run settings and "Dismiss" of the recovery line have 20 px, because both are 144 px wide (N3). The second was not named in the finding. It breaks the same rule
+- **Follow-up:** the rows with a window show it. A check in the native test of `lan-checks.network.discovery-profile` reads the weight of each text of the five screens
+
+## U-192: Every sentence that tells a failure has the error colour
+
+- **Step:** execute 09-23, repairs after the UI check, W2
+- **Kind:** design
+- **Question or problem:** rows and values had the error colour, but the sentence with the reason did not
+- **Options:** colour only the five named lines; colour every line in these places; decide for each text whether it is an error
+- **Chosen:** the third. Each writer of these lines must say whether its text is an error, and a static test refuses one that does not. The list stands in the contract, "Lines that tell a failure"
+  - Also in the error colour: a profile that cannot be used, a run that did not start, a delete that failed, and a setting of sound, picture or buttons that was not kept
+  - Not in the error colour: what somebody chose ("Join cancelled…", a host who closed the session), a request ("Choose a local profile") and each end after a defeat, because the run was over by then
+  - The line about the last good save on the page of a failed exit is a comfort and no error. So it is now a label of its own, `ExitPage/LastSave`, in the usual colour. The words are the same
+- **Follow-up:** none
+
+## U-193: A new failure of saving takes each older result away
+
+- **Step:** execute 09-23, repairs after the UI check, W3
+- **Kind:** design
+- **Question or problem:** "Not saved: …" could stand beside an older "Saved", and "Saved" could stand twice
+- **Options:** keep one notice for all results of saving; take the older results away only at a failure; leave it
+- **Chosen:** the second, with the rule in the contract, "Only one result of saving is true"
+  - A new failure takes each older "Saving…", "Saved" and "Autosaved" and each older failure away at once, also a waiting one
+  - **The other order:** a good save takes away the failure of its own kind, as before. The failure of an autosave stays beside a later "Saved", because nobody made that autosave good (D-11). Then the newer line is right, and the older one is still true
+  - The same good result stands once. "Saved" and "Autosaved" may stand together
+  - **The exit:** while the exit save runs and while its page tells a failure, no good result stands. An older failure stays
+- **Follow-up:** none. One notice for everything would drop a failure that nobody has seen
+
+## U-194: The entry notice stands in the lower band over a full screen, and the page of an exit takes it away
+
+- **Step:** execute 09-23, repairs after the UI check, N1 and N5
+- **Kind:** design
+- **Question or problem:** "You now control Survivor 5." covered values and item tiles of an open camp window for 4 s, and it was seen behind the page of a failed exit
+- **Options:** hide it while a window is open; move it into the stack of the other notices; give it the left end of the lower band
+- **Chosen:** the third. The band is free there, and the other notices take the rest to its right. It is one line and as wide as its text. Its words, its time and its name in the records stay. The sentence still tells who the player is now, so it must not wait until the window closes
+  - On the map it keeps its place. That look is known, and the lower row of the map is narrower
+  - While an exit save runs and on the page of a failed exit it does not show. A new one waits until the play goes on
+  - `bandsKept`, the judge of all pictures with a full screen, now refuses the sentence outside the band or over another notice
+- **Follow-up:** none
+
+## U-195: No file of the game is read above its limit
+
+- **Step:** execute 09-23, repairs after the security check, T-09-46
+- **Kind:** design
+- **Question or problem:** `RootResources.Packaged` and `RootClientFiles.Bytes` read a whole file before anybody looked at its length
+- **Options:** one limit for all; the limit of each kind of file
+- **Chosen:** the second. `PackagedBytes` asks for the length first and reads one byte more than the limit at most, so the reader names the reason as before. Rule files and client files have 65,536 bytes, as in `Load`. Lists of pictures go through the same function and are up to 1.8 MB, so they have 2 MiB. A test reads each delivered file with its limit
+- **Follow-up:** a list of pictures above 2 MiB needs a higher limit. The test says so
+
+## U-196: The issues 46 and 47 no longer hold
+
+- **Step:** execute 09-23, repairs after the security check
+- **Kind:** scope
+- **Question or problem:** issue 46 says that a save is refused after the highest health or stamina was lowered. Issue 47 says that the first camp event fails when the number of the events is at its end
+- **Options:** repair again; close with proof
+- **Chosen:** close both with proof, the format of the saves stays as it is
+  - **46:** a save brings its own 17 rule files since 09-03 (D-06), so lower limits in the files of the game never meet an old save. The new test `Issue46_LimitsLoweredAfterTheSave_TheSaveStillOpens` shows it. The sentence of the specification about clamping speaks of settings that change under a save, and D-06 took the place of that
+  - The check itself still refuses more health than the rules **inside the save** allow. That needs a save changed by hand, or a later conversion that changes the rules. The author of such a step has to clamp then
+  - **47:** repaired in phase 8, `69fa4d95`. `SnapshotHistoryValidation.ValidateCounters` refuses such a save, and `SavedCounterTests` has two cases for this number
+- **Follow-up:** the orchestrator sends `comment-46.md` and `comment-47.md`
+
+## U-197: The local folders in a delivered file stay until the asset tools write it again
+
+- **Step:** execute 09-23, repairs after the security check, NS-06
+- **Kind:** scope
+- **Question or problem:** `content/packs/scale-pilot.json` is delivered with seven full paths of the development PC, and `packs/guards.json` with one. They are from phase 4
+- **Options:** change the text now; file an issue
+- **Chosen:** file an issue. `pack-index.json` binds the file by size and hash, and the index makes the content identity of every peer and save. `docs/content/fields.md` and the evidence of phase 4 name the same hash. So it is no plain change of a text
+- **Follow-up:** the orchestrator files `local-folder-in-delivered-file.md`. It should be done before the release
+
+## U-198: Which pictures count as the second look of T-09-110
+
+- **Step:** execute 09-23, repairs after the security check
+- **Kind:** test
+- **Question or problem:** the threat is a picture that is described without having been looked at. Its answer is one row for each picture and a second look of somebody else. The UI auditor saw 131 pictures of the persistence rows at full size and about 185 as small copies. The agent of plan 23 saw the window rows on sheets
+- **Options:** count these looks as the second look; leave the threat open; look at a part of the 347 described pictures
+- **Chosen:** the third. The two other looks were at other pictures, and nobody compared a row of the table with its picture. So they do not answer this threat, although they say a lot about the screens. Now 17 of the described pictures were opened at full size by an agent that wrote none of the rows, chosen by a fixed rule, and each was compared with its row. All 17 rows are right. The threat counts as closed with a thin proof, because 330 rows have no second look
+- **Follow-up:** the creator may look at more. The pictures are in `.local/temp/pictures` until the cleanup
+
+## U-199: Five notes of the UI check wait for the creator
+
+- **Step:** execute 09-23, repairs after the UI check
+- **Kind:** scope
+- **Question or problem:** N2, N4, N6, N7 and N8 are notes and no broken rule
+- **Options:** repair them now; leave them to the creator
+- **Chosen:** leave them
+  - **N2:** a guest reads "Unsafe" without the reason. The game does not tell a guest where the danger comes from. What a guest may know is a question for the creator
+  - **N4:** the addresses on the page of the host and the one in the list of the guest can differ. This depends on the network cards of the PC, and the name of the run still identifies the session
+  - **N6:** the page behind shines through the card of the menu a little. This is known from the pictures of 09-22
+  - **N7 and N8:** the reason below the fold and the tab "CAMP ST" without dots show only with the long test texts
+- **Follow-up:** the creator decides

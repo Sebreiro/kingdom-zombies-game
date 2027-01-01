@@ -123,6 +123,8 @@ First the new window rows, one call after the other. The full pass follows only 
 5. Rows of older window drivers that changed and never ran since: `campaign.lan.night` and `campaign.lan.rally` (the time that the key is held, limit 1,900 ms), `campaign.solo.defeat` (the end of a run now also touches its saves), `camp.solo.window` (the panel that most other camp rows open first) and `survivors.solo.combat` (real aim and clicks after the new start screen).
 6. The full pass: `check.cjs --phase-end --phase 9`, all 278 rows in the order of the runner, also the rows of 1 to 5 again.
 
+**Before the full pass.** The orchestrator looked at the PC on 2027-01-01 at 05:29 local time, and the pass started after that. Nobody had touched the PC for 538 s, and it was not locked. Drive D had 44 GB free and drive C 84 GB. The plan asks for 35 GB. The other sessions had agreed to start nothing. These numbers come from the orchestrator and were written down later the same day (T-09-115).
+
 One other session builds and tests without a window during these runs (U-175). A row that fails only by load or focus runs once more alone, and both results stay here.
 
 ## Runs
@@ -514,9 +516,77 @@ Rows that run now, with the times of their last runs:
 | `basic.pure`, alone on a quiet PC | no | 4.7 |
 | The 41 rows, see "Rows that run again after the review" | yes | see there |
 
+### Repairs after the two checks
+
+After plan 23 a security check and a UI check looked at the phase, see [09-SECURITY](09-SECURITY.md) and [09-UI-REVIEW](09-UI-REVIEW.md). Their findings are repaired in four commits that change the game. **No row has run since.** So the passes above belong to the state before these repairs.
+
+| Commit | What changed in the game | Finding |
+| --- | --- | --- |
+| `e5597842` | A new failure of saving takes the older results away. No good result stands while an exit save runs or has failed (U-193) | W3 |
+| `fbeb3275` | Each file of the game is read with a limit (U-195) | T-09-46 |
+| `44854b55` | The entry notice stands in the lower band over a full screen, and the page of an exit takes it away (U-194). `bandsKept` in `survivors-rendered.cjs` refuses it in any other place | N1, N5 |
+| `1486e377` | Two weights and the error colour on the start screens and in the in-run menu, "Back" and "Dismiss" at 20 px. The page of a failed exit has the label `LastSave` (U-191, U-192) | W1, W2, N3 |
+
+**A record of a draw has no weight and no colour.** So no judge of a row with a window can see W1 and W2. The native test inside `lan-checks.network.discovery-profile` reads both from the real scene without a window: the weight of each text on the five start screens, and the colour of the lines on the menu, the LAN list, the Load screen and the in-run menu. Somebody has to look at the new pictures too.
+
+**Red before, green after.** With the old code 8 of 55 tests of the notices failed. With the old judge the new case of `bandsKept` failed, and with the old game so did the static test of the lines that tell a failure. The native test was tried with one broken line each time and named each fault:
+
+| Broken line | Run | Message |
+| --- | --- | --- |
+| Normal text keeps the weight of the font | `660774c1-55c2-46d3-bd9d-3d4e4c0d6cfc` | `START_WEIGHT_Menu_ProfileLabel` |
+| The error colour is the usual one | `3d24af32-e695-4fd9-bcc7-745bd686ec70` | `BROWSER_REASON_COLOUR_Timeout` |
+| The entry notice is higher than its band | `ad8e119a-7267-4649-a1cc-3200587a5c90` | `ENTRY_IN_BAND_(456, 692), (219, 25)` |
+
+As committed, the row passed in run `7e0baddc-0244-4da3-9498-18a5ed73aec5`, before the commits and on the same files of the game. These four runs had a changed tree, so none of them counts as a run of the row.
+
+#### Walks without a window
+
+The repaired drivers went through their rows in a copy of the checkout, as in U-175 to U-180. **This is no proof of a row.** It has no real input and no pictures.
+
+| Rows | Result |
+| --- | --- |
+| `persistence.solo` (4), `persistence.lan` (3) | All went through |
+| `camp.lan` (4), `survivors.lan` (3) | All went through |
+| `camp.solo`: `sales`, `sites`, `repairs`, `main`, `night`, `danger`, `buildings`, `night-inside` | All went through |
+| `survivors.solo`: `world`, `movement`, `inventory`, `combat`, `life`, `fight` | All went through |
+| `campaign.lan.rally`, `campaign.lan.outcomes`, `campaign.solo.night`, `.defeat`, `.expanded` | All went through |
+| `campaign.lan.night`, `campaign.solo.map`, `campaign.solo.victory` | Stopped where the script looks for colours in the picture. A walk without a window has only an empty picture |
+| `campaign.solo.portal` | Stopped at "the club in the hand". It stops there in the same way with the game and the scripts from before the repairs, and it passed in a window then |
+| `camp.solo.window`, `camp.solo.people`, `survivors.solo.stash`, `campaign.solo.rally` | Not tried. They stopped without a window before, see "The rows of the list of targets" |
+
+#### Rows that run again after the two checks
+
+Written before any of them runs. The rule is the one of U-189 and U-190: a row runs again when it can run a changed line whose result it judges. The times are those of the last runs without builds.
+
+| Rows | Why | Window | Min |
+| --- | --- | --- | --- |
+| `persistence.solo` (4), `persistence.lan` (3) | They show every changed screen: start screens, refused saves and joins, a lost host, the failed exit, the notices and the entry notice | yes | 7 |
+| `camp.solo` (10), `camp.lan` (4), `campaign.solo` (7), `campaign.lan` (3), `survivors.solo` (7), `survivors.lan` (3) | `bandsKept` judges each picture with a full screen, and it changed. Many of these rows open the camp or the inventory within 4 s of the start, when the entry notice stands there | yes | 21 |
+| `lan-checks.rendered` (10) | LAN list, refused joins, host end and host loss: their lines are written by the changed code | yes | 2 |
+| `gameplay-checks.rendered` (9) | They go through the menu and the run settings, whose texts have new weights and sizes | yes | 7 |
+| `basic` (4) | C# files of the game and of the tests changed | no | 10 |
+| `persistence.headless` (11) | They judge the notices, the page of the exit, refused saves and the end of a session | no | 7 |
+| `lan-checks.network` (5), `lan-checks.runner.tracer` | They start the game from its menu. `discovery-profile` holds the native test | no | 3 |
+| `campaign.headless.defeat`, `.victory`, `.lan.outcomes` | They go from the end of a run to the main menu. `victory` leaves by the page that saves | no | 3 |
+| `survivors.packaged` | The only row without a window that plays the exported game. There each file comes out of the package, and the new limits meet it | no | 2 |
+| `asset-pipeline.layouts.camp`, `.map-warnings` | Changed files are among their declared inputs | no | 1 |
+
+These are 60 rows with a window, about 37 min, and 27 rows without, about 26 min. Each call needs a build of about 2 min more. `basic.pure` runs alone on a quiet PC (U-188).
+
+**191 rows keep their pass by content:**
+
+| Rows | Why the changes do not reach them |
+| --- | --- |
+| 12 of `survivors.headless`, 23 of `camp.headless`, 15 of `campaign.headless` | They read no notice of saving and no line of the start screens. Their dawn saves succeed, and then the list of notices is the same as before. Their runs start with the same bytes from the same files. The names in the record of a guest did not change |
+| 6 of `gameplay-checks`, 13 of `lan-checks` without a window | Tests by name of the core and of the scripts, without the game |
+| 51 of `asset-pipeline`, `asset-pipeline.rendered.hub-navigation` and the 64 hub rows | The hub is another scene. It does not use the changed classes, and no delivered file changed |
+| 6 of `verification` | None of their inputs changed |
+
+By its paths the catalog names the first two lines too. Who does not want to rely on this starts the full pass.
+
 ## Open rows
 
-None. Each row has a pass as its newest result, so no row stays red and none needs an issue. The red rows of this page had their faults in tests, which are repaired here, or came from outside.
+None is red. Each row has a pass as its newest result, so none needs an issue. 87 rows run again after the repairs of the two checks, see "Rows that run again after the two checks". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
 
 ### Found in passed runs
 
