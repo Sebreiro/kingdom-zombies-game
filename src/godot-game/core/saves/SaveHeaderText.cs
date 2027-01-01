@@ -131,7 +131,7 @@ internal static class SaveHeaderText
 
     /// <summary>
     /// Reads the fields behind the version numbers and names the first one that is wrong. The time of the run came
-    /// later than the others, so a save without it is good.
+    /// later than the others but before the release, so a save of the development time without it is good.
     /// </summary>
     private static (SaveHeader facts, string? wrong) Facts(JsonElement root)
     {

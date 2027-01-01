@@ -10,7 +10,7 @@ A save is one file. Its parts stand in this order:
 | --- | --- |
 | Mark | The eight characters `KZSAVE01` |
 | Length | The size of the header, four bytes, the lowest first |
-| Header | JSON with the facts for the list: `format`, `compatibility`, `release`, the run, the day, how long the run was played (`elapsed`, not there in the first saves), the kind, the size and the check sum of the body |
+| Header | JSON with the facts for the list: `format`, `compatibility`, `release`, the run, the day, how long the run was played (`elapsed`, not there in saves from before the release), the kind, the size and the check sum of the body |
 | Header check | SHA-256 of the header |
 | Body | Packed with gzip. JSON with `documents` (the 17 configuration files of the run), `settings` and `run` |
 
@@ -59,7 +59,7 @@ The content has no optional field that a reader fills by itself, because all its
 2. Write one step in `SaveConversions` that reads the format before. It adds what is new and gives it the value that an old run had without it.
 3. When the run part changed, raise its version in `RunSnapshotCodec` and let the step write the new `Version`.
 4. Bring every value that is now illegal inside its limits within the step, for example a durability above a lower maximum. The strict readers check the result of the step like any other save. They do not refuse a forgotten best durability of an item, so the test of the step must check it. For a new item size the step changes only the text of `items.json` in `documents`, see section 5.
-5. Keep one real save of every released format as a tracked test file, and open it in a test. Write it with the released game, not with the new code. [FirstFormatTests](../../src/godot-game/tests/verification/FirstFormatTests.cs) opens the one of format 1.
+5. Keep one real save of every released format as a tracked test file, and open it in a test. Write it with the released game, not with the new code. Format 1 has two: [FirstFormatTests](../../src/godot-game/tests/verification/FirstFormatTests.cs) opens the one of a quiet first dawn with changed settings, and [FirstFormatFightTests](../../src/godot-game/tests/verification/FirstFormatFightTests.cs) the one from the middle of a fight on day 3.
 6. Extend the test `Format_OfToday_IsPinned` in [SaveFileTests](../../src/godot-game/tests/verification/SaveFileTests.cs). It pins the pair of `format` and inner version, and the list of the files. [SavedRunShapeTests](../../src/godot-game/tests/verification/SavedRunShapeTests.cs) pins the name of every field of the run. A field that is new, renamed or gone turns it red, so it reminds you of the steps above.
 
 [SaveConversionTests](../../src/godot-game/tests/verification/SaveConversionTests.cs) shows a whole step with a made-up older format.
@@ -80,7 +80,19 @@ The content has no optional field that a reader fills by itself, because all its
 | The checks and limits of the run part: [population](../../src/godot-game/core/snapshot/SnapshotPopulationValidation.cs), [history and counters](../../src/godot-game/core/snapshot/SnapshotHistoryValidation.cs), [people of the camp](../../src/godot-game/core/camp/people/CampPeopleValidation.cs), [buildings](../../src/godot-game/core/camp/sites/CampSiteValidation.cs), [campaign](../../src/godot-game/core/campaign/CampaignChecks.cs) | A new check or a lower limit refuses a state that was legal, for example the travel limit, the draw position, 64 links, or the length of an ID | A step that brings the state inside, or no new check for old states |
 | The container | SHA-256, gzip, JSON depth 64, 32 MB for the file and 64 MB for the content | The limits only rise. A release refuses a save above its own limits as another release, not as damaged. The rest is fixed by section 2 |
 
-What this table forgets is caught by the kept save of each released format, so that test is never removed.
+What this table forgets is caught by the kept saves of the released formats when they have the state, so their tests are never removed. The fight save of format 1 has zombies, a wave, warriors, a squad order, dead with goods, a flying arrow, a hit, a building in work, workers with cargo, a harvest, a bench with orders and products, tower guards, a quick slot, a link of a guest who was away, and the receipts of a meal, an attack and a camp order. These lists are empty in both files, so a step that touches one of them needs a test of its own:
+
+| List | When it has a row |
+| --- | --- |
+| `World.Blockers` | Never in a normal run. Only test scenes add one |
+| `Succession.Waiting` | A dead player waits because no free survivor is left |
+| `RespawnReceipts` | A player took another survivor after a death |
+| `Camp.People.Reservations` | A worker has reserved goods that it will carry, or the meat of a hunt |
+| `Camp.Guards.Attackers` | A zombie hit a tower or the main building a moment ago |
+| `Camp.Works.Borrowers` | The alarm bell rings and workers took weapons |
+| `Camp.Works.Trips` | A worker is on a trip for food |
+
+[SavedDaysTests](../../src/godot-game/tests/verification/SavedDaysTests.cs) saves and opens most fights of three days, but only in the present format.
 
 ## 5. Old layouts
 

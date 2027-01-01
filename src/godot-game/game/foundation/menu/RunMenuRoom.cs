@@ -7,7 +7,9 @@ namespace KingdomZombies.Foundation.Menu;
 /// </summary>
 internal static class RunMenuRoom
 {
-    /// <summary>The least room above and below the card, and between a high clock and the card.</summary>
+    /// <summary>
+    /// The least room above and below the card. A clock that reaches below this line pushes the card down.
+    /// </summary>
     internal const int CardEdge = 40;
 
     /// <summary>
