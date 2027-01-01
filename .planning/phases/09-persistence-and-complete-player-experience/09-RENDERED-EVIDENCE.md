@@ -604,7 +604,7 @@ What the proof does not reach:
 
 ### Not proven
 
-- **No person played this build.** All keys and clicks came from a script, and all pictures were judged by an agent.
+- **No person played in any run of this page.** All keys and clicks came from a script, and all pictures were judged by an agent.
 - Nobody turned a real wheel over the list of targets. That Windows sends two events for one notch was not measured here.
 - The late click and the late key on the list of targets are proven in the game without a window and in C# tests. No person tried them. The 500 ms are a reasoned value and not a measured one.
 - Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), Linux, mixed systems, a power cut.
