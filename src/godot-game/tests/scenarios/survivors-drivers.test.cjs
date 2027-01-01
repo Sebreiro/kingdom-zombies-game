@@ -1026,6 +1026,62 @@ test('UseTarget_OpenList_ClicksTheNamedRow', async t => {
   });
 });
 
+// The list keeps its lower edge, so a row that goes moves the others. In run 65a68009 somebody left the reach between
+// the draw that the driver had read and its click, and the click met the frame of the list, which does nothing.
+test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
+  const main = {Kind: 'Camp', Id: 'main', Text: 'Main building', Enabled: true};
+  const ignored = /RENDERED_DEADLINE solo the row of Camp main is taken/;
+  const near = {Kind: 'Nearby', Id: 'nearby', Text: 'People and items nearby (1)', Enabled: true};
+  // A game that loses its last row before the first `moves` clicks, and then takes a click only on the row itself.
+  const world = (t, {moves = 1, deaf = false} = {}) => {
+    const directory = scratch(t);
+    const peer = fakePeer(directory, 'solo', 4304);
+    let rows = [main, near], clicks = 0;
+    const top = index => 558 - 44 * (rows.length - 1 - index);
+    const show = () => writeDraw(peer, {inputEvents: 0, lastInput: null, campaign: {Targets: {Open: rows.length > 0,
+      Focus: 0, Count: 2, Rows: rows}}}, rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text',
+      row.Text, {x: 360, y: top(index), width: 264, height: 44})));
+    show();
+    const timers = [];
+    t.after(() => timers.forEach(clearTimeout));
+    const input = fakeInput(directory, (target, request) => {
+      if (request.action !== 'click') return;
+      clicks += 1;
+      if (clicks <= moves) rows = rows.length === 2 ? [main] : [main, near];
+      const hit = rows.findIndex((row, index) => Math.abs(request.y - top(index)) < 22);
+      if (hit >= 0 && !deaf) rows = [];
+      for (let draw = 0; draw < 4; draw++) timers.push(setTimeout(show, 15 * draw));
+    });
+    return {peer, state: {directory, nonce, peers: [peer], input}, clicks: () => input.records.filter(row =>
+      row.action === 'click').map(({x, y}) => [x, y])};
+  };
+  await t.test('a click that missed is made again where the row is now', async t => {
+    const {state, peer, clicks} = world(t);
+    assert.deepEqual(await run.takeTarget(state, peer, 'Camp', 'main'), [main]);
+    assert.deepEqual(clicks(), [[360, 514], [360, 558]]);
+  });
+  await t.test('a row that stays gets one click, and a click that the game ignores is a fault', async t => {
+    const {state, peer, clicks} = world(t, {moves: 0, deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514]]);
+  });
+  await t.test('a click that the game ignores is a fault on the new place too', async t => {
+    const {state, peer, clicks} = world(t, {deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514], [360, 558]]);
+  });
+  await t.test('a target that went is an error and gets no second click', async t => {
+    const {state, peer, clicks} = world(t, {deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Nearby', 'nearby'), /TARGET_MISSING Nearby nearby among Camp/);
+    assert.deepEqual(clicks(), [[360, 558]]);
+  });
+  await t.test('a row that never comes to rest gets three clicks', async t => {
+    const {state, peer, clicks} = world(t, {moves: 9, deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514], [360, 558], [360, 514]]);
+  });
+});
+
 test('Menu_OpenTargetList_ClosesFirst', async t => {
   const listed = inRun([control('TargetSelector/Rows/0/Text', 'Main building')], false);
   listed.input.campaign = {Targets: {Open: true, Focus: 0, Count: 2, Rows: []}};

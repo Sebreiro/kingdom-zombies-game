@@ -420,19 +420,38 @@ async function useTarget(state, peer, kind, id) {
   return listOpen(last(peer)) ? takeTarget(state, peer, kind, id) : [];
 }
 
-// Chooses a target in the open list with the mouse.
+const isTarget = (kind, id) => row => row.Kind === kind && row.Id === id;
+
+// Whether the row of a target in the open list is away from the point that was clicked for it, or gone. The row itself
+// is no button, so the draws name only the text in it.
+function rowLeft(draw, kind, id, point) {
+  const index = draw.input.campaign.Targets.Rows.findIndex(isTarget(kind, id));
+  if (index < 0) return true;
+  const text = draw.controls.find(entry => entry.path === 'TargetSelector/Rows/' + index + '/Text');
+  return !!text && (Math.abs(text.x - point.x) >= text.width / 2 || Math.abs(text.y - point.y) >= text.height / 2);
+}
+
+// Chooses a target in the open list with the mouse. The list keeps its lower edge, so a row that comes or goes moves
+// the others, also between the draw that was read and the click. The click can then meet the frame of the list, which
+// does nothing, and a player looks and clicks again. So does this, twice at most, and only when the row has left the
+// clicked place in a draw that has worked off the click (two past the newest one, see focus). A click that the game
+// ignores on a row that stands still stays a fault.
 async function takeTarget(state, peer, kind, id) {
   const label = 'the row of ' + kind + ' ' + id;
-  const usable = await after(peer, draw => {
-    const row = draw.input.campaign.Targets.Rows.find(entry => entry.Kind === kind && entry.Id === id);
-    return !row || row.Enabled;
-  }, label + ' can be used');
-  const {path: row} = targetRow(usable.input.campaign.Targets, kind, id)
-    ?? assert.fail('TARGET_LIST_CLOSED ' + kind + ' ' + id);
-  // The row itself is no button, so the draws name only the text in it.
-  await click(state, peer, await control(peer, entry => entry.path === row + '/Text'));
-  await after(peer, draw => !listOpen(draw), label + ' is taken', usable.drawFrame);
-  return usable.input.campaign.Targets.Rows;
+  for (let left = 2; ; left--) {
+    const usable = await after(peer, draw => {
+      const row = draw.input.campaign.Targets.Rows.find(isTarget(kind, id));
+      return !row || row.Enabled;
+    }, label + ' can be used');
+    const {path: row} = targetRow(usable.input.campaign.Targets, kind, id)
+      ?? assert.fail('TARGET_LIST_CLOSED ' + kind + ' ' + id);
+    const point = await control(peer, entry => entry.path === row + '/Text');
+    await click(state, peer, point);
+    const mark = last(peer).drawFrame + 1;
+    const seen = await after(peer, draw => !listOpen(draw) || left > 0 && draw.drawFrame > mark
+      && rowLeft(draw, kind, id, point), label + ' is taken', usable.drawFrame);
+    if (!listOpen(seen)) return usable.input.campaign.Targets.Rows;
+  }
 }
 
 // Opens the list with E where two or more targets must be in reach.
