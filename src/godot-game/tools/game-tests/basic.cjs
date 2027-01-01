@@ -50,6 +50,23 @@ function save(file, value) {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' });
 }
 
+// The names of the failed tests in the whole output of xunit or of node. Both print the name with the time behind it,
+// and node prints it a second time at the end. A row shows only the last lines of an output, and these can be the
+// stack of one failure, so the names stand before them.
+function failedTests(output) {
+  const lines = output.matchAll(/^\s*(?:failed|\u2716) (.+) \((?:\d[\d.]*(?:ms|s|m|h) ?)+\)\r?$/gm);
+  return [...new Set([...lines].map(line => line[1]))];
+}
+
+// What a failed command tells in the log: the failed tests by name, at most 50, and the last lines.
+function failureDetail(record) {
+  const output = [record.stderr, record.stdout].filter(Boolean).join('\n').trim();
+  const names = failedTests(output);
+  const more = names.length > 50 ? ['and ' + (names.length - 50) + ' more'] : [];
+  return [...(names.length ? ['Failed tests:', ...names.slice(0, 50), ...more] : []), output.slice(-1000)].filter(Boolean)
+    .map(line => '\n' + line).join('');
+}
+
 async function command(context, folder, name, executable, args, timeout) {
   const child = launch(context.root, executable, args);
   const started = performance.now();
@@ -63,8 +80,7 @@ async function command(context, folder, name, executable, args, timeout) {
     return record;
   } catch (error) {
     record = error.record ?? { message: error.message };
-    const detail = [record.stderr, record.stdout].filter(Boolean).join('\n').trim().slice(-1000);
-    throw new Error(name + ': ' + error.message + (detail ? '\n' + detail : ''), { cause: error });
+    throw new Error(name + ': ' + error.message + failureDetail(record), { cause: error });
   } finally {
     save(path.join(folder, name + '.json'), {
       executable, args: child.args, cwd: child.cwd, durationMs: Math.round(performance.now() - started), ...record,
@@ -237,5 +253,5 @@ async function executeBasic(context, ids) {
 }
 
 module.exports = {
-  executeBasic, discoveredTests, membersOf, verifyMembership, verifyTestResults, verifyRestoredPackages, assemblyPath,
+  executeBasic, failureDetail, discoveredTests, membersOf, verifyMembership, verifyTestResults, verifyRestoredPackages, assemblyPath,
 };
