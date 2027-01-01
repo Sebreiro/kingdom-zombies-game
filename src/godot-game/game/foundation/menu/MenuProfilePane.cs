@@ -112,7 +112,9 @@ internal sealed class MenuProfilePane
         ]);
     }
 
-    /// <summary>Gives a long name of the chosen profile the room that it needs.</summary>
+    /// <summary>
+    /// Gives a long name of the chosen profile the room that it needs. The label above begins where the list begins.
+    /// </summary>
     private void Place(OptionButton selector)
     {
         _gateway.RequireThread();
@@ -123,6 +125,7 @@ internal sealed class MenuProfilePane
                 + selector.GetThemeConstant(name: "arrow_margin");
         selector.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         (selector.OffsetLeft, selector.OffsetRight) = ProfileRowPlace.Edges(text: text, frame: frame);
+        _root.GetNode<Label>(path: "Menu/ProfileLabel").OffsetLeft = selector.OffsetLeft;
     }
 
     /// <summary>Shows the text of a fault of the profiles. <paramref name="failure"/> is its key.</summary>
