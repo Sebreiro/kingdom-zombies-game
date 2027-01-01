@@ -2,16 +2,16 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: e1f75d0ba30ece64eb56e4766e97718bb33ff9e7
+revision: c9f8dd673c4ab7878a707df19c8a1871332b3d58
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 8
+rounds: 9
 files_reviewed: 786
 ---
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in eight rounds, and none of them had written a part of it. The last round read commit `e1f75d0b` and has no finding. 786 changed files are in scope. The review of the creator is open, and no row with a window has run yet. "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in nine rounds, and none of them had written a part of it. The last reading was of commit `c9f8dd67` and has no finding. 786 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5284,6 +5284,99 @@ Not counted: the two save files, which were unpacked and compared by a script, `
 
 Both changed files were read whole or, for `saves.md`, whole in round 7 and the changed section again. In `09-REVIEW.md` only the answers and the checks of round 7 were read.
 
+### Round 9
+
+The first runs with a window (plan 23) led to two repairs of the test drivers, `f08c5f36` and `8143d6f8` (U-176, U-177). 1 fresh agent read them, commit `a9684352` against `e1f75d0b`, 6 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. All three are repaired in `c9f8dd67` (U-178). The same agent, which wrote none of it, read this commit too and has no finding.
+
+### Round 9, lane R9
+
+- Commit read: `a9684352`. Change: `git diff e1f75d0b..a9684352 -- src docs specs` (6 files, only test drivers and their tests).
+- Result: P0 0, P1 0, P2 0, P3 3.
+- No build, test or game was started. I read the stored draws of the two dry runs in `W/.local/temp/dry21/repo/.local/runs/dry/` (`65743b57`, `55e9e01a`). On those of `65743b57` I also called the exported judges with a small read-only script in the scratchpad. The driver files there are equal to `a9684352`, apart from one extra file `survey.cjs`.
+
+#### Findings
+
+##### R9-01, P3: The second picture is also taken when the notice itself was wrong
+
+- **Place:** `src/godot-game/tests/scenarios/campaign-lan.cjs:360-363`
+- **Condition:** the first picture fails with any fault of its rule. `run.picture` (`survivors-rendered.cjs:602`) gives the same words "changed before its image" for six kinds of causes: a revision that went back, a cut or pending text, overlapping controls, a missing figure, a covered surface, and a wrong notice. The retry does not separate them.
+- **Consequence:** a notice that flickers (gone, cut, covered or under the prompt for one draw, then right again) gives a red row without the retry, if the picture hits that draw. With the retry it is green. A notice that is gone for good stays red, because the second try waits for it and ends with `RENDERED_DEADLINE`. The effect is small: the wait before each picture already passes over bad draws, so this row never proved that the notice has no flicker.
+- **Rule:** U-177 gives a late figure as the only reason for the second try.
+- **State:** confirmed in code. No real flicker is known.
+- **Smallest repair:** match `/changed before its image$/`. `shot` in `campaign-window.cjs:993` adds " (label: reason)" when the notice or a covered surface is the cause. It adds nothing when `settledView` failed, as with the missing figure. The failed run `6631b1b1` has the message without an addition. Add one test: the message with " (campaign-lan-rally-notice: the notice slot is empty)" must be thrown after one picture.
+
+##### R9-02, P3: A button that a list shows by only two pixels counts as in view
+
+- **Place:** `src/godot-game/tests/scenarios/campaign-window.cjs:1572` (`reachable`) and `persistence-window.cjs:142` (`whole`), used by the views at `persistence-surfaces.cjs:226-238`
+- **Condition:** a button in a scroll area is cut by its edge. The observer gives `bounds` null there, so `whole` does not check its place. `reachable` compares only the drawn part with the screen.
+- **Consequence:** the views `run-menu` and `run-menu-end` prove that a part of each button is drawn, not that the whole button is. Proof from the stored draw `draw-surfaces-run-menu-end-31.json`: `Sound` has the box 235 to 283 and draws only 281 to 283. `viewFault` with `buttons: ['Sound']` gives null for it. A button that is scrolled away fully is found: `Resume` and `Save` there, and `Controls`, `Leave` and `Quit` in the first view, all give "leaves the view".
+- **Today nothing is wrong in the game:** the seven listed buttons are in view at both sizes. Six are drawn whole. `Picture` is drawn from 529 to 576 of 529 to 577 in the first view and whole in the second.
+- **Rule:** U-176, "Each of its seven buttons is still judged in a picture". The sentence is true, but the judge is weaker than it sounds. The judge is older than this change. The change is the first one that relies on it for a split list.
+- **State:** confirmed.
+- **Smallest repair:** in `viewFault`, ask that the drawn part has the height and width of the button, with 1 px of slack. `Picture` needs that 1 px. Try it on the stored draws of all views first. It can also wait.
+
+##### R9-03, P3: Some sentences about the ellipsis are out of date
+
+- **Places:**
+  - `persistence-window.cjs:124-126`: the list of places leaves out the HUD, and then says "No other text may". `endsOnPurpose` accepts `RunHud/`, and the view `play` needs it.
+  - `persistence-window.test.cjs:421`: the title says "only the panels of the camp and the bags may". The two new tests above it say otherwise.
+  - `survivors-drivers.test.cjs:363`: the title names only U-129.
+  - `src/godot-game/tools/game-tests/catalog.json:5276` and `:5279`: 38 views, and only the camp and the bags. U-176 names this one openly.
+  - `campaign-lan.cjs:356`: "at the edge of the view". The edge meant is 27 units from the camera. The view ends at 16 units. U-177 has it right.
+- **Consequence:** a reader gets a wrong list. No check depends on these words.
+- **State:** confirmed.
+- **Smallest repair:** correct the words with the next change of these files. No new round is needed for it.
+
+#### Answers to the points of the brief
+
+##### `f08c5f36`
+
+1. **Can a text that a player reads be cut without a red row?** No case found. An accepted cut needs three things: `shortened` is true, the text has "Extended inspection label", and the path fits. No row of `en.json` has these words. There is no Russian catalog: the folder has only `en.json` and `expanded.json`. The step signs and the title of the list are fixed catalog texts without a placeholder, so no name of a run or a player can get into them. A long run name in the field or in a row of the saves has another path and stays judged.
+2. **Do the two path rules match more than intended?** No. `^Setup/Rows/List/[^/]+/(Minus|Plus)$` fits only the two buttons that `SetupRowPane.AddStep` makes. `^TargetSelector/Title$` fits one label. In all stored draws of the dry run `65743b57` they matched exactly the 12 step buttons of the six values and that title. In `camp-solo.cjs:79` only `RunHud/Actions/` is asked, so nothing changes there. In `settledView` the older rows have the delivered texts, and only `campaign.solo.expanded` has long ones. There a cut title of the target list is now accepted, which is intended.
+3. **Is the sign of a step button still proven visible?** With the delivered texts yes: `persistence.solo.screens` judges the settings with `whole`, and a cut "+" is red. With the long texts no judge proves it. It follows from three facts: the long text starts with the sign, `LongText.Shorten` leaves 40 px, and the engine cuts at the end. An agent must look at the picture of `setup-solo`. This is no finding, because the long text exists only in the inspection.
+4. **Are all seven buttons still judged?** Yes, four in `run-menu` and three in `run-menu-end`. Each must exist once, have a text, be enabled and have nothing over its middle. See R9-02 for "in view". The new view cannot pass without scrolling: on the draw before the scroll the three buttons fail.
+5. **Does the walk leave the menu right for the next view?** Yes. The new view leaves the page Main open with the focus on Quit. `saveByMenu` sees the open menu and goes down to Save. `RunMenuModel.Step` goes round at the end, so it needs two presses, and the limit is 12. Nothing presses Enter on Quit. The view `leave` opens the menu anew, and both stored dry runs have its picture with the focus on Stay. Both sizes count in 1280x720, and their boxes of the menu are equal. The brief speaks of three languages. The walk runs with the long texts only, and the keys do not depend on the language. Real keys are not proven yet, because a dry run has no real input.
+
+##### `8143d6f8`
+
+1. **Can it hide a real fault of the notice?** Not a missing, wrong or cut notice that stays so. Only a fault of a single draw, see R9-01.
+2. **The time limit of 1,900 ms:** not touched. `road.release()` measures and throws in the `finally` before the first picture, outside of the retry.
+3. **The order of the steps:** not touched. Both tries need a draw after `asked.drawFrame` and the same rule. The answer of the host and the last check of the notice follow after them. A third try does not exist, and the test proves this.
+4. **Other errors:** "stale draw", a deadline, a wrong session and a lost process do not match and are thrown at once.
+5. **Files:** each capture has its own number, so the second one does not write over the first.
+
+##### Decisions and pages
+
+U-176, U-177, `09-SCENARIOS.md` and `09-RENDERED-EVIDENCE.md` say what the code does, apart from R9-01. The table has 37 views, counted. The callers named on the evidence page are complete. The numbers of passed tests were not checked, because no test was allowed.
+
+#### Questions and suggestions
+
+- Suggestion: a small test could compare the buttons of the two menu views together with `RunMenuModel.EntriesOf(Main)`. Today a button that somebody takes out of both lists makes no test red.
+- Suggestion: `survivors-drivers.test.cjs` could try the two new places with `settledView` too. They are tried only through `whole`.
+
+#### Files not read
+
+None of the six files has an unread change. The unchanged parts of them without a link to the change were not read, as the brief allows. `09-DECISIONS.md` was read only at the named entries.
+
+#### Second look
+
+- Commit read: `c9f8dd67`, with every caller of what changed. No build, test or game was started.
+- Result: P0 0, P1 0, P2 0, P3 0. R9-01, R9-02 and R9-03 are repaired.
+
+**The stricter button check.** `viewFault` has one caller in the walk (`takeOf`) and one test. I ran the new `viewFault` read only on all stored draws of both dry runs: 42 pictures and 74 named buttons for each size, all 37 views seen. No view gives a fault.
+- 73 of the 74 buttons of each size miss nothing at all. This includes the fields `Name` and `Address` and the button `CloseInventory` behind the victory card. `drawn` is cut only by ancestors that clip, not by what lies in front, so a card cannot make it smaller.
+- `Picture` in the view `run-menu` misses exactly 1 px (47 of 48) at both sizes. That is the limit itself, so it passes without reserve. All numbers there are whole, and the value is the same in each draw of the page while the list is at its top.
+- What could move it: a clock with more lines. The clock changes its words 30 s before the night, at 570 s. The picture comes at about 57 s. The line below Save is empty at this moment, because no save was made yet. So I found no way to a false red in the two walks.
+- `extent` cannot be null in `drawnWhole`, because `reachable` stops before.
+
+**The narrower retry.** It still takes the late figure. The wait before the picture ends with a good draw, which sets the reason to null. Then `settledView` fails before the inner rule runs, so nothing is added to the message. The failed run `6631b1b1` has exactly this message. `RallyNotice` is not in `textLayers`, so a cut, wrong or missing notice always fails in the inner rule and has its reason. The new test has the right form of that message.
+
+**The words.** They are true. The table has 37 views, the 84 draws are counted, and the comment of `whole` and the catalog name all places that `endsOnPurpose` accepts. One small point, no finding: U-178 calls the message without a reason "the case of a late figure". It is also the message of the other faults of `settledView`, for example two controls that overlap for one draw, and of a revision that goes back.
+
+**Suggestion, not needed for the run:** move `Picture` and its text from `run-menu` to `run-menu-end`. It is drawn whole there (295 to 343), and the row then does not depend on one pixel.
+
+**Still open until the window runs:** real keys and the real pictures.
+
 ## Pictures
 
 Task 4 filled this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
@@ -5724,7 +5817,7 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 
 ## Verdict
 
-**Clean on commit `e1f75d0b`.** Round 8 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `c9f8dd67`.** The second look of round 9 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -5736,6 +5829,8 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 | 6 | `68c6e5c8` | 1 | 0 | 0 | 0 | 5 |
 | 7 | `8f62066e` | 1 | 0 | 0 | 0 | 4 |
 | 8 | `e1f75d0b` | 1 | 0 | 0 | 0 | 0 |
+| 9 | `a9684352` | 1 | 0 | 0 | 0 | 3 |
+| 9, second look | `c9f8dd67` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 
@@ -5745,7 +5840,7 @@ Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is r
 
 | Point | What is known | Who |
 | --- | --- | --- |
-| Rows with a window | None has run in this phase. Dry runs without a window and the pictures of Task 4 are no evidence for a row | 09-23 |
+| Rows with a window | They run in plan 23, and each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | 09-23 |
 | Older runs | After the last change of the game, `3c68935d`, these ran: the 69 headless rows of campaign, persistence, survivors, camp and network, and `basic.pure` in 293.5 of 360 s on `68c6e5c8`, run `ac3f6a06`. `7a004d8a` changes only comments of the game after that. `basic.headless` and `survivors.packaged` last ran on `98a8c362`, before the repairs of the pictures. The 53 content rows ran as a whole before round 1 and 14 of them again after round 3 | 09-23 runs all of them on one commit |
 | The tree of these headless runs | The reports of the runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` name commit `1be4e00b` and say that the tree was not clean. They do not say which files differed. The commits between `3c68935d` and `34234e0f` change only `.planning/` | 09-23 |
 | Second look at the pictures | The executors looked at each picture with a row. No second look stands on this page yet | Orchestrator, Task 1 of 09-23 |
