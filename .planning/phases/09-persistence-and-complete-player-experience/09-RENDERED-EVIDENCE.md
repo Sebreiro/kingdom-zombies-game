@@ -16,6 +16,8 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The hosted checks were red from 2026-12-29 on, and the game changed again for it.** The run noticed it only after the verification. One cause was a fault of the game on Linux. All causes are repaired on `f584a90b`, and 15 rows ran again and passed on this PC. Only the next hosted run can show that Linux is green. See "Hosted checks".
 
+**Since then the hosted checks are green on Windows and Linux**, and the seven rows of saving and loading with a window passed again on `12a91637`. See "Hosted checks".
+
 **What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
 The declaration below was committed before the first window.
@@ -765,6 +767,8 @@ The last five stand under "Not proven".
 Other C# tests failed in single runs on both systems and were repaired on the way, the last one in `fc3b7962`. Two runs of 2026-12-29 (52533385292, 52578227987) had one more failure only on Linux. Its name is not known, and it did not come back. The newest run before these repairs is 53187995613 on `bbb50edf`: Windows passed, Linux failed with the two causes above.
 
 A red row now prints the names of its failed tests first (`8a1029dd`, U-216).
+
+**After the repair.** The hosted run 53210132702 on `48d634e1` is green on Windows (8:48 minutes for the whole job) and on Linux (7:23). Round 11 of [09-REVIEW](09-REVIEW.md) is clean on the same commit. Two tests came after it (U-219), and no game code. On `12a91637` the hosted run 53212107388 is green on both systems, with the link without a target on a real Linux. On this PC the four rows of `basic` passed on it (`a4126a2b`), a release build gave no warning, and the seven rows of `persistence.solo` and `persistence.lan` passed with real windows (`00e0b6c6`).
 
 **Times of the C# tests of `basic.pure`.** The old state is `bbb50edf`, the new one `f584a90b`. Both ran on this PC by turns. Another session worked there too, so a single number says little. In the copy of the old state 67 tests failed at once, because it lies in no git folder. So the old times are a little too short.
 
