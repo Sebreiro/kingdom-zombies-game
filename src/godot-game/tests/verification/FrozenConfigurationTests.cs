@@ -55,6 +55,34 @@ public sealed class FrozenConfigurationTests
     }
 
     /// <summary>
+    /// The game lowers the highest health and stamina after the save. The save still opens, because it brings its own
+    /// limits, and everybody keeps the saved values. Only a new run has the lower limits.
+    /// </summary>
+    [Fact]
+    public void Issue46_LimitsLoweredAfterTheSave_TheSaveStillOpens()
+    {
+        const string Path = "content/config/survivors.json";
+        Dictionary<string, byte[]> files = Files();
+        var session = FoundationSession.CreateFromResources(sessionId: "frozen", playerId: "host", actorId: "actor",
+                secret: "frozen", read: (path, _) => files[key: path]);
+        byte[] body = SavedRunTests.Body(session: session);
+        files[key: Path] = Edited(bytes: files[key: Path], edit: root =>
+        {
+            root["maximumHealth"] = 50;
+            root["maximumStamina"] = 50;
+        });
+        FoundationSession opened = Open(body: body);
+        opened.CaptureRunSnapshot().ShouldBe(expected: session.CaptureRunSnapshot());
+        opened.Definitions.MaximumHealth.ShouldBe(expected: 100);
+        opened.Definitions.MaximumStamina.ShouldBe(expected: 100);
+        var changed = FoundationSession.CreateFromResources(sessionId: "frozen", playerId: "host",
+                actorId: "actor", secret: "frozen", read: (path, _) => files[key: path]);
+        changed.Definitions.MaximumHealth.ShouldBe(expected: 50);
+        changed.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeFalse();
+        error.ShouldNotBeNull(customMessage: "the rows alone do not fit the lower limits");
+    }
+
+    /// <summary>
     /// Each of the seventeen files comes back byte for byte, also from a save. Neither the array that the reader gave
     /// nor the one that the caller gets is a way into the files.
     /// </summary>
