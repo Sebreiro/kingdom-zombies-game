@@ -982,7 +982,7 @@ test('UseTarget_OpenList_ClicksTheNamedRow', async t => {
     const peer = fakePeer(directory, 'solo', 4303);
     let events = 0;
     const show = (open, lastInput, ready = usable) => writeDraw(peer, {inputEvents: events, lastInput, campaign: {Targets:
-      {Open: open, Focus: 0, Count: found, Rows: open ? rowsOf(ready) : []}}}, open ? [0, 1].map(index =>
+      {Open: open, Focus: 0, Count: found, Still: open, Refused: 0, Rows: open ? rowsOf(ready) : []}}}, open ? [0, 1].map(index =>
       control('TargetSelector/Rows/' + index + '/Text', rowsOf(ready)[index].Text, {x: 360, y: 500 + 44 * index})) : []);
     show(false, null);
     let open = false;
@@ -1039,7 +1039,7 @@ test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
     let rows = [main, near], clicks = 0;
     const top = index => 558 - 44 * (rows.length - 1 - index);
     const show = () => writeDraw(peer, {inputEvents: 0, lastInput: null, campaign: {Targets: {Open: rows.length > 0,
-      Focus: 0, Count: 2, Rows: rows}}}, rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text',
+      Focus: 0, Count: 2, Still: rows.length > 0, Refused: 0, Rows: rows}}}, rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text',
       row.Text, {x: 360, y: top(index), width: 264, height: 44})));
     show();
     const timers = [];
@@ -1079,6 +1079,63 @@ test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
     const {state, peer, clicks} = world(t, {moves: 9, deaf: true});
     await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
     assert.deepEqual(clicks(), [[360, 514], [360, 558], [360, 514]]);
+  });
+});
+
+// The game takes no press where something has just moved and counts it in `Refused`. So a press can do nothing although
+// the row stands where the driver clicked it: the row went away and came back in between.
+test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
+  const main = {Kind: 'Camp', Id: 'main', Text: 'Main building', Enabled: true};
+  const near = {Kind: 'Nearby', Id: 'nearby', Text: 'People and items nearby (1)', Enabled: true};
+  // A game that shows its steps one after the other, those of `start` at once and the others after the first click. The
+  // second click takes the row.
+  const world = (t, start, steps) => {
+    const directory = scratch(t);
+    const peer = fakePeer(directory, 'solo', 4305);
+    const clicks = [], timers = [];
+    let now;
+    const show = step => {
+      now = {Still: true, Refused: 0, Rows: [main], ...step};
+      writeDraw(peer, {inputEvents: 0, lastInput: null, campaign: {Targets: {Open: now.Rows.length > 0, Focus: 0,
+        Count: 2, ...now}}}, now.Rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text', row.Text,
+        {x: 360, y: 558 - 44 * (now.Rows.length - 1 - index), width: 264, height: 44})));
+    };
+    const play = list => list.forEach((step, index) => timers.push(setTimeout(show, 20 * (index + 1), step)));
+    t.after(() => timers.forEach(clearTimeout));
+    show(start[0]);
+    play(start.slice(1));
+    const input = fakeInput(directory, (target, request) => {
+      if (request.action !== 'click') return;
+      clicks.push([request.x, request.y, now.Still]);
+      play(clicks.length === 1 ? steps : [{Rows: []}]);
+    });
+    return {peer, state: {directory, nonce, peers: [peer], input}, clicks};
+  };
+  const taken = [{Rows: []}];
+  await t.test('rows that have just moved are not clicked yet', async t => {
+    const {state, peer, clicks} = world(t, [{Still: false}, {Still: false}, {Still: false}, {}], taken);
+    await run.takeTarget(state, peer, 'Camp', 'main');
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  await t.test('a refused press on a row that is back in its place is made again', async t => {
+    const Refused = 1;
+    const {state, peer, clicks} = world(t, [{}], [{Still: false, Rows: [main, near]}, {Still: false, Refused},
+      {Still: false, Refused}, {Still: false, Refused}, {Refused}]);
+    await run.takeTarget(state, peer, 'Camp', 'main');
+    assert.deepEqual(clicks, [[360, 558, true], [360, 558, true]]);
+  });
+  await t.test('a refused press on rows that never moved is a fault', async t => {
+    const Refused = 1;
+    const {state, peer, clicks} = world(t, [{}], [{Refused}, {Refused}, {Refused}, {Refused}]);
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
+      /RENDERED_DEADLINE solo the row of Camp main is taken/);
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  await t.test('a press that the game ignores while the rows move is a fault', async t => {
+    const {state, peer, clicks} = world(t, [{}], [{Still: false, Rows: [main, near]}, {Still: false}, {}, {}]);
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
+      /RENDERED_DEADLINE solo the row of Camp main is taken/);
+    assert.deepEqual(clicks, [[360, 558, true]]);
   });
 });
 

@@ -431,17 +431,25 @@ function rowLeft(draw, kind, id, point) {
   return !!text && (Math.abs(text.x - point.x) >= text.width / 2 || Math.abs(text.y - point.y) >= text.height / 2);
 }
 
+// Whether the game refused a click since an earlier draw because something had just moved there. It says so itself, and
+// a draw must show that the list did not stand still. So a list that refuses clicks for no reason stays a fault.
+const clickRefused = (peer, draw, since) => draw.input.campaign.Targets.Refused > since.input.campaign.Targets.Refused
+  && render.draws(peer).some(seen => seen.drawFrame > since.drawFrame && listOpen(seen)
+    && seen.input.campaign.Targets.Still === false);
+
 // Chooses a target in the open list with the mouse. The list keeps its lower edge, so a row that comes or goes moves
-// the others, also between the draw that was read and the click. The click can then meet the frame of the list, which
-// does nothing, and a player looks and clicks again. So does this, twice at most, and only when the row has left the
-// clicked place in a draw that has worked off the click (two past the newest one, see focus). A click that the game
-// ignores on a row that stands still stays a fault.
+// the others. For half a second after that the game takes no click there, so this waits until the rows stand still.
+// They can still move between the draw that was read and the click. The click then meets the frame of the list or is
+// refused, and a player looks and clicks again. So does this, twice at most, and only when the row has left the
+// clicked place or the click was refused, in a draw that has worked off the click (two past the newest one, see
+// focus). A click that the game ignores on a row that stands still stays a fault.
 async function takeTarget(state, peer, kind, id) {
   const label = 'the row of ' + kind + ' ' + id;
   for (let left = 2; ; left--) {
     const usable = await after(peer, draw => {
-      const row = draw.input.campaign.Targets.Rows.find(isTarget(kind, id));
-      return !row || row.Enabled;
+      const {Rows, Still} = draw.input.campaign.Targets;
+      const row = Rows.find(isTarget(kind, id));
+      return !row || row.Enabled && Still;
     }, label + ' can be used');
     const {path: row} = targetRow(usable.input.campaign.Targets, kind, id)
       ?? assert.fail('TARGET_LIST_CLOSED ' + kind + ' ' + id);
@@ -449,7 +457,7 @@ async function takeTarget(state, peer, kind, id) {
     await click(state, peer, point);
     const mark = last(peer).drawFrame + 1;
     const seen = await after(peer, draw => !listOpen(draw) || left > 0 && draw.drawFrame > mark
-      && rowLeft(draw, kind, id, point), label + ' is taken', usable.drawFrame);
+      && (rowLeft(draw, kind, id, point) || clickRefused(peer, draw, usable)), label + ' is taken', usable.drawFrame);
     if (!listOpen(seen)) return usable.input.campaign.Targets.Rows;
   }
 }
