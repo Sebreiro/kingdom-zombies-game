@@ -14,6 +14,8 @@ const render = require('../../tools/lan-checks/rendered.cjs');
 const window = require('./persistence-window.cjs');
 const solo = require('./persistence-solo.cjs');
 const surfaces = require('./persistence-surfaces.cjs');
+const run = require('./survivors-rendered.cjs');
+const steps = require('./persistence-steps.cjs');
 const lan = require('./persistence-lan.cjs');
 const dgram = require('node:dgram');
 
@@ -483,6 +485,32 @@ test('a view needs its texts and one button of each name that can be pressed', (
   });
   assert.equal(scrolled(1), null);
   assert.equal(scrolled(2), 'Load/Back is not drawn whole');
+});
+
+// The game takes one letter with each draw, as on a slow frame.
+test('write waits until the field with the focus shows the whole text', async t => {
+  const peer = {role: 'host'};
+  const typing = (text, letters = text.length) => {
+    const shown = [...Array(letters)].map((_, index) => text.slice(0, index + 1));
+    const draws = (shown.length ? shown : ['']).map((part, index) => ({drawFrame: index + 2, input: {}, controls: [
+      {path: 'Browser/Other', visible: true, focused: false, text},
+      {path: 'Browser/Address', visible: true, focused: true, text: part}]}));
+    const sent = [];
+    t.mock.method(run, 'last', () => ({drawFrame: 1}));
+    t.mock.method(run, 'press', async () => {});
+    t.mock.method(run, 'tap', async (state, who, code) => { sent.push(code); });
+    t.mock.method(run, 'send', async (state, who, request) => { sent.push(request); });
+    t.mock.method(run, 'after', async (who, rule, label, before) => {
+      const draw = draws.find(next => next.drawFrame > before && rule(next));
+      if (!draw) throw new Error('RENDERED_DEADLINE ' + label);
+      sent.push('shown ' + draw.drawFrame);
+      return draw;
+    });
+    return steps.write({}, peer, text).then(() => sent);
+  };
+  assert.deepEqual(await typing('127.0.0.1:60123'), [65, {action: 'text', text: '127.0.0.1:60123'}, 'shown 16']);
+  assert.deepEqual(await typing(''), [65, 46, 'shown 2'], 'an empty text');
+  await assert.rejects(typing('127.0.0.1:60123', 12), /RENDERED_DEADLINE the field shows its text/);
 });
 
 test('the picture of the large window shows the same units, only larger', () => {

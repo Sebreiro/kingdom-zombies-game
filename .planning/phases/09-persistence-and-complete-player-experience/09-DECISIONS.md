@@ -1603,3 +1603,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** repair both now, which changes code after the closed review and needs a new reader before the full pass; or write them down and leave the order to the orchestrator
 - **Chosen:** the second. No delivered text is too long for its tile, and no player types and clicks in the same frame. What the rows assert is true. The repair of the script is one wait in `write`, as `survivors-rendered.cjs` has it. The repair of the tile is a width for its name, and a record of that text so that a judge can see it
 - **Follow-up:** both repairs, each with a test that is red first. The one of the script is better done before the full pass: a slow frame can make the address too short, and then a `surfaces` row fails
+
+## U-180: The typing helper waits for its text before the full pass, and the stash tiles stay
+
+- **Step:** execute 09-23, task 2
+- **Kind:** test
+- **Question or problem:** U-179 left two findings. The helper `write` did not wait until the field shows the whole text. Short item names on the stash tiles run over their neighbours with the long test texts
+- **Options:** repair both, one or none before the full pass
+- **Chosen:** repair the helper, because on a slow frame it could make a row of the full pass fail for no fault of the game. `write` now waits until the field with the focus shows exactly the text. The stash tiles stay as they are: no delivered name is too long for its tile, and only the long texts of the inspection show the fault
+- **Follow-up:** a later catalog with longer item names needs a width for the name on a tile. The final report names it

@@ -15,7 +15,7 @@ const window = require('./persistence-window.cjs');
 
 const {key} = run;
 const {requireRule} = base;
-const {paths, whole, found, openOf, escapeStep, rowText, rowsOf} = window;
+const {paths, whole, visible, found, openOf, escapeStep, rowText, rowsOf} = window;
 const {after} = campaign;
 const [Tab, Up, Down, Left, Delete] = [9, 38, 40, 37, 46];
 
@@ -61,13 +61,17 @@ async function tabTo(state, peer, name) {
   }
 }
 
-/** Writes a text over what a field holds. The field has the focus already. */
+/**
+ * Writes a text over what a field holds and waits until the field shows all of it, so that a click on the next button
+ * cannot overtake the last letters. The field has the focus already.
+ */
 async function write(state, peer, text) {
   await run.press(state, peer, key.control, true);
   try { await run.tap(state, peer, 65); }
   finally { await run.press(state, peer, key.control, false); }
   if (text) await run.send(state, peer, {action: 'text', text});
   else await run.tap(state, peer, Delete);
+  await after(peer, (_, draw) => visible(draw).find(entry => entry.focused)?.text === text, 'the field shows its text');
 }
 
 /** Goes down the page Controls until `take(label, rule)` has a picture of each of its rows. */
