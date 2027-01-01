@@ -29,11 +29,20 @@ internal static class TargetKeys
 
     /// <summary>
     /// Gets what a mouse button does. The left one always points at a row or beside the list, whatever action has it.
+    /// The engine sends a notch of the wheel as a press and a release at once. Only the press scrolls, and the world
+    /// gets neither.
     /// </summary>
     internal static TargetKey OfMouse(int button, bool pressed, ControlBindings bindings)
     {
-        return !pressed ? TargetKey.World : button is ControlButton.LeftMouse ? TargetKey.Point
-                : Bound(action: bindings.InWorld(code: button));
+        return button switch
+        {
+            ControlButton.WheelUp or ControlButton.WheelDown when !pressed => TargetKey.Taken,
+            ControlButton.WheelUp => TargetKey.ScrollUp,
+            ControlButton.WheelDown => TargetKey.ScrollDown,
+            _ when !pressed => TargetKey.World,
+            ControlButton.LeftMouse => TargetKey.Point,
+            _ => Bound(action: bindings.InWorld(code: button)),
+        };
     }
 
     private static TargetKey Bound(ControlAction? action)

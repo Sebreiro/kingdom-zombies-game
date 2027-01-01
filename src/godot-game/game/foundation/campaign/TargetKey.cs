@@ -23,4 +23,10 @@ internal enum TargetKey
 
     /// <summary>It chooses the row under the pointer, or closes the list beside it.</summary>
     Point,
+
+    /// <summary>It scrolls the rows up by one row and moves no focus.</summary>
+    ScrollUp,
+
+    /// <summary>It scrolls the rows down by one row and moves no focus.</summary>
+    ScrollDown,
 }

@@ -73,8 +73,6 @@ internal sealed class TargetPanel : IDisposable
         {
             InputEventKey key => Do(key: TargetKeys.Of(key: ((int)key.Keycode, (int)key.PhysicalKeycode),
                     pressed: key.Pressed, echo: key.Echo, bindings: bindings)),
-            InputEventMouseButton { ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel => Wheel(
-                    down: wheel.ButtonIndex is MouseButton.WheelDown),
             InputEventMouseButton mouse => Do(key: TargetKeys.OfMouse(button: ControlInput.Code(mouse: mouse),
                     pressed: mouse.Pressed, bindings: bindings), mouse: mouse),
             _ => false,
@@ -175,12 +173,15 @@ internal sealed class TargetPanel : IDisposable
             case TargetKey.Close:
                 Cancel();
                 break;
+            case TargetKey.ScrollUp or TargetKey.ScrollDown:
+                Scroll(down: key is TargetKey.ScrollDown);
+                break;
         }
 
         return true;
     }
 
-    private bool Wheel(bool down)
+    private void Scroll(bool down)
     {
         _context.Gateway.RequireThread();
         if (_rows is not null && !_heights.IsEmpty)
@@ -188,8 +189,6 @@ internal sealed class TargetPanel : IDisposable
             _scroll = TargetLayout.Clamp(scroll: _scroll + (down ? _heights[0] : -_heights[0]), rows: _heights);
             Place();
         }
-
-        return true;
     }
 
     /// <summary>

@@ -90,6 +90,20 @@ public sealed class TargetKeysTests
                 button: ControlButton.LeftMouse)).ShouldBe(expected: TargetKey.Point);
     }
 
+    /// <summary>
+    /// The engine sends one notch of the wheel as a press and a release. It scrolls one row, and the world gets
+    /// neither.
+    /// </summary>
+    [Theory]
+    [InlineData(ControlButton.WheelUp, "ScrollUp")]
+    [InlineData(ControlButton.WheelDown, "ScrollDown")]
+    public void Wheel_OneNotch_ScrollsOneRow(int button, string meaning)
+    {
+        ControlBindings bindings = new ControlSettings().Current;
+        TargetKeys.OfMouse(button: button, pressed: true, bindings: bindings).ToString().ShouldBe(expected: meaning);
+        TargetKeys.OfMouse(button: button, pressed: false, bindings: bindings).ShouldBe(expected: TargetKey.Taken);
+    }
+
     /// <summary>The list follows the key that Interact has now.</summary>
     [Fact]
     public void Interact_OnAnotherKey_ChoosesWithThatKey()

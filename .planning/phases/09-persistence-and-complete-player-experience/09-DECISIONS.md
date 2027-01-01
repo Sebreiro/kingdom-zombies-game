@@ -1666,3 +1666,35 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** each change stops the keys for 500 ms, which leaves them dead where a target flickers in and out of reach; an arrow starts its own wait; the wait belongs to the move of the focus and ends 500 ms after the last change before it
 - **Chosen:** the last one, as the only rule. It replaces the part of U-185 that says what ends the wait. Whenever the focus moves, by itself or with an arrow, the keys wait until 500 ms after the last change of the targets or of their order. That covers the focused target that goes, because this is a change at the same moment. An arrow later than 500 ms after a change answers at once, and so does a new list. An arrow in a list with only one row counts too, because it was meant for a row that has gone. Later changes do not extend the wait while the focus stands. So a target that flickers leaves the keys of a player whose focus stands still alone, and after his last arrow they wait 500 ms at most. A click of the mouse that counts still ends the wait, because its target stood at the place for 500 ms. `Steady` and `RefusedKeys` keep their meaning for the scripts
 - **Follow-up:** an independent reader, then the rows that the evidence page lists
+
+## U-187: One notch of the wheel scrolls the target list by one row
+
+- **Step:** execute 09-23, task 4
+- **Kind:** design
+- **Question or problem:** the reader of round 10 saw that the list of targets does not look at whether a button of the wheel goes down or up. As far as we know, the engine sends both for each notch on Windows, so one notch scrolls two rows. It shows only with more than five targets. The list is new in this phase
+- **Options:** leave it; scroll on the press only and let the release go to the world; scroll on the press only and take both
+- **Chosen:** the last one. `TargetKeys.OfMouse` decides it now like every other button, so a test without the engine covers it. The other surfaces that scroll use the scroll area of the engine: the map, the two pages of the in-run menu, the list of saves, the setup, the tabs of the camp, the site panel and the inventory. No other code of the game reads the wheel, so there is nothing else to repair. Buttons of the wheel cannot be given to an action
+- **Follow-up:** an independent reader. Nobody has turned a real wheel over the list yet
+
+## U-188: The limit of basic.pure stays although one run reached it
+
+- **Step:** execute 09-23, task 4
+- **Kind:** test
+- **Question or problem:** run `b23317bc` ended `basic.pure` at its limit of 360 s. 3,695 of 6,126 tests had passed and none had failed. Another session made videos on the same PC. The tests that both reports name took 2.2 times as long as in the full pass, in all classes
+- **Options:** a higher limit; split the row; keep the limit and run the row again alone on a quiet PC
+- **Chosen:** the last one. In the full pass the row took 279.5 s, so the limit fits a quiet PC. A higher limit would hide a real slowdown, and plan 09-23 forbids it. The other session is the likely cause, but nothing measured its load. When the row reaches the limit again on a quiet PC, this reading is wrong, and the slowest tests are looked at
+- **Follow-up:** `basic.pure` alone, after the other session has ended
+
+## U-189: A row without a window that passed is not repeated for a change that its content cannot reach
+
+- **Step:** execute 09-23, task 4
+- **Kind:** test
+- **Question or problem:** 74 of the 75 rows without a window passed on `db84866d`. Small changes came later. By its paths the catalog names 72 of the 75 again, which takes nearly an hour
+- **Options:** repeat every row that the catalog names; repeat nothing; go through each change and repeat the rows that can run the changed lines
+- **Chosen:** the third. The reasons for each change stand here, and everything that is not named keeps its pass
+  - `e11b9d9f`, four reason texts in `TargetFocusTests`: only `basic.pure` runs this class
+  - The wheel (U-187): the changed lines run only when a button of the mouse moves while the list of targets is open. Of the 75 rows only `camp.headless.walls` does that. The others send a button of the mouse only with a closed list, or none at all, and no row without a window turns the wheel. Keys take the same way as before
+  - The place of the row in `takeTarget`: only rows with a window call it. The scripts without a window take nothing but the texts of the game from that file
+  - The stand-in game and two comments: a test of the drivers, which is in no row, and comments in two scripts that do not change what they do
+- **Runs again:** `basic.strict-build`, `basic.repository`, `basic.pure` and `camp.headless.walls`, and the 41 rows with a window, which have not run since the repairs at all
+- **Follow-up:** the end of task 4. A later change is judged in the same way and not by this entry

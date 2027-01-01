@@ -10,6 +10,8 @@ internal static class ControlButton
     internal const int LeftMouse = -1;
     internal const int RightMouse = -2;
     internal const int MiddleMouse = -3;
+    internal const int WheelUp = -4;
+    internal const int WheelDown = -5;
     internal const int FourthMouse = -8;
     internal const int FifthMouse = -9;
 
