@@ -4,7 +4,9 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**No window has opened yet.** The declaration below was committed first.
+**Three window rows are open, and the full pass has not started.** The rows of steps 1 to 5 of the order ran on `2bda0ad1`. Two of them failed because of their script, and one failed once and passed in the next run. The repairs are in `f08c5f36` and `8143d6f8`. They change files outside `.planning/`, so a fresh reader looks at them before the next window opens. See "Open rows".
+
+The declaration below was committed before the first window.
 
 ## Declaration
 
@@ -119,15 +121,56 @@ One other session builds and tests without a window during these runs (U-175). A
 
 ## Runs
 
-None yet.
+### First runs of the window rows, 2027-01-01
+
+All of them ran on commit `2bda0ad149d95729d72c595942131e808f610c59` with a clean tree. Outside `.planning/` it is equal to the reviewed commit. "Row time" is the time of the group in the report. "Call" is the whole call with its build.
+
+| Rows | Run | Result | Call, min | Row time, s |
+| --- | --- | --- | --- | --- |
+| `persistence.solo.screens` | `68be851b-0800-42f5-8080-beec2d5b3f4a` | pass | 1.7 | 39.6 |
+| `survivors.lan`, 3 rows | `b0fc6ac2-8581-444a-a2b8-5e6d5011f4e1` | pass, 3 of 3 | 1.9 | 44.4 |
+| `persistence.solo.play-on` | `067161ff-f351-45ea-983d-d758398b0c9d` | pass | 2.3 | 70.8 |
+| `persistence.solo.surfaces` | `bede5d45-54b8-4a6d-9939-02d6e4485970` | **fail**, script | 1.8 | 38.2 |
+| `persistence.solo.surfaces-large` | `7b24b218-cabb-4cfb-b9a8-7349a1b9e6e6` | **fail**, script, same place | 1.7 | 38.4 |
+| `persistence.lan.join` | `8c4d78d9-b059-4605-842c-427748ad3efc` | pass | 1.9 | 50.2 |
+| `persistence.lan.return` | `bff7cd43-d3ea-4212-996d-5d7ee1fa9421` | pass | 1.8 | 40.6 |
+| `persistence.lan.loss` | `42269ac0-ce61-4e67-b307-0195f6943b32` | pass | 2.3 | 74.3 |
+| `persistence.inspection.data`, 15 rows | `864f9c32-6a2f-4314-9342-1183a89481ef` | pass, 15 of 15 | 17.3 | 965.2 |
+| `persistence.inspection.audio`, 14 rows | `4c20059a-05e3-44a5-8c19-710c8d835852` | pass, 14 of 14 | 21.9 | 1241.8 |
+| `campaign.lan.night` | `4e0615ce-0161-4ba7-aa52-b7b6de2b2f06` | pass | 4.1 | 180.0 |
+| `campaign.lan.rally` | `6631b1b1-526a-4c42-b51c-cff144d2de13` | **fail**, script | 1.9 | 46.7 |
+| `campaign.solo.defeat` | `764be016-834d-47d7-9a67-023ebc58462f` | pass | 2.4 | 79.6 |
+| `camp.solo.window` | `2ff8d6b5-728d-46a6-81d2-6e585daf8577` | pass | 1.7 | 36.0 |
+| `survivors.solo.combat` | `39c51656-8551-4454-8f94-967faff69695` | pass | 1.5 | 26.3 |
+| `campaign.lan.rally` again, before the repair | `a3b1f06b-8ea9-43a7-8de6-5eee0ded7318` | pass | 2.0 | 49.7 |
+
+`basic.strict-build` and `basic.repository` passed on the same commit in run `62a6677d-e53b-4a34-9402-4f6f40b58ada`, and after the repairs on `8143d6f88fcc18119d77a0457e26dd21b4de4487` in run `893c5030-8f1f-4fda-bccb-01e4ee12198f`.
+
+The logs of the single draws (`.ndjson` above 5 MB) of the passed runs are deleted to keep the disk free. Their pictures and reports are there. The failed runs are whole.
 
 ## Repairs
 
-None yet.
+| Row | Cause | Repair | Proof |
+| --- | --- | --- | --- |
+| `persistence.solo.surfaces` and `persistence.solo.surfaces-large` | Script. `Setup/Rows/List/NightLength/Plus is cut`. `7327f84f` ends the long label of a step button with an ellipsis, as U-168 says. The judge did not know that place | `f08c5f36`: the judge accepts it there, only for the long test texts (U-176) | A new test fails without the repair |
+| The same rows, two later views | Script. Found by the same walk without a window after the first repair. The title of the list of targets ends with an ellipsis since `740d33db`. The in-run menu scrolls with long texts, so its last three buttons were not in the picture | `f08c5f36`: the title is a named place of the judge, and the menu has the second view `run-menu-end` (U-176) | A new test for the title and the changed list of views fail without the repair |
+| `campaign.lan.rally` | Script. `campaign-lan-rally-notice changed before its image`. In draw 1125 the notice was right, but the figure of `survivor-09`, 27 units from the camera, came one draw later. The row holds the messages back, so all of them arrive at once | `8143d6f8`: the same picture is taken once more, with the same rule (U-177) | A new test fails without the repair |
+
+The game did not change. No limit, no selection and no row of the catalog changed.
+
+After the repairs all tests of the drivers passed (1,291) and those of the runner (108). The repaired drivers also went through their whole rows without a window: `persistence.solo.surfaces` in 73 s, `persistence.solo.surfaces-large` in 77 s, `campaign.solo.expanded` in 59 s and `campaign.lan.rally` in 23 s. **Such a dry run is no proof of a row.** It has no real input and no pictures. It only shows that no further fault of the script waits behind the first one.
+
+Who calls the changed functions: `endsOnPurpose` is used by `settledView` (all pictures of the older window drivers), by `whole` in `persistence-window.cjs` and by `camp-solo.cjs`. `refusedAway` is used only by `campaign.lan.rally`. The table of views is used only by the two `surfaces` rows.
 
 ## Open rows
 
-None yet.
+| Row | State | Next |
+| --- | --- | --- |
+| `persistence.solo.surfaces` | failed, repaired, not run again in a window | A reader, then one call alone |
+| `persistence.solo.surfaces-large` | failed, repaired, not run again in a window | A reader, then one call alone |
+| `campaign.lan.rally` | failed once, passed once, then repaired | A reader, then one call alone |
+
+The rows that passed on `2bda0ad1` run again in the full pass, because it needs one commit for all rows.
 
 ## Proof for each requirement
 
@@ -135,11 +178,41 @@ Comes after the full pass.
 
 ## Judgements by an agent; the creator's review is open
 
-None yet.
+An agent opened the pictures named here. No person has looked at them. Where it says "sheets", four pictures stood on one sheet at half size, so small letters were not judged there.
+
+| Run | Seen | What they show |
+| --- | --- | --- |
+| `68be851b` screens | 18, full size | The name of 40 Chinese letters is whole on each page. Focus, main button and selected row look different. An empty night length locks Start. "Saved" and "Not saved" with Dismiss. Both reasons of a refused save, with both load buttons off. The page after a failed exit save |
+| `b0fc6ac2` survivors.lan | 15, sheets | Two players with labels, the stash, the panel that closes, the spectator card before and after its wait, the notices of a takeover |
+| `067161ff` play-on | 9, sheets, the card at full size | The surfaces are whole. The clock stands above the cover. Health falls while a surface is open. Two targets in the list. The victory card with a faint red edge |
+| `bede5d45` and `7b24b218` surfaces | 8 of the first, sheets | The pages before the fault with texts of double length: main menu, settings, sound, picture, controls, saves, LAN list, joining. Nothing is cut or covered. The others were not opened, because both rows take all pictures again |
+| `8c4d78d9` join | 9, sheets | The reasons of a refused session, a run name of 40 letters on two lines, a label with Latin, Cyrillic and Chinese letters |
+| `bff7cd43` return | 6, sheets | "You are back as Survivor 3", and the two takeovers after a death |
+| `42269ac0` loss | 5, sheets | The red clock at dusk, "Guest 2 lost connection" on both screens, the main menu of the guest with its reason |
+| `864f9c32` data | 49, sheets | Each chosen state has its name in the head line. Long lists reach their last line in both ways |
+| `4c20059a` audio | 22 of all, sheets | Play, stop, mute, day and night, the number field of a rule, the map states, long names, an unknown sound with no results |
+| `4e0615ce` night | 10, sheets | Both players in one place and apart, the map with both, dusk with "!", the night with zombies and the guard on the tower |
+| `a3b1f06b` rally | 9, sheets, the notice enlarged | The squad ready, out, refused, on its way back, out again, and the refused recall |
+| `764be016` defeat | 3, sheets | The red edge with 78 health, the defeat card with three buttons, the new run |
+| `2ff8d6b5` camp window | 6, sheets | Stash, a bag with the menu of an item, food, main building, people, people at dusk |
+| `39c51656` combat | 5, sheets | Ready, drawn with the dotted path, fired, no arrows, the worn defense |
+
+What looks wrong although the row passed:
+
+- **Hub, DT-24, `compatibility.current`:** the label of one item lies under the label of its neighbour. Older than this phase. A draft for an issue exists.
+- **Hub:** the line "Critical visual warning" is cut by the lower edge of the panel until the page is scrolled. The detail line below the buttons starts a few pixels cut. In the first picture a tooltip lies over the list of files.
+- **Host menu in a LAN game:** with a long run name and two addresses the menu needs its scroll bar, and "Quit game" lies below the edge.
+- **Refused recall:** the notice covers the lower edge of the stamina bar and the first word of "Move speed". Its place (24, 76) comes from the contract of phase 8.
 
 ## Measurements
 
-None yet.
+| Value | Measured | Limit |
+| --- | --- | --- |
+| Time that the key is held in `campaign.lan.rally`, run `a3b1f06b` | 984 ms and 337 ms | 1,900 ms |
+| Slowest new persistence window row, `persistence.lan.loss` | 74.3 s with start and end | the allowance of its row stays |
+| `persistence.solo.surfaces` without a window, whole walk | 73 s | the real row needs more. Its time follows |
+
+The allowances of the new rows are far above 1.4 times these times. They stay as they are.
 
 ## How to reproduce
 
