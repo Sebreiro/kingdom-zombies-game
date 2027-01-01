@@ -1936,3 +1936,64 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** `verification_deferred_human`. The checks stand in [09-UAT](09-UAT.md), and the phase is not complete. The pull request stays a draft. `/gsd-verify-work 9` goes on. It affects phase 10, which brings the second computer, real Wi-Fi and listening, and the release
   - The verifier also named outdated sentences in four pages. They are corrected. `09-23-SUMMARY.md` still says 127 rows by content. That was true when the plan ended, and the report of the verifier is bound to that file, so it stays
 - **Follow-up:** the creator runs `/gsd-verify-work 9`. Until then the pull request stays a draft
+
+## U-213: The hosted checks were red since 2026-12-29, and nobody looked
+
+- **Step:** after the verification, repair of the hosted checks of pull request 61
+- **Kind:** mistake of the run
+- **Question or problem:** "Basic game checks" on GitHub was last green on `658391d8` (run 52449694116, 2026-12-29). Since the next push, `e98dab95` (run 52458142757), no run was green. The run pushed on, finished all plans, the full pass and the verification, and noticed it only after the verification. No page of this phase said so before
+- **Options:** say it only in the pull request; write it down here and on the evidence page
+- **Chosen:** the second. All evidence of this phase came from one Windows PC, where these faults do not show. The causes stand in U-214 to U-217 and under "Hosted checks" on [the evidence page](09-RENDERED-EVIDENCE.md)
+- **Follow-up:** after each push the run reads the result of the hosted checks, before it starts the next plan
+
+## U-214: On Linux the game deleted a link that only looked like a save
+
+- **Step:** repair of the hosted checks
+- **Kind:** repair of a fault of this phase
+- **Question or problem:** one C# test failed on Linux at each push. The log showed only its last line, `...istTests.cs:237`. That is `SaveListTests.List_LinkWithTheNameOfASave_IsNotSeen`. The rule says that the game never touches a link in the folder of the saves. `SaveFolder.IsLink` asked only `FileInfo.Exists`. That is false for a link to a folder. So Linux removed the link and answered "deleted". The folder behind it stayed. On Windows the removal failed by luck, so the test was green there
+- **Options:** change the test; ask for both kinds of link in the game
+- **Chosen:** the second (`56f5144c`). Version 0.1 runs on Linux too. The test now also asks `IsLink` itself for links, files, folders and places without anything. This part was red on Windows before the repair, so the fault can be seen here too
+- **Follow-up:** the next hosted run has to show it on Linux. The name of the test comes from the place in the log and from reading. It was not seen on a Linux computer
+
+## U-215: The test of the input driver says that it is on Windows
+
+- **Step:** repair of the hosted checks
+- **Kind:** test
+- **Question or problem:** two tests in `persistence-window.test.cjs` call the real `driver` of `rendered.cjs`. It refuses every system but Windows, so `basic.repository` was red on Linux since 2026-12-31 (run 52913325063)
+- **Options:** skip both tests outside of Windows; let the test name the system itself
+- **Chosen:** the second (`ba554594`). The tests start no real program. They check the text that goes to the input program, and this is the same on every system. So nothing is skipped
+  - A run with a made-up system name "linux" failed before with exactly `WINDOWS_ONLY` and passes now. 1,370 other tests of the scripts ran the same way, and none has this fault
+- **Follow-up:** none
+
+## U-216: A red row names its failed tests
+
+- **Step:** repair of the hosted checks
+- **Kind:** tool
+- **Question or problem:** a red row prints only the last characters of its output. So no red hosted run said which C# test had failed
+- **Options:** print the whole output; name the failed tests first
+- **Chosen:** the second (`8a1029dd`), at most 50 names, for C# and for Node tests, with a test
+- **Follow-up:** none
+
+## U-217: basic.pure is faster, and its limit stays
+
+- **Step:** repair of the hosted checks
+- **Kind:** test
+- **Question or problem:** the hosted Windows computer needed 4:34 to 6:07 minutes for the C# tests, and three runs ended at the limit of 360 s (52996579384, 53085152754, 53185878180). U-188 says what to do when the limit is reached again: look at the slowest tests
+- **Options:** a higher limit; fewer cases; an optimized build; test classes beside each other; less repeated work
+- **Chosen:** less repeated work. No test, case, assertion, step or range is gone, and the tests still run one after another
+  - Files that tests only read are read once. Two source scans parse only the files that hold the searched word
+  - The sweeps over the rule files load them thousands of times. These loads stand alone, so one test now runs its own cases beside each other. The same holds for falls, joins, starts of workers, arrows, and distances of a crowd
+  - In `CampaignTableExtremesTests` only the first of four loads of a case goes over a camp with its walls. The other three go over an empty run
+  - Three parts of the game did work twice, see U-218
+  - Measured with the old and the new state in turns on this PC: two pairs of runs gave 309.7 s before and 218.9 s after on average, so 29 % less. The pairs differ much (23 % and 36 %), because another session worked on this PC. With only 4 processors it was 299.3 s before (2 runs) and 249.4 s after (3 runs), so about 17 % less
+- **Not chosen:** an optimized build took 31 % less in one run of the old state, but the limits of `CampaignCostTests` were measured without it, and it would change the build that all other rows use. Test classes beside each other would disturb the tests that measure time. Both stay possible when the limit is reached again
+- **Follow-up:** a hosted computer has fewer cores than the 16 of this PC, so the number with 4 processors tells more about it. The next hosted run shows it
+
+## U-218: Three parts of the game do the same work only once
+
+- **Step:** repair of the hosted checks
+- **Kind:** design
+- **Question or problem:** the profile of the tests showed work that the game itself repeated. A new run searched the whole stash again for each start item. A load wrote the checked rows to bytes and read them a second time. Each step sorted the living people many times
+- **Options:** leave the game alone; remove the double work
+- **Chosen:** the second (`ae0391c1`, `9351d142`, `ed064851`, `259625d3`). The results are the same: a test compares each start place with the search, for five sizes of a page. Another test compares both ways of a load for each field that is null or missing. Once it also compared them for all other wrong values. Both kept saves still open, and the format and `compatibility` 1 did not change
+- **Follow-up:** because the game changed, the four rows of `basic` and the eleven of `persistence.headless` run again. The rows with a window keep their pass by content: no text, picture, rule or message changed

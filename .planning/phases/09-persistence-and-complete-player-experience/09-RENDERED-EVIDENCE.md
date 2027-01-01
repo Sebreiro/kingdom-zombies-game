@@ -14,6 +14,8 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The game changed once more after these runs.** The new pictures showed wrong text sizes, a wrong text colour and a label in the wrong place. The repairs are in `ac5a8940`, `b8a1d9ec` and `0af2d4f3`. The full run of `basic.pure` then found that the release build failed, and `fc3b7962` repairs that (U-211). The eighth look of the reader is clean on `fc3b7962`. 11 rows ran again on `ce14a4a4`, 5 of them with a window, and all passed. See "Repairs after the new pictures".
 
+**The hosted checks were red from 2026-12-29 on, and the game changed again for it.** The run noticed it only after the verification. One cause was a fault of the game on Linux. All causes are repaired on `f584a90b`, and 15 rows ran again and passed on this PC. Only the next hosted run can show that Linux is green. See "Hosted checks".
+
 **What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
 The declaration below was committed before the first window.
@@ -750,6 +752,41 @@ The repairs of the two checks also changed lines that no picture of `8b34df45` s
 
 The last five stand under "Not proven".
 
+### Hosted checks
+
+"Basic game checks" on GitHub runs the four rows of `basic` on Windows and on Linux after each push. **It was red on this branch from 2026-12-29 on, and this page did not say so.** The run noticed it only after the verification (U-213). The last green run is 52449694116 on `658391d8`. The first red one is 52458142757 on `e98dab95`.
+
+| Where | Row | Cause | Repair |
+| --- | --- | --- | --- |
+| Linux | `basic.pure`, one C# test at each push | **A fault of the game.** A link to a folder that has the name of a save was not known as a link. Linux removed the link and said "deleted". The test is `SaveListTests.List_LinkWithTheNameOfASave_IsNotSeen` | `56f5144c` (U-214) |
+| Linux | `basic.repository`, since 2026-12-31 (run 52913325063) | Two tests of `persistence-window.test.cjs` asked for the input driver, which refuses every system but Windows | `ba554594` (U-215) |
+| Windows | `basic.pure`, in three runs (52996579384, 53085152754, 53185878180) | The C# tests reached the limit of 360 s | The tests do less work twice (U-217, U-218). The limit stays |
+
+Other C# tests failed in single runs on both systems and were repaired on the way, the last one in `fc3b7962`. Two runs of 2026-12-29 (52533385292, 52578227987) had one more failure only on Linux. Its name is not known, and it did not come back. The newest run before these repairs is 53187995613 on `bbb50edf`: Windows passed, Linux failed with the two causes above.
+
+A red row now prints the names of its failed tests first (`8a1029dd`, U-216).
+
+**Times of the C# tests of `basic.pure`.** The old state is `bbb50edf`, the new one `f584a90b`. Both ran on this PC by turns. Another session worked there too, so a single number says little. In the copy of the old state 67 tests failed at once, because it lies in no git folder. So the old times are a little too short.
+
+| Processors | Old state, s | New state, s | Less, on average |
+| --- | --- | --- | --- |
+| all 16 | 314.2, 305.3 | 243.2, 194.6 | 29 % |
+| 4, like a smaller computer | 274.0, 324.7 | 260.2, 228.0, 260.1 | 17 % |
+
+The hosted Windows computer needed up to 367 s for these tests. With 17 % less that is about 305 s. This is a calculation and not a run.
+
+The game changed here for the first time after the reviewed commit `fc3b7962`: the link in `SaveFolder`, and the parts of U-218. No look of a reader has seen these changes.
+
+**What ran again.** By its paths the catalog names 201 rows for these files. 15 of them really need it, and all passed:
+
+| Run | Commit | Rows | Result |
+| --- | --- | --- | --- |
+| `ec852f7e-82ec-4321-bd4a-a6af836f9d00` | `f584a90b` | `basic.strict-build` | pass |
+| `eb970585-75b2-46b4-bf3a-5f5c66f5f7ed` | `f584a90b` | `basic.pure`, alone | pass, 6,164 of 6,164 tests in 232.3 s. In `ff2816db` on `ce14a4a4` it was 306.9 s |
+| `9523315c-1dc6-4d93-ba8a-0ad99b33d2d1` | `f584a90b` | `basic.repository`, `basic.headless`, the 11 of `persistence.headless` | pass, 13 of 13 |
+
+The other rows keep their pass by content. The rows with a window show the same texts, pictures and places as before. The parts of U-218 give the same results as before, which C# tests compare directly. The link matters only to the list and the deletion of saves, and both are in the rows that ran.
+
 ## Open rows
 
 None is red. Each row has a pass as its newest result, so none needs an issue. The rows that the last repairs made run again have passed, see "Results of these rows". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
@@ -807,7 +844,7 @@ The criteria R1 to R27 stand in [09-SPEC](09-SPEC.md). All test classes ran in `
 
 What the proof does not reach:
 
-- **SESSION-01** also speaks of Linux. Every run was on one Windows PC.
+- **SESSION-01** also speaks of Linux. Every run of this page was on one Windows PC. On Linux only the rows of `basic` run, on the computer of GitHub, and they were red there. See "Hosted checks".
 - **SAVE-07 and SAVE-08** speak of saves of an older format. There is none, because this is the first release. The tests use a made-up older format and two real saves of format 1.
 - **UX-06** speaks of what a player hears. An agent hears nothing.
 - **Three and four players in windows** are proven only without a window and in C# tests.
@@ -843,7 +880,9 @@ What the proof does not reach:
 - **No person played in any run of this page.** All keys and clicks came from a script, and all pictures were judged by an agent.
 - Nobody turned a real wheel over the list of targets. That Windows sends two events for one notch was not measured here.
 - The late click and the late key on the list of targets are proven in the game without a window and in C# tests. No person tried them. The 500 ms are a reasoned value and not a measured one.
-- Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), Linux, mixed systems, a power cut.
+- Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), mixed systems, a power cut.
+- **Linux.** No row with a window, no LAN row and no save row of this phase ran there. The hosted checks build the game on Linux and run its C# tests and one game without a window. They were red on this branch since 2026-12-29, and one of the causes was a real fault of the game. The repair was seen only on Windows. The next hosted run has to show it.
+- No reader has looked at the changes of the game after `fc3b7962`.
 - How the sounds sound.
 - **No picture shows these five views since their repairs:** "Autosaved", a failed search for LAN sessions, an error of a profile and a setting that was not kept, "Not saved" below "Save game" in the in-run menu, and "Dismiss" of the recovery line. The native check reads the colour of the failed search and the text size of Dismiss. The colour of an error of a profile or setting is held by a static test of its line. C# tests hold that "Not saved" in the menu counts as an error, and its colour was only read in the code. No new view was made for them (U-209).
 - The text sizes, the colour of a warning and the place of the profile label after `0af2d4f3` are proven by the native check and by 8 pictures of run `ad73ebe0`, which the coordinator of the run opened. The other pictures of that run were not opened.
