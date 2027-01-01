@@ -6,6 +6,8 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **No other agent has read these two commits yet, and neither row has a pass in a phase-end run.** So no row ran again after them. The rows that must run after the review stand in "Rows that run again after the review".
 
+**The fault of the game that was found with the first red row is repaired too** (U-184, `521d83d3` and `72abf3e9`). See "The rows of the list of targets". No other agent has read these commits yet, and no row with a window has run on them.
+
 The declaration below was committed before the first window.
 
 ## Declaration
@@ -247,7 +249,7 @@ Both red rows stay failed rows of this pass, also when they pass later.
 | `campaign.solo.rally` of the full pass | Script. A row of the list of targets moved between the read draw and the click | `4567a5c4`: `takeTarget` clicks again, twice at most, and only when a later draw shows that the row has left the clicked place (U-181). Reader: **open** | `TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace`, five parts. The first fails without the repair with the message of the row. Two parts check that an ignored click on a row that stands still stays a fault |
 | `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: **open** | The case `runner.process.timeout` failed before and passes now |
 
-The game did not change. No limit, no selection and no row of the catalog changed.
+These repairs did not change the game. The next one does. No limit, no selection and no row of the catalog changed.
 
 After the repairs all tests of the drivers passed (1,291) and those of the runner (108). The repaired drivers also went through their whole rows without a window: `persistence.solo.surfaces` in 73 s, `persistence.solo.surfaces-large` in 77 s, `campaign.solo.expanded` in 59 s and `campaign.lan.rally` in 23 s. **Such a dry run is no proof of a row.** It has no real input and no pictures. It only shows that no further fault of the script waits behind the first one.
 
@@ -263,6 +265,37 @@ Checks of the two last repairs. They ran before the commits, on a changed tree, 
 | Case `runner.process.timeout`, with the repair | `291568a7-f46c-4895-b514-483dde645d26` | pass |
 | Group `runner`, 32 cases | `89091738-2c30-47cd-9ff3-7d6a968dc001` | pass, 32 of 32 |
 | All tests of the drivers | no report | pass, 1,298 of 1,298 |
+
+### The rows of the list of targets
+
+This is the fault of "Found while looking for the cause". The phase brought it, so the phase repairs it (U-184). Reader: **open**.
+
+**The rule.** A press of the mouse counts when the same target, by kind and ID, stood at this point in every picture of the last 500 ms, or since the list opened. Otherwise it does nothing. It chooses nothing, moves no focus and does not close the list. So a place where nothing moved answers at once. The time is the clock of the view, taken once in each frame. Keys are as before.
+
+| Part | Commit | What |
+| --- | --- | --- |
+| Game | `521d83d3` | `TargetSight` holds the rule and `TargetPicture` says what stands at a point. Both work without the engine. `TargetPanel` only asks. The record of a frame has the new values `Still` and `Refused` |
+| Scripts | `72abf3e9` | `takeTarget` waits until the list stands still. It clicks again, twice at most, when the record says that the game refused the click and a draw shows that something moved. All clicks on these rows go through it |
+
+**Red before, green after.** The decision first moved into `TargetSight` with the old behaviour. Then 11 of the new tests were red. `Press_RowSlidUnderThePointer_SendsNoSquad` said that a squad was sent. With the rule all are green. In `survivors-drivers.test.cjs` two of the four new parts were red with the old `takeTarget`. The two others check that a silent game and a game that refuses on still rows stay faults.
+
+**The same in the real game without a window.** A probe opens the list at the left rally with "Send squad", "Tower 1 (left)" and "People and items nearby". The survivor walks away from the tower, so the row of the tower goes and "Send squad" slides to its place. The probe clicks there at once.
+
+| State | Three tries |
+| --- | --- |
+| With the rule | Three times refused, the list stays open, no squad. Then `takeTarget` waits about 0.4 s, clicks, and the host accepts the squad |
+| The same build with a wait of 0 ms | The first click closes the list, and at the second try the squad is out. So the wrong choice is real |
+
+The walks without a window of `persistence.solo.play-on`, `campaign.lan.rally`, eight of ten rows of `camp.solo` and six of seven of `survivors.solo` went through. `camp.solo.window`, `camp.solo.people`, `survivors.solo.stash` and `campaign.solo.rally` stop there at a step after the list, and they stop at the same step without this repair. **These walks are no proof of a row.** They have no real input and no pictures.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| `basic.strict-build` before the rule | `27b6bf14-09d7-4e20-ad26-37d6368df561` | pass |
+| `basic.strict-build` with the rule | `38c8bfcb-20da-4553-aa27-04781b5d01a8` | pass |
+| Six touched test classes | no report | pass, 218 of 218 |
+| All tests of the drivers | no report | pass, 1,303 of 1,303 |
+| Tests of the runner | no report | pass, 108 of 108 |
+| 20 rows without a window on `72abf3e9`, clean tree: `basic.strict-build`, `basic.repository`, `verification.docs`, `survivors.headless.lan-privacy`, the five rows of `campaign.headless.lan` and all 11 of `persistence.headless` | `bf5017f0-8750-4b9c-921c-463a78cf3334` | pass, 20 of 20, 16.6 min |
 
 ### Rows that run again after the review
 
@@ -282,6 +315,20 @@ Written before any of them runs. The list holds the two failed rows, every row w
 
 These are 41 rows with a window, about 27 min, and 31 rows without, about 14 min.
 
+**Added for the repair of the list of targets.** No row with a window is new. All rows that click the list are among the 41: `campaign.solo.rally`, `campaign.lan.rally`, the ten of `camp.solo`, `survivors.solo.stash`, `survivors.solo.life`, `persistence.solo.play-on` and both `surfaces`.
+
+| Rows | Why | Window | Min |
+| --- | --- | --- | --- |
+| `campaign.headless` (18) | They open the list with E and choose with keys. The five with LAN also judge each value in the record of a guest, and two are new | no | 23 |
+| `camp.headless` (23) | They open the camp and the sites through the list with keys | no | 12 |
+| `survivors.headless.lan-privacy` | It opens the list with keys and counts its rows | no | 1 |
+| `persistence.headless.lan.host` | It opens the camp through the list | no | 1 |
+| `verification.docs` | The page of the shared game tests has a new sentence | no | 2 |
+
+Now it is 116 rows: 41 with a window, about 27 min, and 75 without, about 53 min.
+
+Not added, because they never open the list: the other rows of `survivors.headless` and `persistence.headless`, `survivors.packaged`, and the rows with a window of `gameplay-checks` and `lan-checks`. The catalog names them for each change of the game. The rows of the hub and of the assets use another scene or no game.
+
 ## Open rows
 
 `campaign.solo.rally` and `verification.runner`. Both are repaired and wait for the review and their run. No issue is filed for them, because both are faults of tests and are repaired here.
@@ -298,6 +345,8 @@ Both were found in the pictures, not by a judge (U-179). The first is repaired i
 ### Found while looking for the cause
 
 **The rows of the list of targets move under the pointer.** When a target leaves the reach, its row goes and the rows above it slide down by one row (44 pixels at 1280x720). People walk, so this happens in normal play. A click in that moment meets the title and does nothing, or it meets the neighbour. Then the player opens the wrong thing, or pays 25 money for a squad. Keys are safe, because the focus stays on its target. The list is new in this phase (09-17) and follows its contract, so no row failed for it. The game is unchanged, and the choice is open (U-183).
+
+Later on the same day it was repaired (U-184), see "The rows of the list of targets".
 
 ## Proof for each requirement
 
