@@ -122,8 +122,8 @@ const lacking = entry => Object.entries(wholeFields).find(([field, type]) => typ
  * lies inside its panel and the window, no two of them overlap, and no other screen lies over one of them. The clock
  * plate and the sign of the alarm lie above the open run menu on purpose, so they count like every other screen: they
  * may show there, and they may cover no button. A row that a list has scrolled away is not judged. The panels of the
- * camp and of the inventory, the step buttons of the settings and the title of the list of targets may end one of the
- * long test texts with an ellipsis (endsOnPurpose, U-148, U-176). No other text may.
+ * camp and of the inventory, the HUD, the step buttons of the settings and the title of the list of targets may end one
+ * of the long test texts with an ellipsis (endsOnPurpose, U-129, U-168, U-176). No other text may.
  */
 function whole(draw, layer) {
   const shown = visible(draw);

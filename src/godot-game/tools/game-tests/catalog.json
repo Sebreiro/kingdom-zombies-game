@@ -5273,10 +5273,10 @@
       "driver": "src/godot-game/tests/scenarios/persistence-solo.cjs",
       "setup": "Start a copy of the game with the longer texts in the owned 1280 by 720 solo window.",
       "actions": [
-        "Open each of the 38 views of the table in persistence-surfaces.cjs, which has all surfaces of section 13.1 of the specification.",
+        "Open each of the 37 views of the table in persistence-surfaces.cjs, which has all surfaces of section 13.1 of the specification.",
         "Compare each view with the texts that the game reads, take its picture and close it."
       ],
-      "expected": "The game counts in 1280 by 720. Each view shows its texts whole and its buttons free and inside the window. Only panels of the camp and the bags may end a long text with an ellipsis.",
+      "expected": "The game counts in 1280 by 720. Each view shows its texts whole and its buttons free and inside the window. Only the panels of the camp and the bags, the HUD, the step buttons of the settings and the title of the list of targets may end a long text with an ellipsis.",
       "reset": "Go back to the main menu with Escape or the in-run menu and let go of a held save. Quit normally after the group.",
       "roles": [
         "solo"

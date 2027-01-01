@@ -360,7 +360,7 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
     }
   });
 
-  await t.test('only a long text of a panel of U-129 may end with an ellipsis', () => {
+  await t.test('only a long text of a place that the decisions name may end with an ellipsis', () => {
     const long = 'Health — Extended inspection label: Health';
     const cut = (name, more) => ({input: {inventoryOpen: false}, controls: [...hud(),
       control(name, long, {x: 900, y: 400, clipped: true, shortened: true, ...more})]});

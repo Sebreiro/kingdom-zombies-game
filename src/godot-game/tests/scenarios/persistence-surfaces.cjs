@@ -347,7 +347,13 @@ const buttonOf = (draw, view, name) => layersOf(view).flatMap(layer => visible(d
 /** The fields that a player fills in. Every other named control needs a text. */
 const fields = ['Name', 'Address'];
 
-/** Null when each text of a view shows and each of its buttons has a text and can be pressed. */
+/** A list that scrolls draws only a part of the button at its edge. One pixel may be missing. */
+const drawnWhole = button => {
+  const {left, right, top, bottom} = extent(button);
+  return right - left >= button.width - 1 && bottom - top >= button.height - 1;
+};
+
+/** Null when each text of a view shows and each of its buttons has a text, is drawn whole and can be pressed. */
 function viewFault(draw, view, rows) {
   const layers = [view.layer].flat();
   const silent = view.texts.find(id => !layers.some(layer => says(draw, layer, id, rows) === null));
@@ -358,6 +364,7 @@ function viewFault(draw, view, rows) {
     if (!fields.includes(name) && !button.text?.trim()) return button.path + ' has no text';
     const fault = campaign.reachable(draw, [button.path]);
     if (fault) return fault;
+    if (!drawnWhole(button)) return button.path + ' is not drawn whole';
   }
   return null;
 }

@@ -418,7 +418,7 @@ test('the title of the list of targets may end a long text with an ellipsis, and
   assert.equal(cut(row), row + ' is cut');
 });
 
-test('only the panels of the camp and the bags may end a long text with an ellipsis, and no delivered text', () => {
+test('a panel of the camp or the bags may end a long text with an ellipsis, and no delivered text may', () => {
   const draw = sample('load');
   const heading = control(draw, 'Load/SavesTitle');
   heading.clipped = heading.shortened = true;
@@ -476,6 +476,13 @@ test('a view needs its texts and one button of each name that can be pressed', (
   assert.match(fault(draw => { control(draw, 'Load/Back').disabled = true; }), /^Load\/Back is disabled/);
   assert.equal(fault(draw => { control(draw, 'Load/Back').text = ' '; }, {texts: ['load.title']}),
     'Load/Back has no text');
+  const scrolled = missing => fault(draw => {
+    const button = control(draw, 'Load/Back');
+    const [left, top] = [button.x - button.width / 2, button.y - button.height / 2];
+    button.drawn = {left, top: top + missing, right: left + button.width, bottom: top + button.height};
+  });
+  assert.equal(scrolled(1), null);
+  assert.equal(scrolled(2), 'Load/Back is not drawn whole');
 });
 
 test('the picture of the large window shows the same units, only larger', () => {

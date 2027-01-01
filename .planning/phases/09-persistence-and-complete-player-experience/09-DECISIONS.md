@@ -1585,3 +1585,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave it, because the second run passed; judge no figures in this picture; take the picture once more
 - **Chosen:** the third, once and only for this message. `campaign-solo.cjs` does the same for the pictures of a clip. The second picture has the same rule, and it fails when the notice has gone
 - **Follow-up:** none
+
+## U-178: The small points of round 9 are repaired before the full pass
+
+- **Step:** execute 09-23, task 2
+- **Kind:** test
+- **Question or problem:** round 9 read the two repairs of the window runs and found three P3. The second picture of the refused recall was also taken when the notice itself was wrong for one draw. A button that a scrolled list draws by only two pixels counted as in view. Some sentences about the ellipsis and the number of views were out of date
+- **Options:** leave them, because a round without P0 to P2 is clean; or repair them now, before the full pass runs on this code
+- **Chosen:** repair now. The second picture comes only for the message without a reason, which is the case of a late figure. Each named button of a view must be drawn whole, with one pixel of slack. The stricter judge passes on all 84 stored draws of two walks without a window. The catalog says 37 views and names all places for the ellipsis, which closes the follow-up of U-176
+- **Follow-up:** none

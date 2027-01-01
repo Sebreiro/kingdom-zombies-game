@@ -1349,6 +1349,8 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
     await assert.rejects(visit({pictures: [late, late]}), /changed before its image/);
     const [gone, second] = ['RENDERED_DEADLINE the notice', 'a second picture'];
     await assert.rejects(visit({pictures: [gone, second]}), /RENDERED_DEADLINE the notice/);
+    const empty = late + ' (campaign-lan-rally-notice: the notice slot is empty)';
+    await assert.rejects(visit({pictures: [empty, second]}), /the notice slot is empty/);
   });
   await t.test('a guest who does not move', () => assert.rejects(visit({stays: true}), /the guest leaves the rally/));
   await t.test('a request that does not go', () => assert.rejects(visit({blind: true}), /is on its way/));
