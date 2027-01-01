@@ -323,15 +323,19 @@ test('the points of a large window are scaled, and the script gets its size', as
 // ---------------------------------------------------------------------------------------------------------------
 // The walk over all screens.
 
-// A draw record has no colours. So each writer of the two message lines must say whether its text is an error.
+// A draw record has no colours. So each writer of a label of the start scene must say whether its text is an error.
+// Three lines never tell a failure: the name of the player, the address of a session and the offer to load a run.
 test('MessageLines_EachWriter_SaysWhetherItIsAnError', () => {
-  const line = /GetNode<Label>\(path: "(?:Menu\/Error|Browser\/Feedback)"\)\.Text = (?!"";)/;
+  const line = /GetNode<Label>\(path: "([^"]+)"\)\.Text = (?!"";)/g;
   const folders = ['menu', 'setup'].map(name => path.join(gameRoot, 'foundation', name));
   const texts = folders.flatMap(folder => fs.readdirSync(folder).filter(name => name.endsWith('.cs'))
     .map(name => [name, fs.readFileSync(path.join(folder, name), 'utf8')]));
-  assert.deepEqual(texts.filter(([, text]) => line.test(text)).map(([name]) => name), []);
+  const plain = texts.flatMap(([name, text]) => [...text.matchAll(line)].map(match => `${name} ${match[1]}`)).sort();
+  assert.deepEqual(plain, ['FoundationMenu.cs Browser/Summary', 'MenuBrowserPane.cs Browser/Detail',
+    'MenuRecoveryPane.cs Recovery/Text']);
   const told = texts.filter(([, text]) => /StartLook\.Tell\(/.test(text)).map(([name]) => name).sort();
-  assert.deepEqual(told, ['LoadScreen.cs', 'MenuBrowserPane.cs', 'MenuHomePane.cs', 'MenuProfilePane.cs', 'RunJoin.cs']);
+  assert.deepEqual(told, ['FoundationMenu.cs', 'LoadScreen.cs', 'MenuBrowserPane.cs', 'MenuHomePane.cs',
+    'MenuProfilePane.cs', 'RunJoin.cs']);
 });
 
 const catalog = file => JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/text', file), 'utf8')).rows;

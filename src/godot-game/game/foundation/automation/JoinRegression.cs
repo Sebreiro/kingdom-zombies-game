@@ -67,6 +67,33 @@ internal static class JoinRegression
     }
 
     /// <summary>
+    /// A failed search for sessions has the error colour. Without a session, with one, and when it works again, the
+    /// line has the usual colour (R10-08).
+    /// </summary>
+    internal static void SearchFails(Control root, FoundationMenu menu, Action<SessionAdvertisement[], string> show)
+    {
+        Label line = root.GetNode<Label>(path: "Browser/Discovery");
+        root.GetNode<Control>(path: "Browser").Visible = true;
+        SessionAdvertisement one = FoundationNativeRegression.Advertisement(id: "one", name: "One", occupied: 1);
+        menu.Refresh();
+        foreach ((SessionAdvertisement[] rows, string fault, string start) in
+                new (SessionAdvertisement[], string, string)[]
+        {
+            ([], "", "No LAN sessions found"),
+            ([], "lan.unavailable", "LAN discovery is unavailable"),
+            ([one], "", "1 session"),
+            ([one], "lan.unavailable", "LAN discovery is unavailable"),
+            ([], "", "No LAN sessions found"),
+        })
+        {
+            show(arg1: rows, arg2: fault);
+            menu.Tick(nowMilliseconds: 19);
+            Require(value: line.Text.StartsWith(value: start, comparisonType: StringComparison.Ordinal)
+                    && ScreenRegression.Warns(line: line) == fault.Length > 0, message: "BROWSER_SEARCH_COLOUR");
+        }
+    }
+
+    /// <summary>
     /// The keys went from a session to its button, and then the session got full. The reason stands alone in its line,
     /// comes back after Refresh, and is gone when the list opens without this session.
     /// </summary>

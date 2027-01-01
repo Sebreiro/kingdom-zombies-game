@@ -195,6 +195,39 @@ public sealed class FoundationLanServicesTests
     }
 
     /// <summary>
+    /// A search that fails is an error until it works again. Nothing else that the line tells is an error, also not a
+    /// chosen session that went away.
+    /// </summary>
+    [Fact, Trait("Tier", "1")]
+    public void Publish_SearchFails_IsAnErrorUntilItWorks()
+    {
+        using var discovery = new LanDiscoveryService();
+        var browser = new FoundationBrowser();
+        browser.Replace(service: discovery);
+        browser.Failed.ShouldBeFalse();
+        foreach ((string? selected, SessionAdvertisement[] rows, string error, bool failed, string text) in
+                new (string?, SessionAdvertisement[], string, bool, string)[]
+        {
+            (null, [Row(id: "a")], "", false, "1 session"),
+            ("a", [Row(id: "a")], "lan.unavailable", true, "LAN discovery is unavailable."),
+            (null, [], "lan.unavailable", false, "This session is no longer available."),
+            (null, [], "", false, "This session is no longer available."),
+            ("", [], "lan.unavailable", true, "LAN discovery is unavailable."),
+            (null, [], "", false, "No LAN sessions found"),
+        })
+        {
+            if (selected is not null)
+            {
+                browser.Select(sessionId: selected);
+            }
+
+            browser.Publish(generation: discovery.Generation, rows: rows, error: error).ShouldBeTrue();
+            browser.Feedback(copy: CampClockTests.Copy()).ShouldStartWith(expected: text);
+            browser.Failed.ShouldBe(expected: failed, customMessage: text);
+        }
+    }
+
+    /// <summary>
     /// A host of an older game does not tell its release and its limit. It stays in the list and cannot be joined. A
     /// field with a wrong form is no session, and nothing breaks.
     /// </summary>

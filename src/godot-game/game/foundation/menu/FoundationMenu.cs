@@ -6,6 +6,7 @@ using Godot;
 using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
@@ -131,7 +132,8 @@ internal sealed class FoundationMenu
         if (!joining)
         {
             _browserPane.Rows();
-            _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback(copy: _copy);
+            StartLook.Tell(line: _root.GetNode<Label>(path: "Browser/Discovery"), text: _services.Browser.Feedback(
+                    copy: _copy), wrong: _services.Browser.Failed, gateway: _gateway);
         }
     }
 

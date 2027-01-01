@@ -16,6 +16,9 @@ internal sealed class FoundationBrowser
     internal SessionAdvertisement? Selected => Rows.FirstOrDefault(predicate: row =>
             StringComparer.Ordinal.Equals(x: row.SessionId, y: SelectedId));
 
+    /// <summary>Gets whether the line about the list tells that the search failed.</summary>
+    internal bool Failed { get; private set; }
+
     internal void Replace(IDiscoveryService service)
     {
         _generation = service.Generation;
@@ -45,7 +48,8 @@ internal sealed class FoundationBrowser
             _vanished = true;
         }
 
-        _feedback = _vanished ? "lan.gone" : error.Length > 0 ? error : Rows.Count == 0 ? "lan.none" : "lan.count";
+        Failed = !_vanished && error.Length > 0;
+        _feedback = _vanished ? "lan.gone" : Failed ? error : Rows.Count == 0 ? "lan.none" : "lan.count";
         return true;
     }
 
