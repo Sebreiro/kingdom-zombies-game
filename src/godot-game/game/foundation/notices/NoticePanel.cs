@@ -248,7 +248,7 @@ internal sealed class NoticePanel : IDisposable
             }
 
             NoticeRow row = rows[index];
-            text.Text = row.Text;
+            StartLook.Tell(line: text, text: row.Text, wrong: row.Warning, gateway: _context.Gateway);
             box.Position = new Vector2(x: area.X + row.Left, y: top);
             if (place is NoticePlace.LowerBand or NoticePlace.Map)
             {
@@ -343,7 +343,6 @@ internal sealed class NoticePanel : IDisposable
             VerticalAlignment = VerticalAlignment.Center,
         };
         text.AddThemeFontSizeOverride(name: "font_size", fontSize: StyleDecor.NoticeText);
-        text.AddThemeColorOverride(name: "font_color", color: StylePalette.Text);
         box.AddChild(node: text);
         return (box, bar, text);
     }
