@@ -6,7 +6,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **Neither row has a pass in a phase-end run.**
 
-**The fault of the game that was found with the first red row is repaired too** (U-184 to U-186). See "The rows of the list of targets". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). Its seven findings are repaired, and the change is clean on `e11b9d9f`. **One more small repair came after that, for the wheel (U-187). The reader has not seen it yet.** See "The wheel".
+**The fault of the game that was found with the first red row is repaired too** (U-184 to U-186). See "The rows of the list of targets". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). Its seven findings are repaired, and the change is clean on `f805504b`. **The last small repair was for the wheel (U-187). The reader has read it too, in the fourth look, and has no finding.** See "The wheel".
 
 **After these repairs 116 rows run again, and 74 of them have passed**, also `verification.runner`. See "Runs after the review". **These have no pass yet:**
 
@@ -23,10 +23,10 @@ Written and committed on 2027-01-01 before the first window run.
 
 | Point | Value |
 | --- | --- |
-| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it is `e11b9d9fc641c9d347d262dddaa9c1aa45e94a26`, clean in round 10 |
+| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it is `f805504b6fbdad1595a6cabf93f7e20241c3eb23`, clean in the fourth look of round 10 |
 | Tested commit | The one that each run names. Since the reviewed commit only `.planning/` changed, as long as "Repairs" is empty |
 | Base | `origin/dev` at `eedd6bc716171697a91dbb4d6bccc044840394bf`, fetched on 2027-01-01. It is also the merge base |
-| Changed files outside `.planning/` | 786, and 861 with it. On `e11b9d9f` they are 791 and 867 |
+| Changed files outside `.planning/` | 786, and 861 with it. On `f805504b` they are 792 and 868 |
 | Selection | `select` of the [catalog](../../../src/godot-game/tools/game-tests/catalog.cjs) with `phase-end`, phase 9 and all files that differ from the base. Printed without running it |
 
 ### Selected rows

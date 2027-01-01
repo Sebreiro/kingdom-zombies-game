@@ -2,16 +2,16 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: e11b9d9fc641c9d347d262dddaa9c1aa45e94a26
+revision: f805504b6fbdad1595a6cabf93f7e20241c3eb23
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
 rounds: 10
-files_reviewed: 791
+files_reviewed: 792
 ---
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `e11b9d9f` and has no finding. 791 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `f805504b` and has no finding. 792 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5416,6 +5416,7 @@ The full pass of plan 23 had two red rows. Their repairs are `4567a5c4` and `73d
 | Second | `09c68eee` | `13a2bf94` | 1 P2, 2 P3 |
 | Third | `db84866d` | `09c68eee` | no finding |
 | Last | `e11b9d9f` | `db84866d` | no finding |
+| Fourth | `f805504b` | `e11b9d9f` | no finding |
 
 The whole change from `677a23ba` to `e11b9d9f` has 18 files outside of `.planning/`. Five of them were not among the 786 files before.
 
@@ -5685,6 +5686,33 @@ One read-only command of my second look (task `b11n9wf6k`) was still there. It w
 - Read: `git diff db84866d..e11b9d9fc641c9d347d262dddaa9c1aa45e94a26 -- src docs specs`. It is one commit, and only four reason texts in `V/TargetFocusTests.cs` changed. No input and no expected value changed.
 - Each of the four still describes its case: "another one went; the arrow lands on the first", "the arrow was for the lost row; one is left", "the target came back, the focus did not", "another one went before the wait ended". No reason in this file has more than 50 characters now.
 - The change is clean at `e11b9d9fc641c9d347d262dddaa9c1aa45e94a26`. No new finding. No test was started.
+
+#### Fourth look
+
+Read: `git diff e11b9d9f..f805504b -- src docs specs` completely (nothing changed below `docs` and `specs`), U-187 to U-189, the changed lines of the UI contract and the changed parts of the evidence page. Of `09-REVIEW.md` only the beginning of the new text. No build, test or game was started.
+
+**The change is clean at `f805504b6fbdad1595a6cabf93f7e20241c3eb23`.** No new finding. P0 0, P1 0, P2 0, P3 0.
+
+**The wheel: right.**
+
+- `TargetKeys.OfMouse`: the press of the wheel scrolls one row, and the release is `Taken`. `TargetPanel.Do` returns true for both, so `FoundationRoot._Input` marks both as handled. `FoundationInput.Mouse` drops the codes -4 and -5 as before. So the world gets neither.
+- All other buttons give the same answer as before: a release goes to the world, the left button points, and every other one follows its action. That holds for the right, the middle and the two side buttons. The wheel to the left or right is also as before.
+- `Do` now shows the shield for the wheel too. This changes nothing: it is hidden only for a walking direction on a mouse button, and that press has passed by then.
+- `ControlButton.cs`: two constants more. `Mouse` and `Assignable` did not change, so the wheel still cannot be given to an action. `ControlBindingsTests` checks -4 and -5. No other code uses the new names.
+- No other code in `game` reads the wheel button. I did not check in the engine that Windows sends a press and a release. The repair is also right if only a press comes.
+
+**`takeTarget`: right.** The number, the place and the draw that `clickMissed` compares with are now the same draw. This closes the gap that I named. It misses no new fault: a row without a visible text now ends in the deadline "can be used", and before it ended in the deadline of `control`. It fails no right game: the record and the controls of a draw belong to the same frame. `control` itself does the same as before for all its other callers.
+
+**The stand-in game: right.** After a change it lets an arrow wait, and the focus passes to the next row or to the last one, as `Follow` does. The new case cannot fail on a slow PC. It could only lose its force there.
+
+**U-189: the reasons hold.**
+
+- I asked the catalog: it names 72 of the 75 rows without a window, all but `verification.runner`, `pins` and `docs`. That agrees with the text.
+- Of the scripts without a window only `camp-headless.cjs` (`walls`) sends a mouse button while the list is meant to be open. The others send the left or the right button for fights and the bag, and none turns the wheel. Even with an open list these buttons would get the same answer as before. So the reason does not depend on the list being closed.
+- `camp-headless.cjs`, `campaign-headless.cjs` and `persistence/settings.cjs` take only `copy` from `survivors-rendered.cjs`. No row names the driver tests.
+- So the rows that run again are right: `basic.strict-build`, `basic.repository`, `basic.pure`, `camp.headless.walls` and the 41 rows with a window. The other 71 rows without a window need no repeat.
+
+**Suggestion, no finding:** the comment of the class `TargetKeys` still says "Every release and the two directions of walking go on to the world". The release of the wheel does not any more.
 
 ## Pictures
 
@@ -6126,7 +6154,7 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 
 ## Verdict
 
-**Clean on commit `e11b9d9f`.** The last look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `f805504b`.** The fourth look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -6145,10 +6173,11 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 | 10, second look | `09c68eee` | 0 | 0 | 0 | 1 | 2 |
 | 10, third look | `db84866d` | 0 | 0 | 0 | 0 | 0 |
 | 10, last look | `e11b9d9f` | 0 | 0 | 0 | 0 | 0 |
+| 10, fourth look | `f805504b` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 
-**How the 791 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `e11b9d9f`: 473 changed and 318 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 70 came later, five of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
+**How the 792 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `f805504b`: 474 changed and 318 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 71 came later, six of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
 
 **Open points.**
 
