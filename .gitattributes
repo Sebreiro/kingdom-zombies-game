@@ -1,2 +1,5 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# Saves of released formats. Git must never change their bytes.
+*.kzsave -text

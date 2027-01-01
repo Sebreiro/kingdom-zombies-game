@@ -59,7 +59,7 @@ The content has no optional field that a reader fills by itself, because all its
 2. Write one step in `SaveConversions` that reads the format before. It adds what is new and gives it the value that an old run had without it.
 3. When the run part changed, raise its version in `RunSnapshotCodec` and let the step write the new `Version`.
 4. Bring every value that is now illegal inside its limits within the step, for example a durability above a lower maximum. The strict readers check the result of the step like any other save. They do not refuse a forgotten best durability of an item, so the test of the step must check it. For a new item size the step changes only the text of `items.json` in `documents`, see section 5.
-5. Keep one real save of every released format as a tracked test file, and open it in a test. Write it with the released game, not with the new code.
+5. Keep one real save of every released format as a tracked test file, and open it in a test. Write it with the released game, not with the new code. [FirstFormatTests](../../src/godot-game/tests/verification/FirstFormatTests.cs) opens the one of format 1.
 6. Extend the test `Format_OfToday_IsPinned` in [SaveFileTests](../../src/godot-game/tests/verification/SaveFileTests.cs). It pins the pair of `format` and inner version, and the list of the files. [SavedRunShapeTests](../../src/godot-game/tests/verification/SavedRunShapeTests.cs) pins the name of every field of the run. A field that is new, renamed or gone turns it red, so it reminds you of the steps above.
 
 [SaveConversionTests](../../src/godot-game/tests/verification/SaveConversionTests.cs) shows a whole step with a made-up older format.

@@ -33,6 +33,10 @@ node --test src/godot-game/tests/scenarios/campaign-prohibitions.test.cjs
 
 To judge one sample, set `GSD_PROHIB_SUBJECT` to its file, for example `src/godot-game/tests/scenarios/campaign-prohibitions/death-loot.bad.json`, and run the same command.
 
+## The first save
+
+[first-format.kzsave](../saves/first-format.kzsave) is a save of format 1 that the game itself wrote at the first dawn of a LAN run, and [FirstFormatTests](../FirstFormatTests.cs) opens it. The file stays for ever and is never written again, because every later release must open the saves of this one. A second format adds a file of its own beside it, written by the game that has this format, with a test class of its own.
+
 ## Reference declaration
 
 The sole assembly reference is an internal Core inspection edge through the scoped friend assembly. Tests also load analyzer bytes, inspect built game/ports metadata and launch the real engine through bounded child processes; these are inspection/tool operations, not additional production ProjectReference edges. xUnit, Shouldly and Roslyn packages are test tools. The inherited analyzer edge retains both metadata values.

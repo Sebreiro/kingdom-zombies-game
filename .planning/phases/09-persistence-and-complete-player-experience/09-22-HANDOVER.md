@@ -1,14 +1,18 @@
-# Handover: 09-22, task 4, pictures
+# Handover: 09-22, task 4
 
 All four sets have rows in `09-REVIEW.md`, section "Pictures": `small` 94, `large` 100, `small-long` 66 and `large-long` 87. Every one of the 12 points has a row in every set. No fault is open, and the check of the plan for the picture table passes.
 
-The last code commit is `3c68935d`. `large` and `large-long` were taken on it as a whole. Of `small` and `small-long` the sessions that the last three repairs reach were taken again on it.
+The last commit that changed the game is `3c68935d`. `large` and `large-long` were taken on it as a whole. Of `small` and `small-long` the sessions that the last three repairs reach were taken again on it.
 
 ## What is still to do
 
-1. The first save of the task. Nobody has started it.
-2. A review of the three code commits `af793813`, `7811f552` and `3c68935d`. They repair the findings of round 5, and nobody has read them yet.
-3. The pictures of `large-long` that a second person should see first: 9-victory-seven, 9-victory, 5-clock, 5-failed, 6-failed, 7-map-four, 7-site-four and 8-taken.
+A review of all commits after `3e4a9847`. Nobody has read them yet. Outside of `.planning/` they are `af793813`, `7811f552` and `3c68935d`, which repair the findings of round 5, and the commit of the first save.
+
+The pictures of `large-long` that a second person should see first: 9-victory-seven, 9-victory, 5-clock, 5-failed, 6-failed, 7-map-four, 7-site-four and 8-taken.
+
+## The first save is done
+
+`first-format.kzsave` and `FirstFormatTests` are in the repository. The section "The first save" of `09-REVIEW.md` says where the file comes from and what it holds, U-172 and U-173 say why. Never write the file again. Only when the review changes the save format or a fact in it, a new one is made before the release.
 
 ## Checks after the last code commit
 
@@ -76,7 +80,7 @@ One fault is older than the phase and has a draft in `.local/temp/issues/map-lin
 
 ## Code changed in this part
 
-Round 5 of the review read all commits up to `3e4a9847`. The last three are its repairs and wait for a review.
+Round 5 of the review read all commits up to `3e4a9847`. The three from `af793813` to `3c68935d` are its repairs and wait for a review, and so does the first save.
 
 | Commit | Files |
 | --- | --- |

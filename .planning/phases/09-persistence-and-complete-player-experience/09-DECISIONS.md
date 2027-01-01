@@ -1531,3 +1531,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** give the notice another place and the row a limit; accept both
 - **Chosen:** accept both. No word that a player needs is lost: the notice goes away by itself and the tab button above names the tab, the list scrolls, and the reason stands whole below the address field too. No text of this length is in the game
 - **Follow-up:** none
+
+## U-172: The first save comes from the host of a LAN run
+
+- **Step:** execute 09-22, task 4
+- **Kind:** scope. The orchestrator decided it, as the plan asks
+- **Question or problem:** One save of format 1 becomes a tracked file that every later release must open. Which run does it come from?
+- **Options:** a solo run; the host of a LAN run
+- **Chosen:** the host of a LAN run, because it holds more than a solo save: several players, and the survivor that each one had. The file is the save of the first dawn of run `0e7a93fc-7e42-47d2-afb6-e524c8ff7af6`, which played the steps of the row `persistence.headless.lan.return` on commit `34234e0f`. U-173 says why it is no file of the row itself
+- **Follow-up:** none. After the release the file never changes
+
+## U-173: The first save is made with the steps of the row, not taken from a row
+
+- **Step:** execute 09-22, task 4, the first save
+- **Kind:** scope
+- **Question or problem:** The plan wants a dawn save of the host from `persistence.headless.lan.return`. This row ends on day 1 and writes only a manual save and an exit save. Two other LAN rows write a dawn save. The one of `lan.join` goes back to a save that the test wrote itself, with two people and no player links. The one of `lan.loss` has a `combat.json` that the test changed, and no links either. No LAN row changes the run settings. The newest run of these rows was also made with a changed working tree
+- **Options:** the manual save of `lan.return`; the dawn save of another row; a run of its own with the steps of `lan.return` and a kept profile folder, which the plan allows when the row leaves no save
+- **Chosen:** the third. A script that is not tracked used the driver of the LAN rows. The host typed other values for all six run settings and the name "Case camp", three guests joined, the host walked to new ground, each guest left and came back once, and the run went on to its first dawn. The game wrote the file, and nobody changed a byte of it. The row `lan.return` passed on the same commit in run `b9994534-3d64-4ade-9f15-a8cbdd5b3f83`
+- **Follow-up:** none

@@ -13,8 +13,8 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Pins the names of all members below <c>run</c> in a save. A member that comes, goes or gets another name makes
-/// every older save unreadable, because the reader is strict. The kept saves of released games guard this too, but the
-/// first of them exists only after the first release.
+/// every older save unreadable, because the reader is strict. The kept save of each format guards this too, see
+/// <see cref="FirstFormatTests"/>.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class SavedRunShapeTests

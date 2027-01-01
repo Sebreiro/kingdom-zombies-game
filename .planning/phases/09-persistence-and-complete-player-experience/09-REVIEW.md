@@ -5291,6 +5291,24 @@ Looks that stay, because the contract or an older phase fixes them:
 | large-long-0-inventory-cyrillic.png | 0 | large-long | Inventory, Cyrillic name | "АННА" stands whole on a short paper strip in the same letters as the headings. The rest is as with the other names | good |
 | large-long-7-three-open.png | 7-three | large-long | Three panels without a drag | Without a drag there is no drop field: the alarm sign, the pale red notice and the clock stand alone in the lower band. The boots lie in the loot list and their slot is empty | good |
 
+## The first save
+
+`V/saves/first-format.kzsave` is the first save of D-06. The game wrote it itself. It is the save of the first dawn from the host of run `0e7a93fc-7e42-47d2-afb6-e524c8ff7af6`, made on commit `34234e0f` with a clean tree and without a window. The run played the steps of `persistence.headless.lan.return` and went on to the dawn, because the row itself writes no dawn save (U-172, U-173). The row passed on the same commit in run `b9994534-3d64-4ade-9f15-a8cbdd5b3f83`.
+
+| Fact | Value |
+| --- | --- |
+| Size and SHA-256 | 21,883 bytes, `38dc578c48a80da9e89a045abcd2f5e64695d250a583f6dae9a3eaa54b39ce43` |
+| Form | format 1, compatibility 1, inner version 3, release 0.1.0 |
+| Run | "Case camp", save 1, day 2, in the morning |
+| People | 6 living survivors, 4 players, 3 player links |
+| Goods and ground | 141 rows in the stash, 74,118 units of known ground |
+| Settings | all six differ from the shipped ones |
+| Files of the run | 17. Those that the settings write differ from the shipped ones (`time.json`, `zombie-progression.json`), the other 15 are equal to them |
+
+Nobody fought in this run, so the file has no zombie, no wave, no corpse and no arrow. `SavedDaysTests` opens such states, but only in the present format.
+
+Before the copy the file was searched for private data in 12,540 texts, also inside the 17 files: no network address, no computer name, no user name and no absolute path. `FirstFormatTests` opens it. Each of its five tests was seen red: with one changed byte, with another good save in its place, with a wrong pin, without the changed byte, and with a higher inner version in the game.
+
 ## Verdict
 
 Open. The review has not started.
