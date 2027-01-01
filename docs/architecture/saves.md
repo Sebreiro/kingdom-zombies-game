@@ -80,17 +80,27 @@ The content has no optional field that a reader fills by itself, because all its
 | The checks and limits of the run part: [population](../../src/godot-game/core/snapshot/SnapshotPopulationValidation.cs), [history and counters](../../src/godot-game/core/snapshot/SnapshotHistoryValidation.cs), [people of the camp](../../src/godot-game/core/camp/people/CampPeopleValidation.cs), [buildings](../../src/godot-game/core/camp/sites/CampSiteValidation.cs), [campaign](../../src/godot-game/core/campaign/CampaignChecks.cs) | A new check or a lower limit refuses a state that was legal, for example the travel limit, the draw position, 64 links, or the length of an ID | A step that brings the state inside, or no new check for old states |
 | The container | SHA-256, gzip, JSON depth 64, 32 MB for the file and 64 MB for the content | The limits only rise. A release refuses a save above its own limits as another release, not as damaged. The rest is fixed by section 2 |
 
-What this table forgets is caught by the kept saves of the released formats when they have the state, so their tests are never removed. The fight save of format 1 has zombies, a wave, warriors, a squad order, dead with goods, a flying arrow, a hit, a building in work, workers with cargo, a harvest, a bench with orders and products, tower guards, a quick slot, a link of a guest who was away, and the receipts of a meal, an attack and a camp order. These lists are empty in both files, so a step that touches one of them needs a test of its own:
+What this table forgets is caught by the kept saves of the released formats when they have the state, so their tests are never removed. The fight save of format 1 has zombies, a wave, warriors, a squad order, dead with goods, a flying arrow, a hit, a building in work, workers with cargo, a harvest, a bench with orders and products, tower guards, a quick slot, a link of a guest who was away, and the receipts of a meal, an attack and a camp order. Its test pins the number of rows and a few values: the building in work, the living zombie, and how many people, items and finished buildings there are. Both runs that it compares come after the step, so the test of a step must itself check every other value that the step writes. These lists are empty in both files, so a step that touches one of them needs a test of its own:
 
 | List | When it has a row |
 | --- | --- |
 | `World.Blockers` | Never in a normal run. Only test scenes add one |
-| `Succession.Waiting` | A dead player waits because no free survivor is left |
-| `RespawnReceipts` | A player took another survivor after a death |
+| `Succession.Waiting` | A player waits for a free survivor, after a death or as a new guest. The row of a guest who never had a survivor has the epoch 0 |
+| `RespawnReceipts` | A dead player asked for another survivor, also when it was too early or nobody was free |
 | `Camp.People.Reservations` | A worker has reserved goods that it will carry, or the meat of a hunt |
-| `Camp.Guards.Attackers` | A zombie hit a tower or the main building a moment ago |
-| `Camp.Works.Borrowers` | The alarm bell rings and workers took weapons |
+| `Camp.Guards.Attackers` | A living zombie has hit a tower or the main building, and the building still stands |
+| `Camp.Works.Borrowers` | Workers took weapons at the alarm bell and have not given them back, also long after the alarm |
 | `Camp.Works.Trips` | A worker is on a trip for food |
+
+These single values are null in both files, so a step that touches one of them needs a test of its own too:
+
+| Part | Values |
+| --- | --- |
+| `Population.Survivors` | `JumpStartedAt`, `SprintFence`, `RightStrike`, and in `Fight` the times `DownAt`, `ActsAt`, `LandsAt` and `ShoveAt`. Only `StaggerUntil` has a value there |
+| `Loot.Deaths` | `Lease`, which only the death of a player has |
+| `ItemReceipts` | `StashEffect` |
+| `Camp` | `Works.Alarm`, `Order` of a clearing, `TargetId` of a tower guard |
+| `Campaign` | `DestinationId` and `StopX` of a zombie, `DestroyedAt` of a portal, `VictoryAt` and `VictoryDay`. `DefeatAt` and `DefeatDay` are null in every save, because a lost run is not saved |
 
 [SavedDaysTests](../../src/godot-game/tests/verification/SavedDaysTests.cs) saves and opens most fights of three days, but only in the present format.
 
