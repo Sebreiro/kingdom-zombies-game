@@ -1664,7 +1664,7 @@ async function clickWorld(state, peer, point) {
 // once the mouse presses the place where the tower stood, and Enter follows. The game must take neither, keep the list
 // open and count both. The clock of the game judges this: when a slow PC worked the presses off later than half a
 // second after the move, they prove nothing, and the walk starts anew.
-async function lateHand(state, peer, wallId, towerId) {
+async function lateHand(state, peer, towerId) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     await standAt(state, peer, -22_900, -22_300, 'stand between the wall and the tower for the late hand');
     const enter = await aimTarget(state, peer, 'Site', towerId);
@@ -1781,7 +1781,7 @@ async function walls(state) {
   await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower');
   const both = await sample(state, peer, row => [wallId, towerId].every(id => row.campWindow?.Reach?.includes(id)),
     'both sites in reach');
-  const late = await lateHand(state, peer, wallId, towerId);
+  const late = await lateHand(state, peer, towerId);
   await clickSite(state, peer, wallId);
   await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower again');
   // E asks which of the two. The rows go from left to right, and each one opens its own site.
