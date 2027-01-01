@@ -1,4 +1,5 @@
 using System.IO;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Fight;
 using KingdomZombies.Foundation.Hud;
@@ -38,10 +39,15 @@ internal static class RootClientFiles
                 code: PresentationSettings.Code, gateway: gateway));
     }
 
-    private static byte[] Bytes(string path, string code, MainThreadGateway gateway)
+    /// <summary>
+    /// Reads a small file of the game. One that is missing, empty or larger than a rule file may be is refused, and a
+    /// larger one is not read.
+    /// </summary>
+    internal static byte[] Bytes(string path, string code, MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        byte[] bytes = Godot.FileAccess.GetFileAsBytes(path: "res://" + path);
-        return bytes.Length > 0 ? bytes : throw new InvalidDataException(message: code + " " + path);
+        return RootResources.Packaged(path: path, limit: RunDocuments.MaximumDocumentBytes)
+                is { Length: > 0 and <= RunDocuments.MaximumDocumentBytes } bytes ? bytes
+                : throw new InvalidDataException(message: code + " " + path);
     }
 }

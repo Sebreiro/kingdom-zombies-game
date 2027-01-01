@@ -34,19 +34,7 @@ internal static class RootResources
         (ImmutableArray<string> paths, int limit) = FoundationSession.RequiredRunResources;
         foreach (string path in paths)
         {
-            using var file = Godot.FileAccess.Open(path: "res://" + path,
-                    flags: Godot.FileAccess.ModeFlags.Read);
-            ulong length = file?.GetLength() ?? 0;
-            if (file is null || length is 0 || length > (ulong)limit)
-            {
-                resources.Add(key: path, value: file is null ? null : length is 0 ? [] : new byte[limit + 1]);
-                continue;
-            }
-
-            int expected = checked((int)length);
-            byte[] bytes = file.GetBuffer(length: expected);
-            resources.Add(key: path, value: bytes.Length == expected
-                    && file.GetError() is Error.Ok or Error.FileEof ? bytes : null);
+            resources.Add(key: path, value: Packaged(path: path, limit: limit));
         }
 
         return resources;
@@ -71,20 +59,24 @@ internal static class RootResources
         return SetupFiles.Of(read: (path, _) => resources.GetValueOrDefault(key: path));
     }
 
+    /// <summary>
+    /// Reads a file of the game up to a limit, as <see cref="PackagedBytes.Read"/> says. Only the main thread calls it.
+    /// </summary>
+    internal static byte[]? Packaged(string path, int limit)
+    {
+        using var file = Godot.FileAccess.Open(path: "res://" + path, flags: Godot.FileAccess.ModeFlags.Read);
+        return PackagedBytes.Read(length: file?.GetLength(), limit: limit, take: count =>
+        {
+            byte[]? bytes = file?.GetBuffer(length: count);
+            return file?.GetError() is Error.Ok or Error.FileEof ? bytes : null;
+        });
+    }
+
     private static readonly RuleCache<InventoryItemFacts> _facts = new(source: Rules, build: () =>
             InventoryRules.Facts(rules: Rules));
 
-    /// <summary>Reads a whole file of the game. One that is missing or that ends early gives null.</summary>
     private static byte[]? Packaged(string path)
     {
-        using var file = Godot.FileAccess.Open(path: "res://" + path, flags: Godot.FileAccess.ModeFlags.Read);
-        if (file is null)
-        {
-            return null;
-        }
-
-        ulong length = file.GetLength();
-        byte[] bytes = length is 0 ? [] : file.GetBuffer(length: checked((long)length));
-        return (ulong)bytes.Length == length ? bytes : null;
+        return Packaged(path: path, limit: PackagedBytes.Limit(path: path));
     }
 }
