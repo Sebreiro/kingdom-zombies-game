@@ -447,18 +447,17 @@ public sealed class CampSaleTests
         int pages = session.Inventory.StashPageCount;
         session.TryEditInventory(edit: (inventory, definitions, _) =>
         {
+            ItemDefinition money = definitions.Items["IT-01"];
             RunInventory current = inventory;
-            while (true)
+            while (InventoryCellSearch.FindStashCell(inventory: current, definition: money) is { } cell
+                    && cell.Page < pages)
             {
-                RunInventory next = RunStash.AddStartingStack(inventory: current,
-                        definition: definitions.Items["IT-01"], quantity: 500);
-                if (next.StashPageCount > pages)
-                {
-                    return current;
-                }
-
-                current = next;
+                current = current.WithItems(items: current.Items.Add(item: new InventoryItem(id: current.NextItemId,
+                        definitionId: money.Id, quantity: 500, condition: null, location: cell, storageGrid: null)),
+                        nextItemId: current.NextItemId + 1);
             }
+
+            return current;
         }).ShouldBeTrue();
         session.Inventory.StashPageCount.ShouldBe(expected: pages);
         return pages;

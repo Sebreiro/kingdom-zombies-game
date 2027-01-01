@@ -92,10 +92,17 @@ internal static class InventoryCellSearch
             IEnumerable<GridCell> occupied, ItemDefinition definition,
             Func<int, int, bool, GridCell> cellAt)
     {
+        return FindFree(taken: Taken(bounds: bounds, occupied: occupied, grid: cellAt(arg1: 0, arg2: 0,
+                arg3: false).Grid), bounds: bounds, definition: definition, cellAt: cellAt);
+    }
+
+    /// <summary>Finds the first free cell like <see cref="FindCell"/> where the taken squares are known.</summary>
+    internal static GridCell? FindFree(bool[] taken, GridSize bounds, ItemDefinition definition,
+            Func<int, int, bool, GridCell> cellAt)
+    {
         GridSize upright = definition.Footprint;
         GridSize turned = RunInventoryRules.Footprint(definition: definition, rotated: true);
         bool tryRotation = definition.Rotatable && upright.Width != upright.Height;
-        bool[] taken = Taken(bounds: bounds, occupied: occupied, grid: cellAt(arg1: 0, arg2: 0, arg3: false).Grid);
         for (int y = 0; y < bounds.Height; y++)
         {
             for (int x = 0; x < bounds.Width; x++)
@@ -115,6 +122,18 @@ internal static class InventoryCellSearch
         return null;
     }
 
+    /// <summary>Marks the squares that one thing takes. A part of it outside the bounds is left out.</summary>
+    internal static void Mark(bool[] taken, GridSize bounds, GridCell cell)
+    {
+        int left = Math.Max(val1: 0, val2: cell.X);
+        int width = Math.Min(val1: bounds.Width, val2: cell.X + cell.Footprint.Width) - left;
+        for (int y = Math.Max(val1: 0, val2: cell.Y); width > 0 && y < bounds.Height
+                && y < cell.Y + cell.Footprint.Height; y++)
+        {
+            taken.AsSpan(start: (y * bounds.Width) + left, length: width).Fill(value: true);
+        }
+    }
+
     private static StashCell? FindOnPage(GridSize bounds,
             IEnumerable<StashCell> occupied, ItemDefinition definition, int page)
     {
@@ -129,17 +148,9 @@ internal static class InventoryCellSearch
         bool[] taken = new bool[bounds.Width * bounds.Height];
         foreach (GridCell cell in occupied)
         {
-            if (cell.Grid != grid)
+            if (cell.Grid == grid)
             {
-                continue;
-            }
-
-            int left = Math.Max(val1: 0, val2: cell.X);
-            int width = Math.Min(val1: bounds.Width, val2: cell.X + cell.Footprint.Width) - left;
-            for (int y = Math.Max(val1: 0, val2: cell.Y); width > 0 && y < bounds.Height
-                    && y < cell.Y + cell.Footprint.Height; y++)
-            {
-                taken.AsSpan(start: (y * bounds.Width) + left, length: width).Fill(value: true);
+                Mark(taken: taken, bounds: bounds, cell: cell);
             }
         }
 

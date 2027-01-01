@@ -27,16 +27,6 @@ internal static class RunStash
         return true;
     }
 
-    internal static RunInventory AddStartingStack(RunInventory inventory, ItemDefinition definition, int quantity)
-    {
-        StashCell cell = FindStashCell(inventory: inventory, definition: definition)
-                ?? throw new InvalidOperationException(message: "RUN_STARTING_STASH_FIT");
-        var item = new InventoryItem(id: inventory.NextItemId, definitionId: definition.Id, quantity: quantity,
-                condition: definition.MaximumCondition, location: cell, storageGrid: definition.Storage);
-        return Store(inventory: inventory, items: inventory.Items.Add(item: item), cell: cell,
-                nextItemId: checked(inventory.NextItemId + 1));
-    }
-
     internal static RunInventory? Deposit(RunInventory inventory, RunDefinitions definitions,
             ItemPath expected)
     {
