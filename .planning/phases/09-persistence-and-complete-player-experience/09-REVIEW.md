@@ -4889,6 +4889,171 @@ Of these files I read the complete change with the code around it, but not the r
 
 A few lines of `OutcomeCard.cs`, `NoticePanel.cs` and `RunFlow.cs` may have been skipped, because they were read in pieces. The new file `StartSceneTests.cs` was read whole.
 
+### Round 6
+
+1 fresh agent read the three repairs of round 5 and the commit of the first save, commit `68c6e5c8` against `3e4a9847`, 18 files. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 5 P3. All five are repaired below. No reviewer has read these repairs yet.
+
+#### Answers of round 6
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 6-01 | R6 | R6-01 | P3 | The number of player links in `FirstFormatTests` stays 3 when the links of the save are lost | Repaired in `37b2f95d`. The test compares the three pairs of player and survivor in the file, in the opened run and in the run that was written and read again. **Red before:** with empty `Links` after the reading, and with a wrong survivor in each link after the opening, two tests of each class fail. In the second save one guest was away, so there the links carry something that no other list has |
+| 6-02 | R6 | R6-02 | P3 | `FirstFormat_Check_HasItsHeader` does not ask for the time of the run, the night, the result and the time of the save | Repaired in `37b2f95d`. It asks for all four. **Red before:** with another name for `elapsed` in reader and writer, the header test of both saves fails |
+| 6-03 | R6 | R6-03 | P3 | `saves.md` says that the kept save catches what the table forgets, but this save has almost none of the states that a step can forget | Repaired in `37b2f95d` and `7a004d8a`, with suggestion 1: a second save from a fight fills 21 of the 28 empty lists. `saves.md` names the other seven and says that a step for them needs its own test. **Red before:** with lost zombies on reading, only the test of the second save fails and the first save stays green, which is what the finding said |
+| 6-04 | R6 | R6-04 | P3 | The comment at `CardEdge` says 40 px between a high clock and the card, but it is 8 | Repaired in `7a004d8a` with the sentence of the reviewer |
+| 6-05 | R6 | R6-05 | P3 | `saves.md` says that `elapsed` is not there in the first saves, but it is in the first save | Repaired in `7a004d8a`, in `saves.md` and in the comment of `SaveHeaderText` |
+
+The suggestions:
+
+- Suggestion 1: done, see "The second save".
+- Suggestion 2: not done. `OpenList_NeverHidesTheVictoryCard` is right and fails for the fault of round 5. Six equal questions cost nothing.
+- Suggestion 3: done. The row `small-long-9-victory.png` says "stay in view" now.
+- Suggestion 4: left for the last task of this plan, which sets the head and the verdict.
+
+#### Checks after round 6
+
+All on commit `7a004d8a` with a clean tree, all passed:
+
+- `basic.strict-build` and `basic.repository`, 2 of 2, run 881b1ada
+- 124 tests of nine unit classes: `FirstFormatTests`, `FirstFormatFightTests`, `SaveFileTests`, `SavedRunShapeTests`, `SavedDaysTests`, `OldLayoutTests`, `OldLayoutItemTests`, `HandSaveTests` and `RunMenuModelTests`
+- the search for private data in both saves, and `git check-attr text` with `unset` for both
+- the choice of rows of the plan: 861 files, 278 rows, 53 content rows, no file without a tag
+- `asset-bindings.cjs --check` with 180 bindings
+
+No headless row ran again, because the two commits change only comments in the code of the game. `basic.pure` as a whole did not run again either.
+
+#### Full text of round 6
+
+The text of the reviewer is unchanged. Only the headings stand two levels lower, and each finding has its ID in front.
+
+### Round 6, lane R6
+
+Commit read: `68c6e5c8`. Change: `3e4a9847..68c6e5c8`, 18 files. The working tree was clean and stood on this commit. No build, no test and no game ran. The tracked save was unpacked and searched with a small script outside of the repository.
+
+`F` is `src/godot-game/game/foundation`, `C` is `src/godot-game/core`, `V` is `src/godot-game/tests/verification`.
+
+#### Findings
+
+P0: none. P1: none. P2: none. P3: five.
+
+The change of the game itself has no fault that I could find. Three findings are about what the first save proves, two are about sentences that are not true.
+
+##### 6-01: R6-01, P3: The number of player links in `FirstFormatTests` stays 3 when the links of the save are lost
+
+- Place: `V/FirstFormatTests.cs:85` (`_facts`) and `:123` (`Links.Capture().Length`). The other half is `C/session/ResumeEdits.cs`, `Remember`.
+- Condition: a later conversion step, or a change of the loader, gives the run an empty list `Links`, or puts a wrong survivor into it.
+- What happens: `RunResume.Open` makes the links again from the three guests that are in `Participants` and from their rows in `Leases`. In this save these three guests are the same three players as in `Links`, with the same survivors. So `Links` of the file adds nothing, and the count is 3 with it and without it. The test also counts only, so a wrong survivor is not seen.
+- Consequence: a guest who was away at the time of an old save can lose its survivor after an update, and the kept save does not show it. The other parts of the file still turn the test red, and a missing member is refused by the strict reader. That is why this is P3 and not "a proof that cannot fail".
+- Rule: D-06. U-172 chose the LAN host because of "the survivor that each one had", so this is a main reason for the file.
+- Confirmed: by the code and by the rows of the unpacked save.
+- Smallest repair: compare `saved.Run.Links` with the three pairs of player and survivor before the run is opened, and compare the same pairs after it. The file stays as it is.
+
+##### 6-02: R6-02, P3: `FirstFormat_Check_HasItsHeader` does not ask for the time of the run, the night, the result and the time of the save
+
+- Place: `V/FirstFormatTests.cs:33-48`. The summary says "The list shows the facts of the file".
+- Condition: a later release renames or loses a field of the header. For `night`, `result` and `savedAt` the reader refuses the file, so the test is red. `elapsed` is different: the reader takes a header without it as good and gives 0 (`C/saves/SaveHeaderText.cs`, `Facts`).
+- Consequence: if writer and reader both use a new name for `elapsed`, every old save has the time 0. `SaveHeader.IsFurtherThan` then calls an old exit save older than it is, and a new exit save may remove it. The kept save is the only file that could show this from outside, and it stays green. `Format_OfToday_IsPinned` turns red, but it is a test that people change together with a new format.
+- Rule: `docs/architecture/saves.md`, section 2: the names of the header fields never change.
+- Confirmed: in code. The file has `elapsed` 780115, `night` false and `result` in-progress.
+- Smallest repair: add `(header.Night, header.Victory, header.Elapsed, header.SavedAt)` to the test with the values of the file.
+
+##### 6-03: R6-03, P3: `saves.md` says that the kept save catches what the table forgets, but this save has almost none of the states that a step can forget
+
+- Place: `docs/architecture/saves.md`, the last line of section 4: "What this table forgets is caught by the kept save of each released format".
+- Condition: a later step forgets to convert a row of a zombie, a wave, a warrior, a squad order, a corpse, a flying arrow, an attack, a meal, a respawn, a camp order, a worker with cargo, a bench, a harvest or a reservation.
+- Numbers: 28 lists of the run are empty in the file, among them `Campaign.Zombies`, `Waves`, `Warriors`, `Orders`, `Loot.Deaths`, `Loot.Targets`, `Combat.Arrows`, `FoodReceipts`, `AttackReceipts`, `RespawnReceipts`, `CampReceipts`, `Camp.Works.*`, `Camp.Guards.*`. Nearly every real save after the second night has some of them.
+- Consequence: a release can pass `FirstFormatTests` and still refuse the real saves of the players. The page tells the author of the step that this cannot happen. `09-REVIEW.md` names the gap honestly ("Nobody fought in this run"), the page that the author will read does not.
+- Rule: D-06.
+- Confirmed: for the content of the save and for the sentence. That a later step forgets something is assumed, of course.
+- Smallest repair: say in `saves.md` which states the file lacks, so that a step for them needs its own test. Better: see suggestion 1.
+
+##### 6-04: R6-04, P3: The comment at `CardEdge` says 40 px between a high clock and the card, but it is 8
+
+- Place: `F/menu/RunMenuRoom.cs:10-11`.
+- Condition: always. The value between clock and card is `ClockGap`, 8 px. For a clock that ends at y 80 the card begins at y 88. The test and the picture rows of the long sets say 8 too.
+- Consequence: only a wrong sentence. It is older than this change, but 5-02 was a fault of the same kind at the same constant.
+- Confirmed.
+- Smallest repair: "The least room above and below the card. A clock that reaches below this line pushes the card down."
+
+##### 6-05: R6-05, P3: `saves.md` says that `elapsed` is not there in the first saves, but it is in the first save
+
+- Place: `docs/architecture/saves.md`, section 1, row "Header". The comment in `C/saves/SaveHeaderText.cs` at `Facts` says the same in other words.
+- Condition: always. The tracked first save has the field, and no game was released without it. Only saves of the development time lack it.
+- Consequence: the sentence and the file contradict each other. A reader can think that the tolerance is needed for released saves and that `first-format.kzsave` proves it. The case without the field is proven by `SaveFileTests` only.
+- Confirmed.
+- Smallest repair: "not there in saves from before the release".
+
+#### What the brief asked to look at hardest
+
+| Point | Answer |
+| --- | --- |
+| Old value kept in `HudPaneAlarm` | None found. The text comes from the constructor and has no other writer. The font comes from the theme that is set before the text is measured. `_line` is empty after each build, and `Remove` lets the next call build again. Opening or closing a full screen changes `_line`, also when the sign was hidden meanwhile, because it is compared when the sign shows again. Nothing else writes the size of the box or of the text: `Place` gives the box its own size back. A second run on the same screen uses the same box with the same text, and that is right. The place is still calculated in each frame, so a short message with more lines still pushes the sign down |
+| Is one measurement enough in the first frame? | By reading yes. The text is in the tree and has its font, and the minimum size is made invalid before and after the width is set. The pictures of the long sets on `3c68935d` show the sign with two lines inside its box and with one line in the camp window. That fits |
+| `RunMenuControlsPane`: wheel and focus | Right. The height of the rows does not change while the wheel moves them. So the rows jump back only when a button text wraps in another way, when the scroll area changes or when the focus changes. I looked for a height that changes back and forth in each frame and found none: with a scroll bar the rows can only get higher, so the bar stays |
+| Another font or language while the page is open | There is no way to change them while the game runs |
+| Room of the menu card, clock with one line | `Of` gives 0 above and 0 below, as before. The card stays in the middle of the view |
+| Clock with several lines | The room is y 88 to 680 for a clock that ends at y 80. Main, Settings and Controls use `tallest` and fill it at most. Sound, Picture, Leave and the two pages of the exit do not use it. When one of them is higher than the room, the container grows down from the same top as before this change, so it never covers the clock and nothing became worse. When it is lower, it stands in the middle of the smaller room |
+| The start menu with the same card | There is no clock node there, so nothing moves |
+| Victory card and open list, layers | Both have layer 56. `RootCampaign.Observe` puts the card in front first and the list after it, so the list is the later child. It is drawn above and gets the mouse first |
+| Focus and keys to the covered card | The buttons of the card have no focus. Keys go to `TargetPanel.Route` before anything else |
+| Clicks to the covered card | A left press never reaches the card. The list takes it, and a press beside the list closes the list. The release after it finds no button that was pressed. The shield opens only for a mouse button that is bound to walking, and the left button never counts as one. The buttons of the card react only to the left button |
+| A press that began on the card before the list opened | If a player holds the left button on "Continue", presses Interact and lets go over the button, "Continue" works. The player began this click on purpose, so this is no finding. Before this change the hidden card forgot the click |
+| `TargetLayout.Hides` | The same numbers as the old code: the list less 16 px on each side. With the shipped texts the rally prompt ends at y 260 at the latest, and the inner edge of five rows begins at y 324 |
+| `NoticePanel` reads the lower edge of the card | The card does not disappear any more, so notices do not move when the list opens. This is better than before |
+| `MenuBrowserPane` | Only the summary moved. It is right now |
+
+#### The first save
+
+- **Bytes.** The blob in Git and the file in the folder have the SHA-256 that the test, the review page and U-172 expect. 21,883 bytes.
+- **`.gitattributes`.** `git check-attr` says `text: unset` for the file. So Git changes no byte on any system. The general rule `eol=lf` has no effect on a file without `text`.
+- **Private data.** I found none in the header, in the run and inside the 17 files: no network address, no path, no computer name, no user name, no mail address. The word of the user name is in it only as a part of an item name. The host stands there with the ID of its test profile in the place of the name, the guests have made-up names. The secret of the run is a random number of this one run and opens nothing.
+- **Facts.** The six settings differ from the shipped ones (2, 600, 300, 3, 100, 100). 15 of the 17 files are equal to the shipped ones, `time.json` and `zombie-progression.json` differ. This is what the review page says. `elapsed` is 780115 ms, which fits a day of 540 s and a night of 240 s.
+- **Can each test fail?**
+
+| Test | Answer |
+| --- | --- |
+| `File_IsUnchanged` | Yes, with each changed byte |
+| `Check_HasItsHeader` | Yes for what it asks. What it does not ask is R6-02 |
+| `Read_OpensTheRun` | Yes for day, people, stash, known ground and settings. Not for the links, R6-01 |
+| `Write_ReadsAgain` | Yes. Here the links do come from the written file, because only the host still takes part |
+| `Changed_IsRefused` | Yes. The changed byte lies in the packed body |
+
+- **A later change of the balance.** It cannot break the test. All five facts come from the run and from the 17 files of the save. `RunResume.Open` builds the session from these files and not from those of the game. The settings of a save are not compared with the present ranges. A narrower reader, a new required field or another .NET version does turn the tests red. That is wanted, and `saves.md` says what to do then.
+- **A later format.** `SaveContainer.Write` sets the present format itself, so the third test works with format 2 too. The pins of format 1 and version 3 look at the file and not at the game, so they stay right.
+- **Selection of tests.** The class has the trait of tier 1. A change of the save file is below the test folder and is no C# file, so a phase-end selection takes all rows of the verification.
+
+#### Documents
+
+- U-170 to U-173, the table of the first save, the page `V/docs/README.md` and the comment in `SavedRunShapeTests` agree with the code and with the file.
+- The answers 5-01 to 5-03 are true in the code.
+- Picture rows: the numbers that I could calculate are right (88 px between list and card, 204 px between prompt and list, 8 px below a high clock). `small-9-victory-seven` and `large-9-victory-seven` describe the same overlap in different words, about 72 of 192 px of "Continue". This is no contradiction.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| Is a long text measured once or in each frame, and again when it changes? | The sign of the alarm is measured once for each of its two places. Its text cannot change |
+| The player list, the clock and the alarm beside the open menu | The layers did not change |
+| Kept save and older formats | See "The first save" |
+
+The other points of the hand-off list name no file of this change.
+
+#### Questions and suggestions
+
+These are not findings.
+
+1. Before the release, keep a second save of format 1 beside the first: a dawn or manual save of a later day with a fight, corpses, a wave, a squad order, guards and a running camp work. The steps that made the first one can make it. After the release this is still possible with the released game, but now it costs the least. It would close R6-03 for good.
+2. `OpenList_NeverHidesTheVictoryCard` asks `Hides` six times with the name `OutcomeCard`. The name alone decides, so the six places of the list prove the same thing. It does fail when somebody puts the card back into `Yielding`. It cannot see a second list of names in `TargetPanel.Clear`. One question to `Yielding` would say the same more plainly.
+3. The row `small-long-9-victory.png` says "both buttons can be reached at the right". With an open list the first press on them only closes the list, as the UI contract says. "Stay in view" would be right.
+4. The head of `09-REVIEW.md` says `rounds: 0` and "The review has not started", and so does "Verdict". Task 3 of the plan sets them at the end, so this is only a reminder.
+
+#### Files not read
+
+- `09-DECISIONS.md`: only U-170 to U-173 and searches. `09-REVIEW.md`: the review brief, the hand-off list, round 5, the picture rows of the changed screens, the section "The first save" and the text changes of this range. The other changed picture rows were only skimmed.
+- `TargetChoiceTests.cs` and `RunMenuModelTests.cs`: the changed tests and the code around them, not the whole files.
+- The changed code files were read whole: `TargetLayout`, `TargetPanel`, `HudPaneAlarm`, `MenuBrowserPane`, `MenuCardPane`, `RunMenuControlsPane`, `RunMenuRoom`, `FirstFormatTests`. Of the callers and used members these were read whole: `RunMenuPanel`, `OutcomeCard`, `OutcomeLayout`, `RootCampaign`, `SurfaceContext`, `HudRunScene`, `HudPaneCover`, `TargetKeys`, `SaveContainer`, `SaveConversions`, `SaveHeaderText`, `SavedRun`, `RunResume`, `ResumeEdits`, `RunPin`. In part: `RunMenuMainPane`, `FoundationHud`, `NoticePanel`, `FoundationRoot`, `SaveFileTests`, `SavedRunShapeTests`.
+- No picture was opened.
+
 ## Pictures
 
 Task 4 fills this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
@@ -5168,7 +5333,7 @@ Looks that stay, because the contract or an older phase fixes them:
 | small-long-5-controls.png | 5 | small-long | Page "Controls" in the run menu | The names of the actions have two lines and end before the first column of fields. The ring around the field "A" is whole. The fourth row is cut by the lower edge of the list, whose scroll bar has a short handle. Both buttons and the two lines of help are inside the card, which begins 8 pixels below the pale red clock | good |
 | small-long-5-sound.png | 5 | small-long | Page "Sound" in the run menu | Each name of a slider is whole and ends before its bar, "Ambience" with 16 pixels between. The chosen slider has a yellow frame that stays inside the card. The percent signs stand once. The card begins 18 pixels below the clock | good |
 | small-long-9-rally.png | 9 | small-long | List of targets at a rally point | The list stands alone; the rally prompt is not in the picture. In the first picture the list lay over the rally prompt. The title ends with an ellipsis inside the box, the chosen row has six grey lines in an orange frame, the row "Workshop" two. The list ends exactly where the yellow name label begins | good |
-| small-long-9-victory.png | 9 | small-long | List of targets after a victory | The list with two rows lies in front of the lower left corner of the victory card and covers the left ends of "Continue" and "Main menu". Title and both sentences of the card are whole, and both buttons can be reached at the right. All texts of the rows are whole, only the title of the list ends with an ellipsis. The card covers the first line of the name label | good |
+| small-long-9-victory.png | 9 | small-long | List of targets after a victory | The list with two rows lies in front of the lower left corner of the victory card and covers the left ends of "Continue" and "Main menu". Title and both sentences of the card are whole, and both buttons stay in view at the right. All texts of the rows are whole, only the title of the list ends with an ellipsis. The card covers the first line of the name label | good |
 | small-long-9-seven.png | 9 | small-long | List of targets, seven in reach | The list is high and begins below the values at the top left; in the first picture it lay over them. Five rows are whole, wall and tower with six lines each, and the sixth begins at the lower edge. The hint stands free beside the list, the yellow label touches the frame of the list without covering text | good |
 | small-long-9-seven-end.png | 9 | small-long | The same list, scrolled | The last row "People and items nearby (5)" is chosen and whole with its orange frame. The row at the top is cut below the title, which stays readable. The box has the same place and height as before the scrolling | good |
 | small-long-10-defeat.png | 10 | small-long | Defeat page after a victory | The title has two lines and stays inside the card. All four sentences are whole, also "Victory on day 1 stays recorded." New run is filled orange with a light frame, Load save and Main menu are dark. The red blot lies behind the corner of the last button | good |
@@ -5308,6 +5473,24 @@ Looks that stay, because the contract or an older phase fixes them:
 Nobody fought in this run, so the file has no zombie, no wave, no corpse and no arrow. `SavedDaysTests` opens such states, but only in the present format.
 
 Before the copy the file was searched for private data in 12,540 texts, also inside the 17 files: no network address, no computer name, no user name and no absolute path. `FirstFormatTests` opens it. Each of its five tests was seen red: with one changed byte, with another good save in its place, with a wrong pin, without the changed byte, and with a higher inner version in the game.
+
+### The second save
+
+`V/saves/first-format-fight.kzsave` is a second save of format 1, from the middle of a fight (U-174). The game wrote it itself, as a normal save that the host asked for. It is save 17 of run `fc7c849f-955a-40dc-a81d-f22932710980`, made on commit `68c6e5c8` with a clean tree and without a window. It was a LAN run with two guests, the shipped settings and the shipped files. The script behind it is not tracked. It played with the keys and the camp orders of the LAN rows. Of the debug requests it used only `fixture-step` and `fixture-hold`, which let time pass in steps and stop it between them. The run had no test scene, and every debug request that changes a state needs one.
+
+| Fact | Value |
+| --- | --- |
+| Size and SHA-256 | 28,989 bytes, `6ba8c573d57b8432d6c6b996c02a7e258d6e36cd792f38cd5e4ed3ba0ec38f37`. The file of the run, the tracked file and the blob in Git have the same one |
+| Form | format 1, compatibility 1, inner version 3, release 0.1.0 |
+| Run | "Fight camp", save 17, day 3, by day, 1,937,214 ms |
+| People | 24 living survivors and 1 living zombie. The host and one guest play, the other guest left before the fight and stands only in the links |
+| Fight | 19 zombies of night 2 and of two defences (18 dead), 1 running wave, 12 warriors, 1 squad of five at the left portal, 21 deaths (18 zombies, 3 people), 27 bodies and piles that can be searched, 1 flying arrow, 1 hit |
+| Camp | 10 buildings, the main building in work for tier 3, 4 archers on towers, 12 loads in the hands of workers, 1 harvest, 1 sawmill store, 1 bench with 2 orders and 4 products |
+| Player | 1 quick slot with food, 1 receipt each of a meal, an attack and a camp order |
+
+Seven lists are empty in both saves: `World.Blockers`, `Succession.Waiting`, `RespawnReceipts`, `Camp.People.Reservations`, `Camp.Guards.Attackers`, `Camp.Works.Borrowers` and `Camp.Works.Trips`. `saves.md` says when each one has a row. Later saves of the same run have borrowers, but each of them has at least eight empty lists.
+
+Before the copy the file was searched for private data in 22,096 texts, in the same way as the first one: none was found. `FirstFormatFightTests` has the same five proofs, and compares each part of the run that opening it leaves as it is: world, survivors, goods, fight, dead, camp and campaign. Each of its tests was seen red: with one changed byte in the file, without the changed byte, with another name for `elapsed`, with lost zombies, with a lost survivor, with lost links and with wrong links.
 
 ## Verdict
 

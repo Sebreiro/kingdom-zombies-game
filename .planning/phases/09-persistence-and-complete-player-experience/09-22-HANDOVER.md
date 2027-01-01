@@ -6,15 +6,29 @@ The last commit that changed the game is `3c68935d`. `large` and `large-long` we
 
 ## What is still to do
 
-A review of all commits after `3e4a9847`. Nobody has read them yet. Outside of `.planning/` they are `af793813`, `7811f552` and `3c68935d`, which repair the findings of round 5, and the commit of the first save.
+A short review of the two commits after `68c6e5c8`. Nobody has read them yet. `37b2f95d` has the second save and its tests, `7a004d8a` only changes sentences in comments and documents. Round 6 has read everything before them, and its five findings are repaired. After that the head and the verdict of `09-REVIEW.md` are still to be set.
 
 The pictures of `large-long` that a second person should see first: 9-victory-seven, 9-victory, 5-clock, 5-failed, 6-failed, 7-map-four, 7-site-four and 8-taken.
 
-## The first save is done
+## The two saves are done
 
 `first-format.kzsave` and `FirstFormatTests` are in the repository. The section "The first save" of `09-REVIEW.md` says where the file comes from and what it holds, U-172 and U-173 say why. Never write the file again. Only when the review changes the save format or a fact in it, a new one is made before the release.
 
-## Checks after the last code commit
+`first-format-fight.kzsave` and `FirstFormatFightTests` are the second save of the same format, from a fight on day 3. The section "The second save" of `09-REVIEW.md` says where it comes from, U-174 says why. The same rule counts: never write it again.
+
+## Checks after round 6
+
+All on commit `7a004d8a` with a clean tree, all passed:
+
+- `basic.strict-build` and `basic.repository`, 2 of 2, run 881b1ada
+- 124 tests of nine unit classes: `FirstFormatTests`, `FirstFormatFightTests`, `SaveFileTests`, `SavedRunShapeTests`, `SavedDaysTests`, `OldLayoutTests`, `OldLayoutItemTests`, `HandSaveTests` and `RunMenuModelTests`
+- the search for private data in both saves, and `git check-attr text` with `unset` for both
+- the choice of rows of the plan: 861 files, 278 rows, 53 content rows, no file without a tag
+- `asset-bindings.cjs --check` with 180 bindings
+
+No headless row ran again, because the two commits change only comments in the code of the game. `basic.pure` as a whole did not run again either.
+
+## Checks after the last change of the game
 
 All on the code of `3c68935d`, all passed:
 
@@ -80,7 +94,7 @@ One fault is older than the phase and has a draft in `.local/temp/issues/map-lin
 
 ## Code changed in this part
 
-Round 5 of the review read all commits up to `3e4a9847`. The three from `af793813` to `3c68935d` are its repairs and wait for a review, and so does the first save.
+Round 5 of the review read all commits up to `3e4a9847`, and round 6 read the three from `af793813` to `3c68935d` and the first save. `7a004d8a` only changes comments of the game.
 
 | Commit | Files |
 | --- | --- |

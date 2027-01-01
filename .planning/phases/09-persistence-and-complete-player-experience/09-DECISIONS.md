@@ -1549,3 +1549,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** the manual save of `lan.return`; the dawn save of another row; a run of its own with the steps of `lan.return` and a kept profile folder, which the plan allows when the row leaves no save
 - **Chosen:** the third. A script that is not tracked used the driver of the LAN rows. The host typed other values for all six run settings and the name "Case camp", three guests joined, the host walked to new ground, each guest left and came back once, and the run went on to its first dawn. The game wrote the file, and nobody changed a byte of it. The row `lan.return` passed on the same commit in run `b9994534-3d64-4ade-9f15-a8cbdd5b3f83`
 - **Follow-up:** none
+
+## U-174: A second save of format 1 comes from a fight, and was played by a script
+
+- **Step:** execute 09-22, repairs of round 6, finding R6-03
+- **Kind:** scope
+- **Question or problem:** The first save has 28 empty lists, so a later step can forget a zombie or a squad without a red test. A second save costs the least before the release. No row keeps a save from a fight with the shipped rules: the rows of fights start from test scenes or change the files of the run
+- **Options:** only name the gap in `saves.md`; a save of a row with a test scene; a run of its own with the shipped rules and settings
+- **Chosen:** the third. A script that is not tracked used the driver of the LAN rows, hired people, built, sent a squad to a portal and saved at many moments. The file is save 17 of run `fc7c849f-955a-40dc-a81d-f22932710980` on commit `68c6e5c8`, because it has the fewest empty lists, 7 of 53, and all seven are empty in the first save too. Of the debug requests only `fixture-step` and `fixture-hold` were used. They move and stop the time and change nothing else. Nobody changed a byte of the file. Two earlier runs were tries: the first had 14 empty lists, the second stopped on day 1 because the script left a panel open
+- **Follow-up:** none. After the release the file never changes. The seven lists that stay empty need a test of their own when a step touches them, and `saves.md` says so
