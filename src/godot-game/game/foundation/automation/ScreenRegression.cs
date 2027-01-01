@@ -73,7 +73,7 @@ internal static class ScreenRegression
 
     /// <summary>
     /// The start screens have two weights: each heading is bold, and every other text, field and button is not. The
-    /// reason below the saves has the colour of an error, and a narrow button has the smaller font.
+    /// reason below the saves has the colour of an error.
     /// </summary>
     internal static void StartTexts(Control root, MainThreadGateway gateway)
     {
@@ -96,9 +96,6 @@ internal static class ScreenRegression
 
         Require(value: Warns(line: root.GetNode<Label>(path: "Load/Reason"))
                 && !Warns(line: root.GetNode<Label>(path: "Load/Title")), message: "LOAD_REASON_COLOUR");
-        Require(value: root.GetNode<Button>(path: "Setup/Back").GetThemeFontSize(name: "font_size") == 20
-                && root.GetNode<Button>(path: "Setup/Start").GetThemeFontSize(name: "font_size") == 24,
-                message: "SETUP_BUTTON_SIZE");
     }
 
     /// <summary>
@@ -261,6 +258,8 @@ internal static class ScreenRegression
         Require(value: page is RunMenuPage.Saving || shown.Length > 1, message: "MENU_WITHOUT_BUTTONS_" + where);
         Button? silent = shown.FirstOrDefault(predicate: button => string.IsNullOrWhiteSpace(value: button.Text));
         Require(value: silent is null, message: "MENU_BUTTON_WITHOUT_TEXT_" + where + "_" + silent?.Name);
+        Button? odd = shown.FirstOrDefault(predicate: button => button.GetThemeFontSize(name: "font_size") != 20);
+        Require(value: odd is null, message: "MENU_BUTTON_SIZE_" + where + "_" + odd?.Name);
         Control? owner = root.GetViewport().GuiGetFocusOwner();
         Require(value: owner is not null && owner.IsVisibleInTree(), message: "MENU_FOCUS_OUT_OF_SIGHT_" + where);
         string expected = page switch

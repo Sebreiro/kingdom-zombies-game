@@ -50,6 +50,16 @@ internal static class StartLook
         }
     }
 
+    /// <summary>
+    /// Gives a button the font of its width: 24 px from 200 px on, and 20 px below. <paramref name="width"/> is the
+    /// one of the place, because a longer text makes the button itself wider.
+    /// </summary>
+    internal static void Size(Button button, int width, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        button.AddThemeFontSizeOverride(name: "font_size", fontSize: width < WideButton ? NarrowSize : HeadingSize);
+    }
+
     /// <summary>Fills the main button of a screen. Disabled it looks like every other button.</summary>
     internal static void Fill(Button button, MainThreadGateway gateway)
     {
@@ -169,6 +179,8 @@ internal static class StartLook
     private const int Line = 4;
     private const int ErrorLine = 2;
     private const int HeadingSize = 24;
+    private const int NarrowSize = 20;
+    private const int WideButton = 200;
     private const string Headings = "StartHeading";
 
     /// <summary>

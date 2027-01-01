@@ -116,6 +116,7 @@ internal sealed class LoadingScreen
 
     private const int HalfWidth = 640;
     private const int CancelTop = 440;
+    private const int CancelWidth = 240;
     private const int TextLeft = 320;
     private const int TextWidth = 640;
     private readonly MainThreadGateway _gateway;
@@ -174,9 +175,9 @@ internal sealed class LoadingScreen
     {
         _gateway.RequireThread();
         var button = new Button { Name = "Cancel", Text = _copy.Text(id: "join.cancel") };
-        button.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
+        StartLook.Size(button: button, width: CancelWidth, gateway: _gateway);
         button.Pressed += _cancel;
-        Place(control: button, place: new Rect2(x: 520, y: CancelTop, width: 240, height: 48));
+        Place(control: button, place: new Rect2(x: 520, y: CancelTop, width: CancelWidth, height: 48));
         button.GrowHorizontal = Control.GrowDirection.Both;
         return button;
     }

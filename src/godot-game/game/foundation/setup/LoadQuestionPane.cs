@@ -56,6 +56,7 @@ internal sealed class LoadQuestionPane
     }
 
     private const int Width = 560;
+    private const int AnswerWidth = 248;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
     private readonly Label _title;
@@ -103,9 +104,9 @@ internal sealed class LoadQuestionPane
         var button = new Button
         {
             Name = target.ToString(),
-            CustomMinimumSize = new Vector2(x: 248, y: 48),
+            CustomMinimumSize = new Vector2(x: AnswerWidth, y: 48),
         };
-        button.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
+        StartLook.Size(button: button, width: AnswerWidth, gateway: _gateway);
         button.Pressed += () => click(obj: target);
         button.FocusEntered += () => look(obj: target);
         row.AddChild(node: button);

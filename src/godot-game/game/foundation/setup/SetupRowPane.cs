@@ -152,6 +152,7 @@ internal sealed class SetupRowPane
             AccessibilityName = copy.Format(id: id + "-name", arguments:
                     [CampCopyArgument.Label(name: "name", value: label)]),
         };
+        StartLook.Size(button: button, width: Button, gateway: _gateway);
         button.ButtonDown += () => hold(obj: up);
         button.ButtonUp += () => hold(obj: null);
         Place(control: button, width: Button, height: Button);

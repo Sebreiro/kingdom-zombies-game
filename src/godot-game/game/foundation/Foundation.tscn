@@ -399,6 +399,7 @@ offset_top = 64.0
 offset_right = 1120.0
 offset_bottom = 112.0
 size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 20
 
 [node name="ListHeading" type="Label" parent="Browser"]
 offset_left = 0.0
@@ -472,6 +473,7 @@ disabled = true
 
 [node name="Back" type="Button" parent="Browser/Footer"]
 custom_minimum_size = Vector2(144, 48)
+theme_override_font_sizes/font_size = 20
 
 [node name="Detail" type="Label" parent="Browser"]
 offset_left = 0.0

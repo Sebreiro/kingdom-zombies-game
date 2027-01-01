@@ -221,7 +221,7 @@ internal sealed class LoadScreen
     {
         _tools.Gateway.RequireThread();
         var button = new Button { Name = target.ToString(), Text = _copy.Text(id: text) };
-        button.AddThemeFontSizeOverride(name: "font_size", fontSize: 20);
+        StartLook.Size(button: button, width: width, gateway: _tools.Gateway);
         button.Pressed += () => Visit.Do(action: Visit.Model.Click(target: target, row: 0));
         button.FocusEntered += () => Visit.Model.Look(target: target);
         Place(control: button, place: new Rect2(x: left, y: 648, width: width, height: 48));
