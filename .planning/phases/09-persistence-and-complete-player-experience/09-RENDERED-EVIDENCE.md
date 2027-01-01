@@ -4,9 +4,9 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **No other agent has read these two commits yet, and neither row has a pass in a phase-end run.** So no row ran again after them. The rows that must run after the review stand in "Rows that run again after the review".
+**The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. An independent reader has read both. **Neither row has a pass in a phase-end run.** No row ran again after them. The rows that must run after the review stand in "Rows that run again after the review".
 
-**The fault of the game that was found with the first red row is repaired too** (U-184, `521d83d3` and `72abf3e9`). See "The rows of the list of targets". An independent reader found four more points in it. They are repaired in `50493443` and `cd32f151` (U-185). No other agent has read these two commits yet, and no row with a window has run on any of the four.
+**The fault of the game that was found with the first red row is repaired too** (U-184, `521d83d3` and `72abf3e9`). See "The rows of the list of targets". An independent reader found four more points in it. They are repaired in `50493443` and `cd32f151` (U-185). His second look found three more, repaired in `c38d61c2` and `f02afa29` (U-186). No other agent has read these last two commits yet, and no row with a window has run on any of the six.
 
 The declaration below was committed before the first window.
 
@@ -247,7 +247,7 @@ Both red rows stay failed rows of this pass, also when they pass later.
 | Small points of round 9 in both repairs | Script. The second picture of the refused recall was also taken when the notice itself was wrong. A button of which a scrolled list draws two pixels counted as in view | `c9f8dd67`: the second picture comes only for a late figure, and each named button must be drawn whole with one pixel of slack (U-178) | New samples that the judges must refuse. The stricter judge passed in both sizes in a window |
 | No row failed. Found in the picture `joining` of run `a9d70150` | Script. `write` did not wait until the field shows the text, so a click overtook the last letters of the address | `677a23ba`: `write` waits until the field with the focus shows exactly the text (U-180) | A new test fails without the repair |
 | `campaign.solo.rally` of the full pass | Script. A row of the list of targets moved between the read draw and the click | `4567a5c4`: `takeTarget` clicks again, twice at most, and only when a later draw shows that the row has left the clicked place (U-181). Reader: one finding, a later move could hide an ignored click. Repaired in `cd32f151` | `TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace`, five parts. The first fails without the repair with the message of the row. Two parts check that an ignored click on a row that stands still stays a fault |
-| `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: **open** | The case `runner.process.timeout` failed before and passes now |
+| `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: no finding | The case `runner.process.timeout` failed before and passes now |
 
 These repairs did not change the game. The next one does. No limit, no selection and no row of the catalog changed.
 
@@ -299,11 +299,11 @@ The walks without a window of `persistence.solo.play-on`, `campaign.lan.rally`, 
 
 #### What the reader found
 
-Each point was checked against the code first, and all four are right. Reader of the repairs: **open**.
+Each point was checked against the code first, and all four are right. Reader of the repairs: all four are repaired, with three new points, see "What the second look found".
 
 | Point | What was wrong | Repair |
 | --- | --- | --- |
-| R10-01 | The focus keeps its target only while this target is there. When it goes, the focus passes to another row, and a key on its way down chose that row | `50493443`: no key chooses for 500 ms after that (U-185). A focus that the player moves ends the wait. The record has the new values `Steady` and `RefusedKeys` |
+| R10-01 | The focus keeps its target only while this target is there. When it goes, the focus passes to another row, and a key on its way down chose that row | `50493443`: no key chooses for 500 ms after that (U-185). A focus that the player moves ended the wait at first, and R10-05 changed this. The record has the new values `Steady` and `RefusedKeys` |
 | R10-02 | `takeTarget` took an ignored click for a missed one when any row moved in the next seconds. It also believed the word of the game that something had moved | `cd32f151`: only the draws up to the second one after the click count, and they must show the move. A click that the game refused needs a move less than 500 ms before. A click that it did not refuse needs a move at least 500 ms before and a row that is away from the clicked place |
 | R10-03 | No tracked test failed when the panel stopped asking for the rule | `50493443`: `TargetChoice.Point` takes the point and says what the press asks for. The panel and the tests call it. `cd32f151`: `camp.headless.walls` tries a late click and a late key in the real game |
 | R10-04 | This page named too few rows that click the list | The sentence below is right now |
@@ -326,6 +326,27 @@ Each point was checked against the code first, and all four are right. Reader of
 | Tests of the runner | no report | pass, 108 of 108 |
 
 The 20 rows of `bf5017f0` ran before these two commits.
+
+#### What the second look found
+
+Each point was checked against the code first, and all three are right. Reader of the repairs: **open**.
+
+| Point | What was wrong | Repair |
+| --- | --- | --- |
+| R10-05 | An arrow on its way down was counted from the old rows, but it ended the wait, or no wait had started. So Down, Down, Enter could land on "Send squad" and pay 25 money | `c38d61c2`: each move of the focus makes the keys wait until 500 ms after the last change of the targets (U-186). That is one rule for the arrows and for the focus that passes on by itself |
+| R10-06 | `clickMissed` looked at the whole list and could be asked again later. It excused a refused click on a row that kept its place, and a late refusal when the draws of the move were gone | `f02afa29`: it compares what stands at the clicked point and judges once, in the first draw after the click. A click that the game did not refuse must have met the title or a row that cannot be used |
+| R10-07 | The new helper file `TargetPictures.cs` belonged to no group of tests. The catalog then selects every row of `verification`, also `rules`, `engine` and `state`, and this page did not say so | `c38d61c2`: the helper moved into `TargetSightTests.cs`, which only `basic.pure` runs. The catalog selects the three rows no more for the changes since `677a23ba` |
+
+**Red before, green after.** Six cases of `TargetFocusTests` were red with the rule of U-185. Two others show that a target that flickers does not leave the keys dead. They were green before too and guard the new rule. In `survivors-drivers.test.cjs` three new cases were red with the old `clickMissed`. One of them draws more than 256 pictures after the click.
+
+`camp.headless.walls` passed once more in a copy of the checkout, in 38 s. This is no proof of the row.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| `basic.strict-build` on `f02afa29` | `fc7b07da-4ba0-474b-ad4f-23510d6cafc6` | pass |
+| Six touched test classes on `f02afa29` | no report | pass, 185 of 185 |
+| All tests of the drivers on `f02afa29` | no report | pass, 1,321 of 1,321 |
+| Tests of the runner on `f02afa29` | no report | pass, 108 of 108 |
 
 ### Rows that run again after the review
 
@@ -355,7 +376,9 @@ These are 41 rows with a window, about 27 min, and 31 rows without, about 14 min
 | `persistence.headless.lan.host` | It opens the camp through the list | no | 1 |
 | `verification.docs` | The page of the shared game tests has a new sentence | no | 2 |
 
-Now it is 116 rows: 41 with a window, about 27 min, and 75 without, about 53 min. The rule of the keys (U-185) reaches only rows that open the list, so it adds none.
+Now it is 116 rows: 41 with a window, about 27 min, and 75 without, about 53 min. The rule of the keys (U-185, U-186) reaches only rows that open the list, so it adds none.
+
+`verification.rules`, `verification.engine` and `verification.state` are not in the list. For a short time the catalog selected them, because a new helper file of the tests belonged to no group (R10-07). Its content is now in a test class of `basic.pure`, and no file that the catalog names for the three rows has changed since their pass in the full run `65a68009`.
 
 Not added, because they never open the list: the other rows of `survivors.headless` and `persistence.headless`, `survivors.packaged`, and the rows with a window of `gameplay-checks` and `lan-checks`. The catalog names them for each change of the game. The rows of the hub and of the assets use another scene or no game.
 
