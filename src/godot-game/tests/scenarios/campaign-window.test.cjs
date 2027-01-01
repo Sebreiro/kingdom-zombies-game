@@ -1288,7 +1288,8 @@ test('ContestedSend_TwoPlayers_PressInAFixedOrder', async t => {
 // A guest who walks away from the rally. His window shows nothing new while the road is held. `status` is the answer of
 // the host, and `stays` keeps the guest at his place.
 test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
-  const visit = async ({status = 'OutOfReach', stays = false, blind = false} = {}) => {
+  const late = 'campaign-lan-rally-notice changed before its image';
+  const visit = async ({status = 'OutOfReach', stays = false, blind = false, pictures = []} = {}) => {
     const world = {held: false, x: -17_500, walks: false, asked: false, calls: []};
     const sees = role => role === 'host' || !world.held;
     const draw = ({role}) => {
@@ -1321,6 +1322,8 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
       './campaign-solo.cjs': {helpers: {...driver.helpers, after: until, takesKey: now => now.controls.length > 0,
         refusedInSlot: () => null, shot: async (state, peer) => {
           world.calls.push('picture');
+          const fault = pictures.shift();
+          if (fault) throw new Error(fault);
           return {draw: draw(peer)};
         }}}});
     const road = {hold() { world.held = true; world.calls.push('hold'); }, release() {
@@ -1339,6 +1342,13 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
     assert.deepEqual(world.calls.map(call => call.replace(/ at .*/, '')), ['hold', 'walk', 'stand', 'E', 'release', 'picture']);
     assert(place > -16_500 && Number(world.calls[3].slice(5)) > -16_500);
     assert.deepEqual([heldMs, status], [700, 'OutOfReach']);
+  });
+  await t.test('a figure that comes one draw too late costs one more picture, and no more', async () => {
+    const {world, status} = await visit({pictures: [late]});
+    assert.deepEqual([world.calls.filter(call => call === 'picture').length, status], [2, 'OutOfReach']);
+    await assert.rejects(visit({pictures: [late, late]}), /changed before its image/);
+    const [gone, second] = ['RENDERED_DEADLINE the notice', 'a second picture'];
+    await assert.rejects(visit({pictures: [gone, second]}), /RENDERED_DEADLINE the notice/);
   });
   await t.test('a guest who does not move', () => assert.rejects(visit({stays: true}), /the guest leaves the rally/));
   await t.test('a request that does not go', () => assert.rejects(visit({blind: true}), /is on its way/));

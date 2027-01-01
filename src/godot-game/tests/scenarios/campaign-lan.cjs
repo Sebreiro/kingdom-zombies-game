@@ -353,8 +353,14 @@ async function refusedAway(state, host, guest, road) {
       'the request of the guest is on its way', 0);
   } finally { heldMs = road.release(); }
   // The figures of the guest are late after the held messages. Only the notice counts here, and it shows for two seconds.
-  const picture = await shot(state, guest, 'campaign-lan-rally-notice', (row, draw) =>
+  // All held messages come at once, so a warrior at the edge of the view can get his figure one draw too late for the
+  // picture. The notice still shows then, and the same picture is taken once more.
+  const notice = () => shot(state, guest, 'campaign-lan-rally-notice', (row, draw) =>
     window.refusedInSlot(draw, OutOfReach), asked.drawFrame, Infinity);
+  const picture = await notice().catch(error => {
+    if (!/changed before its image/.test(error.message)) throw error;
+    return notice();
+  });
   const {status} = (await asked.answer).runAction;
   if (status !== 'OutOfReach') throw new Error('CAMPAIGN_CONTEST guest ' + status);
   requireRule('refusedInSlot', window.refusedInSlot(picture.draw, OutOfReach));
