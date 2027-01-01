@@ -652,7 +652,7 @@ public sealed class SaveFileTests
 
     private static byte[] Bytes(JsonNode json)
     {
-        return Encoding.UTF8.GetBytes(s: json.ToJsonString());
+        return JsonSerializer.SerializeToUtf8Bytes(value: json);
     }
 
     private static JsonObject Shown(byte[] file)

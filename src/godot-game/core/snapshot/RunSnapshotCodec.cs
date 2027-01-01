@@ -38,7 +38,7 @@ internal static class RunSnapshotCodec
     /// </summary>
     internal static RunSnapshotDocument Parse(JsonElement root)
     {
-        ValidateArrayEntries(element: root);
+        ValidateArrayEntries(element: root, kind: root.ValueKind);
         RunSnapshotDocument document = root.Deserialize<RunSnapshotDocument>(options: _options)
                 ?? throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
         if (document.Version != Version || document.Elapsed < 0)
@@ -60,6 +60,12 @@ internal static class RunSnapshotCodec
         }
 
         RunSnapshotDocument document = Parse(root: json.RootElement);
+        return (document, Restore(document: document, definitions: definitions));
+    }
+
+    /// <summary>Makes the run of rows that <see cref="Parse"/> has read, and judges every value of them.</summary>
+    internal static RunPublication Restore(RunSnapshotDocument document, RunDefinitions definitions)
+    {
         RunWorld world = SnapshotWorldRecords.Restore(row: document.World);
         world.Validate();
         RunPopulation population = SnapshotPopulationRecords.Restore(row: document.Population);
@@ -82,7 +88,7 @@ internal static class RunSnapshotCodec
                 camp: RunCamp.Restore(data: document.Camp),
                 campaign: RestoreCampaign(document: document));
         ValidateRun(root: root, document: document);
-        return (document, root);
+        return root;
     }
 
     internal static RunSnapshotDocument Capture(RunPublication root, SnapshotIntentData[] intents,
@@ -129,21 +135,31 @@ internal static class RunSnapshotCodec
         return RunCampaign.Restore(data: document.Campaign);
     }
 
-    private static void ValidateArrayEntries(JsonElement element)
+    /// <summary>Refuses a null in any list. The caller knows the kind of the element already.</summary>
+    private static void ValidateArrayEntries(JsonElement element, JsonValueKind kind)
     {
-        if (element.ValueKind == JsonValueKind.Object)
+        if (kind == JsonValueKind.Object)
         {
             foreach (JsonProperty property in element.EnumerateObject())
             {
-                ValidateArrayEntries(element: property.Value);
+                JsonElement value = property.Value;
+                JsonValueKind inner = value.ValueKind;
+                if (inner is JsonValueKind.Object or JsonValueKind.Array)
+                {
+                    ValidateArrayEntries(element: value, kind: inner);
+                }
             }
         }
-        else if (element.ValueKind == JsonValueKind.Array)
+        else if (kind == JsonValueKind.Array)
         {
             foreach (JsonElement entry in element.EnumerateArray())
             {
-                Require(valid: entry.ValueKind != JsonValueKind.Null, problem: "NULL_RECORD");
-                ValidateArrayEntries(element: entry);
+                JsonValueKind inner = entry.ValueKind;
+                Require(valid: inner != JsonValueKind.Null, problem: "NULL_RECORD");
+                if (inner is JsonValueKind.Object or JsonValueKind.Array)
+                {
+                    ValidateArrayEntries(element: entry, kind: inner);
+                }
             }
         }
     }

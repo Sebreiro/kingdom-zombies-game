@@ -93,8 +93,7 @@ public static class SaveContainer
             var run = SavedRun.FromBody(json: header.Format == Format
                     ? body.GetBuffer().AsMemory(start: 0, length: header.BodyLimit)
                     : Converted(conversions: steps, format: header.Format, body: body.ToArray()));
-            _ = RunSnapshotCodec.Decode(data: RunSnapshotCodec.Encode(document: run.Run),
-                    definitions: run.Documents.Definitions);
+            _ = RunSnapshotCodec.Restore(document: run.Run, definitions: run.Documents.Definitions);
             return run;
         }
         catch (Exception error) when (error is InvalidDataException || SavedRun.IsRefusal(error: error))
