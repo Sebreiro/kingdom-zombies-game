@@ -39,8 +39,8 @@ public sealed class ConfigurationTextTests
         var ends = entries.GroupBy(keySelector: Star, comparer: StringComparer.Ordinal).SelectMany(selector: rows =>
                 new[] { Path(entry: rows.First()), Path(entry: rows.Last()) }).ToHashSet(
                         comparer: StringComparer.Ordinal);
-        string[] wrong = [.. entries.Select(selector: entry => (path: Path(entry: entry), fault: Fault(file: file,
-                json: json, entry: entry, others: ends.Contains(item: Path(entry: entry))
+        string[] wrong = [.. entries.AsParallel().AsOrdered().Select(selector: entry => (path: Path(entry: entry),
+                fault: Fault(file: file, json: json, entry: entry, others: ends.Contains(item: Path(entry: entry))
                         ? Candidates(shipped: known[key: Star(entry: entry)]) : [])))
                 .Where(predicate: row => row.fault.Length > 0).Select(selector: row => row.path + ": " + row.fault)];
         wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));

@@ -210,7 +210,8 @@ public sealed class CampWorkPlacesTests
     public void EveryStepOfTheGame_GivesEverybodyRoom(int[] steps)
     {
         string[] crew = [Second, Third, Fourth];
-        for (int start = 21_500; start < 22_000; start += 70)
+        int[] starts = [.. Enumerable.Range(start: 0, count: 8).Select(selector: turn => 21_500 + (turn * 70))];
+        starts.AsParallel().ForAll(action: start =>
         {
             FoundationSession session = Site(ids: crew, x: start);
             decimal[] before = Positions(session: session, ids: crew);
@@ -228,7 +229,7 @@ public sealed class CampWorkPlacesTests
             still.ShouldBeGreaterThan(expected: 3, customMessage: "at rest from " + start);
             decimal[] row = [.. before.Order()];
             row.Zip(second: row.Skip(count: 1)).ShouldAllBe(elementPredicate: pair => pair.Second - pair.First >= 500);
-        }
+        });
     }
 
     /// <summary>

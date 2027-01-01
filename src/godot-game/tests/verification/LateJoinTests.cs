@@ -251,7 +251,7 @@ public sealed class LateJoinTests
     [InlineData(3, 2)]
     public void Phase09_E032_TwoJoinsInOneMoment_GetTwoSurvivors(int first, int second)
     {
-        for (int run = 0; run < 50; run++)
+        ParallelEnumerable.Range(start: 0, count: 50).ForAll(action: _ =>
         {
             SurvivorsPublicationTests.Room room = LateJoinBench.Meet(living: 3, senders: [first, second]);
             FoundationSession session = room.Host.Session.ShouldNotBeNull();
@@ -268,7 +268,7 @@ public sealed class LateJoinTests
                     expected: [("host", "survivor-01"), ("guest" + first, "survivor-02")]);
             session.Publication.Succession.Waiting.ShouldHaveSingleItem().BindingId.ShouldBe(
                     expected: room.Guest(sender: second).BindingId);
-        }
+        });
     }
 
     /// <summary>

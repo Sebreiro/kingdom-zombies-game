@@ -48,18 +48,13 @@ public sealed class CampaignTableExtremesTests
                 field.StartsWith(value: part, comparisonType: StringComparison.Ordinal) && !Row(field: field))];
         fields.ShouldNotBeEmpty();
         Dictionary<string, FieldLimit> limits = Documented(path: path);
-        List<string> idle = [];
-        foreach (string field in fields)
+        (string field, decimal value)[] cases = [.. fields.SelectMany(selector: field => new[]
         {
-            foreach (decimal value in new[] { limits[key: field].Lowest, limits[key: field].Highest })
-            {
-                if (!Plays(path: path, field: field, value: value))
-                {
-                    idle.Add(item: FormattableString.Invariant(formattable: $"{field} {value}"));
-                }
-            }
-        }
-
+            (field, limits[key: field].Lowest), (field, limits[key: field].Highest),
+        })];
+        string[] idle = [.. cases.AsParallel().AsOrdered().Where(predicate: row => !Plays(path: path,
+                field: row.field, value: row.value)).Select(selector: row => FormattableString.Invariant(
+                        formattable: $"{row.field} {row.value}"))];
         idle.ShouldBeEmpty();
     }
 

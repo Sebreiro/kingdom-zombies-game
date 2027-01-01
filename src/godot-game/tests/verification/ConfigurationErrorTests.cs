@@ -322,40 +322,41 @@ public sealed class ConfigurationErrorTests
         return path[Folder.Length..];
     }
 
+    /// <summary>Loads the file with each wrong value. Each load stands alone, so they run beside each other.</summary>
     private static (int refused, int loaded, ImmutableArray<string> wrong, ImmutableSortedSet<string> apart) Sweep(
             string path)
     {
         string json = Shipped(path: path);
-        int refused = 0;
-        int loaded = 0;
-        ImmutableArray<string>.Builder wrong = ImmutableArray.CreateBuilder<string>();
-        ImmutableSortedSet<string>.Builder apart = ImmutableSortedSet.CreateBuilder<string>(
-                comparer: StringComparer.Ordinal);
-        foreach (string field in ConfigurationMutation.Fields(json: json))
-        {
-            foreach (string? raw in Values(value: ConfigurationMutation.At(json: json, path: field)))
-            {
-                string changed = raw is null ? ConfigurationMutation.Without(json: json, path: field)
-                        : ConfigurationMutation.With(json: json, path: field, raw: raw);
-                if (Refusal(path: path, json: changed) is not { } error)
-                {
-                    loaded++;
-                    continue;
-                }
+        (bool refused, string? wrong, string? apart)[] results = [.. ConfigurationMutation.Fields(json: json)
+                .SelectMany(selector: field => Values(value: ConfigurationMutation.At(json: json, path: field)).Select(
+                        selector: raw => (field, raw))).ToArray().AsParallel().AsOrdered().Select(selector: row =>
+                                Judged(path: path, json: json, field: row.field, raw: row.raw))];
+        int refused = results.Count(predicate: result => result.refused);
+        return (refused, results.Length - refused, [.. results.Select(selector: result => result.wrong)
+                .OfType<string>()], results.Select(selector: result => result.apart).OfType<string>()
+                        .ToImmutableSortedSet(comparer: StringComparer.Ordinal));
+    }
 
-                refused++;
-                if (Defect(path: path, json: changed, error: error) is { } defect)
-                {
-                    wrong.Add(item: field + " = " + (raw ?? "nothing") + ": " + defect);
-                }
-                else if (Elsewhere(path: path, field: field, error: error) is { } named)
-                {
-                    _ = apart.Add(item: field + " -> " + named);
-                }
-            }
+    /// <summary>
+    /// Loads the file with one wrong value. A refusal can have a defect, or it can name another place than the field.
+    /// </summary>
+    private static (bool refused, string? wrong, string? apart) Judged(string path, string json, string field,
+            string? raw)
+    {
+        string changed = raw is null ? ConfigurationMutation.Without(json: json, path: field)
+                : ConfigurationMutation.With(json: json, path: field, raw: raw);
+        if (Refusal(path: path, json: changed) is not { } error)
+        {
+            return (false, null, null);
         }
 
-        return (refused, loaded, wrong.ToImmutable(), apart.ToImmutable());
+        if (Defect(path: path, json: changed, error: error) is { } defect)
+        {
+            return (true, field + " = " + (raw ?? "nothing") + ": " + defect, null);
+        }
+
+        return (true, null, Elsewhere(path: path, field: field, error: error) is { } named ? field + " -> " + named
+                : null);
     }
 
     /// <summary>Gets the wrong values for a field, written as JSON. Null stands for a missing field.</summary>

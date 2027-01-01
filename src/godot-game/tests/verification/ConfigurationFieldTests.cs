@@ -96,9 +96,11 @@ public sealed class ConfigurationFieldTests
         Collect(node: Node(json: json), path: "", values: values);
         var entries = Entries(file: file).ToDictionary(keySelector: entry => Text(entry: entry, name: "path"),
                 comparer: StringComparer.Ordinal);
-        string[] wrong = [.. values.Where(predicate: pair => pair.Value?.GetValueKind() is JsonValueKind.Number)
-                .Select(selector: pair => WrongRange(entry: entries[key: pair.Key], path: pair.Key,
-                        range: ConfigurationRange.Measure(file: file, json: json, path: pair.Key)))
+        string[] numbers = [.. values.Where(predicate: pair => pair.Value?.GetValueKind() is JsonValueKind.Number)
+                .Select(selector: pair => pair.Key)];
+        string[] wrong = [.. numbers.AsParallel().AsOrdered()
+                .Select(selector: path => WrongRange(entry: entries[key: path], path: path,
+                        range: ConfigurationRange.Measure(file: file, json: json, path: path)))
                 .Where(predicate: line => line.Length > 0)];
         wrong.ShouldBeEmpty(customMessage: string.Join(separator: '\n', values: wrong));
     }
