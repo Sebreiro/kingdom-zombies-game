@@ -159,9 +159,14 @@ internal sealed class SaveFolder
         }
     }
 
+    /// <summary>
+    /// Gets whether a link stands at a place. A file does not exist for the system where a folder or a link to one
+    /// stands, and the other way round, so the place is asked as both.
+    /// </summary>
     internal static bool IsLink(FileSystemInfo place)
     {
-        return place.Exists && place.Attributes.HasFlag(flag: FileAttributes.ReparsePoint);
+        return new FileSystemInfo[] { new FileInfo(fileName: place.FullName), new DirectoryInfo(path: place.FullName) }
+                .Any(predicate: kind => kind.Exists && kind.Attributes.HasFlag(flag: FileAttributes.ReparsePoint));
     }
 
     private const string Ending = ".kzsave";

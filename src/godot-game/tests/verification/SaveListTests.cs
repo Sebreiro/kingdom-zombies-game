@@ -270,7 +270,8 @@ public sealed class SaveListTests : IDisposable
     /// <summary>
     /// A link with the name of a save is not followed. Only its number counts, because the name is taken. A link to a
     /// folder is always tried. A link to a file is tried where the system lets the user make one: Windows needs a right
-    /// for it.
+    /// for it. Each link is known by its path alone. Linux removes a link to a folder like a file, so only this check
+    /// keeps it there.
     /// </summary>
     [Fact]
     public void List_LinkWithTheNameOfASave_IsNotSeen()
@@ -283,6 +284,18 @@ public sealed class SaveListTests : IDisposable
                 kind: SaveKind.Manual, savedAt: 1, name: "Elsewhere"));
         Link(path: PathOf(sequence: 2), target: folder);
         int last = LinkFile(path: PathOf(sequence: 3), target: target) ? 3 : 2;
+        foreach (string place in new[] { PathOf(sequence: 2), PathOf(sequence: last) })
+        {
+            SaveFolder.IsLink(place: new FileInfo(fileName: place)).ShouldBeTrue();
+            SaveFolder.IsLink(place: new DirectoryInfo(path: place)).ShouldBeTrue();
+        }
+
+        foreach (string place in new[] { PathOf(sequence: 1), folder, PathOf(sequence: 4) })
+        {
+            SaveFolder.IsLink(place: new FileInfo(fileName: place)).ShouldBeFalse();
+            SaveFolder.IsLink(place: new DirectoryInfo(path: place)).ShouldBeFalse();
+        }
+
         SaveEntry save = Store().List().Runs.ShouldHaveSingleItem().Saves.ShouldHaveSingleItem();
         save.Sequence.ShouldBe(expected: 1);
         for (int sequence = 2; sequence <= last; sequence++)
