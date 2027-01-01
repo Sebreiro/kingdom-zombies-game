@@ -25,7 +25,8 @@ internal sealed class NoticeLedger
 
     /// <summary>
     /// Opens a notice. The result of a save takes the row of the save that ran: a good one once that row was readable,
-    /// a failure at once, also in the place of an older failure. <paramref name="brief"/> is the short text of a failed
+    /// a failure at once. A failure takes every older result of a save away, good or bad, so no "Saved" stands below
+    /// "Not saved". A good result only takes the same one away. <paramref name="brief"/> is the short text of a failed
     /// save, and for a notice about a player the name that may be cut. A silent host and a world that stands still have
     /// one row, however often it is asked for.
     /// </summary>
@@ -39,6 +40,17 @@ internal sealed class NoticeLedger
 
         NoticeEntry? running = kind is NoticeKind.Saved or NoticeKind.SaveFailed ? _entries.FirstOrDefault(
                 predicate: entry => entry is { Kind: NoticeKind.Saving, Next: null }) : null;
+        if (kind is NoticeKind.SaveFailed)
+        {
+            Forget();
+            Remove(kind: kind);
+        }
+        else if (kind is NoticeKind.Saved)
+        {
+            _entries.RemoveAll(match: entry => StringComparer.Ordinal.Equals(x: text,
+                    y: entry.Kind == kind ? entry.Text : entry.Next?.Text));
+        }
+
         long ready = kind is NoticeKind.Saved && running is not null ? running.From + SavingLeast : now;
         var added = new NoticeEntry
         {
@@ -53,7 +65,6 @@ internal sealed class NoticeLedger
             return;
         }
 
-        _entries.RemoveAll(match: entry => entry == running || kind is NoticeKind.SaveFailed && entry.Kind == kind);
         _entries.Add(item: added);
     }
 
@@ -61,6 +72,13 @@ internal sealed class NoticeLedger
     internal void Remove(NoticeKind kind)
     {
         _entries.RemoveAll(match: entry => entry.Kind == kind);
+    }
+
+    /// <summary>Closes the save that runs and every good result, also one that waits for its turn.</summary>
+    internal void Forget()
+    {
+        Remove(kind: NoticeKind.Saving);
+        Remove(kind: NoticeKind.Saved);
     }
 
     /// <summary>Closes the failed save.</summary>

@@ -27,8 +27,9 @@ internal sealed class SaveNotices
     /// <summary>
     /// Follows the saves once per frame, right after the service moved on. <paramref name="ended"/> has every result,
     /// also when the next save already runs, so it comes first. <paramref name="report"/> tells only that a save runs.
-    /// The page of an exit save tells its own result. <paramref name="menu"/> is the shown page of the run menu, or
-    /// null while it is closed: a failure that its line showed goes away with the menu.
+    /// The page of an exit save tells its own result, so no older good result stands beside it.
+    /// <paramref name="menu"/> is the shown page of the run menu, or null while it is closed: a failure that its line
+    /// showed goes away with the menu.
     /// </summary>
     internal void Follow(SaveReport report, SaveReport? ended, RunMenuPage? menu, long now)
     {
@@ -47,6 +48,11 @@ internal sealed class SaveNotices
         else
         {
             _running = false;
+        }
+
+        if (report is { Kind: SaveKind.Exit, Stage: not SaveStage.Idle })
+        {
+            _ledger.Forget();
         }
 
         if (menu is null)

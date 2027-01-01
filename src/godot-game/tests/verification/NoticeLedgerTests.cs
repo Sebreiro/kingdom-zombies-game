@@ -29,7 +29,8 @@ public sealed class NoticeLedgerTests
         ledger.Add(kind: NoticeKind.Lost, text: "Ann lost", now: 600);
         ledger.Add(kind: NoticeKind.Lost, text: "Eve lost", now: 600);
         Texts(rows: ledger.Show(place: NoticePlace.LowerBand, width: 5000, now: 600)).ShouldBe(expected: ["Ann lost",
-            "Eve lost", "Silent", "Failed", "Saved 1", "Bob joined", "Cat joined", "Dan left"]);
+            "Eve lost", "Silent", "Failed", "Bob joined", "Cat joined", "Dan left"]);
+        ledger.Add(kind: NoticeKind.Saved, text: "Saved 1", now: 600);
         ledger.Add(kind: NoticeKind.Saving, text: "Saving 3", now: 600);
         Texts(rows: ledger.Show(place: NoticePlace.LowerBand, width: 5000, now: 600)).Skip(count: 4).Take(count: 2)
                 .ShouldBe(expected: ["Saved 1", "Saving 3"]);
@@ -350,6 +351,46 @@ public sealed class NoticeLedgerTests
         All(hosting: hosting).Show(place: NoticePlace.Hidden, width: 0, now: 600).ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// A failure takes every older result of a save away at once, also one that still waited for its turn. A player
+    /// must not read "Saved" below "Not saved". What comes after the failure stands beside it.
+    /// </summary>
+    [Fact]
+    public void SaveFailed_OlderResults_GoAtOnce()
+    {
+        NoticeLedger ledger = Ledger();
+        ledger.Add(kind: NoticeKind.Saved, text: "Autosaved", now: 0);
+        ledger.Add(kind: NoticeKind.Saving, text: "Saving", now: 10);
+        ledger.Add(kind: NoticeKind.Saved, text: "Saved", now: 20);
+        ledger.Add(kind: NoticeKind.Saving, text: "Saving", now: 30);
+        ledger.Add(kind: NoticeKind.Joined, text: "Bob joined", now: 30);
+        ledger.Add(kind: NoticeKind.SaveFailed, text: Failed, now: 40, brief: Brief);
+        foreach (long now in new long[] { 40, 510, 2000 })
+        {
+            Kinds(rows: Stack(ledger: ledger, now: now)).ShouldBe(expected: [NoticeKind.SaveFailed,
+                NoticeKind.Joined]);
+        }
+
+        ledger.Add(kind: NoticeKind.Saved, text: "Autosaved", now: 2000);
+        Kinds(rows: Stack(ledger: ledger, now: 2000)).ShouldBe(expected: [NoticeKind.SaveFailed, NoticeKind.Saved,
+            NoticeKind.Joined]);
+    }
+
+    /// <summary>The same good result stands once. Another one, of an autosave, stands beside it.</summary>
+    [Fact]
+    public void Saved_TheSameTwice_StandsOnce()
+    {
+        NoticeLedger ledger = Ledger();
+        ledger.Add(kind: NoticeKind.Saved, text: "Saved", now: 0);
+        ledger.Add(kind: NoticeKind.Saving, text: "Saving", now: 1000);
+        ledger.Add(kind: NoticeKind.Saved, text: "Saved", now: 1100);
+        Kinds(rows: Stack(ledger: ledger, now: 1100)).ShouldBe(expected: [NoticeKind.Saving]);
+        ledger.Add(kind: NoticeKind.Saved, text: "Autosaved", now: 1600);
+        Texts(rows: Stack(ledger: ledger, now: 1600)).ShouldBe(expected: ["Saved", "Autosaved"]);
+        Texts(rows: Stack(ledger: ledger, now: 4499)).ShouldBe(expected: ["Saved", "Autosaved"]);
+        Texts(rows: Stack(ledger: ledger, now: 4500)).ShouldBe(expected: ["Autosaved"]);
+    }
+
     private const string Failed = "Autosave failed: The disk is full.";
     private const string Brief = "Autosave failed";
     private const string Silent = "The host does not answer. Waiting\u2026";
@@ -378,10 +419,9 @@ public sealed class NoticeLedgerTests
         NoticeLedger ledger = Ledger();
         ledger.Add(kind: NoticeKind.Joined, text: "Bob joined", now: 0, brief: "Bob");
         ledger.Add(kind: NoticeKind.Left, text: "Cat left", now: 0, brief: "Cat");
+        ledger.Add(kind: NoticeKind.SaveFailed, text: Failed, now: 0, brief: Brief);
         ledger.Add(kind: NoticeKind.Saving, text: "Saving\u2026", now: 0);
         ledger.Add(kind: NoticeKind.Saved, text: "Autosaved", now: 600);
-        ledger.Add(kind: NoticeKind.Saving, text: "Saving\u2026", now: 600);
-        ledger.Add(kind: NoticeKind.SaveFailed, text: Failed, now: 600, brief: Brief);
         ledger.Add(kind: NoticeKind.Saving, text: "Saving\u2026", now: 600);
         ledger.Add(kind: hosting ? NoticeKind.WorldStopped : NoticeKind.HostSilent, text: hosting ? Stopped : Silent,
                 now: 600);

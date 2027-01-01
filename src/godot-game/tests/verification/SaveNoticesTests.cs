@@ -198,6 +198,54 @@ public sealed class SaveNoticesTests
     }
 
     /// <summary>
+    /// A player saves and leaves at once. While the exit save runs and after it failed, no older "Saved" stands beside
+    /// the page that says "The run was not saved". A failure from before stays, because only the player dismisses it.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ExitSave_AfterAnotherSave_TakesItsNoticeAway(bool waits)
+    {
+        using var board = new Board();
+        board.Fail(kind: SaveKind.Dawn);
+        board.Bench.Save().ShouldBe(expected: SaveAnswer.Started);
+        board.Frames(count: 6);
+        if (!waits)
+        {
+            board.Settle();
+            board.Texts().ShouldBe(expected: ["Autosave failed: " + Reason, "Saved"]);
+        }
+
+        board.Bench.Save(kind: SaveKind.Exit).ShouldBe(expected: waits ? SaveAnswer.Waiting : SaveAnswer.Started);
+        board.Frame();
+        if (waits)
+        {
+            board.Settle();
+        }
+
+        board.Bench.Service.Report.Kind.ShouldBe(expected: SaveKind.Exit);
+        board.Texts().ShouldBe(expected: ["Autosave failed: " + Reason]);
+        board.Bench.Fail(error: new IOException(message: "injected"));
+        board.Settle();
+        board.Bench.Service.Report.Stage.ShouldBe(expected: SaveStage.Failed);
+        board.Texts().ShouldBe(expected: ["Autosave failed: " + Reason]);
+    }
+
+    /// <summary>A save that fails right after a good one leaves only the failure, in the same frame.</summary>
+    [Theory]
+    [InlineData(SaveKind.Manual, SaveKind.Dawn, "Autosave failed: ")]
+    [InlineData(SaveKind.Dawn, SaveKind.Manual, "Not saved: ")]
+    [InlineData(SaveKind.Manual, SaveKind.Manual, "Not saved: ")]
+    public void Failure_AfterAGoodSave_StandsAlone(object good, object bad, string text)
+    {
+        using var board = new Board();
+        board.Succeed(kind: (SaveKind)good);
+        board.Texts().ShouldHaveSingleItem();
+        board.Fail(kind: (SaveKind)bad);
+        board.Texts().ShouldBe(expected: [text + Reason]);
+    }
+
+    /// <summary>
     /// The end of a run clears everything. The next run starts with an empty ledger, and its menu tells nothing of the
     /// run before.
     /// </summary>
