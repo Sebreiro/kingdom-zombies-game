@@ -1698,3 +1698,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - The stand-in game and two comments: a test of the drivers, which is in no row, and comments in two scripts that do not change what they do
 - **Runs again:** `basic.strict-build`, `basic.repository`, `basic.pure` and `camp.headless.walls`, and the 41 rows with a window, which have not run since the repairs at all
 - **Follow-up:** the end of task 4. A later change is judged in the same way and not by this entry
+
+## U-190: The rows that only the full pass ran keep their pass by content
+
+- **Step:** execute 09-23, task 5
+- **Kind:** test
+- **Question or problem:** 59 rows have their newest pass from the full pass on `5e590908`. The list of targets was repaired after it, and by its paths the catalog names these rows for each change of the game. U-189 speaks only about the 75 rows that ran on `db84866d`
+- **Options:** run the 59 rows again, about 56 minutes, 37 of the rows in a window; count the old pass without a word; keep it and say so
+- **Chosen:** the third. The game changed only in the list of targets. In the logs of the full pass this list was never open in these rows. Two things back that up: the drivers of `gameplay-checks` and of the hub rows do not press the key that opens it, and all 11 rows of `persistence.headless` passed again after the first repair of the list. With a closed list four new values in the record of a draw are the only difference. [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) lists the 59 rows and calls each such pass "holds only by content"
+- **Follow-up:** none. Who wants a run for each row on the last commit starts the full pass again, see "How to reproduce" there

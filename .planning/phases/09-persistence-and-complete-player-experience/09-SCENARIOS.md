@@ -330,7 +330,7 @@ The plan that turns a row on writes its measured seconds here. The allowance of 
 
 ### Rows in a window
 
-These limits are the start values of the plan. No row has run in a window yet. Runs without a window and with injected input needed the times in the third column. They are no evidence, and in a window each click and each picture costs more. After the first pass in a window each limit becomes at least 1.4 times the slowest pass.
+These limits are the start values of the plan. Runs without a window and with injected input needed the times in the third column. They are no evidence. All seven rows have passed in a window since, see [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). The slowest one with a report of its own needed 105.3 s with the start and the end of its group. So each limit is more than 1.4 times the slowest pass, and none of them changed.
 
 | Row | Allowance in s | Dry run in s |
 | --- | --- | --- |

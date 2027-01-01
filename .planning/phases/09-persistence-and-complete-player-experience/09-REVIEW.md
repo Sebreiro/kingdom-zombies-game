@@ -6183,10 +6183,10 @@ Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is r
 
 | Point | What is known | Who |
 | --- | --- | --- |
-| Rows that run again | The full pass `65a68009` on `5e590908` passed 276 of 278 rows. After its repairs 116 rows run again, and 74 of them have passed. `basic.pure` and the 41 rows with a window have no pass yet. Each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | 09-23 |
+| Rows that run again | The full pass `65a68009` on `5e590908` passed 276 of 278 rows. After its repairs 116 rows ran again, and each of them has passed, also `basic.pure` and the 41 rows with a window. 127 rows have an older pass that holds only by content (U-189, U-190). Each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | Closed |
 | Older runs | Answered by the full pass. It ran all 278 rows on one commit, also `basic.headless`, `survivors.packaged` and the 53 content rows | Closed |
 | The tree of the older headless runs | Answered by the full pass, whose tree was clean. The runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` on `1be4e00b` had a tree that was not clean, and the full pass ran each of their rows again | Closed |
-| Second look at the pictures | The executors looked at each picture with a row. No second look stands on this page yet | Orchestrator, Task 1 of 09-23 |
+| Second look at the pictures | The executors looked at each picture with a row. In 09-23 an agent opened all pictures of the persistence rows with a window, which show most of the same screens, and found no new fault. A second look at the 347 pictures themselves does not stand on this page | Creator |
 | Kept saves | A step that changes a value outside of the pinned ones stays green. `saves.md` gives this to the test of the step | The author of the first step |
 | Accepted limits | A disk that hangs (U-144), one program that fills a host (U-145), an ended session in the list for 3.5 s (U-146), a lost goodbye (U-147), a second click that a key takes (U-163) | Accepted |
 | Older fault | The line of a later player goes over the markers of others on the map. It comes from phase 8 and is issue 65, which is open | Not part of this phase |

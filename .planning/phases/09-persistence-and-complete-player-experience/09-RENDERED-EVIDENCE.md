@@ -4,16 +4,13 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **Neither row has a pass in a phase-end run.**
+**Each of the 278 rows of the phase has a pass as its newest result. The full pass itself failed: it was 276 of 278.** It ran once. The red rows were `campaign.solo.rally` and `verification.runner`. Both causes lay in the tests, both are repaired (`4567a5c4`, `73d61a53`), and both rows have passed since.
 
-**The fault of the game that was found with the first red row is repaired too** (U-184 to U-186). See "The rows of the list of targets". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). Its seven findings are repaired, and the change is clean on `f805504b`. **The last small repair was for the wheel (U-187). The reader has read it too, in the fourth look, and has no finding.** See "The wheel".
+**Not all passes are on the last commit.** 45 rows passed on `a0aaea21`, also all 41 that the repairs made run again in a window. 127 rows have an older pass that **holds only by content**: by its paths the catalog names them for a later change, and this page gives the reason why the change cannot reach them. See "Is there a pass for each row?".
 
-**After these repairs 116 rows run again, and 74 of them have passed**, also `verification.runner`. See "Runs after the review". **These have no pass yet:**
+**The fault of the game that was found with the first red row is repaired too** (U-184 to U-187). See "The rows of the list of targets" and "The wheel". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). The last look is clean on `f805504b`, and only `.planning/` changed after it.
 
-- `basic.pure`. It failed twice: once at a test name that was too long, which is repaired, and once at its time limit, after 3,695 of 6,126 tests (U-188).
-- The 41 rows with a window, also `campaign.solo.rally`. None of them has run since the repairs.
-
-**Three rows that have passed run once more after the repair of the wheel:** `basic.strict-build`, `basic.repository` and `camp.headless.walls` (U-189).
+**What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
 The declaration below was committed before the first window.
 
@@ -246,6 +243,69 @@ Both red rows stay failed rows of this pass, also when they pass later.
 - It is no load. Alone on the same commit, on an idle PC, it failed in the same way (run `e6546de7-607d-446b-855c-e2318c4d8302` in `.local/runs/verification`).
 - The test is older than this phase. It passed in phase 8, whose checkout had a shorter path.
 
+### The last runs, 2027-01-01
+
+All runs after the full pass that count, in the order of time. Each had a clean tree that did not change. The lines are in the form that the check of task 4 reads.
+
+Repair pass: invocation 57b2db3a-2298-4fe7-b439-0d44255c9eb7, revision db84866d04f45f402a5f08ad894832cb1a9bffa8.
+
+Repair pass: invocation b23317bc-7e24-42b4-a02b-20ee2d159b82, revision e11b9d9fc641c9d347d262dddaa9c1aa45e94a26.
+
+Repair pass: invocation 4a383ee5-2266-4ed0-9319-898d44ac6f31, revision a0aaea21ee9c227314e2e01ec4e512277e9f6e42.
+
+Repair pass: invocation 0c1d255b-9871-474a-986c-edbe6aa20aae, revision a0aaea21ee9c227314e2e01ec4e512277e9f6e42.
+
+Repair pass: invocation 6b23c478-c675-47b6-a7f2-d617b2548d2d, revision a0aaea21ee9c227314e2e01ec4e512277e9f6e42.
+
+Repair pass: invocation e4c2ac60-4add-44fe-93b7-f9896f4c576a, revision a0aaea21ee9c227314e2e01ec4e512277e9f6e42.
+
+Repair pass: invocation 69f212b5-54b4-48a7-9652-66e758795c3a, revision a0aaea21ee9c227314e2e01ec4e512277e9f6e42.
+
+| Run | Rows | Result | Time, UTC | Whole call |
+| --- | --- | --- | --- | --- |
+| `57b2db3a` | 75 without a window | **fail**, 74 passed, see "Runs after the review" | 11:23:42 to 12:18:16 | 54.6 min |
+| `b23317bc` | `basic.strict-build`, `basic.repository`, `basic.pure` | **fail**, 2 passed, see there | 12:19:17 to 12:28:55 | 9.6 min |
+| `4a383ee5` | `basic.repository` | pass, 1 of 1 | 12:56:25 to 12:59:58 | 213 s |
+| `0c1d255b` | `basic.strict-build`, `camp.headless.walls` | pass, 2 of 2 | 13:31:43 to 13:33:49 | 126 s |
+| `6b23c478` | `basic.pure`, alone | pass, 1 of 1. 6,128 of 6,128 tests in 281.5 s, limit 360 s | 13:33:50 to 13:39:35 | 345 s |
+| `e4c2ac60` | `campaign.solo.rally`, alone and first | pass, 1 of 1 | 13:39:58 to 13:42:07 | 130 s |
+| `69f212b5` | the other 40 rows with a window | pass, 40 of 40 | 13:42:08 to 14:09:51 | 27.7 min |
+
+Groups of `69f212b5`, with start and end of each group and without the build:
+
+| Group | Rows | s |
+| --- | --- | --- |
+| survivors: solo, LAN | 7, 3 | 47.0, 42.6 |
+| campaign: solo, expanded, LAN | 5, 1, 3 | 314.7, 94.4, 274.4 |
+| camp: solo, LAN | 10, 4 | 316.2, 108.3 |
+| persistence: solo, surfaces, surfaces-large, LAN | 2, 1, 1, 3 | 82.7, 96.9, 106.4, 114.0 |
+
+- `basic.pure` needed 281.5 s on a quiet PC, close to the 279.5 s of the full pass. So the reading of U-188 holds: the slow run `b23317bc` came from outside, and the limit stays.
+- One start at 13:39 UTC was refused at once, because the review file was not named in the command. No row ran and no window opened.
+- In both window runs the game refused no click and no key on the list of targets. About 95 lists were opened, and each was still when the script clicked. So the rule against a late hand is **not** proven by a row with a window. `camp.headless.walls` proves it in the real game without a window: one late click and one late key were refused, and `TargetSightTests`, `TargetChoiceTests` and `TargetFocusTests` prove the rest.
+
+### Is there a pass for each row?
+
+A script read the reports and the catalog and asked for each of the 278 rows: which is its newest result, and does the catalog name the row for a file that changed after that run? **No row is without a pass as its newest result.**
+
+| Newest pass | Rows | Which |
+| --- | --- | --- |
+| On the last commit `a0aaea21` | 45 | All 41 rows with a window of "Rows that run again after the review", and `basic.strict-build`, `basic.repository`, `basic.pure`, `camp.headless.walls` |
+| Older, and the catalog names no later change for the row | 106 | From `57b2db3a`: `verification.runner`, `.pins`, `.docs`. From the full pass: `verification.rules`, `.engine`, `.state`, the 53 rows of `asset-pipeline` without a window, `asset-pipeline.rendered.hub-navigation`, and the hub rows of persistence (29), campaign (11) and camp (6) |
+| **Holds only by content**, from `57b2db3a` on `db84866d` | 68 | `basic.headless`, `survivors.headless.lan-privacy`, 22 of `camp.headless`, 18 of `campaign.headless`, `persistence.headless.lan.host`, 6 of `gameplay-checks` and 19 of `lan-checks` without a window. Reason: U-189 |
+| **Holds only by content**, from the full pass on `5e590908` | 59 | 11 of `survivors.headless`, `survivors.packaged`, 10 of `persistence.headless`, 9 of `gameplay-checks.rendered`, 10 of `lan-checks.rendered`, 18 of `survivors.inspection`. Reason: U-190 |
+
+22 files outside `.planning/` changed after the full pass, 10 of them after `db84866d`, and none after `f805504b`.
+
+**Why the 59 hold.** In the game only the list of targets changed (`TargetPanel` and its helper classes, and two constants in `ControlButton`).
+
+- In the logs of the full pass the list of targets was never open in the rows of `survivors.headless`, in `survivors.packaged`, in the six solo rows of `persistence.headless` and in `lan-checks.rendered`. The drivers of `gameplay-checks` and of the hub rows of survivors do not press the key that opens it.
+- The LAN rows of `persistence.headless` share one session. In it one guest had the list open for 5 draws, just before it rang the bell. Only `persistence.headless.lan.host` does that, and this row ran again in `57b2db3a`.
+- With a closed list the record of a draw has four new values (`Still`, `Refused`, `Steady`, `RefusedKeys`) and no other difference.
+- All 11 rows of `persistence.headless` also passed in `bf5017f0` on `72abf3e9`, after the first repair of the list.
+
+This is a reason and not a run. Who does not want to rely on it repeats the 127 rows, see "How to reproduce". They take about 100 minutes, without the builds.
+
 ## Repairs
 
 | Row | Cause | Repair | Proof |
@@ -456,7 +516,7 @@ Rows that run now, with the times of their last runs:
 
 ## Open rows
 
-`basic.pure` and the 41 rows with a window, `campaign.solo.rally` first. They wait for their run. `basic.strict-build`, `basic.repository` and `camp.headless.walls` run once more, see "The wheel". `verification.runner` has passed since its repair, in run `57b2db3a`. No issue is filed for the red rows, because their faults lie in tests and are repaired here, or come from outside.
+None. Each row has a pass as its newest result, so no row stays red and none needs an issue. The red rows of this page had their faults in tests, which are repaired here, or came from outside.
 
 ### Found in passed runs
 
@@ -475,7 +535,81 @@ Later on the same day it was repaired (U-184, U-185), see "The rows of the list 
 
 ## Proof for each requirement
 
-Comes after the rows of "Rows that run again after the review".
+The criteria R1 to R27 stand in [09-SPEC](09-SPEC.md). All test classes ran in `basic.pure`, run `6b23c478-c675-47b6-a7f2-d617b2548d2d` on `a0aaea21ee9c227314e2e01ec4e512277e9f6e42`, with 6,128 of 6,128 tests passed. The number behind a class is the number of its passed tests. The last column has the newest pass of each row. Rows of `65a68009` and `57b2db3a` partly hold by content, see "Is there a pass for each row?".
+
+| Requirement | Criteria | Test classes, with passed tests in `basic.pure` | Rows with their newest pass |
+| --- | --- | --- | --- |
+| WORLD-04 | R18 | `DawnOnceTests` 6, `SavedDaysTests` 1, `CampDawnTests` 18, `LateJoinTests` 17 | `persistence.headless.saves`, `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| WORLD-06 | R19 | `ExplorationTests` 19, `CampaignMapTests` 29, `MapViewTests` 36 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| WORLD-07 | R1, R20 | `SaveServiceTests` 24, `WorldInputPolicyTests` 15, `RunMenuModelTests` 33 | `persistence.headless.saves`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.play-on`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SESSION-01 | R12, R17 | `FoundationLanServicesTests` 10, `FoundationLanProtocolTests` 19, `DiscoveryAdaptersTests` 11, `ContentIdentityTests` 18 | `persistence.headless.lan.compatibility`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.headless.lan.host`: `57b2db3a-2298-4fe7-b439-0d44255c9eb7` on `db84866d`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SESSION-02 | R13 | `LateJoinTests` 17, `JoinDrawTests` 4, `FoundationLanAdmissionTests` 8 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SESSION-03 | R13 | `LateJoinTests` 17, `DocumentPartsTests` 28, `FoundationLanLifecycleTests` 31 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SESSION-04 | R9, R15 | `FoundationLanAuthorityTests` 3, `LanGuardTests` 13, `RunSettingsTests` 17 | `persistence.headless.lan.host`: `57b2db3a-2298-4fe7-b439-0d44255c9eb7` on `db84866d`. `persistence.headless.settings`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| SESSION-05 | R14 | `SessionReturnTests` 49, `SessionNoticeTests` 14 | `persistence.headless.lan.return`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.return`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SESSION-06 | R16 | `OpenRunRecordTests` 31, `HostSilenceTests` 11, `FoundationLanLifecycleTests` 31 | `persistence.headless.lan.loss`, `persistence.headless.killed`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.loss`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SAVE-01 | R1, R2, R3 | `SaveServiceTests` 24, `SaveStoreTests` 42, `RunExitTests` 38 | `persistence.headless.saves`, `persistence.headless.exit`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.headless.lan.host`: `57b2db3a-2298-4fe7-b439-0d44255c9eb7` on `db84866d` |
+| SAVE-02 | R2, R4 | `SaveStoreTests` 42, `SaveListTests` 25, `LoadModelTests` 32 | `persistence.headless.saves`, `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SAVE-03 | R5 | `SavedRunTests` 12, `SavedRunFieldTests` 1, `CampaignCoherenceTests` 140, `CampCoherenceTests` 15 | `persistence.headless.battle`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| SAVE-04 | R6, R8 | `SaveFileTests` 37, `SaveStoreTests` 42, `SaveHoldTests` 7 | `persistence.headless.killed`, `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SAVE-05 | R3 | `RunExitTests` 38, `ExitSaveTests` 9 | `persistence.headless.exit`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| SAVE-06 | R7 | `FrozenConfigurationTests` 5, `RuleSourceTests` 9, `SavedRunTests` 12 | `persistence.headless.settings`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| SAVE-07 | R8 | `OldLayoutTests` 10, `OldLayoutItemTests` 6, `SaveConversionTests` 11, `FirstFormatTests` 5, `FirstFormatFightTests` 5 | `basic.pure`: `6b23c478-c675-47b6-a7f2-d617b2548d2d` on `a0aaea21` |
+| SAVE-08 | R8 | `OldLayoutTests` 10, `OldLayoutItemTests` 6 | `basic.pure`: `6b23c478-c675-47b6-a7f2-d617b2548d2d` on `a0aaea21` |
+| DATA-01 | R9, R11 | `ConfigurationFieldTests` 53, `RunSettingsTests` 17, `ClientFileTests` 45 | `persistence.headless.settings`, the 6 rows `asset-pipeline.data.*`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| DATA-02 | R11 | `ConfigurationFieldTests` 53, `ConfigurationUnknownFieldTests` 20 | `basic.repository`: `4a383ee5-2266-4ed0-9319-898d44ac6f31` on `a0aaea21`. the 6 rows `asset-pipeline.data.*`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| DATA-03 | R10 | `ConfigurationErrorTests` 47, `ConfigurationTextTests` 36, `ConfigurationExampleTests` 4 | `persistence.headless.settings`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.surfaces`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| DATA-04 | R23 | `ProfileSettingsTests` 19, `SoundSettingsTests` 8, `ControlSettingsTests` 8, `PictureSettingsTests` 8 | `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| UX-01 | R4, R9, R22 | `LoadModelTests` 32, `SetupModelTests` 18, `StartSceneTests` 16, `RunMenuModelTests` 33 | `persistence.solo.screens`, `persistence.solo.surfaces`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| UX-02 | R21 | `TargetChoiceTests` 59, `TargetFocusTests` 27, `TargetKeysTests` 25, `TargetSightTests` 32, `ScreenClickTests` 28 | `camp.headless.walls`: `0c1d255b-9871-474a-986c-edbe6aa20aae` on `a0aaea21`. `persistence.solo.play-on`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| UX-03 | R19 | `LateJoinTests` 17, `MapViewTests` 36 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.return`, `survivors.lan.succession`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| UX-04 | R23 | `ControlBindingsTests` 12, `ControlSettingsTests` 8, `ControlsPageModelTests` 6, `ProfileSettingsTests` 19 | `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| UX-05 | R22 | `LongTextPlanTests` 8, `NoticeFrameTests` 19 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| UX-06 | R25 | `WarningTests` 5, `NoticeLedgerTests` 27 | `persistence.lan.loss`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21`. 9 hub rows of the sounds: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| UX-07 | R24 | `PlayerTextTests` 27, `PersistenceCopyTests` 8, `CampCopyTests` 11, `InventoryTextsTests` 15 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| ASSET-04 | R26 | none, the driver has its own tests | the 29 hub rows of the phase: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+
+What the proof does not reach:
+
+- **SESSION-01** also speaks of Linux. Every run was on one Windows PC.
+- **SAVE-07 and SAVE-08** speak of saves of an older format. There is none, because this is the first release. The tests use a made-up older format and two real saves of format 1.
+- **UX-06** speaks of what a player hears. An agent hears nothing.
+- **Three and four players in windows** are proven only without a window and in C# tests.
+
+### Edges and prohibitions
+
+`node src/godot-game/tools/game-tests/edge-check.cjs 09` ends with exit code 0 and says `"expected": 53`. So each of E001 to E053 has exactly one test. All 53 tests passed in `basic.pure`, run `6b23c478`.
+
+**N-01, no network address in a save.** The judge `addresses` read 16 unpacked saves and found none. The reports do not count them. The numbers come from the steps in the scripts of the rows, which all passed.
+
+| Row | Judged saves |
+| --- | --- |
+| `persistence.headless.battle` | 3 |
+| `persistence.headless.exit` | 4 |
+| `persistence.headless.settings`, `.killed` | 1 each |
+| `persistence.headless.lan.host`, `.lan.return` | 2 each, the manual one and the one of the exit |
+| `persistence.headless.lan.join`, `.lan.loss` | 1 each, of a dawn |
+| `persistence.lan.return` in a window | 1 |
+
+**N-02, no path of the host in a text for a guest.** The judge `paths` read every drawn text of each guest in the window rows, and every line of the record of a guest in the rows without a window. It found none. The counts are in the reports.
+
+| Row | Searched draws or lines, one number for each guest or game |
+| --- | --- |
+| `persistence.lan.join`, `.return`, `.loss` in a window | 1,113; 662; 2,048 |
+| `persistence.headless.lan.compatibility` | 1,405; 83 |
+| `persistence.headless.lan.host` | 1,115; 676; 351; 2,411 |
+| `persistence.headless.lan.loss` | 1,208; 6,089; 3,037 |
+
+`exit`, `killed`, `list` and `settings` use the same judge for the texts of their screens.
+
+### Not proven
+
+- **No person played this build.** All keys and clicks came from a script, and all pictures were judged by an agent.
+- Nobody turned a real wheel over the list of targets. That Windows sends two events for one notch was not measured here.
+- The late click and the late key on the list of targets are proven in the game without a window and in C# tests. No person tried them. The 500 ms are a reasoned value and not a measured one.
+- Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), Linux, mixed systems, a power cut.
+- How the sounds sound.
+- The checks that only the pictures of 09-22 show were not seen again after the repairs of this plan. In the game those repairs changed only the list of targets.
 
 ## Judgements by an agent; the creator's review is open
 
@@ -506,6 +640,61 @@ An agent opened the pictures named here. No person has looked at them. Where it 
 | `65a68009` full pass, hub rows | One picture of each of the 64 rows, sheets | Each open resource has its name in the head line, with the states empty, loading, error and long text |
 | `0afa152a-df48-4e20-8539-593e0d94af60` in `.local/runs/asset-pipeline`, hub navigation | 11 of 15, sheets | All eight categories with their number of results, the open detail text, the death effect as a small dot and then gone. The four judgements P1 to P4 stay open for a person |
 
+### Pictures of the last runs
+
+An agent opened them, no person. "Sheets" has the meaning from above.
+
+| Run | Seen | What they show |
+| --- | --- | --- |
+| `e4c2ac60` `campaign.solo.rally` | 13 of 13, full size | These pictures did not exist before on this build, because the row failed before its first picture in the full pass. The prompt says in this order: no known portal, 7 of 8 warriors ready, "Need 25 carried money; you carry 0.", ready, "Recall squad · free", "Returning · 8 warriors on the way". Then the stash, and the portal whole, hit, with its beam twice, and as a ruin. Each line is whole and nothing covers the prompt |
+| `69f212b5` list of targets | 3 of 3, full size | `play-on`: "Wall 1 (left)" and "Tower 1 (left)", the first with the focus. Both `surfaces` rows: the long title ends with an ellipsis, the rows are whole, and "Send squad" is grey with its reason. The own survivor is visible each time |
+| `69f212b5` persistence | 131 of 131, sheets | The same screens as in the full pass, with the same places |
+| `69f212b5` survivors, camp, campaign | One picture of each of the 33 rows, sheets | The world, a split stack, the stash, combat, the spectator card, the portal, the in-run menu, the defeat card, people, food, sites, the barracks at night, two players at a rally |
+
+**Only three rows take a picture of the open list of targets.** The groups `survivors`, `camp` and `campaign` open it too, but they keep no picture of it, so there is nothing to look at.
+
+Seen besides, no fault of a row:
+
+- At the rally the own survivor stands inside the group of warriors. Before the squad leaves, only the label tells which one it is.
+- The see-through deer of point 4 of issue 53 stands beside the ruin.
+- In the pictures of the beam a few dark pixels of debris lie over the line "Load" of the HUD.
+
+### The rendered checks of the UI contract
+
+The 13 checks and the four backstops of [09-UI-SPEC](09-UI-SPEC.md). `W` is run `69f212b5-54b4-48a7-9652-66e758795c3a`. The names are those of the pictures. "09-22" is the table "Pictures" in [09-REVIEW](09-REVIEW.md), made before the repairs of this plan. What only 09-22 shows was not seen again. The result is the word of an agent.
+
+| Check | Pictures | What is seen | Result |
+| --- | --- | --- | --- |
+| 1. Main menu | `W`: `screens-menu-1`, `surfaces-menu-1` in both sizes. 09-22: the recovery line | The name of 40 Chinese letters is whole in its wide list. Six buttons in two columns | good |
+| 2. Run settings | `W`: `screens-setup-wrong-9`, `screens-setup-clean-10`, `surfaces-setup-solo-14`, `-setup-wrong-15`, `-setup-locked-42`. 09-22: 30 minutes and the other errors | 29.5 minutes stands in its field. An empty night locks Start and names file, field, value and reason. The locked form has no buttons at its values | good |
+| 3. Buttons of the Load screen | `W`: `surfaces-load-38` in both sizes | The five buttons stand side by side, also with four lines of text | good |
+| 4. Load screen | `W`: `screens-load-14` to `-question-17`, `surfaces-load-empty-11`, `-load-foreign-39`, `-load-damaged-40`, `-question-41`. 09-22: exactly one run, the question for a whole run | A run name of 40 letters is on two lines. Damaged and incompatible rows are red and say why. Keep has the focus | good |
+| 5. In-run menu | `W`: `surfaces-run-menu-30`, `-run-menu-end-31`, `join-host-menu-3`, `play-on-menu-22`, `play-on-controls-24`. 09-22: the save line with a failure | The clock stands above the cover. The host reads the name and the address. In a hosted game with a long name the list must be scrolled to reach "Quit game" | good, see the question for the creator |
+| 6. Exit save | `W`: `screens-saving-13`, `screens-exit-failed-18`, `surfaces-leave-33`, `-exit-failed-34`. 09-22: the question before Quit | The reason, the last good save and the three choices are whole | good |
+| 7. Notices | `W`: `screens-saved-11`, `screens-save-failed-12`, `loss-dusk-5`, `loss-dusk-12`, `loss-lost-6`, `loss-lost-13`. 09-22: four players, each panel, the drag, three notices at once | The stack stands at the top right, and in the inventory in the free band below. It covers no control there | good |
+| 8. LAN list and joining | `W`: `join-refused-1`, `join-list-2`, `join-loading-3`, `join-entry-4`, `return-back-7`, `return-control-dead-9`, `return-spectator-8`. 09-22: each other refusal, the waiting card | "Incompatible: other game content", the long name on two lines, Cancel, "You are back as Survivor 3." | good |
+| 9. List of targets | `W`: `play-on-targets-26`, `surfaces-targets-17`. 09-22: seven rows, over the victory card, both ends of the world | See above | good, seen before the repairs for all but two rows |
+| 10. Defeat screen | `W`: `surfaces-defeat-37`, `campaign-expanded-defeat-7` | Three buttons, with long texts one below the other | good |
+| 11. Three looks | `W`: `screens-menu-1`, `screens-load-14`, `surfaces-setup-solo-14` | The focus has an outer frame, the main button is filled, the selected row has a bar at its left | good |
+| 12. Name labels | `W`: `join-label-2`. 09-22: four players close together | "Anna Анна 森林" is whole over the figure | good |
+| 13. Longer texts | `W`: all 84 of both `surfaces` rows | Nothing that a player needs is cut. Known places under "What looks wrong although the row passed" | good |
+| UI 25 | `W`: `loss-dusk`, `loss-lost`. 09-22 for the other panels | As 7 | good. Three notices of other kinds cover something for a moment, see below |
+| UI 26 | `W`: both `surfaces` rows | Run settings and Load are complete in both sizes | good |
+| UI 42 | `W`: both `surfaces` rows | As 13 | good |
+| UI 44 | `W`: `loss-dusk-5`, `loss-dusk-12`, `loss-lost-6`, `loss-lost-13` | With the volume at 0 and the inventory open: the red edge, the red clock with "! Night is close", "Guest 2 lost connection". No text about the portal | good. Whether the silence about the portal is right, is a check of the creator |
+
+### Sounds of the audio rows
+
+An agent hears nothing. The 14 rows of `persistence.inspection.audio` ran in the full pass `65a68009-7cc2-4022-918f-e16eb0d66c1b`, and the record of each row says what the game played. **Whether it sounds right is open, for the ear of the creator.**
+
+| Row | What played, and when |
+| --- | --- |
+| `heldout.H25` | `portal.active-spawn.open` once, after Play. Then the loops in pairs: forest day with local fire, forest night with wind, forest day with local fire again. Stop ends all. With `DT-24` forest night with local fire three times and forest day alone twice, in turn |
+| `heldout.H26` | `portal.active-spawn.active-loop`, **with mute on**, so nothing could be heard. Stop ends it |
+| `heldout.H19`, `.H24` | No sound was played. The pages of the sounds open and show their facts |
+| `heldout.H20`, `.H22`, `.H23` | These rows show texts, menus and the map and play no sound |
+| `UIH.AUDIO-AUDITION` `.empty`, `.loading`, `.error`, `.partial`, `.overflow`, `.zero-one-many`, `.long-text` | No sound was played. They check the page of the sounds: its list, its reasons and when Play is off |
+
 What looks wrong although the row passed:
 
 - **Hub, DT-24, `compatibility.current`:** the label of one item lies under the label of its neighbour. Older than this phase. It is filed as issue 66.
@@ -529,9 +718,53 @@ What looks wrong although the row passed:
 | Slowest new persistence window row, `persistence.solo.surfaces-large` | 105.3 s with start and end | the allowance of its row stays |
 | `basic.pure` in the full pass | 279.5 s. It was 257 s before the phase | 360 s |
 | `basic.pure` in run `b23317bc` | cancelled at the limit, after 3,695 of 6,126 tests | 360 s |
+| `basic.pure` in run `6b23c478`, alone on a quiet PC | 281.5 s for 6,128 tests | 360 s |
+| `persistence.solo.surfaces-large` in run `69f212b5` | 106.4 s with start and end | the allowance of its row stays |
+| `persistence.lan`, three rows in run `69f212b5` | 114.0 s with start and end | the allowances stay |
+| Strict build in run `0c1d255b`, for the quick check of a change | 72.9 s, and 3 to 10 s for one test class | 120 s |
+| The 41 rows with a window | 29.9 min in two calls | planned were about 27 min |
 
 The allowances of the new rows are far above 1.4 times these times. They stay as they are.
 
 ## How to reproduce
 
-One window row: `node src/godot-game/tools/game-tests/check.cjs --case campaign.solo.rally --review .local/temp/persistence-review.json`. The full pass was `check.cjs --phase-end --phase 9` with the same review file. `KZ_GODOT` must name the console program of the engine, and the review file must name the commit that runs. One case of the runner tests: `node src/godot-game/tools/verification/check.cjs --case runner.process.timeout`.
+All commands start at the root of a checkout of the branch. Minutes are those of the development PC.
+
+**Setup.** Windows, the tools of [Development setup](../../../docs/workflow/setup.md), and `KZ_GODOT` with the path of the console program of Godot 4.7.2 in front of each command. The tree must be clean. Nothing else builds or tests in this checkout during a run, and no file changes.
+
+**For rows with a window:** one monitor with at least 2,700 x 1,780 free pixels, no other window in front, and nobody at mouse and keyboard. They also need the file `.local/temp/persistence-review.json`, which Git ignores:
+
+```json
+{
+  "revision": "<full ID of HEAD>",
+  "reviewedRevision": "<the field revision of 09-REVIEW.md>",
+  "reviewer": "<the field reviewer of 09-REVIEW.md>",
+  "status": "clean"
+}
+```
+
+It may be written only when `git diff --name-only <reviewedRevision>..HEAD -- . ":(exclude).planning"` prints nothing. Else code changed that nobody has read.
+
+`T` is `src/godot-game/tools/game-tests`.
+
+| Step | Command | Minutes | Expected |
+| --- | --- | --- | --- |
+| 1 | `node T/edge-check.cjs 09` | below 0.1 | exit code 0, `"expected": 53` |
+| 2 | `node T/check.cjs --case basic.strict-build,basic.repository` | 5 | `PASS 2/2` |
+| 3 | `node T/check.cjs --case basic.pure`, alone on a quiet PC | 6 | `PASS 1/1`, below 360 s |
+| 4 | `node T/check.cjs --group persistence.headless` | 8 | `PASS 11/11` |
+| 5 | `node T/check.cjs --case camp.headless.walls` | 2 | `PASS 1/1`, with the late click and the late key |
+| 6 | `node T/check.cjs --case campaign.solo.rally --review .local/temp/persistence-review.json` | 2 | `PASS 1/1`, 13 pictures |
+| 7 | `node T/check.cjs --group persistence.solo --review .local/temp/persistence-review.json` | 7 | `PASS 4/4`. One window is 1920x1080 |
+| 8 | `node T/check.cjs --group persistence.lan --review .local/temp/persistence-review.json` | 3 | `PASS 3/3` |
+| 9 | The same with `survivors.solo`, `survivors.lan`, `camp.solo`, `camp.lan`, `campaign.solo`, `campaign.lan` | 25 | every row passes |
+| 10 | `node T/check.cjs --group persistence.inspection.data --review ...`, then `persistence.inspection.audio` | 17 and 22 | 15 and 14 rows pass |
+| 11 | All of it in one call: `node T/check.cjs --phase-end --phase 9 --review .local/temp/persistence-review.json` | 280 | 278 rows selected, 118 omitted. Every row passes. The status is `needs_review` and the exit code is 1, because `asset-pipeline.rendered.hub-navigation` has four judgements for a person |
+
+The minutes of the steps 4, 5 and 7 to 9 are sums of the groups with about 1.5 min for the build. These calls did not run in exactly this form.
+
+Each run writes its report to `.local/runs/game-tests/<invocation>/summary.json`, with its pictures beside it. The numbers of this page come from these reports. They are deleted when the work on the phase ends.
+
+**The one red row before:** `node src/godot-game/tools/verification/check.cjs --case runner.process.timeout` checks the repair of `verification.runner`.
+
+**By hand, for the creator:** both checks under "Manual-Only Verifications" in [09-VALIDATION](09-VALIDATION.md).
