@@ -1,6 +1,6 @@
 ---
 phase: 09-persistence-and-complete-player-experience
-verified: "2027-01-01T19:25:36Z"
+verified: "2027-01-01T23:18:05Z"
 status: human_needed
 score: 5/5 roadmap success criteria verified for what this phase must prove; 29/29 requirements with evidence; 27/27 spec requirements; 0 gaps; 7 checks wait for a person
 covered_files:
@@ -139,6 +139,7 @@ covered_files:
   - "src/godot-game/core/inventory/RunItemTransfer.cs"
   - "src/godot-game/core/inventory/RunSavedLayout.cs"
   - "src/godot-game/core/inventory/RunStash.cs"
+  - "src/godot-game/core/inventory/StashFilling.cs"
   - "src/godot-game/core/population/RunPopulation.cs"
   - "src/godot-game/core/population/RunSuccession.cs"
   - "src/godot-game/core/population/RunSurvivor.cs"
@@ -612,10 +613,12 @@ covered_files:
   - "src/godot-game/tests/verification/CampRecruitTests.cs"
   - "src/godot-game/tests/verification/CampReservesTests.cs"
   - "src/godot-game/tests/verification/CampSafetyTests.cs"
+  - "src/godot-game/tests/verification/CampSaleTests.cs"
   - "src/godot-game/tests/verification/CampSitePanelTests.cs"
   - "src/godot-game/tests/verification/CampSiteSampleTests.cs"
   - "src/godot-game/tests/verification/CampTrialMemoryTests.cs"
   - "src/godot-game/tests/verification/CampWireTests.cs"
+  - "src/godot-game/tests/verification/CampWorkPlacesTests.cs"
   - "src/godot-game/tests/verification/CampaignClockTests.cs"
   - "src/godot-game/tests/verification/CampaignCoherenceTests.cs"
   - "src/godot-game/tests/verification/CampaignConvergenceTests.cs"
@@ -626,6 +629,7 @@ covered_files:
   - "src/godot-game/tests/verification/CampaignMapTests.cs"
   - "src/godot-game/tests/verification/CampaignSurfaceTests.cs"
   - "src/godot-game/tests/verification/CampaignTableExtremesTests.cs"
+  - "src/godot-game/tests/verification/CampaignTableLimitsTests.cs"
   - "src/godot-game/tests/verification/CampaignTableRuleTests.cs"
   - "src/godot-game/tests/verification/CampaignWireTests.cs"
   - "src/godot-game/tests/verification/ClientFileTests.cs"
@@ -643,6 +647,7 @@ covered_files:
   - "src/godot-game/tests/verification/ControlBindingsTests.cs"
   - "src/godot-game/tests/verification/ControlSettingsTests.cs"
   - "src/godot-game/tests/verification/ControlsPageModelTests.cs"
+  - "src/godot-game/tests/verification/CrowdStepsTests.cs"
   - "src/godot-game/tests/verification/DawnOnceTests.cs"
   - "src/godot-game/tests/verification/DeliveredPackTests.cs"
   - "src/godot-game/tests/verification/DiscoveryAdaptersTests.cs"
@@ -650,6 +655,7 @@ covered_files:
   - "src/godot-game/tests/verification/DocumentationTests.cs"
   - "src/godot-game/tests/verification/DrawObserverTests.cs"
   - "src/godot-game/tests/verification/ExitSaveTests.cs"
+  - "src/godot-game/tests/verification/FallingThingTests.cs"
   - "src/godot-game/tests/verification/FightDownGearTests.cs"
   - "src/godot-game/tests/verification/FightDownJobsTests.cs"
   - "src/godot-game/tests/verification/FightDownTests.cs"
@@ -715,12 +721,14 @@ covered_files:
   - "src/godot-game/tests/verification/PersistenceCopyTests.cs"
   - "src/godot-game/tests/verification/PictureSettingsTests.cs"
   - "src/godot-game/tests/verification/PinEdgeTests.cs"
+  - "src/godot-game/tests/verification/PlantArtTests.cs"
   - "src/godot-game/tests/verification/PlayerCopyTable.cs"
   - "src/godot-game/tests/verification/PlayerLabelTests.cs"
   - "src/godot-game/tests/verification/PlayerTextTests.cs"
   - "src/godot-game/tests/verification/PortalDefenseTests.cs"
   - "src/godot-game/tests/verification/ProfileRowPlaceTests.cs"
   - "src/godot-game/tests/verification/ProfileSettingsTests.cs"
+  - "src/godot-game/tests/verification/RagdollTests.cs"
   - "src/godot-game/tests/verification/RallyOrderTests.cs"
   - "src/godot-game/tests/verification/RallyPromptTests.cs"
   - "src/godot-game/tests/verification/ReleaseQueueTests.cs"
@@ -764,6 +772,7 @@ covered_files:
   - "src/godot-game/tests/verification/SnapshotTests.cs"
   - "src/godot-game/tests/verification/SpitAndAcidTests.cs"
   - "src/godot-game/tests/verification/StartSceneTests.cs"
+  - "src/godot-game/tests/verification/StartingStashTests.cs"
   - "src/godot-game/tests/verification/StatePaceTests.cs"
   - "src/godot-game/tests/verification/StructureRuleBuildTests.cs"
   - "src/godot-game/tests/verification/SurvivorsAccessTests.cs"
@@ -822,6 +831,7 @@ covered_files:
   - "src/godot-game/tools/character-rig/generate.test.cjs"
   - "src/godot-game/tools/character-rig/lib/documents.cjs"
   - "src/godot-game/tools/game-tests/basic.cjs"
+  - "src/godot-game/tools/game-tests/basic.test.cjs"
   - "src/godot-game/tools/game-tests/catalog.cjs"
   - "src/godot-game/tools/game-tests/catalog.json"
   - "src/godot-game/tools/game-tests/catalog.test.cjs"
@@ -854,9 +864,17 @@ covered_files:
   - "src/godot-game/tools/player-text/scan.cjs"
   - "src/godot-game/tools/player-text/scan.test.cjs"
   - "src/godot-game/tools/verification/check.cjs"
-covered_digest: "v4:sha256:3ce8d5c916affaff571c35129f2ebcef61e8324378f436d5d575f6ecbe5eaec1"
+covered_digest: "v4:sha256:a5e8b868c08048c46aca4853fde86fa1a510d3f7ae05fb0125860e72031bae24"
 behavior_unverified: 0
 overrides_applied: 0
+re_verification:
+  previous_status: human_needed
+  previous_score: "5/5 roadmap success criteria; 29/29 requirements; 0 gaps, on 608eefc9"
+  gaps_closed:
+    - "On Linux the game removed a link to a folder that had the name of a save. The first verification did not see this fault (56f5144c, U-214)"
+    - "The hosted checks were red since 2026-12-29. The first verification did not look at them (U-213)"
+  gaps_remaining: []
+  regressions: []
 deferred:
   - truth: "Windows and Linux players play together on separate computers over a real network"
     addressed_in: "Phase 10"
@@ -901,43 +919,80 @@ human_verification:
 
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 
-**Verified:** 2027-01-01T19:25:36Z
+**Verified:** 2027-01-01T23:18:05Z
 **Status:** human_needed
-**Kind:** first verification of this phase
+**Kind:** second verification, on `acab8f35`. The first one was on `608eefc9`. The code changed in between
 
 ## Result
 
-**The code reaches the goal. I found no gap.** All five criteria of the roadmap hold for what this phase must prove. All 29 requirements have evidence from code and from runs.
+**The code reaches the goal. I found no gap on the present commit.** All five criteria of the roadmap hold for what this phase must prove. All 29 requirements have evidence from code and from runs.
 
 **The phase is not `passed`, because seven checks need a person.** Two belong to the creator by plan: the three warnings with the silent portal, and how the screens feel. Four are the judgements P1 to P4 of the hub. One is a short look at five views that no picture shows. No agent may answer the first six.
 
-**Four limits that a reader must know:**
+**My first report was wrong by silence.** It said "no gap" and did not look at the hosted checks. They were red on `608eefc9`, the commit that I had verified, and on every push since 2026-12-29. One cause was a real fault of this phase: on Linux "Delete" removed a link that only had the name of a save. So SAVE-04 was not fully met on Linux at that time. It is repaired now. See "The hosted checks and Linux".
+
+**Five limits that a reader must know:**
 
 1. The full pass ran once and failed with 276 of 278. Both red rows were faults of tests, and both passed later. So no single run has all 278 rows green.
-2. Most rows did not run on the last commit. Their pass rests on a reason. I followed the reasons in the code and agree with them, see "What the older passes are worth".
-3. Everything ran on one Windows PC. Linux, two computers and real Wi-Fi are work of phase 10.
-4. `basic.pure` now needs 310.2 s of its limit of 360 s. That is a warning for the next phase and no gap.
+2. Most rows did not run on the last commit. Their pass rests on a reason. Since the last repair the rules of the game in `core/` are changed too, so the reason is another one than before. See "What the older passes are worth".
+3. **One row should run again before the merge: `survivors.packaged`.** It needs no window and about two and a half minutes. It is the only row that plays the release build.
+4. All rows with a window and all LAN rows ran on one Windows PC. On Linux only the four rows of `basic` run. Two computers and real Wi-Fi are work of phase 10.
+5. `basic.pure` needed 266.3 s of its limit of 360 s in its last run. That is better than the 310.2 s before.
 
 ## How this was checked
 
 I read the code and the reports. I did not take a claim of a summary as proof.
 
+**Checks of this second verification**
+
 | Check | Result |
 | --- | --- |
-| `check.cjs --case basic.repository` on `608eefc9`, clean tree, run `54b999c6-d1e7-4f41-8418-61a0392c5325` | pass, 1 of 1 |
-| Files outside `.planning/` that changed after the reviewed commit `fc3b7962` | none. So runs on `ce14a4a4` hold for the last commit |
-| Files in `core/` and in the game content that changed after the full pass | none |
-| A script of my own over 171 reports: the newest result of each of the 278 rows | 278 passes, each with a clean tree and no source change during the run |
+| `check.cjs --case basic.repository` on `acab8f35`, clean tree, run `75920b12-40dd-46e6-a86e-46a26a14a292` | pass, 1 of 1. A first try, `25d6b8bb`, is red only because I had not named the Godot program |
+| The whole difference of the game from `608eefc9` to `acab8f35` | 11 files, read line by line with their callers |
+| Files of the game that changed after `48d634e1`, the commit of round 11 | none. Two test files changed |
+| The hosted runs, read from GitHub | see "The hosted checks and Linux" |
+| The reports of `a4126a2b` and `00e0b6c6` | on `12a91637`, clean tree, no change during the run, 4 of 4 and 7 of 7 |
+| The start stash in 97 saves of four runs, two from before the change and two from after it | the same 141 things in the same places. Only three saves of before and two of after differ, because their runs had moved things |
+| 20 C# test classes near the change, run one by one | all passed |
+| `edge-check.cjs 09` and `asset-bindings.cjs --check` | 53 edges, and `valid=180` |
+| Eight pictures of `00e0b6c6` | all right: main menu, "Saved", "Not saved", the run menu while it saves, the list of saves, the stash, a guest that has just joined, and "Guest 2 lost connection" over the inventory |
+| Newest result of each of the 278 rows | 278 passes, each with a clean tree and no source change during the run |
+
+**Checks of the first verification, on `608eefc9`**
+
+| Check | Result |
+| --- | --- |
+| `check.cjs --case basic.repository`, run `54b999c6-d1e7-4f41-8418-61a0392c5325` | pass, 1 of 1 |
 | 18 run reports against the evidence page: result, commit, clean tree, counts | all equal. `aceb75a8` has no report, as the page says |
-| 27 C# test classes, run one by one on the newest build | all passed, and the counts equal those on the page |
-| `edge-check.cjs 09` | exit code 0, 53 edges, each with one test |
+| 27 C# test classes, run one by one | all passed, and the counts equal those on the page |
 | `edge-check.cjs` for phases 06, 07 and 08 | exit code 0, with 132, 168 and 164 edges |
-| `asset-bindings.cjs --check` | `valid=180` |
 | Artifacts of all 26 plans | all there, with the content that the plans ask for |
 | Key links of all 26 plans | no broken link, see "Artifacts and links" |
 | Three pictures of `ad73ebe0` | right: the error with four parts, "Not saved", the LAN list |
 
 I opened no window, ran no row with a window and ran no full pass.
+
+## The hosted checks and Linux
+
+"Basic game checks" on GitHub runs the four rows of `basic` on Windows and on Linux after each push.
+
+| Hosted run | Commit | Windows | Linux |
+| --- | --- | --- | --- |
+| 52449694116 | `658391d8` | pass | pass. The last green run before the red ones |
+| 52458142757 | `e98dab95` | pass | fail. The first red run |
+| 53185878180 | `608eefc9` | fail, at the limit of time | fail. This is the commit of my first report |
+| 53187995613 | `bbb50edf` | pass | fail, 2 of 4 rows |
+| 53210132702 | `48d634e1` | pass, 4 of 4 | pass, 4 of 4 |
+| 53212107388 | `12a91637` | pass, 4 of 4 | pass, 4 of 4 |
+| 53214016759 | `acab8f35` | pass, 4 of 4 | pass, 4 of 4 |
+
+`acab8f35` differs from `12a91637` only in `.planning/`.
+
+**What the green Linux runs prove.** The game builds there. All C# tests pass there, also those of saves, links and LAN messages. One game without a window runs there. The repaired link is among them, with a target that is a folder, a file or gone.
+
+**What they do not prove.** No row of `persistence`, no LAN row with two games, no window and no release build ran on Linux. That stays with phase 10.
+
+**The repair is right.** The old code asked only whether a file stands at the place. For a link to a folder Linux says no, so the link was not seen as one. `SaveFolder.IsLink` now asks for a file and for a folder (`SaveFolder.cs:166`). The harm was small: the link was removed, and the folder behind it was not touched.
 
 ## Runs
 
@@ -954,6 +1009,10 @@ I opened no window, ran no row with a window and ran no full pass.
 | `ad73ebe0-7f9e-4036-a93e-895468ad7489` | `ce14a4a4` | 5 window rows of persistence | pass |
 | `9b4dd4a7-e0ca-44b8-9633-cc6cc359ad7b` | `ce14a4a4` | 5 quick rows | pass |
 | `ff2816db-7067-4f66-933c-7040aa27f41e` | `ce14a4a4` | `basic.pure` | pass, 6,157 of 6,157 tests in 310.2 s |
+| `9523315c-1dc6-4d93-ba8a-0ad99b33d2d1` | `f584a90b` | `basic.repository`, `basic.headless`, 11 rows of `persistence.headless` | pass, 13 of 13 |
+| `a4126a2b-e61b-40aa-9bed-b538e014294f` | `12a91637` | the 4 rows of `basic` | pass. `basic.pure` has 6,165 tests in 266.3 s |
+| `00e0b6c6-f7df-43ae-b5fd-1619483554c8` | `12a91637` | the 7 window rows of persistence | pass, 7 of 7 |
+| `75920b12-40dd-46e6-a86e-46a26a14a292` | `acab8f35` | `basic.repository` | pass |
 
 The full pass left out 118 rows. All of them are planned rows, and they get no pass here.
 
@@ -964,37 +1023,51 @@ The full pass left out 118 rows. All of them are planned rows, and they get no p
 | `65a68009` on `5e590908` | 130 |
 | `57b2db3a` on `db84866d` | 58 |
 | `0c1d255b` on `a0aaea21` | 1 |
-| `c85f0cf5` on `d690a233` | 21 |
-| `71452a2d` and `8b34df45` on `22d2e1cb` | 55 |
+| `c85f0cf5` on `d690a233` | 10 |
+| `71452a2d` on `22d2e1cb` | 53 |
 | `91936338` on `f27fb408` | 2 |
-| `9b4dd4a7`, `ff2816db` and `ad73ebe0` on `ce14a4a4` | 11 |
+| `9b4dd4a7` on `ce14a4a4`: `survivors.packaged`, `lan-checks.network.discovery-profile` | 2 |
+| `9523315c` on `f584a90b` | 11 |
+| `a4126a2b` and `00e0b6c6` on `12a91637` | 11 |
 | **Sum** | **278** |
 
-The first three lines are the 189 older rows. The other 89 rows ran again. This agrees with the evidence page.
+After `f584a90b` only `.planning/` and two test files changed. So 22 rows ran on the present game: the last two lines. My own run of `basic.repository` came after this count.
 
 ### What the older passes are worth
 
-**I agree with the 189 rows that were not repeated (U-189, U-190, U-204, U-210).** It is a reason and not a run. These are my grounds.
+**256 rows did not run since the last change of the game.** By its paths the catalog names 150 of them for the 11 changed files of the game. The other 106 are not named.
 
-1. **The rules did not change.** After the full pass no file in `core/` and no content file changed. What changed is the list of targets, start screens, notices, the reading of packaged files, and test scripts.
-2. **The list of targets was closed.** The page says so for the older rows without a window. I counted it in the frame records. It is true for the 11 held rows of `survivors.headless` and for `survivors.packaged`. The one row with an open list, `survivors.headless.lan-privacy`, ran again on `db84866d`.
-3. **The rows that a player sees ran again.** 53 window rows of survivors, camp, campaign, gameplay checks and LAN checks passed on `22d2e1cb`. `basic.headless` and `survivors.packaged` passed on the last code.
-4. **The last three repairs are small.** I read the whole difference from `22d2e1cb` to the last commit. It changes text sizes, a text colour and the place of one label. The rest is a new check and one line in each of two project files.
+**My old first ground is gone.** I had written that no file in `core/` changed after the full pass. Now ten did. So "no rule was touched" is not true any more, and the reason must be that the results are equal. I checked each part for that (U-218).
 
-**The number 189 needs one remark.** It counts the rows that did not run again after the two checks. It does not count all rows that rest on a reason. Measured against the last code, the catalog names 215 of the 267 older rows by a changed path:
-
-| Group | Older rows | Named by a changed path |
+| Part | Who uses it | My judgement |
 | --- | --- | --- |
-| The 189 rows | 189 | 137 |
-| Rows that ran again, but before the last three repairs | 78 | 78 |
+| The start stash (`StashFilling.cs`) | each new run, so almost every row | Equal. The places come from the same search, only the taken squares are kept. `StartingStashTests` compares each thing with the search for five page sizes. I compared real saves: all 141 things lie in the same places before and after |
+| The search for a place (`InventoryCellSearch.cs`) | each move of a thing | Equal. It skips a square that is taken. No thing can begin there, because the files allow no size below 1 (`InventoryDefinitionsReader.cs:140`) |
+| The list of living people (`RunPopulation.Ordinary`) | each step of camp and campaign | Equal. A `RunPopulation` never changes after it is made, and a survivor has no value that can be set later. Each death, join or new role makes a new object with an empty list |
+| The load (`SaveContainer.cs:96`) | each load and each look at a save | Equal. The checks are the same. Only the way over bytes is gone. One value depended on it, a number without an end, and `CombatAim.cs:15` refuses it. Opening the run still goes over bytes (`RunResume.cs:34`) |
+| The weight, and three readers of files | each step, each start | Equal. The same sum in the same order, and lists that know their size earlier |
+| The link (`SaveFolder.cs`) | the list and the deletion of saves | Changed on purpose. All rows that use it ran again |
 
-Many are named only because a project file changed in one line. That holds for the 53 hub rows of `UIH` and the 3 rows of `verification` in the first group. The page gives the reason for the 78 in "Rows that run again after the new pictures", and ground 4 covers them.
+**I agree with U-218 and U-219 for all rows with a window.** None of the 53 window rows of survivors, camp, campaign, gameplay checks and LAN checks must run again. No text, place, picture or rule is another one. What they share with the change is shown by the 7 window rows and the 11 rows without a window that did run: a new run, the stash, a fight, a death, a dawn, a join, a save and a load.
 
-**What is left as a risk:** a small fault on a screen that no window row reads. The pictures and the two checks of the creator cover most of it. Phase 10 runs everything again in any case.
+**One row must run again in my view: `survivors.packaged`.**
+
+- It is the only row that packs, starts and plays the release build. Its last pass is on `ce14a4a4`, before the change.
+- The change has a new file in `core/`. The new file before it broke the release build (U-211).
+- The page says that a release build gave no warning. It names no run for it, and round 11 made none.
+- It is not a gap. `basic.pure` has two tests that guard the release build, and both passed.
+
+**Good to have, but no condition:** the 53 rows without a window of `camp.headless` (23), `campaign.headless` (18) and `survivors.headless` (12). They take about 38 minutes and play the changed list of people in long runs. They turn the reason into a run.
+
+**The older reasons still hold for the changes before.** They are about the list of targets, the start screens and the notices (U-189, U-190, U-204, U-210). I followed them in the first verification: the list was closed in the frame records of the held rows, and I read the whole difference from `22d2e1cb` to `608eefc9`.
 
 ## Gate 1: code review
 
-`09-REVIEW.md` has ten rounds over 798 files. The last round found nothing of severity P0, P1 or P2. The reviewed commit is `fc3b7962`, and no code changed after it. `09-SECURITY.md` closes 126 of 126 threats. `09-UI-REVIEW.md` names no blocker.
+`09-REVIEW.md` has eleven rounds over 808 files. Round 11 read the repair of the hosted checks up to `48d634e1` and has no finding. **I checked its reach: no file of the game changed between `48d634e1` and `acab8f35`.** Two test files did, in `2ccbef57`. They are the two suggestions of round 11. I read them, and they only add checks.
+
+I came to the same result for the 11 files of the game. I did not repeat the 63,205 changed saves and the 3,000 random pages that round 11 tells of. Their programs are deleted, so this is the word of the reader.
+
+`09-SECURITY.md` closes 126 of 126 threats. It was written before the repair and did not find the link on Linux. `09-UI-REVIEW.md` names no blocker.
 
 ## Gate 2: older behavior
 
@@ -1002,7 +1075,7 @@ Many are named only because a project file changed in one line. That holds for t
 
 - The newest result of each row of phases 4 to 8 in the selection is a pass.
 - The edges of phases 6, 7 and 8 still have one test each.
-- No test file was deleted. The branch has 3,853 test names, and `dev` had 3,154.
+- No test file was deleted. At `608eefc9` the branch had 3,853 test names, and `dev` had 3,154. No test is gone since then.
 - 16 old test names are gone. I followed 12 of them. Each has a successor or went with a decision. An example: at equal distance the smaller ID won before, and now both targets show in the list (R21).
 - No test has a skip mark, except the one that tests the skip itself.
 - Protocol 11 does not speak with an older game. That is intended, and the join list says so.
@@ -1044,7 +1117,7 @@ All 29 IDs stand in at least one plan. No requirement of this phase is missing i
 | WORLD-04 | R18 | ✓ Code | |
 | WORLD-06 | R19 | ✓ Code | |
 | WORLD-07 | R1, R20 | ✓ Code | |
-| SESSION-01 | R12, R17 | ✓ Code, on Windows and on one computer | Linux, two computers and a real network: phase 10 |
+| SESSION-01 | R12, R17 | ✓ Code. Rows with two games only on one Windows PC. The C# tests pass on Linux too | A game with two players on Linux, two computers and a real network: phase 10 |
 | SESSION-02 | R13 | ✓ Code | |
 | SESSION-03 | R13 | ✓ Code | |
 | SESSION-04 | R9, R15 | ✓ Code. 16 made-up requests of a guest change nothing and write no file | |
@@ -1053,7 +1126,7 @@ All 29 IDs stand in at least one plan. No requirement of this phase is missing i
 | SAVE-01 | R1, R2, R3 | ✓ Code | |
 | SAVE-02 | R2, R4 | ✓ Code | |
 | SAVE-03 | R5 | ✓ Code | |
-| SAVE-04 | R6, R8 | ✓ Code. A power cut was not tried | |
+| SAVE-04 | R6, R8 | ✓ Code, since `56f5144c`. Before it Linux removed a link with the name of a save. A power cut was not tried | |
 | SAVE-05 | R3 | ✓ Code | |
 | SAVE-06 | R7 | ✓ Code | |
 | SAVE-07 | R8 | ✓ Code, with a made-up older format and two real saves of format 1 | The first real proof comes with format 2 |
@@ -1151,7 +1224,9 @@ The plans name 92 links. The tool of the workflow cannot read some of the patter
 | Dawn once | `DawnOnceTests` | 6 passed | ✓ PASS |
 | Wrong values | `ConfigurationErrorTests`, `ConfigurationFieldTests` | 47 and 53 passed | ✓ PASS |
 | List of targets | `TargetChoiceTests` | 59 passed | ✓ PASS |
-| Repository rules | `basic.repository` | passed on `608eefc9` | ✓ PASS |
+| Repository rules | `basic.repository` | passed on `acab8f35` | ✓ PASS |
+| A link is never listed, read or deleted | `SaveListTests` | 26 passed here. Green on Linux in 53212107388 | ✓ PASS |
+| The start stash and the load after the change | `StartingStashTests`, `SavedRunFieldTests` | 6 and 2 passed | ✓ PASS |
 
 No plan names a `probe-*.sh` script, so there was none to run.
 
@@ -1159,7 +1234,7 @@ No plan names a `probe-*.sh` script, so there was none to run.
 
 None. The changed files have no open `TBD`, `FIXME`, `XXX`, `TODO` or `HACK`, and no text that says that something is not implemented.
 
-**One warning:** `basic.pure` needs 310.2 s and has a limit of 360 s. It used 257 s before the phase. About 50 s are left, and a slow PC can use them up. Phase 10 should make the tests faster or ask for a new limit before it adds many.
+**The warning about `basic.pure` is smaller now.** It needed 310.2 s of 360 s, and 266.3 s in its last run. The hosted runs of Windows reached the limit three times before, and the last ones did not. Phase 10 should still watch it.
 
 ## Human verification
 
@@ -1209,19 +1284,20 @@ None of them changes a result. The orchestrator can correct them.
 
 | Place | Statement | What is true |
 | --- | --- | --- |
-| `09-RENDERED-EVIDENCE.md:715` | The hub uses none of the changed classes | `FightStage.cs:82` and `:167` use `SoundBuses`, which changed after the full pass. The hub calls only parts that did not change, so the conclusion holds |
-| `09-RENDERED-EVIDENCE.md:755` | 8 rows still run again after the last repairs | They ran and passed |
-| `09-RENDERED-EVIDENCE.md:804` | The newest pass of `persistence.lan.loss` is `69f212b5` on `a0aaea21` | It is `ad73ebe0` on `ce14a4a4` |
-| `09-VALIDATION.md:56` | `basic.pure` used 281.5 s in its last run | It used 310.2 s |
-| `09-UI-REVIEW.md:212` | The pictures of the last repairs are still to be taken | They were taken in `ad73ebe0` |
-| `09-REVIEW.md:6419`, `09-SECURITY.md:306` and `:333`, `09-23-SUMMARY.md:104` and `:175` | 127 rows hold only by content | An older state. Now 89 rows ran again and 189 did not |
-| `STATE.md`, "Session Continuity" and "Deferred Verification" | Phase 9 stands at its approved UI contract, and its open checks are not listed | All 26 plans are done. The rule for unattended runs asks for a line with the open checks |
+| `09-REVIEW.md:6442` | After `48d634e1` only `.planning/` changed | Two test files changed too, in `2ccbef57` |
+| `09-RENDERED-EVIDENCE.md:782` and `:889` | No reader has looked at the changes after `fc3b7962` | Round 11 read them |
+| `09-RENDERED-EVIDENCE.md:888` | The repair was seen only on Windows, and the next hosted run has to show it | Two hosted runs show it on Linux |
+| `09-VALIDATION.md:56` | `basic.pure` used 310.2 s in its last run | It used 266.3 s |
+| `09-UI-REVIEW.md:212` | The pictures of the last repairs are still to be taken | They were taken in `ad73ebe0` and again in `00e0b6c6` |
+| `09-SECURITY.md:333`, `09-23-SUMMARY.md:104` and `:175` | 127 rows hold only by content | An older state. U-212 says why the summary stays as it is |
+
+The other statements that the first report named are corrected.
 
 ## Gaps summary
 
-**No gap.** No criterion fails, no artifact is missing and no link is broken. No repair is needed before a person looks.
+**No gap.** No criterion fails, no artifact is missing and no link is broken. No repair is needed before a person looks. One row should run again before the merge: `survivors.packaged`.
 
 ---
 
-_Verified: 2027-01-01T19:25:36Z_
+_Verified: 2027-01-01T23:18:05Z_
 _Verifier: Claude (gsd-verifier)_

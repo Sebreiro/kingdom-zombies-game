@@ -330,7 +330,7 @@ The code of these threats is there. Their test does not reach the whole rule.
 - **T-09-85:** nothing but the search in the code shows that the list uses no markup.
 - **T-09-110:** 17 of 347 pictures were compared with their rows. The rest has only the look of its author.
 - **T-09-95:** no test checks that the plate and the sign ignore the mouse.
-- **Older passes:** 127 of the 278 rows have an older pass that holds only by content. The evidence page gives the reason for each why a later change cannot reach it.
+- **Older passes:** most rows with a window have an older pass that holds only by content. After the repair of the hosted checks the verifier judged this again, see [09-VERIFICATION](09-VERIFICATION.md). The evidence page gives the reason for each why a later change cannot reach it.
 
 ### Plans that the code follows in another way
 

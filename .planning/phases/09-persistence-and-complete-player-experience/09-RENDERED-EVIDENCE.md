@@ -779,7 +779,7 @@ A red row now prints the names of its failed tests first (`8a1029dd`, U-216).
 
 The hosted Windows computer needed up to 367 s for these tests. With 17 % less that is about 305 s. This is a calculation and not a run.
 
-The game changed here for the first time after the reviewed commit `fc3b7962`: the link in `SaveFolder`, and the parts of U-218. No look of a reader has seen these changes.
+The game changed here for the first time after the reviewed commit `fc3b7962`: the link in `SaveFolder`, and the parts of U-218. Round 11 of the review read these changes and is clean.
 
 **What ran again.** By its paths the catalog names 201 rows for these files. 15 of them really need it, and all passed:
 
@@ -885,8 +885,7 @@ What the proof does not reach:
 - Nobody turned a real wheel over the list of targets. That Windows sends two events for one notch was not measured here.
 - The late click and the late key on the list of targets are proven in the game without a window and in C# tests. No person tried them. The 500 ms are a reasoned value and not a measured one.
 - Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), mixed systems, a power cut.
-- **Linux.** No row with a window, no LAN row and no save row of this phase ran there. The hosted checks build the game on Linux and run its C# tests and one game without a window. They were red on this branch since 2026-12-29, and one of the causes was a real fault of the game. The repair was seen only on Windows. The next hosted run has to show it.
-- No reader has looked at the changes of the game after `fc3b7962`.
+- **Linux.** No row with a window, no LAN row and no save row of this phase ran there. The hosted checks build the game on Linux and run its C# tests and one game without a window. They were red on this branch since 2026-12-29, and one of the causes was a real fault of the game. The repair is proven there: the hosted runs 53210132702, 53212107388 and 53214016759 are green on Linux.
 - How the sounds sound.
 - **No picture shows these five views since their repairs:** "Autosaved", a failed search for LAN sessions, an error of a profile and a setting that was not kept, "Not saved" below "Save game" in the in-run menu, and "Dismiss" of the recovery line. The native check reads the colour of the failed search and the text size of Dismiss. The colour of an error of a profile or setting is held by a static test of its line. C# tests hold that "Not saved" in the menu counts as an error, and its colour was only read in the code. No new view was made for them (U-209).
 - The text sizes, the colour of a warning and the place of the profile label after `0af2d4f3` are proven by the native check and by 8 pictures of run `ad73ebe0`, which the coordinator of the run opened. The other pictures of that run were not opened.
