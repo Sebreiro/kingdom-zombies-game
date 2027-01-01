@@ -220,6 +220,9 @@ public sealed class RunnerProcessFixture : IDisposable
                 contents: "Approved isolated fixture document.\n");
     }
 
+    // xUnit makes the folder of this assembly the current one. Windows starts no process from a folder with a path of
+    // more than 258 characters, and a checkout with a long name makes this one longer. So the descendant starts from
+    // the root of the fixture.
     private static void ExerciseProcessFailure(string mode)
     {
         File.WriteAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: "child.pid"),
@@ -246,6 +249,7 @@ public sealed class RunnerProcessFixture : IDisposable
             {
                 var descendant = new ProcessStartInfo(fileName: "dotnet")
                 {
+                    WorkingDirectory = ProofProtocol.Root,
                     UseShellExecute = false,
                     CreateNoWindow = true
                 };
