@@ -1651,7 +1651,8 @@ function onlyWorkersWork(rows) {
   }
 }
 
-// How long the open list takes no click where something has moved, and no key after the focus has passed on by itself.
+// How long the open list takes no click where something has moved, and how long after a change of the targets it takes
+// no key on a focus that moved since then, by itself or with an arrow.
 const SlideMs = 500;
 const hasTarget = (row, id) => row.campaign.Targets.Rows.some(entry => entry.Id === id);
 

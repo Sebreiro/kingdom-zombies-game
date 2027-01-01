@@ -345,18 +345,23 @@ function committed(peer, predicate, label, before = 0, milliseconds = undefined)
   return after(peer, frame => frame.input.survivors?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
-// The one enabled control a selector names. The tooltip of a hovered button can repeat its text (`title`), so tooltip
+// The enabled controls a selector names. The tooltip of a hovered button can repeat its text (`title`), so tooltip
 // labels are no candidates: their place is not a place on the screen (inTooltip).
-function control(peer, selector) {
-  const usable = entry => selector(entry) && entry.visible && !entry.disabled && !inTooltip(entry);
-  return after(peer, frame => frame.controls.some(usable), 'visible native control').then(frame => {
-    const matches = frame.controls.filter(usable);
-    assert.equal(matches.length, 1, matches.map(entry => entry.path).join(','));
+const usableControls = (draw, selector) => draw.controls.filter(entry => selector(entry) && entry.visible
+  && !entry.disabled && !inTooltip(entry));
 
-    const [point] = matches;
-    assert(point.width > 0 && point.height > 0, point.path);
-    return point;
-  });
+// The only usable control that fits, in one draw.
+function controlIn(draw, selector) {
+  const matches = usableControls(draw, selector);
+  assert.equal(matches.length, 1, matches.map(entry => entry.path).join(','));
+  const [point] = matches;
+  assert(point.width > 0 && point.height > 0, point.path);
+  return point;
+}
+
+function control(peer, selector) {
+  return after(peer, draw => usableControls(draw, selector).length > 0, 'visible native control')
+    .then(draw => controlIn(draw, selector));
 }
 
 // The focused draw is one whose frame began after the driver acknowledged the foreground. A draw can still report the
@@ -420,6 +425,7 @@ async function useTarget(state, peer, kind, id) {
   return listOpen(last(peer)) ? takeTarget(state, peer, kind, id) : [];
 }
 
+const rowText = path => entry => entry.path === path + '/Text';
 const isTarget = (kind, id) => row => row.Kind === kind && row.Id === id;
 
 // What stands at a point in a draw of the open list: the row there, 'list' for its title and frame, or 'world' beside
@@ -469,18 +475,19 @@ function clickMissed(draws, usable, mark, point) {
 // refused, and a player looks and clicks again. So does this, twice at most, and only when `clickMissed` finds the move
 // in the draws around the click. The draw that judges it is two past the newest one, see focus, and no later one is
 // asked. A click that the game ignores or refuses on a row that stands still is a fault, also when something moves
-// later or elsewhere in the list.
+// later or elsewhere in the list. The number of the row and its place come from the same draw.
 async function takeTarget(state, peer, kind, id) {
   const label = 'the row of ' + kind + ' ' + id;
   for (let left = 2; ; left--) {
     const usable = await after(peer, draw => {
       const {Rows, Still} = draw.input.campaign.Targets;
-      const row = Rows.find(isTarget(kind, id));
-      return !row || row.Enabled && Still;
+      const index = Rows.findIndex(isTarget(kind, id));
+      return index < 0 || Rows[index].Enabled && Still
+        && usableControls(draw, rowText('TargetSelector/Rows/' + index)).length > 0;
     }, label + ' can be used');
     const {path: row} = targetRow(usable.input.campaign.Targets, kind, id)
       ?? assert.fail('TARGET_LIST_CLOSED ' + kind + ' ' + id);
-    const point = await control(peer, entry => entry.path === row + '/Text');
+    const point = controlIn(usable, rowText(row));
     await click(state, peer, point);
     const mark = last(peer).drawFrame + 1;
     let missed = null;

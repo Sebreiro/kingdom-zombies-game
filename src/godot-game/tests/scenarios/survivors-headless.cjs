@@ -107,8 +107,8 @@ async function tapSeen(state, peer, code, look) {
 }
 
 // Leads the focus of an open list to the wanted row. A row that comes or goes meanwhile changes the way, so the list is
-// read again before the choice. A focus that came to the row by itself, because its own target went, takes no key for
-// half a second, so this waits for it. Gives false when no list is open.
+// read again before the choice. A focus that moved just after the targets changed, by itself or with an arrow, takes no
+// key for the rest of half a second, so this waits for it. Gives false when no list is open.
 async function aimRow(state, peer, row, kind, id, look) {
   let seen = row;
   for (let round = 0; round < 4; round++) {

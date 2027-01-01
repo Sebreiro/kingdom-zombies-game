@@ -1107,13 +1107,13 @@ test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
     const clicks = [], timers = [];
     let now, time = 0;
     const show = step => {
-      const {Ms = 16, ...shown} = step;
+      const {Ms = 16, bare = false, ...shown} = step;
       now = {Still: true, Refused: 0, Rows: [main], ...shown};
       time += Ms;
       writeDraw(peer, {inputEvents: 0, lastInput: null, nowMilliseconds: time, campaign: {Targets: {
-        Open: now.Rows.length > 0, Focus: 0, Count: 2, ...now}}}, listControls(now.Rows));
+        Open: now.Rows.length > 0, Focus: 0, Count: 2, ...now}}}, bare ? [] : listControls(now.Rows));
     };
-    // A list of steps among the steps is drawn at once.
+    // A list of steps among the steps is drawn at once. A bare step draws no row yet.
     const play = list => list.forEach((step, index) => timers.push(setTimeout(() => [step].flat().forEach(show),
       20 * (index + 1))));
     t.after(() => timers.forEach(clearTimeout));
@@ -1130,6 +1130,11 @@ test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
   const taken = [{Rows: []}];
   await t.test('rows that have just moved are not clicked yet', async t => {
     const {state, peer, clicks} = world(t, [{Still: false}, {Still: false}, {Still: false}, {}], taken);
+    await run.takeTarget(state, peer, 'Camp', 'main');
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  await t.test('the number of the row and its place come from one draw', async t => {
+    const {state, peer, clicks} = world(t, [{Rows: [main, near], bare: true}, {Rows: [near, main]}], taken);
     await run.takeTarget(state, peer, 'Camp', 'main');
     assert.deepEqual(clicks, [[360, 558, true]]);
   });
@@ -1204,12 +1209,12 @@ test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
   });
 });
 
-// Without a window the keys lead the focus to the row. When the focused target goes, the focus passes to another one by
-// itself, and for half a second no key chooses it. The record says so in `Steady` and counts such keys.
+// Without a window the keys lead the focus to the row. When the focus moves just after the targets changed, by itself or
+// with an arrow, no key chooses for the rest of half a second. The record says so in `Steady` and counts such keys.
 test('UseTarget_ByKeys_WaitsForTheFocusAndBlamesAnIgnoredKey', async t => {
   const rowOf = Id => ({Kind: 'Site', Id, Text: Id, Enabled: true});
   // A game without a window that answers the keys of the list. `before` is what happens when Enter goes down, and
-  // `slips` when the list has opened.
+  // `slips` when the list has opened. `wait` counts the frames after a change in which a moved focus takes no key.
   const world = (t, {slips = null, before = () => {}, wait = 4} = {}) => {
     const directory = scratch(t);
     const peer = {role: 'solo', directory, pid: 4306, sequence: 0, output: '', exit: null, error: null};
@@ -1218,17 +1223,20 @@ test('UseTarget_ByKeys_WaitsForTheFocusAndBlamesAnIgnoredKey', async t => {
     const list = {Open: false, Focus: 0, Rows: [], Count: 2, Steady: false, RefusedKeys: 0};
     const keys = [];
     let frame = 0, inputEvents = 0, lastInput = null, held = 0;
-    list.go = (id, steady = false) => {
+    // The focus stays on its target. When this one goes, the next row takes the focus, or the last one.
+    list.go = id => {
+      const focused = list.Rows[list.Focus].Id;
       list.Rows = list.Rows.filter(row => row.Id !== id);
-      list.Focus = 0;
-      list.Steady = steady;
       held = wait;
+      if (focused === id) Object.assign(list, {Focus: Math.min(list.Focus, list.Rows.length - 1), Steady: false});
+      else list.Focus = list.Rows.findIndex(row => row.Id === focused);
     };
     const act = code => {
       if (code === native.key.interact && !list.Open) {
         Object.assign(list, {Open: true, Rows: ['a', 'b', 'c'].map(rowOf), Steady: true});
-      } else if (code === native.key.down) Object.assign(list, {Focus: (list.Focus + 1) % list.Rows.length, Steady: true});
-      else if (code === native.key.enter) {
+      } else if (code === native.key.down) {
+        Object.assign(list, {Focus: (list.Focus + 1) % list.Rows.length, Steady: held === 0});
+      } else if (code === native.key.enter) {
         keys.push([list.Rows[list.Focus].Id, list.Steady]);
         before(list);
         if (list.Steady && !list.deaf) Object.assign(list, {Open: false, Rows: [], Focus: 0, Steady: false});
@@ -1271,6 +1279,11 @@ test('UseTarget_ByKeys_WaitsForTheFocusAndBlamesAnIgnoredKey', async t => {
       assert.equal(game.list.Steady, aim !== use, 'the key that is left to the caller counts');
     }
   });
+  await t.test('an arrow just after the targets changed gets no key yet', async t => {
+    const game = world(t, {slips: list => list.go('c'), wait: 60});
+    await use(game, 'b');
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
   await t.test('a key that the game ignores on a focus that stands is a fault', async t => {
     const game = world(t, {before: list => { list.deaf = true; }});
     await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game ignored the key/);
@@ -1283,7 +1296,7 @@ test('UseTarget_ByKeys_WaitsForTheFocusAndBlamesAnIgnoredKey', async t => {
   });
   await t.test('a target that goes just before the key is not taken, and nothing else is', async t => {
     const game = world(t, {before: list => list.go('b')});
-    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game refused the key with the focus on Site a/);
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game refused the key with the focus on Site c/);
     assert.deepEqual(game.keys, [['b', true]]);
   });
 });
