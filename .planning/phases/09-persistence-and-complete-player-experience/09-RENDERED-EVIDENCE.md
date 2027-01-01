@@ -4,7 +4,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**Every window row of steps 1 to 5 has a pass. The full pass has not started.** The three rows that were open passed on `ca2be45d`, after the repairs `f08c5f36`, `8143d6f8` and `c9f8dd67` were read and closed in round 9. The later repair `677a23ba` was read too, and the full pass runs every row that it reaches. One of them failed once more in between, because a helper of the executor minimized its window. Two things look wrong although their rows passed: see "Found in passed runs".
+**The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **No other agent has read these two commits yet, and neither row has a pass in a phase-end run.** So no row ran again after them. The rows that must run after the review stand in "Rows that run again after the review".
 
 The declaration below was committed before the first window.
 
@@ -165,6 +165,76 @@ In `bbab5ea3` the first picture of the refused recall was right. So the second p
 
 The `.ndjson` files above 5 MB of the three passed runs are deleted. The failed run is whole.
 
+### Quick runs before the full pass, 2027-01-01
+
+Both on commit `5e590908183907820e6018435a64f298c2f2b9fa` with a clean tree, after the repair `677a23ba` of the typing helper.
+
+| Rows | Run | Result |
+| --- | --- | --- |
+| `persistence.solo.screens` | `5d9bc8f2-b2ec-4670-9ea9-378f8594406f` | pass, 1 of 1 |
+| `persistence.lan.join` | `bb2104e1-796e-4e41-8c03-8d179e366f0d` | pass, 1 of 1 |
+
+`persistence.lan.join` types no address. It chooses the session in the list. What it types is the name of the run with 40 letters, and that name is whole. The typed addresses are in other rows, see the judgements.
+
+### The full pass, 2027-01-01
+
+Full pass: invocation 65a68009-7cc2-4022-918f-e16eb0d66c1b, revision 5e590908183907820e6018435a64f298c2f2b9fa.
+
+| Value | Number |
+| --- | --- |
+| Status | **fail** |
+| Selected | 278 |
+| Passed | 276 |
+| Failed | 2 |
+| Blocked or not run | 0 |
+| Tier 1 | 26 passed, 1 failed (`verification.runner`) |
+| Tier 2 | 126 passed |
+| Tier 3 | 124 passed, 1 failed (`campaign.solo.rally`) |
+| Omitted | 118, all planned. The reasons and numbers are those of "Omitted rows": phase 11: 43, 10: 5, 5: 25, 8: 14, 9: 15, 6: 4, 7: 12 |
+| Waiting for a person | 4 judgements (P1 to P4) of `asset-pipeline.rendered.hub-navigation` |
+| Source | clean, not changed during the run, base `eedd6bc716171697a91dbb4d6bccc044840394bf`, 862 changed files |
+| Time | 04:32:40 to 09:09:53 UTC, 277.2 min |
+| `basic.pure` | **279.5 s of its limit of 360 s** |
+
+Minutes of each group in the report:
+
+| Group | Rows | Min |
+| --- | --- | --- |
+| basic | 4 | 6.9 |
+| survivors: headless, solo, lan, packaged | 12, 7, 3, 1 | 1.4, 0.8, 0.7, 2.0 |
+| camp: headless, headless with LAN, solo, lan | 20, 3, 10, 4 | 10.1, 1.7, 5.1, 2.0 |
+| campaign: headless, headless with LAN, solo, expanded, lan | 13, 5, 6, 1, 3 | 18.6, 4.5, 5.4, 1.4, 4.4 |
+| persistence: headless, headless with LAN | 6, 5 | 4.8, 2.3 |
+| persistence: solo, surfaces, surfaces-large, lan | 2, 1, 1, 3 | 1.5, 1.7, 1.9, 1.8 |
+| gameplay-checks: headless, rendered | 6, 9 | 0.3, 6.8 |
+| lan-checks: headless, rendered | 19, 10 | 3.3, 2.0 |
+| asset-pipeline: headless, rendered | 53, 1 | 32.5, 3.0 |
+| hub rows: survivors, camp, campaign | 18, 6, 11 | 36.7, 7.5, 12.4 |
+| hub rows: persistence data, persistence audio | 15, 14 | 15.4, 20.6 |
+| verification: rules, engine, runner, pins, docs, state | 1 each | 49.0, 0.8, 2.3, 1.4, 1.6, 2.8 |
+
+Both red rows stay failed rows of this pass, also when they pass later.
+
+| Row | Message | Cause |
+| --- | --- | --- |
+| `campaign.solo.rally` | `RENDERED_DEADLINE solo the row of Camp main is taken` | **script** |
+| `verification.runner` | `runner.process.timeout`: the output should contain `CHILD_TIMEOUT`, but was `FAIL 0/1 selected obligations` | **script** |
+
+**`campaign.solo.rally`.** The report is the folder `27e410fc-2d9f-47ca-a0cb-0a40f178ef06` of the run.
+
+- E opened the list of targets with two rows: "Main building" at height 514 and "People and items nearby (1)" at 558. Draws 6529 to 6531 show this.
+- In draw 6532 `survivor-13` had walked out of reach, so the last row went. The list keeps its lower edge (U-38). "Main building" moved down to 558, and the title came to 514.
+- The script had read the old place and clicked at 514, 108 ms after it let go of E. A press on the title does nothing by design. The list stayed open until the deadline.
+- That the click met the title follows from the numbers and from the code of `TargetPanel`. No draw records the press itself.
+- The game did what its contract says. This is not the fault of `campaign.lan.rally` of U-177.
+
+**`verification.runner`.** The report is `.local/runs/verification/4d97e4a9-6c26-4585-96c3-fe340a215c14`. The inner report is inside its folder `runner.process.timeout`.
+
+- The test starts a process that must hang, so that the runner ends it with `CHILD_TIMEOUT`. The process never started: `Win32Exception`, "The parameter is incorrect", because the folder it starts from has a path of 261 characters.
+- xUnit makes the folder of the test assembly the current one. Windows starts no process from a folder with such a long path. The root of this worktree alone has 79 characters.
+- It is no load. Alone on the same commit, on an idle PC, it failed in the same way (run `e6546de7-607d-446b-855c-e2318c4d8302` in `.local/runs/verification`).
+- The test is older than this phase. It passed in phase 8, whose checkout had a shorter path.
+
 ## Repairs
 
 | Row | Cause | Repair | Proof |
@@ -174,6 +244,8 @@ The `.ndjson` files above 5 MB of the three passed runs are deleted. The failed 
 | `campaign.lan.rally` | Script. `campaign-lan-rally-notice changed before its image`. In draw 1125 the notice was right, but the figure of `survivor-09`, 27 units from the camera, came one draw later. The row holds the messages back, so all of them arrive at once | `8143d6f8`: the same picture is taken once more, with the same rule (U-177) | A new test fails without the repair |
 | Small points of round 9 in both repairs | Script. The second picture of the refused recall was also taken when the notice itself was wrong. A button of which a scrolled list draws two pixels counted as in view | `c9f8dd67`: the second picture comes only for a late figure, and each named button must be drawn whole with one pixel of slack (U-178) | New samples that the judges must refuse. The stricter judge passed in both sizes in a window |
 | No row failed. Found in the picture `joining` of run `a9d70150` | Script. `write` did not wait until the field shows the text, so a click overtook the last letters of the address | `677a23ba`: `write` waits until the field with the focus shows exactly the text (U-180) | A new test fails without the repair |
+| `campaign.solo.rally` of the full pass | Script. A row of the list of targets moved between the read draw and the click | `4567a5c4`: `takeTarget` clicks again, twice at most, and only when a later draw shows that the row has left the clicked place (U-181). Reader: **open** | `TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace`, five parts. The first fails without the repair with the message of the row. Two parts check that an ignored click on a row that stands still stays a fault |
+| `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: **open** | The case `runner.process.timeout` failed before and passes now |
 
 The game did not change. No limit, no selection and no row of the catalog changed.
 
@@ -181,9 +253,38 @@ After the repairs all tests of the drivers passed (1,291) and those of the runne
 
 Who calls the changed functions: `endsOnPurpose` is used by `settledView` (all pictures of the older window drivers), by `whole` in `persistence-window.cjs` and by `camp-solo.cjs`. `refusedAway` is used only by `campaign.lan.rally`. The table of views is used only by the two `surfaces` rows.
 
+Checks of the two last repairs. They ran before the commits, on a changed tree, so none of them counts as a pass of a row.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| Case `runner.process.timeout`, without the repair | `e6546de7-607d-446b-855c-e2318c4d8302` | **fail**, same message |
+| `basic.strict-build` | `58f42ae1-8e56-44d1-a0e6-714045b8e879`, `000a7fe3-d522-4256-9409-1030d9b4c095` | **fail** twice: the place and then the length of a comment |
+| `basic.strict-build`, comment repaired | `43f1dabc-a370-4f06-ac65-d4e1b52998cf` | pass |
+| Case `runner.process.timeout`, with the repair | `291568a7-f46c-4895-b514-483dde645d26` | pass |
+| Group `runner`, 32 cases | `89091738-2c30-47cd-9ff3-7d6a968dc001` | pass, 32 of 32 |
+| All tests of the drivers | no report | pass, 1,298 of 1,298 |
+
+### Rows that run again after the review
+
+Written before any of them runs. The list holds the two failed rows, every row whose impact paths in the catalog hold a changed file, and every row that uses the changed function. The times are those of the full pass without builds.
+
+| Rows | Why | Window | Min |
+| --- | --- | --- | --- |
+| `campaign.solo.rally`, first and alone | It failed | yes | 1 |
+| The other rows of `campaign.solo` (6) and `campaign.lan` (3) | Impact path | yes | 10 |
+| `camp.solo` (10), `camp.lan` (4) | Impact path | yes | 7 |
+| `persistence.solo` (4), `persistence.lan` (3) | Impact path | yes | 7 |
+| `survivors.solo` (7), `survivors.lan` (3) | They use the same driver file, and `survivors.solo` opens the camp with the changed function | yes | 2 |
+| `verification.runner` | It failed | no | 2 |
+| `verification.pins` | Its tests use the changed test class, but not the changed mode | no | 1 |
+| `gameplay-checks.core` (3), `gameplay-checks.runner` (3), `lan-checks` without a window (19) | Impact path of the folder of the C# tests | no | 4 |
+| `basic` (4) | A C# file changed | no | 7 |
+
+These are 41 rows with a window, about 27 min, and 31 rows without, about 14 min.
+
 ## Open rows
 
-None of steps 1 to 5. Step 6, the full pass, is open. It runs all rows again, because it needs one commit for all of them.
+`campaign.solo.rally` and `verification.runner`. Both are repaired and wait for the review and their run. No issue is filed for them, because both are faults of tests and are repaired here.
 
 ### Found in passed runs
 
@@ -194,9 +295,13 @@ Both were found in the pictures, not by a judge (U-179). The first is repaired i
 | `surfaces` and `surfaces-large`, view `joining`, run `a9d70150` | The page says `127.0.0.1:60`, but the script typed a port with five digits. The last three characters and the click on "Join address" came in the same frame (314). The engine takes a click at once and the letters after it, so the field had already lost the focus. In the two other runs of today the letters came one frame earlier. `write` in `persistence-steps.cjs` does not wait until the field shows the text. The older driver in `survivors-rendered.cjs` does wait | Script. The view is right, and nobody answers at port 60 either. In a slower frame the address can be too short, and then the row fails |
 | `stash`, both sizes | The short name on the tile of an item has no limit to its width. With the long test texts it runs over the tiles beside it: "inspection label: Bow" lies over the clubs. `InventoryPaneTiles.Write` draws it directly, so it is in no record and no judge sees it. Since `5da259ca` the name comes from the catalog | Game, only with long texts. The delivered names fit, as `draw-window-stash-1` of run `2ff8d6b5` shows |
 
+### Found while looking for the cause
+
+**The rows of the list of targets move under the pointer.** When a target leaves the reach, its row goes and the rows above it slide down by one row (44 pixels at 1280x720). People walk, so this happens in normal play. A click in that moment meets the title and does nothing, or it meets the neighbour. Then the player opens the wrong thing, or pays 25 money for a squad. Keys are safe, because the focus stays on its target. The list is new in this phase (09-17) and follows its contract, so no row failed for it. The game is unchanged, and the choice is open (U-183).
+
 ## Proof for each requirement
 
-Comes after the full pass.
+Comes after the rows of "Rows that run again after the review".
 
 ## Judgements by an agent; the creator's review is open
 
@@ -221,6 +326,11 @@ An agent opened the pictures named here. No person has looked at them. Where it 
 | `412b7204` surfaces | 42 of 42. `setup-solo`, `run-menu`, `run-menu-end`, `targets`, `stash` and `load-damaged` at full size, the others on sheets | The signs - and + of each step button can be read beside the long texts. The two pictures of the in-run menu show all seven buttons whole: Resume, Save game, Sound and Picture in the first, Picture, Controls, Leave and Quit in the second. The title of the list of targets ends with an ellipsis, its rows are whole, and both survivors are visible. The names on the stash tiles overlap |
 | `a9d70150` surfaces-large | 42 of 42. `setup-solo`, `run-menu`, `run-menu-end` and `targets` at full size, the others on sheets | The same places and the same line breaks as in the small size, with sharper letters. The joining page shows the short address |
 | `bbab5ea3` rally | 9 of 9. The notice at full size, the others on sheets | The squad ready, out, on its way back, refused and out again, on both screens with the same facts. "Squad not recalled: You are out of reach." is whole |
+| `65a68009` full pass, persistence | All of play-on, screens, join, return, loss, both surfaces. The stash, its page change and `joining` at full size, the others on sheets | The same as in the single runs. With the delivered texts each name on a stash tile stands inside its tile. "Machete" fills its tile from edge to edge. Each typed address is whole: `127.0.0.1:49569` in return and loss, `127.0.0.1:51019` and `127.0.0.1:50306` on the two joining pages |
+| `65a68009` full pass, other game rows | One picture of each row of survivors, camp and campaign, on sheets. `campaign.solo.rally` has none, because it failed before its first picture | The world, the inventory with a split, the stash, people, food sales, main building, sites, the portal, the squad, day and night, the in-run menu, the defeat and the victory card |
+| `65a68009` full pass, gameplay-checks and lan-checks | 9 of 288 and 9 of 32, sheets | Main menu, new solo run also with "The run cannot start", the world from several places. The LAN list with a long name, two players in one world, "The host ended the session." and "The connection to the host was lost." |
+| `65a68009` full pass, hub rows | One picture of each of the 64 rows, sheets | Each open resource has its name in the head line, with the states empty, loading, error and long text |
+| `0afa152a-df48-4e20-8539-593e0d94af60` in `.local/runs/asset-pipeline`, hub navigation | 11 of 15, sheets | All eight categories with their number of results, the open detail text, the death effect as a small dot and then gone. The four judgements P1 to P4 stay open for a person |
 
 What looks wrong although the row passed:
 
@@ -230,6 +340,9 @@ What looks wrong although the row passed:
 - **Refused recall:** the notice covers the lower edge of the stamina bar and the first word of "Move speed". Its place (24, 76) comes from the contract of phase 8. The same in run `bbab5ea3`.
 - **Map with long texts:** the notice of a takeover covers the words of two entries of the legend until it goes. The view `map-note` is made for this notice.
 - **Name of a run with long texts:** it is only "'s camp" with the ending of the test text, because that leaves no room for the name of the profile. Round 8 knew this. The delivered text has room.
+- **Victory card with long texts:** it covers the first line of the label over the own player. Only with the test texts, seen in both sizes of the full pass.
+- **Alarm in the camp:** its notice covers the stamina bar and the load until it goes. It is the same place as the refused recall.
+- **Stash tiles:** there is no room left for a longer name on a tile of one cell. The widest names, "Machete" and "Hammer", are as wide as the tile. The tiles overlap with the long test texts, as before (U-180).
 
 ## Measurements
 
@@ -240,9 +353,10 @@ What looks wrong although the row passed:
 | `persistence.lan.loss` | 74.3 s with start and end | the allowance of its row stays |
 | `persistence.solo.surfaces` | 96.1 s with start and end | the allowance of its row stays |
 | Slowest new persistence window row, `persistence.solo.surfaces-large` | 105.3 s with start and end | the allowance of its row stays |
+| `basic.pure` in the full pass | 279.5 s. It was 257 s before the phase | 360 s |
 
 The allowances of the new rows are far above 1.4 times these times. They stay as they are.
 
 ## How to reproduce
 
-Comes with the full pass.
+One window row: `node src/godot-game/tools/game-tests/check.cjs --case campaign.solo.rally --review .local/temp/persistence-review.json`. The full pass was `check.cjs --phase-end --phase 9` with the same review file. `KZ_GODOT` must name the console program of the engine, and the review file must name the commit that runs. One case of the runner tests: `node src/godot-game/tools/verification/check.cjs --case runner.process.timeout`.

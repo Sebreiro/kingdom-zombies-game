@@ -1612,3 +1612,30 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** repair both, one or none before the full pass
 - **Chosen:** repair the helper, because on a slow frame it could make a row of the full pass fail for no fault of the game. `write` now waits until the field with the focus shows exactly the text. The stash tiles stay as they are: no delivered name is too long for its tile, and only the long texts of the inspection show the fault
 - **Follow-up:** a later catalog with longer item names needs a width for the name on a tile. The final report names it
+
+## U-181: A click on the list of targets follows a row that moved
+
+- **Step:** execute 09-23, task 4
+- **Kind:** test
+- **Question or problem:** `campaign.solo.rally` failed in the full pass. A survivor left the reach between the draw that the script had read and its click. The list keeps its lower edge, so "Main building" moved down and the click met the title, which does nothing
+- **Options:** a longer deadline; wait until the list stands still, which cannot hold because people keep walking; look and click again as a player does; change the game
+- **Chosen:** the third, twice at most, and only when a draw after the click shows that the row has left the clicked place. A click that hits runs the same steps as before. A click that the game ignores on a row that stands still fails with the same message, and two tests check that. A target that has gone is an error. No deadline changed
+- **Follow-up:** an independent reader, then the rows that the evidence page lists
+
+## U-182: The runner test starts its hanging process from a short folder
+
+- **Step:** execute 09-23, task 4
+- **Kind:** test
+- **Question or problem:** `verification.runner` failed in the full pass. Its case `runner.process.timeout` starts a process from the folder of the test assembly. That path has 261 characters in this worktree, and Windows refuses it. So the process failed at once, and the runner never reached its time limit
+- **Options:** run the row in a checkout with a shorter name; file an issue and leave the row open; give the process a short folder
+- **Chosen:** the third, one line in `RunnerProcessFixture.cs`. The process starts from the root of the test files. What the case asserts is the same. The fault is older than the phase, but it lies in a test and the repair is smaller than an issue
+- **Follow-up:** an independent reader, then `verification.runner` again
+
+## U-183: The rows of the target list move under the pointer, and the orchestrator decides
+
+- **Step:** execute 09-23, task 4
+- **Kind:** scope
+- **Question or problem:** the cause of U-181 can meet a player too. When a target leaves the reach, the rows above it slide down by one row. A click in that moment does nothing or chooses the neighbour, and "Send squad" costs 25 money. The list is new in this phase and follows its contract
+- **Options:** keep each row in its place while the list is open; take no mouse press for a short time after the rows moved, as the recall waits one second; file it; leave it
+- **Chosen:** the executor changed nothing in the game. A change of the list reaches nearly every window row and needs the contract to change first. A draft of an issue is written. The best repair seems to be the second: it is small, and the keys stay as they are
+- **Follow-up:** the orchestrator chooses between a repair in this phase, best before the rows run again, and an issue
