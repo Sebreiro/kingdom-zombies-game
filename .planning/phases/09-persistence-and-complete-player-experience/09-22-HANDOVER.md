@@ -1,22 +1,36 @@
 # Handover: 09-22, task 4, pictures
 
-The sets `small`, `large` and `small-long` have rows in `09-REVIEW.md`, section "Pictures": 91, 99 and 64. No fault is open. The set `large-long` is still to do. The check of the plan for the picture table fails and names only `large-long`, with all 12 points.
+All four sets have rows in `09-REVIEW.md`, section "Pictures": `small` 94, `large` 100, `small-long` 66 and `large-long` 87. Every one of the 12 points has a row in every set. No fault is open, and the check of the plan for the picture table passes.
+
+The last code commit is `3c68935d`. `large` and `large-long` were taken on it as a whole. Of `small` and `small-long` the sessions that the last three repairs reach were taken again on it.
 
 ## What is still to do
 
-1. `small` and `large` again. Their pictures are older than the nine commits from `f0c2553f` on, and nobody has compared them yet. Copy the pictures with a row aside, take the sets again, compare with `same.cjs`, open what changed and correct its row. Look first at 11-menu, 11-load, 5-controls, 5-clock, 7-map, 7-camp, 7-site, 8-taken, 9-seven, 10-victory-card, 0-bell and the glide.
-2. `small` gets one row each for 7-map-four and 7-site-four, part 0 (`KZ_PART=four` with the session host). Then correct the sentence in `09-REVIEW.md` that says it has no such picture.
-3. `large-long`: all sessions, look, rows for each of the 12 points. No picture of this set was taken yet.
-4. The checks after the last code commit: strict build, the changed unit classes, the driver tests, the headless rows that the repairs reach, `asset-bindings.cjs --check` and the table check. The headless rows did not run after any of the nine commits.
-5. Delete `runs/`, `copy/`, `copy.txt`, `seen/` and the logs. Keep the scripts and the pictures.
+1. The first save of the task. Nobody has started it.
+2. A review of the three code commits `af793813`, `7811f552` and `3c68935d`. They repair the findings of round 5, and nobody has read them yet.
+3. The pictures of `large-long` that a second person should see first: 9-victory-seven, 9-victory, 5-clock, 5-failed, 6-failed, 7-map-four, 7-site-four and 8-taken.
 
-State at `5aaf5ee0`, the last code commit: strict build green, 244 tests of nine unit classes pass, 1025 driver tests pass.
+## Checks after the last code commit
 
-Pictures of `small-long` without a row, only seen small on a sheet or not at all: 0-inventory, 0-run-menu, 0-settings, 0-page, 0-hint-count, 0-dusk, 0-main-tab, 7-inventory, 7-three-open, 7-host-silent, 8-list, 8-release, 8-content, 8-loading, 8-assigned, 4-many, 4-empty, 9-ends-right, 9-two, 11-load, 11-setup, 1-host-lost and the fight. The sheets showed no fault. The pictures of the sessions alone, menus, host, names and guest are from before the last repairs of the hint and the message.
+All on the code of `3c68935d`, all passed:
+
+- `basic.strict-build` and `basic.repository`, run 2aede580
+- 223 tests of seven unit classes, among them `TargetChoiceTests`, `RunMenuModelTests` and `StartSceneTests`
+- every driver test file, and `asset-bindings.cjs --check` with 180 bindings
+- 18 of 18 `campaign.headless.*`, run 6638d799
+- 11 of 11 `persistence.headless.*`, run 8e6d89f0
+- 12 of 12 `survivors.headless.*`, run 97ef36d6
+- 23 of 23 `camp.headless.*`, run 4395040a
+- 5 of 5 `lan-checks.network.*`, run d58605b4
+- the check of the plan for the picture table
+
+## Pictures without a row
+
+Of `small-long` and `large-long` these pictures were only seen small on a sheet or not at all: most of the single moments of the fight and the glide, the errors of the setup screen beside those with a row, 0-page-picture, 0-page-sound-back, 0-dusk, 0-hint-count, 1-wide-name, 11-load, 11-setup, 2-new-solo, 4-many, 5-saved, 6-leave, 8-address-empty and 9-victory-closed. The sheets showed no fault. `small-long` has some more, because `large-long` shows the same layout larger: the names in the inventory and in the run menu, 7-inventory, 8-list, 8-release, 8-content and 8-loading.
 
 ## How to run the script
 
-The script is in `.local/temp/pictures/` and is not tracked. Keep it, the folders `states/` and `copy/`, and all pictures.
+The script is in `.local/temp/pictures/` and is not tracked. Keep it, the folder `states/` and all pictures. The private copy is not there any more. The script makes it again.
 
 ```
 cd .local/temp/pictures   # KZ_GODOT is the file that check.cjs uses too
@@ -32,8 +46,9 @@ KZ_PART=clock,quit KZ_GODOT=<engine file> node pictures.cjs large alone
 - `KZ_PART` with the session host always takes 7-four and 12-four again. Copy the ones with a row away before and back after.
 - The parts of one session share one day. `5-clock` can slip into the night when the session is slow. Then run `KZ_PART=clock` with the session alone.
 - The sessions fight and glide change the private copy: a slow wind-up and a wide view. The rows say so. The shove goes to the side of the real mouse, which the script never moves. It expects the mouse at the right of the survivor. When the shove goes away from the enemy, change the place to walk to in `fights.cjs`.
-- `row.cjs` and `rows.cjs` write rows into the table, `crop.cjs` enlarges a piece of a picture. `same.cjs a b` compares two pictures. `sheet.cjs out a b c d` puts four on one sheet, for a first look only. `seen/` holds the pictures of `small-long` as they were when their rows were written.
+- `row.cjs` and `rows.cjs` write rows into the table, `crop.cjs` enlarges a piece of a picture. `same.cjs a b` compares two pictures. `sheet.cjs out a b c d` puts four on one sheet, for a first look only.
 - A failed strict build deletes a library of the game. Then a picture run stops with ENOENT. Build again first.
+- The first frames after an entry are no settled picture: with long texts the hint still grows. `8-assigned` waits 600 ms for that reason.
 - Delete `runs/` after a set. It grows to several GB.
 
 ## What the long texts have to show
@@ -54,13 +69,14 @@ Open the picture with the reading tool, then write its row at once. The first dr
 - Two name labels, one above the other, overlap by 4 pixels (`large-12-four.png`). No letter is covered.
 - The boxes of the slots at the bottom have only 4 pixels of room around their texts.
 - The notice of the camp covers a part of the heading of an open tab while it shows (`small-long-7-camp.png`).
-- With long texts a row of the LAN list is higher than the list (`small-long-8-protocol.png`).
+- With long texts a row of the LAN list is higher than the list (`small-long-8-protocol.png`). Accepted in U-171, together with the notice over the heading.
+- With long texts the message about a survivor who was taken ends at the heads of the figures (`large-long-8-taken.png`). The shipped text is far shorter.
 
 One fault is older than the phase and has a draft in `.local/temp/issues/map-line-over-markers.md`: on the map the line of a later player goes over the markers of the players above it.
 
 ## Code changed in this part
 
-A new review round over all these commits is due.
+Round 5 of the review read all commits up to `3e4a9847`. The last three are its repairs and wait for a review.
 
 | Commit | Files |
 | --- | --- |
@@ -78,3 +94,6 @@ A new review round over all these commits is due.
 | `71647e6e` | `MapLayout.cs`, `MapBody.cs`, `NoticeFrameTests.cs` |
 | `d6b5c408` | `HintSpace.cs`, `ViewPlaces.cs`, `FoundationSpectatorPanel.cs`, `ViewPlacesTests.cs` |
 | `5aaf5ee0` | `HudPaneHint.cs`, `HudRunScene.cs`, `HintSpace.cs`, `ViewPlaces.cs`, `ViewPlacesTests.cs` |
+| `af793813` | `TargetLayout.cs`, `TargetPanel.cs`, `TargetChoiceTests.cs` |
+| `7811f552` | `MenuCardPane.cs`, `RunMenuRoom.cs`, `RunMenuModelTests.cs` |
+| `3c68935d` | `HudPaneAlarm.cs`, `MenuBrowserPane.cs`, `RunMenuControlsPane.cs` |
