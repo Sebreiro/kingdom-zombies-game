@@ -1,5 +1,8 @@
+using System;
 using System.Linq;
 using System.Text.Json.Nodes;
+using KingdomZombies.Core.Camp.Sites;
+using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
@@ -39,8 +42,9 @@ public sealed class FirstFormatFightTests
     }
 
     /// <summary>
-    /// The file has the pinned number of rows in each list that the first save lacks, and the opened run has the same
-    /// rows with the same values: the world, the people, the goods, the fight, the camp and the campaign.
+    /// The file has the pinned number of rows in each list that the first save lacks, and the pinned values of a few
+    /// rows. The opened run has the same rows with the same values: the world, the people, the goods, the fight, the
+    /// camp, the campaign and the receipts.
     /// </summary>
     [Fact]
     public void FirstFight_Read_OpensTheFight()
@@ -48,6 +52,7 @@ public sealed class FirstFormatFightTests
         SavedRun saved = KeptSave.Read(file: KeptSave.Bytes(name: Name));
         saved.Settings.ShouldBe(expected: _settings);
         Rows(run: saved.Run).ShouldBe(expected: _rows);
+        Values(run: saved.Run).ShouldBe(expected: _values);
         KeptSave.Links(saved: saved).ShouldBe(expected: _links);
         SavedRun opened = KeptSave.Pin(session: KeptSave.Open(saved: saved), settings: saved.Settings);
         Same(actual: opened, expected: saved);
@@ -94,7 +99,7 @@ public sealed class FirstFormatFightTests
     };
 
     /// <summary>
-    /// The players of the two guests, each with its survivor. The second one was away at the time of the save, so only
+    /// The players of the two guests, each with its survivor. The first one was away at the time of the save, so only
     /// this list names its survivor.
     /// </summary>
     private static readonly string[] _links =
@@ -109,13 +114,24 @@ public sealed class FirstFormatFightTests
         "Hostiles 1", "QuickReferences 1", "FatalHits 21", "Arrows 1", "Impacts 1", "Targets 27", "Deaths 21",
         "FoodReceipts 1", "AttackReceipts 1", "Cargo 12", "Intents 10", "JobChanges 1", "Harvests 1", "Slots 4",
         "Stores 1", "Benches 1", "Queue 2", "Products 4", "CampReceipts 1", "Waves 1", "Zombies 19", "Warriors 12",
-        "Orders 1", "Members 5",
+        "Orders 1", "Members 5", "Contributors 3", "Weights 7",
+    ];
+
+    /// <summary>
+    /// A few values of the file: the building in work, the living zombie, the living people, the goods and the finished
+    /// buildings. The comparison of two runs cannot see what a conversion step lost, because both come after the step.
+    /// </summary>
+    private static readonly string[] _values =
+    [
+        "main Upgrade 3 paid 500 done 128.352 of 150 by survivor-03 survivor-04 survivor-06",
+        "zombie-000019 health 65 Attack survivor-23", "People 24", "Items 353 with 836", "Buildings 10",
     ];
 
     /// <summary>The parts of a run that opening it leaves as they are.</summary>
     private static readonly string[] _parts =
     [
-        "World", "Survivors", "Inventory", "Combat", "Loot", "Camp", "Campaign",
+        "World", "Survivors", "Inventory", "Combat", "Loot", "Camp", "Campaign", "Succession", "FoodReceipts",
+        "AttackReceipts", "CampReceipts",
     ];
 
     private static string[] Rows(RunSnapshotDocument run)
@@ -137,7 +153,39 @@ public sealed class FirstFormatFightTests
             "Zombies " + run.Campaign.Zombies.Length, "Warriors " + run.Campaign.Warriors.Length,
             "Orders " + run.Campaign.Orders.Length,
             "Members " + run.Campaign.Orders.Sum(selector: row => row.Members.Length),
+            "Contributors " + run.Camp.Sites.Structures.Sum(selector: row => row.Order?.Contributors.Length ?? 0),
+            "Weights " + run.Campaign.Waves.Sum(selector: row => row.Inputs.Weights.Length),
         ];
+    }
+
+    private static string[] Values(RunSnapshotDocument run)
+    {
+        CampStructureData[] sites = run.Camp.Sites.Structures;
+        SnapshotSurvivorData[] living = [.. run.Population.Survivors.Where(predicate: row => row.Health > 0)];
+        return
+        [
+            .. sites.Where(predicate: row => row.Order is not null).Select(selector: Work),
+            .. living.Where(predicate: row => row.Hostile).Select(selector: row => Zombie(body: row,
+                    zombie: run.Campaign.Zombies.Single(predicate: item => StringComparer.Ordinal.Equals(x: item.Id,
+                            y: row.Id)))),
+            "People " + living.Count(predicate: row => !row.Hostile),
+            "Items " + run.Inventory.Items.Length + " with " + run.Inventory.Items.Sum(selector: row => row.Quantity),
+            "Buildings " + sites.Count(predicate: row => row.CompletedTier > 0),
+        ];
+    }
+
+    private static string Work(CampStructureData site)
+    {
+        SiteOrderData order = site.Order.ShouldNotBeNull();
+        return FormattableString.Invariant(formattable: $"{site.Id} {order.Kind} {order.TargetTier} paid {order.Paid} ")
+                + FormattableString.Invariant(formattable: $"done {order.WorkDone} of {order.WorkTotal} by ")
+                + string.Join(separator: ' ', value: order.Contributors);
+    }
+
+    private static string Zombie(SnapshotSurvivorData body, ZombieRecord zombie)
+    {
+        return FormattableString.Invariant(formattable: $"{body.Id} health {body.Health} {zombie.Mode} ")
+                + zombie.TargetId;
     }
 
     /// <summary>Compares each part of two runs by its text.</summary>
