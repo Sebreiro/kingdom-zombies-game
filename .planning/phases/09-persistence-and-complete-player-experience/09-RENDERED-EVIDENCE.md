@@ -4,7 +4,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**Three window rows are open, and the full pass has not started.** The rows of steps 1 to 5 of the order ran on `2bda0ad1`. Two of them failed because of their script, and one failed once and passed in the next run. The repairs are in `f08c5f36` and `8143d6f8`. They change files outside `.planning/`, so a fresh reader looks at them before the next window opens. See "Open rows".
+**Every window row of steps 1 to 5 has a pass. The full pass has not started.** The three rows that were open passed on `ca2be45d`, after the repairs `f08c5f36`, `8143d6f8` and `c9f8dd67` were read and closed in round 9. One of them failed once more in between, because a helper of the executor minimized its window. Two things look wrong although their rows passed: see "Found in passed runs".
 
 The declaration below was committed before the first window.
 
@@ -14,7 +14,7 @@ Written and committed on 2027-01-01 before the first window run.
 
 | Point | Value |
 | --- | --- |
-| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md) |
+| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9 |
 | Tested commit | The one that each run names. Since the reviewed commit only `.planning/` changed, as long as "Repairs" is empty |
 | Base | `origin/dev` at `eedd6bc716171697a91dbb4d6bccc044840394bf`, fetched on 2027-01-01. It is also the merge base |
 | Changed files outside `.planning/` | 786, and 861 with it |
@@ -148,6 +148,23 @@ All of them ran on commit `2bda0ad149d95729d72c595942131e808f610c59` with a clea
 
 The logs of the single draws (`.ndjson` above 5 MB) of the passed runs are deleted to keep the disk free. Their pictures and reports are there. The failed runs are whole.
 
+### Second runs of the open rows, 2027-01-01
+
+All on commit `ca2be45d8888a1d13541bca0f54a2f788816f37f` with a clean tree. Outside `.planning/` it is equal to the reviewed commit `c9f8dd67`.
+
+| Rows | Run | Result | Call, min | Row time, s |
+| --- | --- | --- | --- | --- |
+| `persistence.solo.surfaces` | `412b7204-4b0a-4aa7-b585-25544921a5a4` | pass | 2.7 | 96.1 |
+| `persistence.solo.surfaces-large` | `e7deae9f-1a8f-4301-8b36-9cf63b815378` | **fail**, outside | 2.5 | 83.9 |
+| `persistence.solo.surfaces-large` again, alone | `a9d70150-4da6-4462-bbc3-8599b0adc29d` | pass | 3.1 | 105.3 |
+| `campaign.lan.rally` | `bbab5ea3-37a6-474b-813b-086aeed5aeab` | pass | 1.9 | 47.5 |
+
+**Why `e7deae9f` failed.** The executor started the check of the desktop for the next row while this one still ran. That check minimizes all windows. The last draw of the game is from 05:12:43.9, and the check ran from about 05:12:44 to 05:12:47. A minimized window draws nothing, so the row ended with `RENDERED_DEADLINE`, and the driver said `DRIVER_PHYSICAL_CLIENT_RESOLUTION`. The pictures up to `victory-inventory` were taken before. Script and game have no part in it. The helper now refuses to start while a run is active.
+
+In `bbab5ea3` the first picture of the refused recall was right. So the second picture of U-177 was not needed, and its path is proven only by its test.
+
+The `.ndjson` files above 5 MB of the three passed runs are deleted. The failed run is whole.
+
 ## Repairs
 
 | Row | Cause | Repair | Proof |
@@ -155,6 +172,7 @@ The logs of the single draws (`.ndjson` above 5 MB) of the passed runs are delet
 | `persistence.solo.surfaces` and `persistence.solo.surfaces-large` | Script. `Setup/Rows/List/NightLength/Plus is cut`. `7327f84f` ends the long label of a step button with an ellipsis, as U-168 says. The judge did not know that place | `f08c5f36`: the judge accepts it there, only for the long test texts (U-176) | A new test fails without the repair |
 | The same rows, two later views | Script. Found by the same walk without a window after the first repair. The title of the list of targets ends with an ellipsis since `740d33db`. The in-run menu scrolls with long texts, so its last three buttons were not in the picture | `f08c5f36`: the title is a named place of the judge, and the menu has the second view `run-menu-end` (U-176) | A new test for the title and the changed list of views fail without the repair |
 | `campaign.lan.rally` | Script. `campaign-lan-rally-notice changed before its image`. In draw 1125 the notice was right, but the figure of `survivor-09`, 27 units from the camera, came one draw later. The row holds the messages back, so all of them arrive at once | `8143d6f8`: the same picture is taken once more, with the same rule (U-177) | A new test fails without the repair |
+| Small points of round 9 in both repairs | Script. The second picture of the refused recall was also taken when the notice itself was wrong. A button of which a scrolled list draws two pixels counted as in view | `c9f8dd67`: the second picture comes only for a late figure, and each named button must be drawn whole with one pixel of slack (U-178) | New samples that the judges must refuse. The stricter judge passed in both sizes in a window |
 
 The game did not change. No limit, no selection and no row of the catalog changed.
 
@@ -164,13 +182,16 @@ Who calls the changed functions: `endsOnPurpose` is used by `settledView` (all p
 
 ## Open rows
 
-| Row | State | Next |
-| --- | --- | --- |
-| `persistence.solo.surfaces` | failed, repaired, not run again in a window | A reader, then one call alone |
-| `persistence.solo.surfaces-large` | failed, repaired, not run again in a window | A reader, then one call alone |
-| `campaign.lan.rally` | failed once, passed once, then repaired | A reader, then one call alone |
+None of steps 1 to 5. Step 6, the full pass, is open. It runs all rows again, because it needs one commit for all of them.
 
-The rows that passed on `2bda0ad1` run again in the full pass, because it needs one commit for all rows.
+### Found in passed runs
+
+Both were found in the pictures, not by a judge. U-179 says why they are not repaired here.
+
+| Where | What | Kind |
+| --- | --- | --- |
+| `surfaces` and `surfaces-large`, view `joining`, run `a9d70150` | The page says `127.0.0.1:60`, but the script typed a port with five digits. The last three characters and the click on "Join address" came in the same frame (314). The engine takes a click at once and the letters after it, so the field had already lost the focus. In the two other runs of today the letters came one frame earlier. `write` in `persistence-steps.cjs` does not wait until the field shows the text. The older driver in `survivors-rendered.cjs` does wait | Script. The view is right, and nobody answers at port 60 either. In a slower frame the address can be too short, and then the row fails |
+| `stash`, both sizes | The short name on the tile of an item has no limit to its width. With the long test texts it runs over the tiles beside it: "inspection label: Bow" lies over the clubs. `InventoryPaneTiles.Write` draws it directly, so it is in no record and no judge sees it. Since `5da259ca` the name comes from the catalog | Game, only with long texts. The delivered names fit, as `draw-window-stash-1` of run `2ff8d6b5` shows |
 
 ## Proof for each requirement
 
@@ -196,21 +217,28 @@ An agent opened the pictures named here. No person has looked at them. Where it 
 | `764be016` defeat | 3, sheets | The red edge with 78 health, the defeat card with three buttons, the new run |
 | `2ff8d6b5` camp window | 6, sheets | Stash, a bag with the menu of an item, food, main building, people, people at dusk |
 | `39c51656` combat | 5, sheets | Ready, drawn with the dotted path, fired, no arrows, the worn defense |
+| `412b7204` surfaces | 42 of 42. `setup-solo`, `run-menu`, `run-menu-end`, `targets`, `stash` and `load-damaged` at full size, the others on sheets | The signs - and + of each step button can be read beside the long texts. The two pictures of the in-run menu show all seven buttons whole: Resume, Save game, Sound and Picture in the first, Picture, Controls, Leave and Quit in the second. The title of the list of targets ends with an ellipsis, its rows are whole, and both survivors are visible. The names on the stash tiles overlap |
+| `a9d70150` surfaces-large | 42 of 42. `setup-solo`, `run-menu`, `run-menu-end` and `targets` at full size, the others on sheets | The same places and the same line breaks as in the small size, with sharper letters. The joining page shows the short address |
+| `bbab5ea3` rally | 9 of 9. The notice at full size, the others on sheets | The squad ready, out, on its way back, refused and out again, on both screens with the same facts. "Squad not recalled: You are out of reach." is whole |
 
 What looks wrong although the row passed:
 
-- **Hub, DT-24, `compatibility.current`:** the label of one item lies under the label of its neighbour. Older than this phase. A draft for an issue exists.
+- **Hub, DT-24, `compatibility.current`:** the label of one item lies under the label of its neighbour. Older than this phase. It is filed as issue 66.
 - **Hub:** the line "Critical visual warning" is cut by the lower edge of the panel until the page is scrolled. The detail line below the buttons starts a few pixels cut. In the first picture a tooltip lies over the list of files.
 - **Host menu in a LAN game:** with a long run name and two addresses the menu needs its scroll bar, and "Quit game" lies below the edge.
-- **Refused recall:** the notice covers the lower edge of the stamina bar and the first word of "Move speed". Its place (24, 76) comes from the contract of phase 8.
+- **Refused recall:** the notice covers the lower edge of the stamina bar and the first word of "Move speed". Its place (24, 76) comes from the contract of phase 8. The same in run `bbab5ea3`.
+- **Map with long texts:** the notice of a takeover covers the words of two entries of the legend until it goes. The view `map-note` is made for this notice.
+- **Name of a run with long texts:** it is only "'s camp" with the ending of the test text, because that leaves no room for the name of the profile. Round 8 knew this. The delivered text has room.
 
 ## Measurements
 
 | Value | Measured | Limit |
 | --- | --- | --- |
 | Time that the key is held in `campaign.lan.rally`, run `a3b1f06b` | 984 ms and 337 ms | 1,900 ms |
-| Slowest new persistence window row, `persistence.lan.loss` | 74.3 s with start and end | the allowance of its row stays |
-| `persistence.solo.surfaces` without a window, whole walk | 73 s | the real row needs more. Its time follows |
+| The same in run `bbab5ea3` | 976 ms and 334 ms | 1,900 ms |
+| `persistence.lan.loss` | 74.3 s with start and end | the allowance of its row stays |
+| `persistence.solo.surfaces` | 96.1 s with start and end | the allowance of its row stays |
+| Slowest new persistence window row, `persistence.solo.surfaces-large` | 105.3 s with start and end | the allowance of its row stays |
 
 The allowances of the new rows are far above 1.4 times these times. They stay as they are.
 

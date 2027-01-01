@@ -1594,3 +1594,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave them, because a round without P0 to P2 is clean; or repair them now, before the full pass runs on this code
 - **Chosen:** repair now. The second picture comes only for the message without a reason, which is the case of a late figure. Each named button of a view must be drawn whole, with one pixel of slack. The stricter judge passes on all 84 stored draws of two walks without a window. The catalog says 37 views and names all places for the ellipsis, which closes the follow-up of U-176
 - **Follow-up:** none
+
+## U-179: Two findings in the pictures of passed rows wait for the orchestrator
+
+- **Step:** execute 09-23, task 2
+- **Kind:** test
+- **Question or problem:** the pictures of the three last window rows show two faults that no judge saw. The script clicks on "Join address" before the field has all typed letters, so one run joined `127.0.0.1:60`. The short names on the stash tiles run over their neighbours with the long test texts
+- **Options:** repair both now, which changes code after the closed review and needs a new reader before the full pass; or write them down and leave the order to the orchestrator
+- **Chosen:** the second. No delivered text is too long for its tile, and no player types and clicks in the same frame. What the rows assert is true. The repair of the script is one wait in `write`, as `survivors-rendered.cjs` has it. The repair of the tile is a width for its name, and a record of that text so that a judge can see it
+- **Follow-up:** both repairs, each with a test that is red first. The one of the script is better done before the full pass: a slow frame can make the address too short, and then a `surfaces` row fails
