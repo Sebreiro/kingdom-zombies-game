@@ -193,7 +193,7 @@ Code read in part to find causes, below `src/godot-game/game/foundation/`: `styl
 
 ## Repairs after this review
 
-Written by the agent that made the repairs. Nobody has judged the new pictures yet: the rows with a window run again, see "Repairs after the two checks" in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). The scores stay as they are until then.
+Written by the agent that made the repairs. Agents looked at the new pictures afterwards, see "Repairs after the two checks" and "Repairs after the new pictures" in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). The scores were not given again.
 
 Each finding was checked against the code first, and all of them are right.
 

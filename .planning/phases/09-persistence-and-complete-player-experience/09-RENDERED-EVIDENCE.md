@@ -12,7 +12,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The game changed after `f805504b`.** A security check and a UI check found faults, and their repairs are in `e5597842`, `fbeb3275`, `44854b55` and `1486e377`. The fifth look of the same reader found one more, R10-08, which is repaired in `8aca2186`, with two smaller things in `2c13ef07` and `921b1f67`. The sixth look read these too and is clean on `d690a233`. So 89 rows ran again, and all of them passed. See "Repairs after the two checks".
 
-**The game changed once more after these runs.** The new pictures showed wrong text sizes, a wrong text colour and a label in the wrong place. The repairs are in `ac5a8940`, `b8a1d9ec` and `0af2d4f3`. **So 10 rows have to run again.** Two of them have passed since, and 8 are still to run: 3 without a window and 5 with one. Nobody has read these three commits yet. See "Repairs after the new pictures".
+**The game changed once more after these runs.** The new pictures showed wrong text sizes, a wrong text colour and a label in the wrong place. The repairs are in `ac5a8940`, `b8a1d9ec` and `0af2d4f3`. The full run of `basic.pure` then found that the release build failed, and `fc3b7962` repairs that (U-211). The eighth look of the reader is clean on `fc3b7962`. 11 rows ran again on `ce14a4a4`, 5 of them with a window, and all passed. See "Repairs after the new pictures".
 
 **What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
@@ -24,10 +24,10 @@ Written and committed on 2027-01-01 before the first window run.
 
 | Point | Value |
 | --- | --- |
-| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it was `f805504b6fbdad1595a6cabf93f7e20241c3eb23`, clean in the fourth look of round 10. Since the repairs after the two checks it is `d690a233b052259e56834fc78be6f843f822b278`, clean in the sixth look |
+| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it was `f805504b6fbdad1595a6cabf93f7e20241c3eb23`, clean in the fourth look of round 10. Since the repairs after the two checks it is `d690a233b052259e56834fc78be6f843f822b278`, clean in the sixth look. Since the last repairs it is `fc3b7962992a2f5e2628765427c28e5a46910c3b`, clean in the eighth look |
 | Tested commit | The one that each run names. Since the reviewed commit only `.planning/` changed, as long as "Repairs" is empty |
 | Base | `origin/dev` at `eedd6bc716171697a91dbb4d6bccc044840394bf`, fetched on 2027-01-01. It is also the merge base |
-| Changed files outside `.planning/` | 786, and 861 with it. On `f805504b` they are 792 and 868, and on `d690a233` 797 and 876 |
+| Changed files outside `.planning/` | 786, and 861 with it. On `f805504b` they are 792 and 868, on `d690a233` 797 and 876, and on `fc3b7962` 798 and 877 |
 | Selection | `select` of the [catalog](../../../src/godot-game/tools/game-tests/catalog.cjs) with `phase-end`, phase 9 and all files that differ from the base. Printed without running it |
 
 ### Selected rows
@@ -312,7 +312,9 @@ A script read the reports and the catalog and asked for each of the 278 rows: wh
 | `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb` | 7 | `persistence.solo` (4), `persistence.lan` (3) |
 | `71452a2d-31ec-4db0-ae65-c686d7d5129d` on `22d2e1cb` | 53 | `survivors.solo` (7), `survivors.lan` (3), `camp.solo` (10), `camp.lan` (4), `campaign.solo` (7), `campaign.lan` (3), `gameplay-checks.rendered` (9), `lan-checks.rendered` (10) |
 | `91936338-6e44-4e3e-b57f-74ee0756d6ae` on `f27fb408` | 2 | `lan-checks.adapters.discovery`, `.substitutions` |
-| `fb1aac13-86ff-45f5-915b-85621ac6ebe2` on `0af2d4f3` | 2 | `basic.strict-build`, `lan-checks.network.discovery-profile` |
+| `ff2816db-7067-4f66-933c-7040aa27f41e` on `ce14a4a4` | 1 | `basic.pure`, newer than the run above |
+| `9b4dd4a7-e0ca-44b8-9633-cc6cc359ad7b` on `ce14a4a4` | 5 | `basic.strict-build`, `basic.repository`, `basic.headless`, `survivors.packaged`, `lan-checks.network.discovery-profile`, newer than the runs above |
+| `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` | 5 | `persistence.solo.screens`, `.surfaces`, `.surfaces-large`, `persistence.lan.join`, `.lan.loss`, newer than `8b34df45` |
 
 `basic.strict-build` and `lan-checks.network.discovery-profile` passed in `c85f0cf5` too, and only their newest pass counts here. The other 189 rows keep the pass of the table above, with the reasons under "Rows that run again after the two checks".
 
@@ -681,7 +683,7 @@ It found one more fault: the buttons − and + of the run settings are 48 px wid
 
 Three builds before that were red by mistakes of their author: a line and a method that were too long, and a wrong name (`3f9e0187`, `39de24d2`, `01810660`). One start of the check on such a build was refused as blocked (`55a24dd6`). It gives no result.
 
-**Who looks at the new sizes.** No judge of a row with a window sees a size or a colour, because the record of a draw has neither. So somebody has to open the new pictures of the rows below.
+**Who looks at the new sizes.** No judge of a row with a window sees a size or a colour, because the record of a draw has neither. So somebody has to open the new pictures of the rows below. That was done for 8 of them, see "Results of these rows".
 
 #### Rows that run again after the new pictures
 
@@ -711,6 +713,22 @@ These are 5 rows with a window, about 7 min, and 3 rows without, about 10 min. E
 | `verification` (6) | The project file of the C# tests is among their inputs, and it changed in one line. The line leaves the new file `LookRegression.cs` out, as it does with the other native checks. So these tests are built from the same files as before |
 | `asset-pipeline.layouts.camp`, `.map-warnings` | They name the whole folder `style`. Of it they use the colours, and only `StartLook` changed |
 | The hub rows, `asset-pipeline.rendered.hub-navigation` and the other row of `asset-pipeline` | The hub uses none of the changed classes |
+
+#### Results of these rows
+
+All ran on 2027-01-01. `ce14a4a4` differs from the reviewed commit `fc3b7962` only in `.planning/`, and the tree was clean.
+
+| Run | Commit | Rows | Result |
+| --- | --- | --- | --- |
+| `5dae4a11-facd-480a-be82-c96b5a33b646` | `72322fae` | `basic.pure` | **fail**, 6,155 of 6,157 tests. `ReleaseBuild_HasNoFixtureAndNoAudit` and `ReleaseBuild_NamesNoFileThatIsLeftOut` were right: `LookRegression.cs` was part of a release build, and the release build failed (U-211) |
+| `cd2613ae-e762-4969-ba61-127dae435797` | `72322fae` | `basic.headless` | pass |
+| `0473c44b-1d3a-47b1-a61b-c82595ae91ef` | not clean | `basic.strict-build` | fail. A release build right before it had written its own list of packages into `packages.lock.json`. The file was put back. It says nothing about the game |
+| `b775fe95-cc73-4d96-b4a7-c29b9de9a03d` | not clean, the repair before its commit | `basic.strict-build` | pass |
+| `ad73ebe0-7f9e-4036-a93e-895468ad7489` | `ce14a4a4` | `persistence.solo.screens`, `.surfaces`, `.surfaces-large`, `persistence.lan.join`, `.lan.loss` | pass, 5 of 5 |
+| `ff2816db-7067-4f66-933c-7040aa27f41e` | `ce14a4a4` | `basic.pure`, alone | pass |
+| `9b4dd4a7-e0ca-44b8-9633-cc6cc359ad7b` | `ce14a4a4` | `basic.strict-build`, `basic.repository`, `basic.headless`, `survivors.packaged`, `lan-checks.network.discovery-profile` | pass, 5 of 5 |
+
+**The pictures of the changed places.** The coordinator of the run opened 8 pictures of `ad73ebe0` at full size, and all are right: the question before a delete with long texts in both window sizes and with the delivered texts, the joining page, the main menu with long texts, the LAN list, the lost guest on the host, and "Not saved". The texts of 24 px fit. The tightest place is the question at 1280x720, which leaves 44 px on each side. The other pictures of this run were not opened.
 
 ### Views that the persistence rows do not show
 
@@ -753,38 +771,38 @@ Later on the same day it was repaired (U-184, U-185), see "The rows of the list 
 
 ## Proof for each requirement
 
-The criteria R1 to R27 stand in [09-SPEC](09-SPEC.md). All test classes ran in `basic.pure`, run `6b23c478-c675-47b6-a7f2-d617b2548d2d` on `a0aaea21ee9c227314e2e01ec4e512277e9f6e42`, with 6,128 of 6,128 tests passed. The number behind a class is the number of its passed tests. The last column has the newest pass of each row. Rows of `65a68009` and `57b2db3a` partly hold by content, see "Is there a pass for each row?".
+The criteria R1 to R27 stand in [09-SPEC](09-SPEC.md). All test classes ran in `basic.pure`, run `ff2816db-7067-4f66-933c-7040aa27f41e` on `ce14a4a4`, with 6,157 of 6,157 tests passed. The number behind a class is the number of its passed tests. The last column has the newest pass of each row. Rows of `65a68009` and `57b2db3a` partly hold by content, see "Is there a pass for each row?".
 
 | Requirement | Criteria | Test classes, with passed tests in `basic.pure` | Rows with their newest pass |
 | --- | --- | --- | --- |
-| WORLD-04 | R18 | `DawnOnceTests` 6, `SavedDaysTests` 1, `CampDawnTests` 18, `LateJoinTests` 17 | `persistence.headless.saves`, `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| WORLD-06 | R19 | `ExplorationTests` 19, `CampaignMapTests` 29, `MapViewTests` 36 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| WORLD-07 | R1, R20 | `SaveServiceTests` 24, `WorldInputPolicyTests` 15, `RunMenuModelTests` 33 | `persistence.headless.saves`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.play-on`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SESSION-01 | R12, R17 | `FoundationLanServicesTests` 10, `FoundationLanProtocolTests` 19, `DiscoveryAdaptersTests` 11, `ContentIdentityTests` 18 | `persistence.headless.lan.compatibility`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.headless.lan.host`: `57b2db3a-2298-4fe7-b439-0d44255c9eb7` on `db84866d`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SESSION-02 | R13 | `LateJoinTests` 17, `JoinDrawTests` 4, `FoundationLanAdmissionTests` 8 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SESSION-03 | R13 | `LateJoinTests` 17, `DocumentPartsTests` 28, `FoundationLanLifecycleTests` 31 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.join`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SESSION-04 | R9, R15 | `FoundationLanAuthorityTests` 3, `LanGuardTests` 13, `RunSettingsTests` 17 | `persistence.headless.lan.host`: `57b2db3a-2298-4fe7-b439-0d44255c9eb7` on `db84866d`. `persistence.headless.settings`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| SESSION-05 | R14 | `SessionReturnTests` 49, `SessionNoticeTests` 14 | `persistence.headless.lan.return`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.return`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SESSION-06 | R16 | `OpenRunRecordTests` 31, `HostSilenceTests` 11, `FoundationLanLifecycleTests` 31 | `persistence.headless.lan.loss`, `persistence.headless.killed`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.loss`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SAVE-01 | R1, R2, R3 | `SaveServiceTests` 24, `SaveStoreTests` 42, `RunExitTests` 38 | `persistence.headless.saves`, `persistence.headless.exit`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.headless.lan.host`: `57b2db3a-2298-4fe7-b439-0d44255c9eb7` on `db84866d` |
-| SAVE-02 | R2, R4 | `SaveStoreTests` 42, `SaveListTests` 25, `LoadModelTests` 32 | `persistence.headless.saves`, `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SAVE-03 | R5 | `SavedRunTests` 12, `SavedRunFieldTests` 1, `CampaignCoherenceTests` 140, `CampCoherenceTests` 15 | `persistence.headless.battle`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| SAVE-04 | R6, R8 | `SaveFileTests` 37, `SaveStoreTests` 42, `SaveHoldTests` 7 | `persistence.headless.killed`, `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SAVE-05 | R3 | `RunExitTests` 38, `ExitSaveTests` 9 | `persistence.headless.exit`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| SAVE-06 | R7 | `FrozenConfigurationTests` 5, `RuleSourceTests` 9, `SavedRunTests` 12 | `persistence.headless.settings`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| SAVE-07 | R8 | `OldLayoutTests` 10, `OldLayoutItemTests` 6, `SaveConversionTests` 11, `FirstFormatTests` 5, `FirstFormatFightTests` 5 | `basic.pure`: `6b23c478-c675-47b6-a7f2-d617b2548d2d` on `a0aaea21` |
-| SAVE-08 | R8 | `OldLayoutTests` 10, `OldLayoutItemTests` 6 | `basic.pure`: `6b23c478-c675-47b6-a7f2-d617b2548d2d` on `a0aaea21` |
-| DATA-01 | R9, R11 | `ConfigurationFieldTests` 53, `RunSettingsTests` 17, `ClientFileTests` 45 | `persistence.headless.settings`, the 6 rows `asset-pipeline.data.*`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| DATA-02 | R11 | `ConfigurationFieldTests` 53, `ConfigurationUnknownFieldTests` 20 | `basic.repository`: `4a383ee5-2266-4ed0-9319-898d44ac6f31` on `a0aaea21`. the 6 rows `asset-pipeline.data.*`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| DATA-03 | R10 | `ConfigurationErrorTests` 47, `ConfigurationTextTests` 36, `ConfigurationExampleTests` 4 | `persistence.headless.settings`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.surfaces`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| DATA-04 | R23 | `ProfileSettingsTests` 19, `SoundSettingsTests` 8, `ControlSettingsTests` 8, `PictureSettingsTests` 8 | `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| UX-01 | R4, R9, R22 | `LoadModelTests` 32, `SetupModelTests` 18, `StartSceneTests` 16, `RunMenuModelTests` 33 | `persistence.solo.screens`, `persistence.solo.surfaces`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| UX-02 | R21 | `TargetChoiceTests` 59, `TargetFocusTests` 27, `TargetKeysTests` 25, `TargetSightTests` 32, `ScreenClickTests` 28 | `camp.headless.walls`: `0c1d255b-9871-474a-986c-edbe6aa20aae` on `a0aaea21`. `persistence.solo.play-on`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| UX-03 | R19 | `LateJoinTests` 17, `MapViewTests` 36 | `persistence.headless.lan.join`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.lan.return`, `survivors.lan.succession`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| UX-04 | R23 | `ControlBindingsTests` 12, `ControlSettingsTests` 8, `ControlsPageModelTests` 6, `ProfileSettingsTests` 19 | `persistence.headless.list`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908`. `persistence.solo.screens`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| UX-05 | R22 | `LongTextPlanTests` 8, `NoticeFrameTests` 19 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
-| UX-06 | R25 | `WarningTests` 5, `NoticeLedgerTests` 27 | `persistence.lan.loss`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21`. 9 hub rows of the sounds: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
-| UX-07 | R24 | `PlayerTextTests` 27, `PersistenceCopyTests` 8, `CampCopyTests` 11, `InventoryTextsTests` 15 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21` |
+| WORLD-04 | R18 | `DawnOnceTests` 6, `SavedDaysTests` 1, `CampDawnTests` 18, `LateJoinTests` 18 | `persistence.headless.saves`, `persistence.headless.lan.join`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` |
+| WORLD-06 | R19 | `ExplorationTests` 19, `CampaignMapTests` 29, `MapViewTests` 36 | `persistence.headless.lan.join`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.join`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| WORLD-07 | R1, R20 | `SaveServiceTests` 24, `WorldInputPolicyTests` 15, `RunMenuModelTests` 33 | `persistence.headless.saves`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.play-on`: `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb` |
+| SESSION-01 | R12, R17 | `FoundationLanServicesTests` 11, `FoundationLanProtocolTests` 19, `DiscoveryAdaptersTests` 11, `ContentIdentityTests` 19 | `persistence.headless.lan.compatibility`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.headless.lan.host`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.join`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SESSION-02 | R13 | `LateJoinTests` 18, `JoinDrawTests` 4, `FoundationLanAdmissionTests` 8 | `persistence.headless.lan.join`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.join`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SESSION-03 | R13 | `LateJoinTests` 18, `DocumentPartsTests` 28, `FoundationLanLifecycleTests` 31 | `persistence.headless.lan.join`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.join`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SESSION-04 | R9, R15 | `FoundationLanAuthorityTests` 3, `LanGuardTests` 13, `RunSettingsTests` 17 | `persistence.headless.lan.host`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.headless.settings`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` |
+| SESSION-05 | R14 | `SessionReturnTests` 49, `SessionNoticeTests` 14 | `persistence.headless.lan.return`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.return`: `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb` |
+| SESSION-06 | R16 | `OpenRunRecordTests` 31, `HostSilenceTests` 11, `FoundationLanLifecycleTests` 31 | `persistence.headless.lan.loss`, `persistence.headless.killed`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.loss`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SAVE-01 | R1, R2, R3 | `SaveServiceTests` 24, `SaveStoreTests` 42, `RunExitTests` 38 | `persistence.headless.saves`, `persistence.headless.exit`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.headless.lan.host`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` |
+| SAVE-02 | R2, R4 | `SaveStoreTests` 42, `SaveListTests` 25, `LoadModelTests` 32 | `persistence.headless.saves`, `persistence.headless.list`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.screens`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SAVE-03 | R5 | `SavedRunTests` 12, `SavedRunFieldTests` 1, `CampaignCoherenceTests` 140, `CampCoherenceTests` 15 | `persistence.headless.battle`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` |
+| SAVE-04 | R6, R8 | `SaveFileTests` 37, `SaveStoreTests` 42, `SaveHoldTests` 7 | `persistence.headless.killed`, `persistence.headless.list`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.screens`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SAVE-05 | R3 | `RunExitTests` 38, `ExitSaveTests` 9 | `persistence.headless.exit`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.screens`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| SAVE-06 | R7 | `FrozenConfigurationTests` 6, `RuleSourceTests` 9, `SavedRunTests` 12 | `persistence.headless.settings`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` |
+| SAVE-07 | R8 | `OldLayoutTests` 10, `OldLayoutItemTests` 6, `SaveConversionTests` 11, `FirstFormatTests` 5, `FirstFormatFightTests` 5 | `basic.pure`: `ff2816db-7067-4f66-933c-7040aa27f41e` on `ce14a4a4` |
+| SAVE-08 | R8 | `OldLayoutTests` 10, `OldLayoutItemTests` 6 | `basic.pure`: `ff2816db-7067-4f66-933c-7040aa27f41e` on `ce14a4a4` |
+| DATA-01 | R9, R11 | `ConfigurationFieldTests` 53, `RunSettingsTests` 17, `ClientFileTests` 45 | `persistence.headless.settings`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. the 6 rows `asset-pipeline.data.*`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| DATA-02 | R11 | `ConfigurationFieldTests` 53, `ConfigurationUnknownFieldTests` 20 | `basic.repository`: `9b4dd4a7-e0ca-44b8-9633-cc6cc359ad7b` on `ce14a4a4`. the 6 rows `asset-pipeline.data.*`: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| DATA-03 | R10 | `ConfigurationErrorTests` 47, `ConfigurationTextTests` 36, `ConfigurationExampleTests` 4 | `persistence.headless.settings`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.surfaces`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| DATA-04 | R23 | `ProfileSettingsTests` 19, `SoundSettingsTests` 8, `ControlSettingsTests` 8, `PictureSettingsTests` 8 | `persistence.headless.list`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` |
+| UX-01 | R4, R9, R22 | `LoadModelTests` 32, `SetupModelTests` 19, `StartSceneTests` 16, `RunMenuModelTests` 33 | `persistence.solo.screens`, `persistence.solo.surfaces`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| UX-02 | R21 | `TargetChoiceTests` 59, `TargetFocusTests` 27, `TargetKeysTests` 25, `TargetSightTests` 32, `ScreenClickTests` 28 | `camp.headless.walls`: `0c1d255b-9871-474a-986c-edbe6aa20aae` on `a0aaea21`. `persistence.solo.play-on`: `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb` |
+| UX-03 | R19 | `LateJoinTests` 18, `MapViewTests` 36 | `persistence.headless.lan.join`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.return`: `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb`. `survivors.lan.succession`: `71452a2d-31ec-4db0-ae65-c686d7d5129d` on `22d2e1cb` |
+| UX-04 | R23 | `ControlBindingsTests` 12, `ControlSettingsTests` 8, `ControlsPageModelTests` 6, `ProfileSettingsTests` 19 | `persistence.headless.list`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.screens`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| UX-05 | R22 | `LongTextPlanTests` 8, `NoticeFrameTests` 25 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
+| UX-06 | R25 | `WarningTests` 5, `NoticeLedgerTests` 29 | `persistence.lan.loss`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21`. 9 hub rows of the sounds: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| UX-07 | R24 | `PlayerTextTests` 27, `PersistenceCopyTests` 8, `CampCopyTests` 11, `InventoryTextsTests` 15 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
 | ASSET-04 | R26 | none, the driver has its own tests | the 29 hub rows of the phase: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
 
 What the proof does not reach:
@@ -828,7 +846,7 @@ What the proof does not reach:
 - Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), Linux, mixed systems, a power cut.
 - How the sounds sound.
 - **No picture shows these five views since their repairs:** "Autosaved", a failed search for LAN sessions, an error of a profile and a setting that was not kept, "Not saved" below "Save game" in the in-run menu, and "Dismiss" of the recovery line. The native check reads the colour of the failed search and the text size of Dismiss. The colour of an error of a profile or setting is held by a static test of its line. C# tests hold that "Not saved" in the menu counts as an error, and its colour was only read in the code. No new view was made for them (U-209).
-- The text sizes, the colour of a warning and the place of the profile label after `0af2d4f3` are proven only by the native check, until somebody opens the new pictures.
+- The text sizes, the colour of a warning and the place of the profile label after `0af2d4f3` are proven by the native check and by 8 pictures of run `ad73ebe0`, which the coordinator of the run opened. The other pictures of that run were not opened.
 - The checks that only the pictures of 09-22 show were not seen again after the repairs of this plan. In the game those repairs changed only the list of targets.
 
 ## Judgements by an agent; the creator's review is open
