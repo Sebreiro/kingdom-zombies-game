@@ -24,6 +24,9 @@ internal sealed class TargetChoice
 
     internal int Focus { get; private set; }
 
+    /// <summary>Gets what the player saw of the open list, which decides whether a press means something.</summary>
+    internal TargetSight Sight { get; } = new();
+
     /// <summary>Gets or sets what runs after each opening and closing.</summary>
     internal Action? Changed { get; set; }
 
@@ -130,7 +133,7 @@ internal sealed class TargetChoice
 
     /// <summary>
     /// Follows one frame. The list closes without a word when the player lost the control or something else opened;
-    /// else it gets the rows of the frame.
+    /// else it gets the rows of the frame. A focus that loses its target here passes on by itself, so the keys wait.
     /// </summary>
     internal void Observe(CampaignViewFrame frame, ImmutableArray<TargetRow> rows)
     {
@@ -144,31 +147,65 @@ internal sealed class TargetChoice
             MapOpen: false,
         };
         _control = control;
-        if (Open)
+        if (!Open)
         {
-            Show(rows: kept ? rows : []);
+            return;
+        }
+
+        TargetRow focused = Rows[index: Focus];
+        Show(rows: kept ? rows : []);
+        if (Open && !Same(row: focused, kind: Rows[index: Focus].Kind, id: Rows[index: Focus].Id))
+        {
+            Sight.Slip(now: frame.Now);
         }
     }
 
-    /// <summary>Moves the focus by one row, and from each end to the other.</summary>
+    /// <summary>
+    /// Moves the focus by one row, and from each end to the other. The keys answer at once on a row that the player
+    /// reached in this way. An only row keeps the focus and its wait.
+    /// </summary>
     internal void Move(int step)
     {
+        int old = Focus;
         Focus = Open ? (Focus + step + Rows.Length) % Rows.Length : 0;
+        if (Focus != old)
+        {
+            Sight.Hold();
+        }
     }
 
-    /// <summary>Puts the focus on the row of a target, for the mouse, and tells whether the list has it.</summary>
-    internal bool Point(TargetKind kind, string id)
+    /// <summary>
+    /// Gets what a press of the mouse at a point of the screen asks for, and puts the focus on the row there. A press
+    /// on a row chooses it and one beside the list closes it. One on the frame or on a place where something has just
+    /// moved is taken and does nothing.
+    /// </summary>
+    internal TargetKey Point(double x, double y)
     {
-        int found = Rows.Select(selector: (row, index) => (row, index)).Where(predicate: entry => Same(row: entry.row,
-                kind: kind, id: id)).Select(selector: entry => entry.index).FirstOrDefault(defaultValue: -1);
-        Focus = found < 0 ? Focus : found;
-        return found >= 0;
+        if (Sight.Press(x: x, y: y) is not { } found)
+        {
+            return TargetKey.Taken;
+        }
+
+        for (int index = 0; index < Rows.Length; index++)
+        {
+            if (found.id is { } id && Same(row: Rows[index: index], kind: found.kind, id: id))
+            {
+                Focus = index;
+                Sight.Hold();
+                return TargetKey.Choose;
+            }
+        }
+
+        return found.inside ? TargetKey.Taken : TargetKey.Close;
     }
 
-    /// <summary>Closes the list with its focused row, or gives null for a row that cannot be used.</summary>
+    /// <summary>
+    /// Closes the list with its focused row. Gives null for a row that cannot be used, and while the focus has only
+    /// just passed to the row by itself.
+    /// </summary>
     internal TargetRow? Choose()
     {
-        if (!Open || Rows[index: Focus] is not { Enabled: true } row)
+        if (!Open || !Sight.Key() || Rows[index: Focus] is not { Enabled: true } row)
         {
             return null;
         }
@@ -222,6 +259,7 @@ internal sealed class TargetChoice
         Open = false;
         Rows = [];
         Focus = 0;
+        Sight.Forget();
     }
 
     /// <summary>From here on the list has room on the left of the figure.</summary>

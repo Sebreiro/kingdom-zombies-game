@@ -286,7 +286,7 @@ public sealed class TargetChoiceTests
     {
         var choice = new TargetChoice();
         choice.Show(rows: Named(ids: before));
-        choice.Point(kind: default, id: before.Split(separator: ' ')[focus]).ShouldBeTrue();
+        choice.Move(step: focus);
         choice.Show(rows: Named(ids: after));
         choice.Rows[index: choice.Focus].Id.ShouldBe(expected: focused);
     }
@@ -395,7 +395,7 @@ public sealed class TargetChoiceTests
         var used = new List<TargetKind>();
         var choice = new TargetChoice();
         choice.Show(rows: Rows(world: world));
-        choice.Point(kind: choice.Rows[index: row].Kind, id: choice.Rows[index: row].Id).ShouldBeTrue();
+        choice.Move(step: row);
         choice.Rows[index: row].Kind.ToString().ShouldBe(expected: kind);
         choice.Take(find: () => [], copy: English, send: Never, use: target => used.Add(item: target.Kind))
                 .ShouldBe(expected: notice);

@@ -31,4 +31,15 @@ internal sealed record TargetReport
     /// </summary>
     [JsonInclude]
     internal int Refused { get; init; }
+
+    /// <summary>
+    /// Gets whether a key chooses the focused row. It does not for a moment after the focused target went and the
+    /// focus passed on by itself.
+    /// </summary>
+    [JsonInclude]
+    internal bool Steady { get; init; }
+
+    /// <summary>Gets how many keys chose nothing in the open list for that reason.</summary>
+    [JsonInclude]
+    internal int RefusedKeys { get; init; }
 }

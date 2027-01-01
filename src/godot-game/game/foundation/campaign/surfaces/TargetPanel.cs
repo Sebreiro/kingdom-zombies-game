@@ -52,8 +52,10 @@ internal sealed class TargetPanel : IDisposable
             Focus = Choice.Focus,
             Rows = Choice.Rows,
             Count = frame.Targets.Length,
-            Still = _sight.Still,
-            Refused = _sight.Refused,
+            Still = Choice.Sight.Still,
+            Refused = Choice.Sight.Refused,
+            Steady = Choice.Sight.Steady,
+            RefusedKeys = Choice.Sight.RefusedKeys,
         };
     }
 
@@ -95,7 +97,6 @@ internal sealed class TargetPanel : IDisposable
     private readonly SurfaceContext _context;
     private readonly RallyPanel _rally;
     private readonly FoundationCampLayout _layout;
-    private readonly TargetSight _sight = new();
     private CampaignViewFrame _frame = new();
     private FoundationInventoryArt? _art;
     private Panel? _surface;
@@ -153,13 +154,15 @@ internal sealed class TargetPanel : IDisposable
 
     /// <summary>
     /// Does what a button asks for and tells whether it is used up. The shield keeps every press of the mouse from the
-    /// world. It opens for a direction of walking that has a button of the mouse, until the next frame.
+    /// world. It opens for a direction of walking that has a button of the mouse, until the next frame. What a press of
+    /// the left button means is for <see cref="TargetChoice.Point"/> to say.
     /// </summary>
     private bool Do(TargetKey key, InputEventMouseButton? mouse = null)
     {
         _context.Gateway.RequireThread();
         _shield?.Visible = key is not TargetKey.World || mouse?.Pressed != true;
-        switch (key)
+        switch (key is TargetKey.Point && mouse is not null ? Choice.Point(x: mouse.Position.X, y: mouse.Position.Y)
+                : key)
         {
             case TargetKey.World:
                 return false;
@@ -172,34 +175,9 @@ internal sealed class TargetPanel : IDisposable
             case TargetKey.Close:
                 Cancel();
                 break;
-            case TargetKey.Point:
-                Point(at: mouse?.Position ?? Vector2.Zero);
-                break;
         }
 
         return true;
-    }
-
-    /// <summary>
-    /// Chooses the row under the pointer. A press beside the list closes it, and one on its frame does nothing. Nor
-    /// does one on a place where something has just moved.
-    /// </summary>
-    private void Point(Vector2 at)
-    {
-        _context.Gateway.RequireThread();
-        if (_sight.Press(x: at.X, y: at.Y) is not { } found)
-        {
-            return;
-        }
-
-        if (!found.inside)
-        {
-            Cancel();
-        }
-        else if (found.id is { } id && Choice.Point(kind: found.kind, id: id))
-        {
-            Choose();
-        }
     }
 
     private bool Wheel(bool down)
@@ -224,7 +202,6 @@ internal sealed class TargetPanel : IDisposable
         if (!Choice.Open)
         {
             _surface?.Hide();
-            _sight.Forget();
             _drawn = [];
             _left = TargetLayout.Left;
             _scroll = 0;
@@ -255,8 +232,13 @@ internal sealed class TargetPanel : IDisposable
         _shield?.Show();
         surface.Show();
         InventoryModelRect list = Frame(rect: surface.GetRect());
-        _sight.See(picture: new TargetPicture { List = list, Rows = _drawn, Heights = _heights, Scroll = _scroll },
-                now: _frame.Now);
+        Choice.Sight.See(picture: new TargetPicture
+        {
+            List = list,
+            Rows = _drawn,
+            Heights = _heights,
+            Scroll = _scroll,
+        }, now: _frame.Now);
         Clear(list: list);
         _context.KeepInFront(surface: surface);
     }

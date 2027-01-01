@@ -22,11 +22,9 @@ public sealed class TargetSightTests
     {
         int sent = 0;
         var choice = new TargetChoice();
-        var sight = new TargetSight();
         void Press()
         {
-            if (sight.Press(x: 360, y: 558) is { inside: true, id: { } id } found && choice.Point(kind: found.kind,
-                    id: id))
+            if (choice.Point(x: 360, y: 558) is TargetKey.Choose)
             {
                 _ = choice.Take(find: () => [(TargetKind.Rally, "left.rally", 1)], copy: TargetWorld.English,
                         send: () => ++sent > 0, use: _ => TargetWorld.Never());
@@ -36,7 +34,7 @@ public sealed class TargetSightTests
         void Show(long now, ImmutableArray<TargetRow> rows)
         {
             choice.Show(rows: rows);
-            sight.See(picture: Picture(rows: rows), now: now);
+            choice.Sight.See(picture: TargetPictures.Of(rows: rows), now: now);
         }
 
         var rally = new TargetRow { Kind = TargetKind.Rally, Id = "left.rally", Enabled = true };
@@ -52,6 +50,36 @@ public sealed class TargetSightTests
         Show(now: 2500, rows: [rally]);
         Press();
         (sent, choice.Open).ShouldBe(expected: (1, false), customMessage: "he has seen it for half a second");
+    }
+
+    /// <summary>
+    /// The list does what the sight says: a press on a row chooses it, one on the title does nothing and one beside the
+    /// list closes it. Where something has just moved a press does none of this and leaves the focus where it was. The
+    /// panel has no other way to ask what lies under the pointer.
+    /// </summary>
+    [Fact]
+    public void Point_InTheOpenList_AsksTheSight()
+    {
+        var choice = new TargetChoice();
+        ImmutableArray<TargetRow> rows = Named(ids: "a b c");
+        choice.Show(rows: rows);
+        choice.Point(x: 360, y: 558).ShouldBe(expected: TargetKey.Taken, customMessage: "it was not drawn yet");
+        choice.Sight.See(picture: TargetPictures.Of(rows: rows), now: 0);
+        (int y, TargetKey key, int focus)[] presses = [(558, TargetKey.Choose, 2), (470, TargetKey.Choose, 0),
+            (414, TargetKey.Taken, 0), (300, TargetKey.Close, 0), (514, TargetKey.Choose, 1)];
+        foreach ((int y, TargetKey key, int focus) in presses)
+        {
+            (choice.Point(x: 360, y: y), choice.Focus).ShouldBe(expected: (key, focus), customMessage: "at " + y);
+        }
+
+        choice.Show(rows: Named(ids: "a b"));
+        choice.Sight.See(picture: TargetPictures.Of(rows: choice.Rows), now: 1000);
+        foreach ((int y, _, _) in presses[..^2])
+        {
+            (choice.Point(x: 360, y: y), choice.Focus).ShouldBe(expected: (TargetKey.Taken, 1));
+        }
+
+        choice.Sight.Refused.ShouldBe(expected: 4);
     }
 
     /// <summary>The rows from top to bottom before and after a change, and what each place means at once.</summary>
@@ -119,10 +147,10 @@ public sealed class TargetSightTests
         ImmutableArray<TargetRow> told = [rows[index: 0], rows[index: 1] with { Text = "2", Enabled = false },
             rows[index: 2]];
         var sight = new TargetSight();
-        sight.See(picture: Picture(rows: rows), now: 0);
-        sight.See(picture: Picture(rows: told), now: 1000);
+        sight.See(picture: TargetPictures.Of(rows: rows), now: 0);
+        sight.See(picture: TargetPictures.Of(rows: told), now: 1000);
         Name(press: sight.Press(x: 360, y: 514)).ShouldBe(expected: "b");
-        sight.See(picture: Picture(rows: told, heights: [44, 64, 44]), now: 2000);
+        sight.See(picture: TargetPictures.Of(rows: told, heights: [44, 64, 44]), now: 2000);
         int[] heights = [558, 514, 485, 470, 440];
         heights.Select(selector: y => Name(press: sight.Press(x: 360, y: y))).ShouldBe(expected: ["c", "b", "-", "a",
             "-"]);
@@ -231,21 +259,6 @@ public sealed class TargetSightTests
 
     private static TargetPicture Picture(string ids, int left = TargetLayout.Left, int scroll = 0)
     {
-        return Picture(rows: Named(ids: ids), left: left, scroll: scroll);
-    }
-
-    /// <summary>Places the rows as the list does, each 44 px high if nothing else is given.</summary>
-    private static TargetPicture Picture(ImmutableArray<TargetRow> rows, int left = TargetLayout.Left, int scroll = 0,
-            ImmutableArray<int>? heights = null)
-    {
-        ImmutableArray<int> high = heights ?? [.. Enumerable.Repeat(element: TargetLayout.Row(lines: 1),
-                count: rows.Length)];
-        return new TargetPicture
-        {
-            List = TargetLayout.Frame(left: left, shown: TargetLayout.Shown(rows: high), viewWidth: 1280),
-            Rows = rows,
-            Heights = high,
-            Scroll = scroll,
-        };
+        return TargetPictures.Of(rows: Named(ids: ids), left: left, scroll: scroll);
     }
 }
