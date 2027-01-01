@@ -867,7 +867,7 @@ public sealed partial class CampaignHudTests
             ("Map", ["Open", "Explored", "Markers"]),
             ("Rally", ["Id", "Action", "State", "Stationed", "Ready", "Needed", "Melee", "Archers", "Unarmed", "Out",
                 "OnTheWay", "Price", "Next", "Order", "Target", "Reason", "Message"]),
-            ("Targets", ["Open", "Focus", "Rows", "Count"]),
+            ("Targets", ["Open", "Focus", "Rows", "Count", "Still", "Refused"]),
             ("Outcome", ["Card", "Screen", "Day", "Causes", "EarlierVictoryDay", "MayContinue"]),
             ("Sky", ["Body", "X", "Y"]),
             ("Effect", ["Spits", "Splashes", "Bursts", "Stains"]),

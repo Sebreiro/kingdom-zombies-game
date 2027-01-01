@@ -52,6 +52,8 @@ internal sealed class TargetPanel : IDisposable
             Focus = Choice.Focus,
             Rows = Choice.Rows,
             Count = frame.Targets.Length,
+            Still = _sight.Still,
+            Refused = _sight.Refused,
         };
     }
 
@@ -93,6 +95,7 @@ internal sealed class TargetPanel : IDisposable
     private readonly SurfaceContext _context;
     private readonly RallyPanel _rally;
     private readonly FoundationCampLayout _layout;
+    private readonly TargetSight _sight = new();
     private CampaignViewFrame _frame = new();
     private FoundationInventoryArt? _art;
     private Panel? _surface;
@@ -178,19 +181,23 @@ internal sealed class TargetPanel : IDisposable
     }
 
     /// <summary>
-    /// Chooses the row under the pointer. A press beside the list closes it, and one on its frame does nothing.
+    /// Chooses the row under the pointer. A press beside the list closes it, and one on its frame does nothing. Nor
+    /// does one on a place where something has just moved.
     /// </summary>
     private void Point(Vector2 at)
     {
         _context.Gateway.RequireThread();
-        if (_surface is null || _rows is null || !_surface.GetGlobalRect().HasPoint(point: at))
+        if (_sight.Press(x: at.X, y: at.Y) is not { } found)
+        {
+            return;
+        }
+
+        if (!found.inside)
         {
             Cancel();
         }
-        else if (_rows.GetGlobalRect().HasPoint(point: at) && TargetLayout.At(y: at.Y - _rows.GlobalPosition.Y,
-                scroll: _scroll, rows: _heights) is { } row)
+        else if (found.id is { } id && Choice.Point(kind: found.kind, id: id))
         {
-            Choice.Point(row: row);
             Choose();
         }
     }
@@ -217,6 +224,7 @@ internal sealed class TargetPanel : IDisposable
         if (!Choice.Open)
         {
             _surface?.Hide();
+            _sight.Forget();
             _drawn = [];
             _left = TargetLayout.Left;
             _scroll = 0;
@@ -246,20 +254,23 @@ internal sealed class TargetPanel : IDisposable
         _shield?.Size = new Vector2(x: _frame.View.width, y: _frame.View.height);
         _shield?.Show();
         surface.Show();
-        Clear(list: surface.GetRect());
+        InventoryModelRect list = Frame(rect: surface.GetRect());
+        _sight.See(picture: new TargetPicture { List = list, Rows = _drawn, Heights = _heights, Scroll = _scroll },
+                now: _frame.Now);
+        Clear(list: list);
         _context.KeepInFront(surface: surface);
     }
 
     /// <summary>
     /// Hides a panel for this frame when it gives way to the open list. It shows again when the list closes.
     /// </summary>
-    private void Clear(Rect2 list)
+    private void Clear(InventoryModelRect list)
     {
         _context.Gateway.RequireThread();
         foreach (string name in TargetLayout.Yielding)
         {
             if (_context.Root.GetNodeOrNull<Control>(path: name) is { Visible: true } below
-                    && TargetLayout.Hides(panel: name, at: Frame(rect: below.GetRect()), list: Frame(rect: list)))
+                    && TargetLayout.Hides(panel: name, at: Frame(rect: below.GetRect()), list: list))
             {
                 below.Hide();
             }

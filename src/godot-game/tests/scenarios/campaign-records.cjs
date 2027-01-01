@@ -46,7 +46,7 @@ const publicMembers = {
     Map: {Open: true, Explored: [true], Markers: [leaves('Kind Id X')]},
     Rally: leaves('Id Action State Reason Message Price Needed Ready Stationed Melee Archers Unarmed Next Order Target '
       + 'Out OnTheWay'),
-    Targets: {...leaves('Open Focus Count'), Rows: [leaves('Kind Id Text Enabled')]},
+    Targets: {...leaves('Open Focus Count Still Refused'), Rows: [leaves('Kind Id Text Enabled')]},
     Outcome: {...leaves('Card Screen Day EarlierVictoryDay MayContinue'), Causes: [true]},
     Sky: leaves('Body X Y'),
     Portal: [leaves('Id Stage Debris Rocks')],

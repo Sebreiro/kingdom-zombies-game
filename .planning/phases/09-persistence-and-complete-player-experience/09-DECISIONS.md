@@ -1639,3 +1639,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** keep each row in its place while the list is open; take no mouse press for a short time after the rows moved, as the recall waits one second; file it; leave it
 - **Chosen:** the executor changed nothing in the game. A change of the list reaches nearly every window row and needs the contract to change first. A draft of an issue is written. The best repair seems to be the second: it is small, and the keys stay as they are
 - **Follow-up:** the orchestrator chooses between a repair in this phase, best before the rows run again, and an issue
+
+## U-184: A click on the list of targets counts only where nothing has just moved
+
+- **Step:** execute 09-23, task 4
+- **Kind:** design
+- **Question or problem:** U-183 left open whether phase 9 repairs the rows that move under the pointer. A click could choose the neighbour, and "Send squad" costs 25 money
+- **Options:** file it; keep the place of each row while the pointer is over the list, which leaves holes and needs a rule for new rows; lock the whole list for a moment after each move; look only at the place of the click
+- **Chosen:** repair it now, with the last one. A press counts when the same target, by kind and ID, stood at this point in every picture of the last 500 ms, or since the list opened. Otherwise it does nothing at all: no choice, no focus, no closing. So a row that did not move answers at once, also when another one comes or goes above it, and a new list answers at once. Several moves in a row each start the time anew. The same holds when the list changes its side, when a longer text pushes rows away, when the wheel scrolls, and for a click beside the list. Another text in a row is no move: the price of a squad is fixed, and a changed offer of a rally already waits a second. 500 ms is the time that the choices after a failed exit save wait. Only the press decides, and the release goes on to the world as before. Keys are as before. The record of a frame has two new values, `Still` and `Refused`, and the scripts read them
+- **Follow-up:** an independent reader, then the rows that the evidence page lists. This settles the open point of U-183

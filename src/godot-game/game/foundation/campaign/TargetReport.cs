@@ -20,4 +20,15 @@ internal sealed record TargetReport
     /// <summary>Gets how many targets an interaction finds now, also while the list is closed.</summary>
     [JsonInclude]
     internal int Count { get; init; }
+
+    /// <summary>Gets whether the open list stood still so long that a press of the mouse means something everywhere.
+    /// </summary>
+    [JsonInclude]
+    internal bool Still { get; init; }
+
+    /// <summary>
+    /// Gets how many presses of the mouse the open list did not take, because something had just moved there.
+    /// </summary>
+    [JsonInclude]
+    internal int Refused { get; init; }
 }

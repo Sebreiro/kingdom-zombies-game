@@ -1077,7 +1077,7 @@ It moves back to the left only when the survivor is at x 608 or more, so it does
 
 **Keys.** The first row has the focus. Up and Down move and wrap. The key bound to Interact, Enter and Space choose. Escape closes. Movement left and right goes on, and the world too. All other game keys do nothing while it is open.
 
-**Mouse.** A click on a row chooses it. A click outside closes the selector and does not attack.
+**Mouse.** A click on a row chooses it. A click outside closes the selector and does not attack. The lower edge stays, so a row that comes or goes moves the rows above it. So a click counts only when the same target stood under it for 500 ms, or since the selector opened (U-184). Until then it does nothing: it chooses nothing, moves no focus and closes nothing. A place where nothing moved answers at once. Keys do not wait.
 
 - When a target goes out of reach, its row goes. When the focused row goes, the row in its place gets the focus. A new target adds its row in its place. With no row left the selector closes silently. With one row left it stays, and nothing is chosen by itself.
 - The rally row sends exactly the offer it shows. After a changed offer the row is disabled for 1 s, as in Phase 8. A blocked offer shows its reason and the row is disabled.

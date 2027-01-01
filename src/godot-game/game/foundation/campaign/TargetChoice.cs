@@ -156,10 +156,13 @@ internal sealed class TargetChoice
         Focus = Open ? (Focus + step + Rows.Length) % Rows.Length : 0;
     }
 
-    /// <summary>Puts the focus on a row, for the mouse.</summary>
-    internal void Point(int row)
+    /// <summary>Puts the focus on the row of a target, for the mouse, and tells whether the list has it.</summary>
+    internal bool Point(TargetKind kind, string id)
     {
-        Focus = Open && row >= 0 && row < Rows.Length ? row : Focus;
+        int found = Rows.Select(selector: (row, index) => (row, index)).Where(predicate: entry => Same(row: entry.row,
+                kind: kind, id: id)).Select(selector: entry => entry.index).FirstOrDefault(defaultValue: -1);
+        Focus = found < 0 ? Focus : found;
+        return found >= 0;
     }
 
     /// <summary>Closes the list with its focused row, or gives null for a row that cannot be used.</summary>
