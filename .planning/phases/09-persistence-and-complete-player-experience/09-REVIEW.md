@@ -5435,10 +5435,10 @@ The whole change from `677a23ba` to `e11b9d9f` has 18 files outside of `.plannin
 
 The suggestions:
 
-- First look, 1, 3 and 4: not done. A sound for a refused press would be new. The reader calls the two points about the wheel older than this change, and they need a list with more than five or six targets. He did not check the wheel in the engine.
+- First look, 1, 3 and 4: not done. A sound for a refused press would be new. The reader calls the two points about the wheel older than this change, and they need a list with more than five or six targets. He did not check the wheel in the engine. Later: the wheel scrolls one row since `25711ec4`, see U-187.
 - First look, 2, which is also number 2 of the third look: not done, see below.
 - Second look, 1 and 2: done, in `f02afa29` and `db84866d`.
-- Third look, 1 to 3: not done. They concern only the tests. They can only make a right game red, in very rare timing, and never a wrong game green. When a row with a rally fails with "the row of Rally ... is taken", look at number 3 first.
+- Third look, 1 to 3: not done. They concern only the tests. They can only make a right game red, in very rare timing, and never a wrong game green. When a row with a rally fails with "the row of Rally ... is taken", look at number 3 first. Later: numbers 1 and 2 are done in `9c1d4315`.
 
 #### Full text of round 10
 

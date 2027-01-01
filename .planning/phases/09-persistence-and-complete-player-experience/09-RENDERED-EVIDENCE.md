@@ -6,12 +6,14 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **Neither row has a pass in a phase-end run.**
 
-**The fault of the game that was found with the first red row is repaired too** (U-184 to U-186). See "The rows of the list of targets". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). Its seven findings are repaired, and the change is clean on `e11b9d9f`.
+**The fault of the game that was found with the first red row is repaired too** (U-184 to U-186). See "The rows of the list of targets". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). Its seven findings are repaired, and the change is clean on `e11b9d9f`. **One more small repair came after that, for the wheel (U-187). The reader has not seen it yet.** See "The wheel".
 
 **After these repairs 116 rows run again, and 74 of them have passed**, also `verification.runner`. See "Runs after the review". **These have no pass yet:**
 
-- `basic.pure`. It failed twice: once at a test name that was too long, which is repaired, and once at its time limit, after 3,695 of 6,126 tests.
+- `basic.pure`. It failed twice: once at a test name that was too long, which is repaired, and once at its time limit, after 3,695 of 6,126 tests (U-188).
 - The 41 rows with a window, also `campaign.solo.rally`. None of them has run since the repairs.
+
+**Three rows that have passed run once more after the repair of the wheel:** `basic.strict-build`, `basic.repository` and `camp.headless.walls` (U-189).
 
 The declaration below was committed before the first window.
 
@@ -427,9 +429,34 @@ Minutes of each group in `57b2db3a`:
 
 By its paths the catalog still names 25 of the 72 for this change: the three rows of `gameplay-checks.core`, the three of `gameplay-checks.runner` and the 19 of `lan-checks` without a window. Their impact path is the whole folder of the C# tests. Each of them starts one other test by its name, or the game, or a script. So their content did not change, and they did not run again.
 
+### The wheel
+
+The reader of round 10 noted that one notch of the wheel scrolls the list of targets by two rows, because the list took the press and the release of the wheel button. `25711ec4` repairs it: only the press scrolls, and the world gets neither (U-187). `9c1d4315` changes only test scripts: `takeTarget` reads the number of the row and its place from one draw, and the stand-in game of the key tests makes an arrow wait after a change, as the game does.
+
+- The new test of the wheel was red on the old behaviour, for both directions. The new test of `takeTarget` was red on the old script.
+- The case with the arrow is red with a driver that does not wait for `Steady`.
+- No real wheel was turned. That Windows sends both events for a notch is known from the engine in general and was not measured here.
+- On `9c1d4315`: 187 tests of the touched classes, 1,323 driver tests and 108 runner tests passed. The listing of the tests of `basic.pure` is valid, with 6128 tests. The strict build passed in run `e8d9d195-bec1-4191-b08d-4ce23accbdc8`. An earlier build, `3a203228-453e-4895-91cf-e0224e053057`, is red because the scripts were edited while it ran.
+
+**Why the other passes still hold.** By its paths the catalog names all 72 rows, because the code of the game changed. U-189 gives the reason for each change:
+
+| Change | What runs the changed lines |
+| --- | --- |
+| The wheel, `25711ec4` | Only a mouse button while the list is open. Of the rows without a window only `camp.headless.walls` does that, with the left button. Its way through the code is the same as before, but it runs again. No row without a window turns the wheel |
+| The place of the row, `9c1d4315` | Only rows with a window, and none of them has run since the repairs |
+| The stand-in game and two comments, `9c1d4315` | A driver test, which is in no row. The comments change nothing |
+
+Rows that run now, with the times of their last runs:
+
+| Rows | Window | Min |
+| --- | --- | --- |
+| `basic.strict-build`, `basic.repository`, `camp.headless.walls` | no | 2.4 |
+| `basic.pure`, alone on a quiet PC | no | 4.7 |
+| The 41 rows, see "Rows that run again after the review" | yes | see there |
+
 ## Open rows
 
-`basic.pure` and the 41 rows with a window, `campaign.solo.rally` first. They wait for their run. `verification.runner` has passed since its repair, in run `57b2db3a`. No issue is filed for the red rows, because their faults lie in tests and are repaired here, or come from outside.
+`basic.pure` and the 41 rows with a window, `campaign.solo.rally` first. They wait for their run. `basic.strict-build`, `basic.repository` and `camp.headless.walls` run once more, see "The wheel". `verification.runner` has passed since its repair, in run `57b2db3a`. No issue is filed for the red rows, because their faults lie in tests and are repaired here, or come from outside.
 
 ### Found in passed runs
 
