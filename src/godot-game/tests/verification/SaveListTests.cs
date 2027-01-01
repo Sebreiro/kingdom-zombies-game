@@ -311,6 +311,25 @@ public sealed class SaveListTests : IDisposable
         Store().Write(header: SaveStoreTests.Facts(), run: SaveStoreTests.Run).Sequence.ShouldBe(expected: last + 1);
     }
 
+    /// <summary>A link whose target is gone is still a link: it is not listed, not read and not deleted.</summary>
+    [Fact]
+    public void List_LinkWithoutTarget_IsNotSeen()
+    {
+        Put(sequence: 1);
+        string folder = Path.Combine(path1: _folder, path2: "elsewhere");
+        _ = Directory.CreateDirectory(path: folder);
+        string place = PathOf(sequence: 2);
+        Link(path: place, target: folder);
+        Directory.Delete(path: folder);
+        SaveFolder.IsLink(place: new FileInfo(fileName: place)).ShouldBeTrue();
+        SaveEntry save = Store().List().Runs.ShouldHaveSingleItem().Saves.ShouldHaveSingleItem();
+        save.Sequence.ShouldBe(expected: 1);
+        SaveEntry link = save with { Sequence = 2 };
+        Store().Delete(entry: link).ShouldBe(expected: SaveReason.Delete);
+        Should.Throw<SaveException>(actual: () => Store().Read(entry: link)).Reason.ShouldBe(expected: SaveReason.Read);
+        SaveFolder.IsLink(place: new FileInfo(fileName: place)).ShouldBeTrue();
+    }
+
     /// <summary>
     /// A good save was copied into another run or got another number or kind. It is damaged in the list and in a load,
     /// and it gives its run no name.

@@ -41,9 +41,10 @@ public sealed class SavedRunFieldTests
     }
 
     /// <summary>
-    /// A load judges the rows that it has read and does not write them to bytes and read them again. Only a part with
-    /// no value could be another one after the writing. So each kind of field is a null or left out, and both ways then
-    /// give the same refusal or the same run.
+    /// A load judges the rows that it has read and does not write them to bytes and read them again. A part with no
+    /// value could be another one after the writing. A number without an end could not be written at all, and the test
+    /// above has it as a broken field. Here each kind of field is a null or left out, and both ways then give the same
+    /// refusal or the same run.
     /// </summary>
     [Fact]
     public void Restore_EveryNullOrMissingField_IsLikeTheWayOverBytes()
@@ -67,7 +68,7 @@ public sealed class SavedRunFieldTests
     }
 
     private const string Refused = "refused";
-    private static readonly string[] _broken = ["null", "-1", "9223372036854775807", "\"\"", "[]"];
+    private static readonly string[] _broken = ["null", "-1", "9223372036854775807", "1e999", "\"\"", "[]"];
 
     /// <summary>Gives a run with every kind of field and only three things of the stash, and its rows.</summary>
     private static (FoundationSession fight, JsonNode run) Fight()
