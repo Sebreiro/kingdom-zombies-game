@@ -192,6 +192,7 @@ internal static class FoundationAutomation
             FoundationNativeRegression.Projection(root: root, gateway: gateway);
             ScreenRegression.Menu(root: root, gateway: gateway);
             ScreenRegression.StartTexts(root: root, gateway: gateway);
+            ScreenRegression.FailedStart(root: root, gateway: gateway);
             ScreenRegression.EntryPlace(root: root, gateway: gateway);
             ScreenRegression.Roster(root: root, gateway: gateway);
             ScreenRegression.OldMessage(root: root, gateway: gateway);

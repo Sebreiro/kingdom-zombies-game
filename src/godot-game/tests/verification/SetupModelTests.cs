@@ -313,9 +313,19 @@ public sealed class SetupModelTests
                     SetupFocus.Start, "7"));
             (model.Side.Title, model.Side.Error).ShouldBe(expected: ("config.error.title", true));
             model.Side.Lines.ShouldBe(expected: [text]);
+            model.Side.Tells.ShouldBeTrue();
             model.Type(row: RunSetting.StartNight, text: "8");
-            model.Side.Error.ShouldBeFalse();
+            (model.Side.Error, model.Side.Tells).ShouldBe(expected: (false, false));
         }
+    }
+
+    /// <summary>The sentence below the four parts of a wrong value only helps, so it is no error.</summary>
+    [Fact]
+    public void Side_FourParts_SentenceIsNoError()
+    {
+        SetupSide side = New(files: Files(edits: (Time, "daylightSeconds", "\"long\""))).Side;
+        (side.Error, side.Pairs.IsEmpty, side.Sentences.IsEmpty, side.Tells).ShouldBe(
+                expected: (true, false, false, false));
     }
 
     /// <summary>Reset takes the six values back and leaves the name.</summary>

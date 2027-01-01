@@ -102,6 +102,26 @@ internal static class ScreenRegression
     }
 
     /// <summary>
+    /// A start that failed has its title and its sentence in the error colour. The help has the usual one.
+    /// </summary>
+    internal static void FailedStart(Control root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        foreach (bool failed in new[] { true, false })
+        {
+            var pane = new SetupSidePane(parent: root, name: "FailedStart", copy: CampCopyLoader.Load(
+                    gateway: gateway), gateway: gateway);
+            Node screen = root.GetChild(idx: -1);
+            pane.Show(side: new SetupSide { Title = FaultText.FileTitle, Error = failed, Sentences = ["Sentence"] });
+            Label[] lines = [.. screen.GetNode(path: "Lines").GetChildren().OfType<Label>()];
+            Require(value: lines.Length == 2 && lines.All(predicate: line => Warns(line: line) == failed),
+                    message: "SETUP_FAILURE_COLOUR");
+            root.RemoveChild(node: screen);
+            screen.QueueFree();
+        }
+    }
+
+    /// <summary>
     /// The sentence about a new control goes into the lower band as one line of 24 px and back under the hint. A longer
     /// sentence beside another notice ends before the room of that notice.
     /// </summary>

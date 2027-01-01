@@ -60,7 +60,8 @@ internal sealed class SetupSidePane
 
         foreach (string sentence in side.Sentences)
         {
-            Add(parent: _lines, text: sentence, size: 16, color: StylePalette.StartText);
+            Add(parent: _lines, text: sentence, size: 16, color: side.Tells ? StylePalette.WarningTint
+                    : StylePalette.StartText);
         }
     }
 

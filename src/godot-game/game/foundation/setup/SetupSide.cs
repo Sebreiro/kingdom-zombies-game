@@ -23,6 +23,12 @@ internal sealed record SetupSide
     /// <summary>Gets whether something is wrong.</summary>
     internal bool Error { get; init; }
 
+    /// <summary>
+    /// Gets whether the sentences say what failed. With the four parts of a wrong value the title says it, and the
+    /// sentence below them only helps.
+    /// </summary>
+    internal bool Tells => Error && Pairs.IsEmpty;
+
     /// <summary>Gets every line below the title as one text.</summary>
     internal ImmutableArray<string> Lines
     {
