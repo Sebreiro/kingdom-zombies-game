@@ -1,17 +1,19 @@
 ---
 phase: 09-persistence-and-complete-player-experience
-status: in_progress
+status: clean
 depth: deep
-revision: 4b139fe07cd8577a4c58adfa290fc68e965c8386
+revision: e1f75d0ba30ece64eb56e4766e97718bb33ff9e7
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 0
-files_reviewed: 0
+rounds: 8
+files_reviewed: 786
 ---
 
 # Phase 9: code review
 
-The review has not started. This page has the checks that ran before it, the open points of all plans, the changed older tests and the brief for the reviewers. 721 changed files are in scope.
+The review is done. Agents read the code of the phase in eight rounds, and none of them had written a part of it. The last round read commit `e1f75d0b` and has no finding. 786 changed files are in scope. The review of the creator is open, and no row with a window has run yet. "Verdict" at the end names the open points.
+
+This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
 Short forms on this page: `F` is `src/godot-game/game/foundation`, `C` is `src/godot-game/core`, `V` is `src/godot-game/tests/verification`, `S` is `src/godot-game/tests/scenarios`, `L` is `src/godot-game/tools`. A `U-NN` is an entry in [09-DECISIONS](09-DECISIONS.md).
 
@@ -322,7 +324,7 @@ A line is one record or one console line of a guest.
 
 ## Hand-off list
 
-Every point is open. Points that a later plan closed are not here. "Read" means that a reviewer can settle it by reading. "Run" names the run that can settle it, so a reviewer only looks for a reason why it would fail. Each lane takes the points whose place is in its list of files.
+Every point was open before round 1. The reviewers answer them in their texts under "Rounds". Points that a later plan closed are not here. "Read" means that a reviewer can settle it by reading. "Run" names the run that can settle it, so a reviewer only looks for a reason why it would fail. Each lane takes the points whose place is in its list of files.
 
 ### Early findings that were left for this review
 
@@ -5056,7 +5058,7 @@ These are not findings.
 
 ### Round 7
 
-1 fresh agent read the repairs of round 6, commit `8f62066e` against `68c6e5c8`, 11 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 4 P3. All four are repaired below. No reviewer has read these repairs yet.
+1 fresh agent read the repairs of round 6, commit `8f62066e` against `68c6e5c8`, 11 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 4 P3. All four are repaired below. Round 8 read these repairs.
 
 #### Answers of round 7
 
@@ -5204,9 +5206,87 @@ These are not findings.
 - `SavedRunShapeTests`, `SaveFileTests` and `RunResumeTests`: in part. `SavedDaysTests`: whole, without its helper `SavedDaysRun`.
 - Read whole: `FirstFormatTests`, `FirstFormatFightTests`, `KeptSave`, `SaveHeaderText`, `RunMenuRoom`, `MenuCardPane`, `SaveContainer`, `SaveConversions`, `SavedRun`, `RunPin`, `RunResume`, `ResumeEdits`, `SessionPersistence`, `SessionLinks`, `AlarmReturn`, `AlarmWatch`, `docs/architecture/saves.md`. In part: `SessionSeat`, `RunSuccession`, `RunCampGuards`, `CampSiteValidation`, `CampPeopleValidation`, `ForageDuty`, `AlarmDuty`, `SessionOpening`, `V/docs/README.md`.
 
+### Round 8
+
+1 agent read the repairs of round 7, commit `e1f75d0b` against `8f62066e`, 2 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 0 P3. The text has the lane name R7 and lists the files of rounds 7 and 8 together, so it seems to come from the reader of round 7. That agent wrote no part of the phase.
+
+There is nothing to answer. What the text names as "seen and not a finding" stays as it is.
+
+#### Full text of round 8
+
+The text of the reviewer is unchanged. Only the headings stand two levels lower.
+
+### Round 8, lane R7
+
+Commit read: `e1f75d0b`. Change: `8f62066e..e1f75d0b`, two files: `V/FirstFormatFightTests.cs` and `docs/architecture/saves.md`. The answers were read at `619d6807`. The working tree was clean. No build, no test and no game ran. The fight save was unpacked again outside of the repository and each pin was calculated from it.
+
+`C` is `src/godot-game/core`, `V` is `src/godot-game/tests/verification`.
+
+#### Findings
+
+P0: none. P1: none. P2: none. P3: none.
+
+#### The four findings of round 7
+
+| ID | State | Why |
+| --- | --- | --- |
+| 7-01 (R7-01) | Closed | The values are compared with fixed texts and not with a second run, so a step that loses the order, its work, its contributors, the health, mode or target of the zombie, people, items or buildings turns the test red. `Contributors` and `Weights` are counted, so all 26 lists that the first save lacks are pinned. `Succession` and the three receipts are compared after the opening and after the writing. What stays unseen is named in `saves.md`, and the page gives that duty to the test of the step |
+| 7-02 (R7-02) | Closed | I compared all members of both files again. 19 are null in both, and the new table has all 19 |
+| 7-03 (R7-03) | Closed | All four rows agree with the code now |
+| 7-04 (R7-04) | Closed | The first row of `_links` is the guest who has no participant row and no lease |
+
+#### New faults in the change
+
+None found. What was checked:
+
+| Question | Answer |
+| --- | --- |
+| Is a pin wrong? | No. From the file: order of `main` with kind 1 (`Upgrade`), tier 3, paid 500, 128.352 of 150, three contributors with these IDs; one living zombie, `zombie-000019`, health 65, mode 0 (`Attack`), target `survivor-23`; 24 living people; 353 items with a quantity of 836; 10 structures with a finished tier; 3 contributors and 7 weights |
+| Can a pin not fail? | No such pin. All are read from `saved.Run` after the conversions and compared with constants. When the order is null the first text is missing, and when the living zombie has no row in the campaign `Single` throws |
+| Can a legal later change turn one red? | No change of the balance or the content, because the values come from the file only. Numbers are written without the culture of the computer. A new name of an enum value in the code would need a new text here, but `SaveEnumTests` pins the same names already. A step that changes such a value on purpose needs new pins, and that is wanted |
+| Do the new parts in `_parts` stay the same when a run opens? | Yes. The food and camp receipts have one row each, and it belongs to the host. `ResumeEdits` does not touch attack receipts. Nobody waits in the succession, and its seed and its draw position are not touched |
+| `Succession.Waiting`, epoch 0 | Right: `SuccessionWait.NeverControlled` is 0, and `SessionSeat.Wait` writes it |
+| `RespawnReceipts`, too early or nobody free | Right: `RunSuccession.Check` stamps both |
+| `Camp.Guards.Attackers` | Right: `RunCampGuards.Prune` keeps the row while the zombie and the building live |
+| `Camp.Works.Borrowers` | Right: `AlarmReturn` keeps the row until nothing is owed |
+| "`DefeatAt` and `DefeatDay` are null in every save, because a lost run is not saved" | Right: `RunPin.Take` gives null for a lost run, and `RunResume.Open` refuses one |
+| "`Lease`, which only the death of a player has" | Right |
+| "Both runs that it compares come after the step" | Right |
+
+Seen and not a finding: the summary of `FirstFight_Read_OpensTheFight` ends with "and the receipts". The item receipts are not compared, because opening the run closes the open stash in them. `saves.md` says exactly which three receipts are meant.
+
+#### Files read whole in rounds 7 and 8
+
+18 code and document files outside of `.planning/`:
+
+1. `docs/architecture/saves.md`
+2. `V/FirstFormatTests.cs`
+3. `V/FirstFormatFightTests.cs`
+4. `V/KeptSave.cs`
+5. `V/SavedDaysTests.cs`
+6. `C/saves/SaveHeaderText.cs`
+7. `C/saves/SaveContainer.cs`
+8. `C/saves/SaveConversions.cs`
+9. `C/saves/SavedRun.cs`
+10. `C/session/RunPin.cs`
+11. `C/session/RunResume.cs`
+12. `C/session/ResumeEdits.cs`
+13. `C/session/SessionPersistence.cs`
+14. `C/session/SessionLinks.cs`
+15. `C/camp/works/AlarmReturn.cs`
+16. `C/camp/works/AlarmWatch.cs`
+17. `src/godot-game/game/foundation/menu/RunMenuRoom.cs`
+18. `src/godot-game/game/foundation/menu/MenuCardPane.cs`
+
+Not counted: the two save files, which were unpacked and compared by a script, `AGENTS.md`, and all files that were read in part, among them `V/docs/README.md`, of which only the changed section was read.
+
+#### Files not read
+
+Both changed files were read whole or, for `saves.md`, whole in round 7 and the changed section again. In `09-REVIEW.md` only the answers and the checks of round 7 were read.
+
 ## Pictures
 
-Task 4 fills this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
+Task 4 filled this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
 
 The script is `.local/temp/pictures/pictures.cjs`. `node pictures.cjs <set>` makes a whole set, and names of sessions after it make a part. The window never had the focus.
 
@@ -5644,4 +5724,33 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 
 ## Verdict
 
-Open. The review has not started.
+**Clean on commit `e1f75d0b`.** Round 8 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+
+| Round | Commit | Texts | P0 | P1 | P2 | P3 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `a77fdbab` | 22 | 0 | 1 | 16 | 121 |
+| 2 | `085f70cf` | 8 | 0 | 0 | 2 | 30 |
+| 3 | `3276581f` | 2 | 0 | 0 | 2 | 3 |
+| 4 | `08869c2a` | 1 | 0 | 0 | 0 | 3 |
+| 5 | `3e4a9847` | 1 | 0 | 0 | 0 | 3 |
+| 6 | `68c6e5c8` | 1 | 0 | 0 | 0 | 5 |
+| 7 | `8f62066e` | 1 | 0 | 0 | 0 | 4 |
+| 8 | `e1f75d0b` | 1 | 0 | 0 | 0 | 0 |
+
+Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
+
+**How the 786 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `e1f75d0b`: 472 changed and 314 new ones. A script compared them with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 65 came later, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
+
+**Open points.**
+
+| Point | What is known | Who |
+| --- | --- | --- |
+| Rows with a window | None has run in this phase. Dry runs without a window and the pictures of Task 4 are no evidence for a row | 09-23 |
+| Older runs | After the last change of the game, `3c68935d`, these ran: the 69 headless rows of campaign, persistence, survivors, camp and network, and `basic.pure` in 293.5 of 360 s on `68c6e5c8`, run `ac3f6a06`. `7a004d8a` changes only comments of the game after that. `basic.headless` and `survivors.packaged` last ran on `98a8c362`, before the repairs of the pictures. The 53 content rows ran as a whole before round 1 and 14 of them again after round 3 | 09-23 runs all of them on one commit |
+| The tree of these headless runs | The reports of the runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` name commit `1be4e00b` and say that the tree was not clean. They do not say which files differed. The commits between `3c68935d` and `34234e0f` change only `.planning/` | 09-23 |
+| Second look at the pictures | The executors looked at each picture with a row. No second look stands on this page yet | Orchestrator, Task 1 of 09-23 |
+| Kept saves | A step that changes a value outside of the pinned ones stays green. `saves.md` gives this to the test of the step | The author of the first step |
+| Accepted limits | A disk that hangs (U-144), one program that fills a host (U-145), an ended session in the list for 3.5 s (U-146), a lost goodbye (U-147), a second click that a key takes (U-163) | Accepted |
+| Older fault | The line of a later player goes over the markers of others on the map. It comes from phase 8 and is issue 65, which is open | Not part of this phase |
+| Never tried | Linux, two computers, real Wi-Fi, a power cut, and the marks that Windows gives to real quick clicks | Later proofs |
+| The eye of the creator | The looks that the contract fixes, see "Pictures", and the questions in [09-22-SUMMARY](09-22-SUMMARY.md) | Creator |
