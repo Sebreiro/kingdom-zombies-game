@@ -43,8 +43,8 @@ public sealed class SaveSizeTests
             "dead" => AddDead,
             _ => AddPeople,
         };
-        byte[][] files = [.. new[] { Few, 4 * Few }.Select(selector: count => SaveFileTests.Rerun(
-                edit: run => add(arg1: run, arg2: count)))];
+        byte[][] files = [.. new[] { Few, 4 * Few }.AsParallel().AsOrdered().Select(selector: count =>
+                SaveFileTests.Rerun(edit: run => add(arg1: run, arg2: count)))];
         _ = SaveContainer.Read(file: files[0]);
         double[] best = [double.MaxValue, double.MaxValue];
         for (int round = 0; round < 3; round++)

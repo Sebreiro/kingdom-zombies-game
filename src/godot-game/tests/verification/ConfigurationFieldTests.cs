@@ -49,7 +49,7 @@ public sealed class ConfigurationFieldTests
         Collect(node: Node(json: json), path: "", values: values);
         string[] unread = [.. values.Where(predicate: pair => pair.Key is not "" and not "/id" and not "/version")
                 .GroupBy(keySelector: pair => Place(path: pair.Key), comparer: StringComparer.Ordinal)
-                .SelectMany(selector: Kinds)
+                .SelectMany(selector: Kinds).ToArray().AsParallel()
                 .Where(predicate: rows => !rows.Any(predicate: row =>
                         HasEffect(file: file, json: json, path: row.Key, value: row.Value)))
                 .Select(selector: rows => rows.First().Key).Order(comparer: StringComparer.Ordinal)];

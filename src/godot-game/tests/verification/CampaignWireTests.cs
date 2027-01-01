@@ -418,35 +418,35 @@ public sealed class CampaignWireTests
         RunPublication[] hits = Flight(kind: kind, side: side, target: true);
         RunPublication[] misses = Flight(kind: kind, side: side, target: false);
         hits[^1].Combat.Marks.ShouldHaveSingleItem().Kind.ShouldNotBe(expected: ProjectileKind.Terrain);
-        int rows = 0;
-        for (long behind = 0; behind <= 2000; behind += 125)
+        (long behind, long gap)[] cases = [.. Enumerable.Range(start: 0, count: 17).SelectMany(selector: step =>
+                new long[] { 0, 1, 700, 3000 }.Select(selector: gap => (step * 125L, gap)))];
+        int rows = cases.AsParallel().Sum(selector: row =>
         {
-            foreach (long gap in new[] { 0, 1, 700, 3000 })
+            (long behind, long gap) = row;
+            long border = place - behind;
+            ExploredSpan[] spans = gap == 0 ? [Span(side: side, from: 0, to: border)]
+                    : [Span(side: side, from: 0, to: border - 1500 - gap), Span(side: side, from: border - 1500,
+                            to: border)];
+            RunPublication Known(RunPublication root)
             {
-                long border = place - behind;
-                ExploredSpan[] spans = gap == 0 ? [Span(side: side, from: 0, to: border)]
-                        : [Span(side: side, from: 0, to: border - 1500 - gap), Span(side: side, from: border - 1500,
-                                to: border)];
-                RunPublication Known(RunPublication root)
-                {
-                    return With(root: root, campaign: root.Campaign.WithExplored(explored: [.. spans.OrderBy(
-                            keySelector: span => span.From)]));
-                }
-
-                bool known = behind == 0;
-                string[] hit = [.. hits.Select(selector: root => Flying(root: Known(root: root)))];
-                string[] missed = [.. misses.Select(selector: root => Flying(root: Known(root: root)))];
-                string.Equals(a: string.Join(separator: '\n', values: hit), b: string.Join(separator: '\n',
-                        values: missed), comparisonType: StringComparison.Ordinal).ShouldBe(expected: !known,
-                                customMessage: $"{behind} behind the border, gap {gap}");
-                rows += hit.Count(predicate: row => row.Contains(value: "VelocityX",
-                        comparisonType: StringComparison.Ordinal));
-                if (known)
-                {
-                    hit[^1].ShouldContain(expected: "\"TargetId\":\"" + hits[^1].Combat.Marks[0].TargetId + "\"");
-                }
+                return With(root: root, campaign: root.Campaign.WithExplored(explored: [.. spans.OrderBy(
+                        keySelector: span => span.From)]));
             }
-        }
+
+            bool known = behind == 0;
+            string[] hit = [.. hits.Select(selector: root => Flying(root: Known(root: root)))];
+            string[] missed = [.. misses.Select(selector: root => Flying(root: Known(root: root)))];
+            string.Equals(a: string.Join(separator: '\n', values: hit), b: string.Join(separator: '\n',
+                    values: missed), comparisonType: StringComparison.Ordinal).ShouldBe(expected: !known,
+                            customMessage: $"{behind} behind the border, gap {gap}");
+            if (known)
+            {
+                hit[^1].ShouldContain(expected: "\"TargetId\":\"" + hits[^1].Combat.Marks[0].TargetId + "\"");
+            }
+
+            return hit.Count(predicate: text => text.Contains(value: "VelocityX",
+                    comparisonType: StringComparison.Ordinal));
+        });
 
         rows.ShouldBeGreaterThan(expected: 100);
     }
