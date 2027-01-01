@@ -281,8 +281,12 @@ test('the slot of a large window must fit the desktop', () => {
   assert.deepEqual(network.slotBounds(0, sizes.large), {left: 8, top: 0, right: 1976, bottom: 1224});
 });
 
-// The input driver with a recorded process in the place of the script.
+// The input driver with a recorded process in the place of the script. The driver starts on Windows only, and no script
+// runs here, so each system gives the name of Windows while the test runs and proves the same on all of them.
 async function typed(t, windowSize, requests) {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  Object.defineProperty(process, 'platform', {...platform, value: 'win32'});
+  t.after(() => Object.defineProperty(process, 'platform', platform));
   const directory = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'kz-window-input-'));
   t.after(() => fs.rmSync(directory, {recursive: true, force: true}));
   const root = path.resolve(__dirname, '../../../..');
