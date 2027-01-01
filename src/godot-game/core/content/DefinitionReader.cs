@@ -89,7 +89,7 @@ internal static class DefinitionReader
     {
         if (value.ValueKind is JsonValueKind.Object)
         {
-            var seen = new HashSet<string>(comparer: StringComparer.Ordinal);
+            var seen = new HashSet<string>(capacity: value.GetPropertyCount(), comparer: StringComparer.Ordinal);
             foreach (JsonProperty property in value.EnumerateObject())
             {
                 Require(condition: seen.Add(item: property.Name), field: property.Name, place: property.Value,

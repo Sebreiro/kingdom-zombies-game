@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 using static KingdomZombies.Verification.Tests.CampaignTableLimitsTests;
@@ -121,11 +122,15 @@ public sealed class CampaignTableExtremesTests
         }
     }
 
+    /// <summary>
+    /// Plays both starts. The first one is loaded over a camp that the tables themselves have built, and each other
+    /// load goes over a run without that camp, because a load replaces everything of the run before it.
+    /// </summary>
     private static void Play(RunDefinitions tables, string name)
     {
-        foreach (byte[] start in new[] { _starts.Value.dusk, _starts.Value.fight })
+        foreach ((byte[] start, bool camp) in new[] { (_starts.Value.dusk, true), (_starts.Value.fight, false) })
         {
-            FoundationSession run = Played(tables: tables, data: start);
+            FoundationSession run = Played(tables: tables, data: start, camp: camp);
             byte[] saved = run.CaptureRunSnapshot();
             FoundationSession copy = Restored(tables: tables, data: saved, name: name);
             copy.CaptureRunSnapshot().AsSpan().SequenceEqual(other: saved).ShouldBeTrue(customMessage: name);
@@ -141,9 +146,9 @@ public sealed class CampaignTableExtremesTests
     }
 
     /// <summary>Hits a portal once and goes on for nine seconds.</summary>
-    private static FoundationSession Played(RunDefinitions tables, byte[] data)
+    private static FoundationSession Played(RunDefinitions tables, byte[] data, bool camp = false)
     {
-        FoundationSession run = Restored(tables: tables, data: data);
+        FoundationSession run = Restored(tables: tables, data: data, camp: camp);
         _ = run.DispatchRunAction(identity: (run.Snapshot.SessionId, "local", "host"),
                 key: (SurvivorsMeleeTests.Owner, 1, 1), kind: "fixture-portal-attack",
                 request: JsonSerializer.SerializeToElement(value: new { Target = "left.portal.1", Damage = 1 }));
@@ -155,9 +160,12 @@ public sealed class CampaignTableExtremesTests
         return run;
     }
 
-    private static FoundationSession Restored(RunDefinitions tables, byte[] data, string name = "start")
+    private static FoundationSession Restored(RunDefinitions tables, byte[] data, string name = "start",
+            bool camp = false)
     {
-        FoundationSession run = Siege(tables: tables);
+        FoundationSession run = camp ? Siege(tables: tables) : new FoundationSession(sessionId: "scenario",
+                playerId: "host", actorId: "actor", secret: "camp-siege", world: RunWorld.Foundation,
+                definitions: tables, fixtureMode: "camp-siege", authoredCamp: true);
         run.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: name + error);
         return run;
     }

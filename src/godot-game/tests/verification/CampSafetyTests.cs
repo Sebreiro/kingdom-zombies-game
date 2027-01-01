@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core;
@@ -794,7 +793,7 @@ public sealed class CampSafetyTests
     {
         JsonObject root = JsonNode.Parse(utf8Json: session.CaptureRunSnapshot()).ShouldNotBeNull().AsObject();
         edit(obj: root);
-        session.TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out string? error)
+        session.TryRestoreRunSnapshot(data: JsonSerializer.SerializeToUtf8Bytes(value: root), error: out string? error)
                 .ShouldBeTrue(customMessage: error);
     }
 

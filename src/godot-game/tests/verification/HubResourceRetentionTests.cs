@@ -141,13 +141,17 @@ public sealed class HubResourceRetentionTests
 
     /// <summary>
     /// The switch for the fonts of the computer is set at the two places of the game that load the packaged theme, and
-    /// it asks first whether a hub is open. The theme file itself never allows them.
+    /// it asks first whether a hub is open. The theme file itself never allows them. Only the files with this text are
+    /// parsed, because no other file can have the call.
     /// </summary>
     [Fact]
     public void Fonts_OfTheComputer_AreAllowedByTheRunScreensOnly()
     {
         const string Call = "StyleFonts.Allow";
-        string[] files = [.. RuntimeSources.Files(project: "game", folder: "").Where(predicate: file => Parse(
+        string[] named = [.. RuntimeSources.Files(project: "game", folder: "").Where(predicate: file =>
+                File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root, path2: file)).Contains(value: Call,
+                        comparisonType: StringComparison.Ordinal))];
+        string[] files = [.. named.Where(predicate: file => Parse(
                 path: Path.Combine(path1: ProofProtocol.Root, path2: file)).DescendantNodes()
                 .OfType<InvocationExpressionSyntax>().Any(predicate: call => call.Expression.ToString() is Call))
                 .Select(selector: file => Path.GetFileName(path: file)).Order(comparer: StringComparer.Ordinal)];

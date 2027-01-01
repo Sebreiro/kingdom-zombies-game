@@ -765,7 +765,7 @@ public sealed class CampaignFixtureTests
 
     /// <summary>
     /// The project leaves six files out of a release build. No other code of such a build names them, or it does
-    /// not compile.
+    /// not compile. Only the files that have one of the names in their text are parsed, as in the test before.
     /// </summary>
     [Fact]
     public void ReleaseBuild_NamesNoFileThatIsLeftOut()
@@ -777,7 +777,8 @@ public sealed class CampaignFixtureTests
                 value: "foundation/automation/" + name + ".cs", comparisonType: StringComparison.Ordinal));
         string[] texts = [.. RuntimeSources.Files(project: "game", folder: "").Where(predicate: file => !names.Contains(
                 value: Path.GetFileNameWithoutExtension(path: file))).Select(selector: file => File.ReadAllText(
-                        path: Path.Combine(path1: ProofProtocol.Root, path2: file)))];
+                        path: Path.Combine(path1: ProofProtocol.Root, path2: file))).Where(predicate: text =>
+                                names.Any(predicate: text.Contains))];
         Tokens(texts: texts, debug: false).Intersect(second: names, comparer: StringComparer.Ordinal).ShouldBeEmpty();
         Tokens(texts: texts, debug: true).Contains(item: names[0]).ShouldBeTrue();
     }

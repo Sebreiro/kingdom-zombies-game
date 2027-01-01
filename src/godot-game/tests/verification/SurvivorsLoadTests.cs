@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -171,11 +172,20 @@ public sealed class SurvivorsLoadTests
         Load(session: Loaded(quantity: 334)).Level.ShouldBe(expected: LocomotionLoadLevel.Overloaded);
     }
 
+    /// <summary>Gives a new copy of a file that is built into the game. The file itself is read once.</summary>
     internal static byte[] Resource(string path, int limit)
+    {
+        byte[] bytes = _resources.GetOrAdd(key: path, valueFactory: Embedded);
+        bytes.Length.ShouldBeLessThanOrEqualTo(expected: limit);
+        return [.. bytes];
+    }
+
+    private static readonly ConcurrentDictionary<string, byte[]> _resources = new(comparer: StringComparer.Ordinal);
+
+    private static byte[] Embedded(string path)
     {
         using Stream stream = typeof(FoundationSession).Assembly.GetManifestResourceStream(name: path)
                 ?? throw new InvalidOperationException(message: path);
-        stream.Length.ShouldBeLessThanOrEqualTo(expected: limit);
         byte[] bytes = new byte[checked((int)stream.Length)];
         stream.ReadExactly(buffer: bytes);
         return bytes;

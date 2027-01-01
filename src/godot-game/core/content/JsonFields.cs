@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Content.FieldRules;
@@ -35,7 +34,8 @@ internal static class JsonFields
 
     internal static Dictionary<string, JsonElement> IndexById(JsonElement rows, string field)
     {
-        var indexed = new Dictionary<string, JsonElement>(comparer: StringComparer.Ordinal);
+        var indexed = new Dictionary<string, JsonElement>(capacity: rows.GetArrayLength(),
+                comparer: StringComparer.Ordinal);
         foreach (JsonElement row in rows.EnumerateArray())
         {
             string id = Text(parent: row, field: field);
@@ -48,8 +48,15 @@ internal static class JsonFields
 
     internal static ImmutableArray<string> ReadOutfit(JsonElement parent, string field)
     {
-        return [.. Array(parent: parent, field: field).EnumerateArray()
-                .Select(selector: value => ReadText(value: value, field: field))];
+        JsonElement list = Array(parent: parent, field: field);
+        ImmutableArray<string>.Builder texts = ImmutableArray.CreateBuilder<string>(
+                initialCapacity: list.GetArrayLength());
+        foreach (JsonElement value in list.EnumerateArray())
+        {
+            texts.Add(item: ReadText(value: value, field: field));
+        }
+
+        return texts.MoveToImmutable();
     }
 
     internal static JsonElement Array(JsonElement parent, string field)

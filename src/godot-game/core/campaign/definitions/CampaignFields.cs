@@ -43,10 +43,21 @@ internal static class CampaignFields
 
     internal static ImmutableArray<JsonElement> Rows(JsonElement parent, string field)
     {
-        return Find(parent: parent, field: field) is { ValueKind: JsonValueKind.Array } rows
-                && rows.GetArrayLength() > 0 ? [.. rows.EnumerateArray()]
-                : throw Refuse(parent: parent, field: field, reason: "must be a list with at least one entry",
-                        cause: FaultCause.Entries);
+        if (Find(parent: parent, field: field) is not { ValueKind: JsonValueKind.Array } list
+                || list.GetArrayLength() == 0)
+        {
+            throw Refuse(parent: parent, field: field, reason: "must be a list with at least one entry",
+                    cause: FaultCause.Entries);
+        }
+
+        ImmutableArray<JsonElement>.Builder rows = ImmutableArray.CreateBuilder<JsonElement>(
+                initialCapacity: list.GetArrayLength());
+        foreach (JsonElement row in list.EnumerateArray())
+        {
+            rows.Add(item: row);
+        }
+
+        return rows.MoveToImmutable();
     }
 
     internal static int Whole(JsonElement parent, string field, int minimum, int maximum,
