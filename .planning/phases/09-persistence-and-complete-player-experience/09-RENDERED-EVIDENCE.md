@@ -554,6 +554,17 @@ The repaired drivers went through their rows in a copy of the checkout, as in U-
 | `campaign.solo.portal` | Stopped at "the club in the hand". It stops there in the same way with the game and the scripts from before the repairs, and it passed in a window then |
 | `camp.solo.window`, `camp.solo.people`, `survivors.solo.stash`, `campaign.solo.rally` | Not tried. They stopped without a window before, see "The rows of the list of targets" |
 
+#### Checks of the repairs
+
+On `1208bfca` with a clean tree. They are no run of a row with a window.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| `basic.strict-build` | `a16a0ad9-6417-4135-9831-b29963dc4fff` | pass |
+| 22 test classes: the touched ones, and those of the kept saves and older layouts | no report | pass, 401 of 401 |
+| All tests of the drivers | no report | pass, 1,325 of 1,325 |
+| `basic.repository` | `a75eed59-a14c-4874-b130-4fc2961c2038` | pass |
+
 #### Rows that run again after the two checks
 
 Written before any of them runs. The rule is the one of U-189 and U-190: a row runs again when it can run a changed line whose result it judges. The times are those of the last runs without builds.
