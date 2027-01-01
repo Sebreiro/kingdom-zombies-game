@@ -6,7 +6,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **No other agent has read these two commits yet, and neither row has a pass in a phase-end run.** So no row ran again after them. The rows that must run after the review stand in "Rows that run again after the review".
 
-**The fault of the game that was found with the first red row is repaired too** (U-184, `521d83d3` and `72abf3e9`). See "The rows of the list of targets". No other agent has read these commits yet, and no row with a window has run on them.
+**The fault of the game that was found with the first red row is repaired too** (U-184, `521d83d3` and `72abf3e9`). See "The rows of the list of targets". An independent reader found four more points in it. They are repaired in `50493443` and `cd32f151` (U-185). No other agent has read these two commits yet, and no row with a window has run on any of the four.
 
 The declaration below was committed before the first window.
 
@@ -246,7 +246,7 @@ Both red rows stay failed rows of this pass, also when they pass later.
 | `campaign.lan.rally` | Script. `campaign-lan-rally-notice changed before its image`. In draw 1125 the notice was right, but the figure of `survivor-09`, 27 units from the camera, came one draw later. The row holds the messages back, so all of them arrive at once | `8143d6f8`: the same picture is taken once more, with the same rule (U-177) | A new test fails without the repair |
 | Small points of round 9 in both repairs | Script. The second picture of the refused recall was also taken when the notice itself was wrong. A button of which a scrolled list draws two pixels counted as in view | `c9f8dd67`: the second picture comes only for a late figure, and each named button must be drawn whole with one pixel of slack (U-178) | New samples that the judges must refuse. The stricter judge passed in both sizes in a window |
 | No row failed. Found in the picture `joining` of run `a9d70150` | Script. `write` did not wait until the field shows the text, so a click overtook the last letters of the address | `677a23ba`: `write` waits until the field with the focus shows exactly the text (U-180) | A new test fails without the repair |
-| `campaign.solo.rally` of the full pass | Script. A row of the list of targets moved between the read draw and the click | `4567a5c4`: `takeTarget` clicks again, twice at most, and only when a later draw shows that the row has left the clicked place (U-181). Reader: **open** | `TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace`, five parts. The first fails without the repair with the message of the row. Two parts check that an ignored click on a row that stands still stays a fault |
+| `campaign.solo.rally` of the full pass | Script. A row of the list of targets moved between the read draw and the click | `4567a5c4`: `takeTarget` clicks again, twice at most, and only when a later draw shows that the row has left the clicked place (U-181). Reader: one finding, a later move could hide an ignored click. Repaired in `cd32f151` | `TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace`, five parts. The first fails without the repair with the message of the row. Two parts check that an ignored click on a row that stands still stays a fault |
 | `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: **open** | The case `runner.process.timeout` failed before and passes now |
 
 These repairs did not change the game. The next one does. No limit, no selection and no row of the catalog changed.
@@ -268,9 +268,9 @@ Checks of the two last repairs. They ran before the commits, on a changed tree, 
 
 ### The rows of the list of targets
 
-This is the fault of "Found while looking for the cause". The phase brought it, so the phase repairs it (U-184). Reader: **open**.
+This is the fault of "Found while looking for the cause". The phase brought it, so the phase repairs it (U-184). Reader: four findings, see "What the reader found".
 
-**The rule.** A press of the mouse counts when the same target, by kind and ID, stood at this point in every picture of the last 500 ms, or since the list opened. Otherwise it does nothing. It chooses nothing, moves no focus and does not close the list. So a place where nothing moved answers at once. The time is the clock of the view, taken once in each frame. Keys are as before.
+**The rule.** A press of the mouse counts when the same target, by kind and ID, stood at this point in every picture of the last 500 ms, or since the list opened. Otherwise it does nothing. It chooses nothing, moves no focus and does not close the list. So a place where nothing moved answers at once. The time is the clock of the view, taken once in each frame. The keys got their own rule after the review, see below.
 
 | Part | Commit | What |
 | --- | --- | --- |
@@ -297,6 +297,36 @@ The walks without a window of `persistence.solo.play-on`, `campaign.lan.rally`, 
 | Tests of the runner | no report | pass, 108 of 108 |
 | 20 rows without a window on `72abf3e9`, clean tree: `basic.strict-build`, `basic.repository`, `verification.docs`, `survivors.headless.lan-privacy`, the five rows of `campaign.headless.lan` and all 11 of `persistence.headless` | `bf5017f0-8750-4b9c-921c-463a78cf3334` | pass, 20 of 20, 16.6 min |
 
+#### What the reader found
+
+Each point was checked against the code first, and all four are right. Reader of the repairs: **open**.
+
+| Point | What was wrong | Repair |
+| --- | --- | --- |
+| R10-01 | The focus keeps its target only while this target is there. When it goes, the focus passes to another row, and a key on its way down chose that row | `50493443`: no key chooses for 500 ms after that (U-185). A focus that the player moves ends the wait. The record has the new values `Steady` and `RefusedKeys` |
+| R10-02 | `takeTarget` took an ignored click for a missed one when any row moved in the next seconds. It also believed the word of the game that something had moved | `cd32f151`: only the draws up to the second one after the click count, and they must show the move. A click that the game refused needs a move less than 500 ms before. A click that it did not refuse needs a move at least 500 ms before and a row that is away from the clicked place |
+| R10-03 | No tracked test failed when the panel stopped asking for the rule | `50493443`: `TargetChoice.Point` takes the point and says what the press asks for. The panel and the tests call it. `cd32f151`: `camp.headless.walls` tries a late click and a late key in the real game |
+| R10-04 | This page named too few rows that click the list | The sentence below is right now |
+
+**Red before, green after.** With the new values in place but without the wait of the keys, 10 of the 17 cases of `TargetFocusTests` were red. `Key_FocusedTargetWent_SendsNoSquad` failed for Interact and for Enter. In `survivors-drivers.test.cjs` five new cases of an ignored or refused click were red with the old `takeTarget`, and two more with the first draft of the new one. Of the five new cases of the keys one was red with the old driver because it did not wait. Three were red because its message did not say whether the game ignored or refused the key.
+
+**The late hand in the real game without a window.** `camp.headless.walls` opens the list beside the wall and the tower with the focus on the tower. The survivor walks out of its reach. At once the mouse presses the place where the tower stood, and Enter follows. The step was tried in a copy of the checkout. This is no proof of the row.
+
+| State of the copy | Result |
+| --- | --- |
+| As committed, two runs | Both presses refused, 183 ms and 199 ms after the move. The list stays open. Later a click on the wall opens the wall. The whole row passed in 37 s and 40 s |
+| The panel looks at the row under the pointer itself | `LATE_HAND_TAKEN` after 150 ms |
+| The keys do not wait | `LATE_HAND_TAKEN` after 143 ms |
+
+| Check | Run | Result |
+| --- | --- | --- |
+| `basic.strict-build` on `cd32f151` | `c09d56e7-82d9-4738-895c-c17ac1712f7a` | pass |
+| Six touched test classes | no report | pass, 175 of 175 |
+| All tests of the drivers | no report | pass, 1,318 of 1,318 |
+| Tests of the runner | no report | pass, 108 of 108 |
+
+The 20 rows of `bf5017f0` ran before these two commits.
+
 ### Rows that run again after the review
 
 Written before any of them runs. The list holds the two failed rows, every row whose impact paths in the catalog hold a changed file, and every row that uses the changed function. The times are those of the full pass without builds.
@@ -315,17 +345,17 @@ Written before any of them runs. The list holds the two failed rows, every row w
 
 These are 41 rows with a window, about 27 min, and 31 rows without, about 14 min.
 
-**Added for the repair of the list of targets.** No row with a window is new. All rows that click the list are among the 41: `campaign.solo.rally`, `campaign.lan.rally`, the ten of `camp.solo`, `survivors.solo.stash`, `survivors.solo.life`, `persistence.solo.play-on` and both `surfaces`.
+**Added for the repair of the list of targets.** No row with a window is new. All rows that click the list are among the 41: `campaign.solo.rally`, `campaign.lan.rally`, the ten of `camp.solo`, the four of `camp.lan`, `survivors.solo.stash`, `survivors.solo.life`, `survivors.lan.conflicts`, `persistence.solo.play-on` and both `surfaces`.
 
 | Rows | Why | Window | Min |
 | --- | --- | --- | --- |
 | `campaign.headless` (18) | They open the list with E and choose with keys. The five with LAN also judge each value in the record of a guest, and two are new | no | 23 |
-| `camp.headless` (23) | They open the camp and the sites through the list with keys | no | 12 |
+| `camp.headless` (23) | They open the camp and the sites through the list with keys. `camp.headless.walls` has the new step of the late hand | no | 12 |
 | `survivors.headless.lan-privacy` | It opens the list with keys and counts its rows | no | 1 |
 | `persistence.headless.lan.host` | It opens the camp through the list | no | 1 |
 | `verification.docs` | The page of the shared game tests has a new sentence | no | 2 |
 
-Now it is 116 rows: 41 with a window, about 27 min, and 75 without, about 53 min.
+Now it is 116 rows: 41 with a window, about 27 min, and 75 without, about 53 min. The rule of the keys (U-185) reaches only rows that open the list, so it adds none.
 
 Not added, because they never open the list: the other rows of `survivors.headless` and `persistence.headless`, `survivors.packaged`, and the rows with a window of `gameplay-checks` and `lan-checks`. The catalog names them for each change of the game. The rows of the hub and of the assets use another scene or no game.
 
@@ -344,9 +374,9 @@ Both were found in the pictures, not by a judge (U-179). The first is repaired i
 
 ### Found while looking for the cause
 
-**The rows of the list of targets move under the pointer.** When a target leaves the reach, its row goes and the rows above it slide down by one row (44 pixels at 1280x720). People walk, so this happens in normal play. A click in that moment meets the title and does nothing, or it meets the neighbour. Then the player opens the wrong thing, or pays 25 money for a squad. Keys are safe, because the focus stays on its target. The list is new in this phase (09-17) and follows its contract, so no row failed for it. The game is unchanged, and the choice is open (U-183).
+**The rows of the list of targets move under the pointer.** When a target leaves the reach, its row goes and the rows above it slide down by one row (44 pixels at 1280x720). People walk, so this happens in normal play. A click in that moment meets the title and does nothing, or it meets the neighbour. Then the player opens the wrong thing, or pays 25 money for a squad. The keys had a fault of the same kind: the focus stays on its target only while this target is there, and then it passes to another row (U-185). This page said before that the keys are safe, and that was wrong. The list is new in this phase (09-17) and follows its contract, so no row failed for it. The game is unchanged, and the choice is open (U-183).
 
-Later on the same day it was repaired (U-184), see "The rows of the list of targets".
+Later on the same day it was repaired (U-184, U-185), see "The rows of the list of targets".
 
 ## Proof for each requirement
 
