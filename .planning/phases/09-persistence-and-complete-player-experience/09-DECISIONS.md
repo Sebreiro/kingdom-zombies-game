@@ -1917,3 +1917,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** the second, the rule of U-189 and U-190: the four of `basic`, the native check, and the five rows with a window whose pictures show each changed place. `basic.strict-build` and the native check passed already on `0af2d4f3`. The reasons for the others stand on the evidence page
   - The six rows of `verification` are named because the project file of the C# tests changed. It leaves one new file out that it never built, so the tests are the same
 - **Follow-up:** somebody opens the pictures of the five rows
+
+## U-211: The new look check is left out of a release build
+
+- **Step:** execute 09-23, last runs
+- **Kind:** repair of a fault of this phase
+- **Question or problem:** `LookRegression.cs` of `0af2d4f3` is test code, but the game project compiled it into a release build too. There it uses classes that the project leaves out, so the release build failed. The full run of `basic.pure` found it (`5dae4a11-facd-480a-be82-c96b5a33b646`, 2 of 6,157 tests red). The seventh look of the review had not seen it
+- **Options:** put the file into `#if DEBUG`; leave it out like the five files of its kind
+- **Chosen:** leave it out in `KingdomZombies.csproj`, and name it in the list `_leftOut` of `CampaignFixtureTests` (`fc3b7962`). The list grew by the new file, and no check became weaker. `ExportRelease` builds with 0 warnings and 0 errors, and the 55 tests of the class pass
+- **Follow-up:** `basic.pure` and `survivors.packaged` run again

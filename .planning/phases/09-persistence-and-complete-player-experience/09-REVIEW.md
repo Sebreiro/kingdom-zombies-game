@@ -2,7 +2,7 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: 72322faedaff1e0612fa9faaa489d8ed6fcdffaf
+revision: fc3b7962992a2f5e2628765427c28e5a46910c3b
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
 rounds: 10
@@ -11,7 +11,7 @@ files_reviewed: 798
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `72322fae` and has no finding. 798 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `fc3b7962` and has no finding. 798 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5419,7 +5419,8 @@ The full pass of plan 23 had two red rows. Their repairs are `4567a5c4` and `73d
 | Fourth | `f805504b` | `e11b9d9f` | no finding |
 | Fifth | `8c223941` | `f805504b` | R10-08 (P3), repaired in `8aca2186` |
 | Sixth | `d690a233` | `8c223941` | no finding |
-| Seventh | `72322fae` | `22d2e1cb` | no finding |
+| Seventh | `72322fae` | `22d2e1cb` | no finding, taken back in the eighth look: it missed that the release build failed |
+| Eighth | `fc3b7962` | `72322fae` | no finding |
 
 The whole change from `677a23ba` to `e11b9d9f` has 18 files outside of `.planning/`. Five of them were not among the 786 files before.
 
@@ -5885,6 +5886,46 @@ The card stays inside by about 40 px on each side. That is the tightest place, s
 - The run that is going on. No picture was opened.
 - Nothing of mine runs now. Folder W is unchanged.
 
+#### Eighth look
+
+Commit read: `fc3b7962992a2f5e2628765427c28e5a46910c3b` (two files below `src`, parent `c552394b`).
+
+**Verdict: no new finding. The repair is right and complete.**
+
+**The seventh look was wrong here.** I checked the csproj of the C# tests and called "the csproj line" right. I did not open the csproj of the game or `_leftOut`. At `72322fae` a release build had to fail: `LookRegression.cs` line 88 calls `ScreenRegression`, and a release build leaves that class out. This was a real fault that I should have reported. "Clean" for the seventh look is taken back.
+
+##### The red run
+
+Report `5dae4a11` names two failed tests, not one. Both are in `CampaignFixtureTests` and both come from the same file:
+
+- `ReleaseBuild_NamesNoFileThatIsLeftOut`: `ScreenRegression` is named, in `LookRegression.cs` line 88.
+- `ReleaseBuild_HasNoFixtureAndNoAudit`: `KZ_PROFILE_ROOT` is named, in `LookRegression.cs` line 141. The other uses are in `RootPlaces.cs` lines 20 and 30 (inside `#if DEBUG`) and in `FoundationNativeRegression.cs` (left out).
+
+Both tests skip the files of `_leftOut`, so the one new entry covers both. By reading, both pass now. I have not seen a report for this commit.
+
+##### Is there anything else since `f805504b`?
+
+No.
+
+- New game files: `PackagedBytes.cs`, `notices/EntryNoticePanel.cs` and `LookRegression.cs`. The first two are used by the game itself and belong in a release.
+- Uses of the six left-out classes in files that stay: `FoundationRoot.cs` 149 and 157, `RootPlaces.cs` 89, `RunFlow.cs` 371, `FoundationDiagnostics.cs` 162, 198 and 208. Each is inside `#if DEBUG`. None of them is new.
+- `SaveHold` and `ShouldFailEntry` are used inside `#if DEBUG` only. `CampaignAuditFile` too.
+- No repair since `f805504b` added or removed an `#if` line.
+- I counted the uses of each new internal or public member outside `automation/` by name. Each name has a use there, so I found no member that only test code needs. Common names such as `Read` cannot be told apart this way.
+
+##### Was the test loosened?
+
+No. `_leftOut` has one more name, and the comment says six instead of five. No assertion changed. The first assertion asks that the csproj names each file of the list, so the list cannot hide a file that a release build still compiles. `_testOnly` is unchanged.
+
+##### Suggestions, no finding
+
+- The test finds a new test file only when that file names a left-out class or a name of `_testOnly`. `FoundationRegressionDiscovery.cs` shows the gap: only left-out files use it, and a release build still compiles it. It is from 2026-12-17, does no harm and builds. The smallest step is to add it to both lists.
+
+##### Not checked
+
+- No build was made by me. "ExportRelease with 0 errors" is the word of the coordinator.
+- Folder W: `09-DECISIONS.md` has an open change that is not mine. I changed nothing, and nothing of mine runs.
+
 ## Pictures
 
 Task 4 filled this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
@@ -6342,7 +6383,7 @@ The threat counts as closed with a thin proof (U-198).
 
 ## Verdict
 
-**Clean on commit `72322fae`.** The seventh look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `fc3b7962`.** The eighth look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -6365,10 +6406,11 @@ The threat counts as closed with a thin proof (U-198).
 | 10, fifth look | `8c223941` | 0 | 0 | 0 | 0 | 1 |
 | 10, sixth look | `d690a233` | 0 | 0 | 0 | 0 | 0 |
 | 10, seventh look | `72322fae` | 0 | 0 | 0 | 0 | 0 |
+| 10, eighth look | `fc3b7962` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 
-**How the 798 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `72322fae`: 476 changed and 322 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 77 came later, 12 of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
+**How the 798 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `fc3b7962`: 476 changed and 322 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 77 came later, 12 of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
 
 **Open points.**
 
@@ -6378,7 +6420,7 @@ Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is r
 | Older runs | Answered by the full pass. It ran all 278 rows on one commit, also `basic.headless`, `survivors.packaged` and the 53 content rows | Closed |
 | The tree of the older headless runs | Answered by the full pass, whose tree was clean. The runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` on `1be4e00b` had a tree that was not clean, and the full pass ran each of their rows again | Closed |
 | Second look at the pictures | 17 of the 347 pictures were compared with their rows by an agent that wrote none of them, and all 17 rows are right. See "Second look at the pictures". The other 330 have only the look of their author | The creator may look at more |
-| Repairs after the two checks | The repairs `e5597842`, `fbeb3275`, `44854b55` and `1486e377` were read in the fifth look of round 10. Its one finding and the follow-up batch up to `d690a233` were read in the sixth look. The text sizes and the colour of notices up to `72322fae` were read in the seventh | Closed |
+| Repairs after the two checks | The repairs `e5597842`, `fbeb3275`, `44854b55` and `1486e377` were read in the fifth look of round 10. Its one finding and the follow-up batch up to `d690a233` were read in the sixth look. The text sizes and the colour of notices up to `72322fae` were read in the seventh. It missed a fault of the release build, which the full run of `basic.pure` found (U-211). The repair `fc3b7962` was read in the eighth | Closed |
 | Kept saves | A step that changes a value outside of the pinned ones stays green. `saves.md` gives this to the test of the step | The author of the first step |
 | Accepted limits | A disk that hangs (U-144), one program that fills a host (U-145), an ended session in the list for 3.5 s (U-146), a lost goodbye (U-147), a second click that a key takes (U-163) | Accepted |
 | Older fault | The line of a later player goes over the markers of others on the map. It comes from phase 8 and is issue 65, which is open | Not part of this phase |
