@@ -2,7 +2,7 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: c9f8dd673c4ab7878a707df19c8a1871332b3d58
+revision: 677a23ba22ff14ccd5f68ed3661712f6a6b73aff
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
 rounds: 9
@@ -11,7 +11,7 @@ files_reviewed: 786
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in nine rounds, and none of them had written a part of it. The last reading was of commit `c9f8dd67` and has no finding. 786 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in nine rounds, and none of them had written a part of it. The last reading was of commit `677a23ba` and has no finding. 786 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5286,7 +5286,7 @@ Both changed files were read whole or, for `saves.md`, whole in round 7 and the 
 
 ### Round 9
 
-The first runs with a window (plan 23) led to two repairs of the test drivers, `f08c5f36` and `8143d6f8` (U-176, U-177). 1 fresh agent read them, commit `a9684352` against `e1f75d0b`, 6 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. All three are repaired in `c9f8dd67` (U-178). The same agent, which wrote none of it, read this commit too and has no finding.
+The first runs with a window (plan 23) led to two repairs of the test drivers, `f08c5f36` and `8143d6f8` (U-176, U-177). 1 fresh agent read them, commit `a9684352` against `e1f75d0b`, 6 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. All three are repaired in `c9f8dd67` (U-178). The same agent, which wrote none of it, read this commit too and has no finding. Then it read `677a23ba`, the repair of the typing helper (U-180), and has no finding there either.
 
 ### Round 9, lane R9
 
@@ -5376,6 +5376,33 @@ None of the six files has an unread change. The unchanged parts of them without 
 **Suggestion, not needed for the run:** move `Picture` and its text from `run-menu` to `run-menu-end`. It is drawn whole there (295 to 343), and the row then does not depend on one pixel.
 
 **Still open until the window runs:** real keys and the real pictures.
+
+#### Third look
+
+- Commit read: `677a23ba`, with every caller of `write` and `rename`, the three kinds of fields behind them, the input driver and the observer. No build, test or game was started.
+- Result: P0 0, P1 0, P2 0, P3 0.
+
+**Callers.** There are nine calls in all: six of `write` outside of `rename`, and three of `rename`. None needs the old behaviour. Each typed text stays in its field as typed:
+
+| Field | Typed | Why it stays the same |
+| --- | --- | --- |
+| `Menu/Name`, by `rename` | 40 Chinese letters, `Survivor`, a name with Latin, Cyrillic and Chinese letters | No length limit in the scene. The game writes this field only when the profile changes, and that is after Enter or a lost focus |
+| `Setup/Name` | `runName`, `RunName` with 40 letters | Limit 1000. `SetupForm.Rename` keeps the text as it is |
+| `DayLength/Field` | `29.5` | Limit 8. `SetupForm.Type` lets digits and one separator in for the two lengths |
+| `NightLength/Field`, twice | empty | The typed empty text is kept, not replaced by the value of the file |
+| `Browser/Address` | `127.0.0.1:` and a port | No limit and no filter |
+
+All letters fit into one UTF-16 unit, so the driver sends them whole.
+
+**Focus.** One window has one focus. I searched three stored logs of the walk for a draw with two visible focused controls: the real run `e7deae9f` (1,555 draws with a focused control) and the two dry runs (4,212 and 4,129). There is none. The fields of the walk report their focus there, also the address after a click. `Setup/Name` and `NightLength/Field` report it in the real pictures of `68be851b`. `Menu/Name` after its click has no stored draw that I could check. It follows from the code: it is a `LineEdit` like the address and always in the list of the observer. If a field ever reports no focus, the row is red with a clear text and never green by mistake.
+
+**The reason is real.** The log of `e7deae9f`, which ran before this change, has the address as "127.", "127.0.0.", "127.0.0.1:53" and then whole. The two other helpers that type have a wait already: `join` in `survivors-rendered.cjs`, and the callers of `typeText` in `camp-solo.cjs`.
+
+**Can the test fail?** Yes for its claims, by reading. Without the wait, "shown 16" is missing. With a rule that ignores the focus, or that takes the beginning of the text, the first draw would count and give "shown 2". With a field that stops after 12 letters the wait must end with an error.
+
+**Suggestion, no finding:** the test has no field that still shows more than the typed text, for example when Ctrl+A did not work, or an old "5" before the empty text. The code is right there, because it compares the whole text. But a later change to `includes` would stay green. One more case with an old text in the first draw closes this.
+
+**Words.** The comment of `write` and U-180 say what the code does. I did not check the sentence of U-180 that no delivered item name is too long for its tile, because it is not part of this change.
 
 ## Pictures
 
@@ -5817,7 +5844,7 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 
 ## Verdict
 
-**Clean on commit `c9f8dd67`.** The second look of round 9 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `677a23ba`.** The third look of round 9 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -5831,6 +5858,7 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 | 8 | `e1f75d0b` | 1 | 0 | 0 | 0 | 0 |
 | 9 | `a9684352` | 1 | 0 | 0 | 0 | 3 |
 | 9, second look | `c9f8dd67` | 0 | 0 | 0 | 0 | 0 |
+| 9, third look | `677a23ba` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 

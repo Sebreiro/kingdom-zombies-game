@@ -4,7 +4,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**Every window row of steps 1 to 5 has a pass. The full pass has not started.** The three rows that were open passed on `ca2be45d`, after the repairs `f08c5f36`, `8143d6f8` and `c9f8dd67` were read and closed in round 9. One of them failed once more in between, because a helper of the executor minimized its window. Two things look wrong although their rows passed: see "Found in passed runs".
+**Every window row of steps 1 to 5 has a pass. The full pass has not started.** The three rows that were open passed on `ca2be45d`, after the repairs `f08c5f36`, `8143d6f8` and `c9f8dd67` were read and closed in round 9. The later repair `677a23ba` was read too, and the full pass runs every row that it reaches. One of them failed once more in between, because a helper of the executor minimized its window. Two things look wrong although their rows passed: see "Found in passed runs".
 
 The declaration below was committed before the first window.
 
@@ -173,6 +173,7 @@ The `.ndjson` files above 5 MB of the three passed runs are deleted. The failed 
 | The same rows, two later views | Script. Found by the same walk without a window after the first repair. The title of the list of targets ends with an ellipsis since `740d33db`. The in-run menu scrolls with long texts, so its last three buttons were not in the picture | `f08c5f36`: the title is a named place of the judge, and the menu has the second view `run-menu-end` (U-176) | A new test for the title and the changed list of views fail without the repair |
 | `campaign.lan.rally` | Script. `campaign-lan-rally-notice changed before its image`. In draw 1125 the notice was right, but the figure of `survivor-09`, 27 units from the camera, came one draw later. The row holds the messages back, so all of them arrive at once | `8143d6f8`: the same picture is taken once more, with the same rule (U-177) | A new test fails without the repair |
 | Small points of round 9 in both repairs | Script. The second picture of the refused recall was also taken when the notice itself was wrong. A button of which a scrolled list draws two pixels counted as in view | `c9f8dd67`: the second picture comes only for a late figure, and each named button must be drawn whole with one pixel of slack (U-178) | New samples that the judges must refuse. The stricter judge passed in both sizes in a window |
+| No row failed. Found in the picture `joining` of run `a9d70150` | Script. `write` did not wait until the field shows the text, so a click overtook the last letters of the address | `677a23ba`: `write` waits until the field with the focus shows exactly the text (U-180) | A new test fails without the repair |
 
 The game did not change. No limit, no selection and no row of the catalog changed.
 
@@ -186,7 +187,7 @@ None of steps 1 to 5. Step 6, the full pass, is open. It runs all rows again, be
 
 ### Found in passed runs
 
-Both were found in the pictures, not by a judge. U-179 says why they are not repaired here.
+Both were found in the pictures, not by a judge (U-179). The first is repaired in `677a23ba`. The second stays, because only the long test texts show it (U-180).
 
 | Where | What | Kind |
 | --- | --- | --- |
