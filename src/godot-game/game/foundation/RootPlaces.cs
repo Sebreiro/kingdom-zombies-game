@@ -49,12 +49,11 @@ internal static class RootPlaces
     {
         try
         {
-            byte[] index = Godot.FileAccess.GetFileAsBytes(path: ContentIdentity.IndexPath);
             var own = new PeerVersion
             {
                 Protocol = FoundationProtocol.Version,
                 Release = Release(),
-                Content = ContentIdentity.Of(packIndex: index),
+                Content = ContentIdentity.Read(read: RootResources.Packaged),
             };
             return own.Valid ? own : throw new InvalidDataException(message: "GAME_RELEASE_FORM");
         }

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using KingdomZombies.Foundation;
 using KingdomZombies.Foundation.Network;
 using Shouldly;
 using Xunit;
@@ -80,6 +81,38 @@ public sealed class ContentIdentityTests
     {
         Should.Throw<InvalidDataException>(actual: () => ContentIdentity.Of(packIndex: Encoding.UTF8.GetBytes(
                 s: text))).Message.ShouldStartWith(expected: "CONTENT_IDENTITY_");
+    }
+
+    /// <summary>
+    /// The game reads its list with a limit. The delivered list fits. A missing and a too large one give no identity,
+    /// and the message names the cause. A larger one is refused also when its content would be right.
+    /// </summary>
+    [Fact]
+    public void Read_ListAboveTheLimit_IsRefusedLikeAMissingOne()
+    {
+        string path = "";
+        string Identity(ulong? length)
+        {
+            return ContentIdentity.Read(read: (name, limit) =>
+            {
+                path = name;
+                return PackagedBytes.Read(length: length, limit: limit, take: count => [.. _index, .. Enumerable
+                        .Repeat(element: (byte)' ', count: count - _index.Length)]);
+            });
+        }
+
+        string Refused(ulong? length)
+        {
+            return Should.Throw<InvalidDataException>(actual: () => Identity(length: length)).Message;
+        }
+
+        Identity(length: (ulong)_index.Length).ShouldBe(expected: ContentIdentity.Of(packIndex: _index));
+        path.ShouldBe(expected: "content/pack-index.json");
+        ulong most = (ulong)PackagedBytes.Limit(path: path);
+        Identity(length: most).ShouldBe(expected: ContentIdentity.Of(packIndex: _index));
+        Refused(length: most + 1).ShouldBe(expected: "CONTENT_IDENTITY_TOO_LARGE");
+        Refused(length: ulong.MaxValue).ShouldBe(expected: "CONTENT_IDENTITY_TOO_LARGE");
+        Refused(length: null).ShouldBe(expected: "CONTENT_IDENTITY_MISSING");
     }
 
     private static readonly byte[] _index = File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,

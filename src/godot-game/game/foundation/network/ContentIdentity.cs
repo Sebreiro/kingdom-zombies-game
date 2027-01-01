@@ -13,7 +13,21 @@ namespace KingdomZombies.Foundation.Network;
 /// </summary>
 internal static class ContentIdentity
 {
-    internal const string IndexPath = "res://content/pack-index.json";
+    internal const string IndexPath = "content/pack-index.json";
+
+    /// <summary>
+    /// Reads the list with a limit and gets its identity. Without a list, and with one above the limit, it is refused
+    /// with an <see cref="InvalidDataException"/> that names the cause. <paramref name="read"/> gives one byte more
+    /// than the limit for a file that is too large.
+    /// </summary>
+    internal static string Read(Func<string, int, byte[]?> read)
+    {
+        int limit = PackagedBytes.Limit(path: IndexPath);
+        byte[] index = read(arg1: IndexPath, arg2: limit)
+                ?? throw new InvalidDataException(message: "CONTENT_IDENTITY_MISSING");
+        return index.Length <= limit ? Of(packIndex: index)
+                : throw new InvalidDataException(message: "CONTENT_IDENTITY_TOO_LARGE");
+    }
 
     /// <summary>
     /// Gets the identity in lower-case hex digits. The hash goes over the path and the hash of each counted file in
