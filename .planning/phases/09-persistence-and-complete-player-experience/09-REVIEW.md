@@ -4784,7 +4784,7 @@ Yes, in each place.
 
 ### Round 5
 
-1 fresh agent read the repairs of the pictures, commit `3e4a9847` against `08869c2a`, 59 files. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. The three findings and the three questions are answered below. The repairs are newer than this round, so no reviewer has read them yet.
+1 fresh agent read the repairs of the pictures, commit `3e4a9847` against `08869c2a`, 59 files. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. The three findings and the three questions are answered below. The repairs are newer than this round, and round 6 read them.
 
 #### Answers of round 5
 
@@ -4891,7 +4891,7 @@ A few lines of `OutcomeCard.cs`, `NoticePanel.cs` and `RunFlow.cs` may have been
 
 ### Round 6
 
-1 fresh agent read the three repairs of round 5 and the commit of the first save, commit `68c6e5c8` against `3e4a9847`, 18 files. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 5 P3. All five are repaired below. No reviewer has read these repairs yet.
+1 fresh agent read the three repairs of round 5 and the commit of the first save, commit `68c6e5c8` against `3e4a9847`, 18 files. It ran no build and no game. Result: 0 P0, 0 P1, 0 P2 and 5 P3. All five are repaired below. Round 7 read these repairs.
 
 #### Answers of round 6
 
@@ -5053,6 +5053,156 @@ These are not findings.
 - `TargetChoiceTests.cs` and `RunMenuModelTests.cs`: the changed tests and the code around them, not the whole files.
 - The changed code files were read whole: `TargetLayout`, `TargetPanel`, `HudPaneAlarm`, `MenuBrowserPane`, `MenuCardPane`, `RunMenuControlsPane`, `RunMenuRoom`, `FirstFormatTests`. Of the callers and used members these were read whole: `RunMenuPanel`, `OutcomeCard`, `OutcomeLayout`, `RootCampaign`, `SurfaceContext`, `HudRunScene`, `HudPaneCover`, `TargetKeys`, `SaveContainer`, `SaveConversions`, `SaveHeaderText`, `SavedRun`, `RunResume`, `ResumeEdits`, `RunPin`. In part: `RunMenuMainPane`, `FoundationHud`, `NoticePanel`, `FoundationRoot`, `SaveFileTests`, `SavedRunShapeTests`.
 - No picture was opened.
+
+### Round 7
+
+1 fresh agent read the repairs of round 6, commit `8f62066e` against `68c6e5c8`, 11 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 4 P3. All four are repaired below. No reviewer has read these repairs yet.
+
+#### Answers of round 7
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 7-01 | R7 | R7-01 | P3 | The fight test compares the save after the conversion with itself, so a step that loses a value stays green | Repaired in `af3c50d9`. The test pins values of the file: the order of the main building, the health, mode and target of the living zombie, 24 living people, 353 items with a quantity of 836, and 10 finished buildings. `Contributors` and the weights of the wave are counted now, so each list that the first save lacks is pinned. The succession and the three receipts are compared after the opening and after the writing. **Red before:** the old test stayed green with each of five made-up losses while reading, and the new one fails with each: no order, no work done, no contributors, 60 health instead of 65, no target of a zombie. With a meal receipt that is lost while opening, two tests fail. The faults stood only in the working tree and are gone. What a step changes outside of the pinned values is still not seen, and `saves.md` says so in `e1f75d0b` |
+| 7-02 | R7 | R7-02 | P3 | `saves.md` names the lists that are empty in both saves, but not the single values that are null in both | Repaired in `e1f75d0b` with a second table. All members of both files were compared again, and the list of the finding is complete. Only the time and day of a defeat are null too, and no save can have them |
+| 7-03 | R7 | R7-03 | P3 | Four of the seven rows "When it has a row" name only one case, and one of them is not right | Repaired in `e1f75d0b`. Each of the four was compared with the code. The row of `Succession.Waiting` also names the epoch 0 of a new guest |
+| 7-04 | R7 | R7-04 | P3 | The comment at `_links` of the fight test points to the wrong row | Repaired in `af3c50d9` with the sentence of the reviewer |
+
+The suggestions:
+
+- Suggestion 1: not done. `SavedDaysTests` already asks at each sample of three days that a body that was read gives the same bytes again.
+- Suggestion 2: left for the last step of this plan, which sets the head and the verdict.
+
+#### Checks after round 7
+
+All on commit `e1f75d0b` with a clean tree, all passed:
+
+- `basic.strict-build` and `basic.repository`, 2 of 2, run 164c12e7-2143-445f-8621-cfcc42054c1b
+- 49 tests of four unit classes: `FirstFormatTests`, `FirstFormatFightTests`, `SaveFileTests` and `SavedRunShapeTests`
+- SHA-256 of both saves: `38dc578c...` and `6ba8c573...`, as before
+
+The two commits change one test class and one document, and no code of the game. So no headless row and no whole `basic.pure` ran again.
+
+#### Full text of round 7
+
+The text of the reviewer is unchanged. Only the headings stand two levels lower, and each finding has its ID in front.
+
+### Round 7, lane R7
+
+Commit read: `8f62066e`. Change: `68c6e5c8..8f62066e`, 11 files. The working tree was clean and stood on this commit. No build, no test and no game ran. Both tracked saves were unpacked and compared with a small script outside of the repository.
+
+`C` is `src/godot-game/core`, `F` is `src/godot-game/game/foundation`, `V` is `src/godot-game/tests/verification`.
+
+#### Findings
+
+P0: none. P1: none. P2: none. P3: four.
+
+The change of the game itself is two comments, and both are true now. The second save is a good file. The findings are about what its tests prove and about three sentences.
+
+##### 7-01: R7-01, P3: The fight test compares the save after the conversion with itself, so a step that loses a value stays green. One of the lost values is "a building in work", which `saves.md` names as covered
+
+- Place: `V/FirstFormatFightTests.cs:46-55` (`FirstFight_Read_OpensTheFight`), `:107-119` (`_rows`, `_parts`), `:144-152` (`Same`). `docs/architecture/saves.md:83`.
+- Condition: a later release has format 2 and a step that loses or changes something without changing one of the 24 pinned numbers. Example: the step writes `Order` of the structures as null, or sets `WorkDone` to 0, or empties `Contributors`.
+- Path: `KeptSave.Read` runs the step first. `Rows` counts only the 24 lists, and the paid order of a building is not among them. `Same` compares the opened run with `saved`, and `saved` is already the result of the step. So both sides lack the order. The strict checks accept it: `CampSiteValidation.Bodied` takes a null order as legal, and `CampPeopleValidation` does not ask whether a worker with the activity Building has an order to work on.
+- Consequence: all tests of both classes stay green, and the players lose the paid upgrade of the main building (500 money in this file). The first save cannot help, because it has no order at all. The same is true for each other value: the health of the zombie, the mode of a zombie, the number of items (353) or buildings in this file. The first save pins only day, people, stash rows, known ground and links.
+- Also: the summary says "the pinned number of rows in each list that the first save lacks". `Camp.Sites.Structures[].Order.Contributors` (3 rows) is such a list and is not pinned. And the meal, attack and camp receipts are counted in the file only. After the opening nobody asks for them, although `_parts` is called "the parts of a run that opening it leaves as they are" and opening leaves these three and `Succession` as they are too, because all their rows belong to the host.
+- What the test does prove: today, without a step, `Same` compares the file with the opened run. So a loss in the loader or in the capture is found for all seven parts. The gap opens only with the first step, and that is the time for which the file is kept.
+- Rule: D-06, and `saves.md` section 4, "What this table forgets is caught by the kept saves".
+- Confirmed: in code and in the rows of the file. That a later step makes such a fault is assumed.
+- Smallest repair: pin a few values of the file beside the rows, for example the order of the main building (tier 3, paid 500, done 128.352, three contributors), the health 65 of `zombie-000019`, 24 living people, 353 items and 10 finished buildings. Add `FoodReceipts`, `AttackReceipts`, `CampReceipts` and `Succession` to `_parts`. The file stays as it is.
+
+##### 7-02: R7-02, P3: `saves.md` names the lists that are empty in both saves, but not the single values that are null in both
+
+- Place: `docs/architecture/saves.md:83-93`.
+- Condition: a later step touches a part of the run that is a single value and not a list. In both files these are always null: the times `DownAt`, `ActsAt`, `LandsAt` and `ShoveAt` of a fight, `RightStrike`, `JumpStartedAt` and `SprintFence` of a person, the lease in `Loot.Deaths` (a player who died), `Camp.Works.Alarm`, the order of a clearing, `TargetId` of a tower guard, `DestinationId` and `StopX` of a zombie, `DestroyedAt` of a portal, `StashEffect`, and victory.
+- Consequence: the page says "These lists are empty in both files, so a step that touches one of them needs a test of its own". The author of a step reads the rest as covered. But the fight save has nobody who fell, nobody in a wind-up, no shove, no dead player and no alarm. The table right above this text names exactly `ActsAt` and `LandsAt` as a dependency "for everybody who ever fell". A run with an older player death or an earlier fall is normal after a few days. It is the same kind of gap as 6-03, only smaller.
+- Rule: D-06.
+- Confirmed: by a comparison of all members of both files. The later fault is assumed.
+- Smallest repair: one more sentence after the table: "These single values are null in both files: ..." with the list above. No third save is needed for it.
+
+##### 7-03: R7-03, P3: Four of the seven rows "When it has a row" name only one case, and one of them is not right
+
+- Place: `docs/architecture/saves.md:87-93`.
+
+| Row | What the page says | What the code does |
+| --- | --- | --- |
+| `Succession.Waiting` | A dead player waits because no free survivor is left | A new guest who never had a survivor waits in the same list when nobody is free: `C/session/SessionSeat.cs`, `Wait`. Its row has the special epoch `NeverControlled` |
+| `RespawnReceipts` | A player took another survivor after a death | The row is there after each valid request, also one that came too early or that still waits: `C/population/RunSuccession.cs`, `Check` (`stamp: true`) and `Prepare` |
+| `Camp.Guards.Attackers` | A zombie hit a tower or the main building a moment ago | There is no time limit. The row stays while this zombie lives and the building stands: `C/camp/guards/RunCampGuards.cs:312`, `Prune` |
+| `Camp.Works.Borrowers` | The alarm bell rings and workers took weapons | The row stays after the alarm until the worker has given the weapon back. With a full stash this can be long: `C/camp/works/AlarmReturn.cs` |
+
+- Condition: somebody writes the test for a step that touches one of these lists and uses this table to build the state.
+- Consequence: the test has only the case of the table. The row of a waiting guest who never had a survivor differs in form, and a step could break it unseen.
+- Confirmed in code. The other three rows (`Blockers`, `Reservations`, `Trips`) are right.
+- Smallest repair: "A player waits for a free survivor, after a death or as a new guest"; "A dead player asked for another survivor"; "A living zombie has hit a tower or the main building that still stands"; "Workers took weapons at the alarm bell and have not given them back".
+
+##### 7-04: R7-04, P3: The comment at `_links` of the fight test points to the wrong row
+
+- Place: `V/FirstFormatFightTests.cs:96-104`.
+- Condition: always. The comment says "The second one was away at the time of the save, so only this list names its survivor". The second row of the array is `b9e7...` with `survivor-02`. This guest is present in the file, with a participant row and a lease. The guest who was away is the first row, `7837...` with `survivor-05`.
+- Consequence: only a wrong hint. It matters because this row is the one proof of a link that no other list has.
+- Confirmed in the file.
+- Smallest repair: "The first one was away at the time of the save, so only this list names its survivor."
+
+#### What the brief asked to look at hardest
+
+##### Can each test fail?
+
+| Test | First save | Fight save |
+| --- | --- | --- |
+| `File_IsUnchanged` | Yes, with each byte | Yes, with each byte |
+| `Check_HasItsHeader` | Yes, for every field that the list shows, `elapsed` too. 6-02 is closed | Yes, the same |
+| `Read_Opens...` | Yes, for settings, day, people, stash, known ground, and the links as pairs | Yes, for settings, the 24 numbers, the links, and every loss while opening in seven parts. Not for a value that a step lost: R7-01 |
+| `Write_ReadsAgain` | Yes. Here the links come only from the written file | Yes. The same seven parts, the links and the clock. "It goes on" proves that one step of 5 s does not throw and moves the clock. It proves no fight, and it does not claim more |
+| `Changed_IsRefused` | Yes, the changed byte is in the packed body | Yes |
+
+6-01 is closed for both. The away guest of the fight save is in no participant row and in no lease, so with lost links the pair cannot come back from elsewhere.
+
+##### Did the shared helper make a check of the first save weaker?
+
+No. Each old question is still asked, with the same numbers. `Write_ReadsAgain` is stronger now, because `KeptSave.Header` also asks for the reason `None`. The helper gives the shipped conversions in every call, as before. `Version` still reads the file itself and not the converted run. The only difference is the made-up session ID "kept-save".
+
+##### Can a later legal change of the balance or the content turn them red?
+
+No. Both runs play by the 17 files of the save. Nothing in the two classes or in `KeptSave` reads a file of the installed game. The step of 5 s uses the numbers of the save too. These changes do turn them red, and that is wanted: a stricter reader, a new required member without a step, another text of the .NET runtime. A later step that leaves out old rows on purpose, for example old deadly hits, needs new numbers in `_rows`. That is a change of the test and not of the file.
+
+##### Is the text about covered and uncovered lists true?
+
+The seven empty lists are right: I counted 48 and 53 lists, 28 and 7 of them empty, and the seven are empty in both. Everything that the sentence names as being in the fight save is in it. "Covered" is too strong for the building in work (R7-01). The text is silent about single values (R7-02), and four explanations are too narrow (R7-03).
+
+##### Private data in the second save
+
+None found in the header, the run and the 17 files: no network address, no path, no computer name, no mail address, no web address, no account name. The Windows account name appears only as a part of ordinary content words, as often as in the first save. What is in it: random IDs of test profiles, of which one stands in the place of the host's name, made-up names of the guest and the run, the time of the save, and the random secret of this one run. The secret opens nothing outside of the run. The first save has the same kinds.
+
+##### Do the changed comments of the game say what the code does?
+
+Yes. `SaveHeaderText.Facts` takes only a missing `elapsed` as good and gives 0. `CardEdge`: a clock that ends at 40 or higher on the screen changes nothing, and a lower one moves the room to 8 px below it with 40 px free at the bottom. The new sentence fits, also with its caller `MenuCardPane`.
+
+#### The facts of the second save
+
+Checked against the file and right: size, SHA-256, form, run name, save 17, day 3, 1,937,214 ms, shipped settings, all 17 files equal to the shipped ones, 24 living people and 1 living zombie, 19 zombies of night 2 and of two defences, 1 wave, 12 warriors, 1 squad of five, 21 deaths of which 3 are people, 27 places to search, 1 arrow, 1 hit, 10 finished buildings, the main building in work for tier 3, 12 loads, 1 harvest, 1 store, 1 bench with 2 orders and 4 products, 1 quick slot, three receipts of the host. `git check-attr text` says `unset`. Not checked, because the script is not tracked: which debug requests it used, and the two earlier tries.
+
+#### Hand-off points of this lane
+
+| Point | Answer |
+| --- | --- |
+| The field `Fight` is required in every save, which is right only because no save was shipped yet | Still right. Both kept saves have the field: null for everybody in the first one, filled for five people in the second. Only the stagger time has a value there, see R7-02 |
+| Does every capture take the lock in which the link of a player is written? | Yes for the path that these tests use: `RunPin.Take` and `SessionPersistence.Pin` both take the gate, and the links are copied inside it |
+| Can a broken save raise another kind than `InvalidDataException` when a saved run opens? | Nothing in this change touches it. `RunResume.Open` turns every refusal into this one |
+
+The other points name no file of this change. "Changed tests" of the review page has no row for the two classes that needs an answer. The answers 6-01 to 6-05 are true in the code, with the remarks R7-01 to R7-03 for 6-03.
+
+#### Questions and suggestions
+
+These are not findings.
+
+1. While the present format is 1, a test could compare the `run` of the unpacked file with `saved.ToBody()` as text. It would prove that the reader itself changes nothing. With the first step this test would have to name what the step changes, and that is a good place for it.
+2. The head of `09-REVIEW.md` still says `rounds: 0`. Round 6 left this for the last task, so this is only a reminder.
+
+#### Files not read
+
+- `09-DECISIONS.md`: only U-172 to U-174. `09-REVIEW.md`: the review brief, the hand-off list, the whole text changes of this range and searches. "Changed tests" was only searched for the files of this lane.
+- `SavedRunShapeTests`, `SaveFileTests` and `RunResumeTests`: in part. `SavedDaysTests`: whole, without its helper `SavedDaysRun`.
+- Read whole: `FirstFormatTests`, `FirstFormatFightTests`, `KeptSave`, `SaveHeaderText`, `RunMenuRoom`, `MenuCardPane`, `SaveContainer`, `SaveConversions`, `SavedRun`, `RunPin`, `RunResume`, `ResumeEdits`, `SessionPersistence`, `SessionLinks`, `AlarmReturn`, `AlarmWatch`, `docs/architecture/saves.md`. In part: `SessionSeat`, `RunSuccession`, `RunCampGuards`, `CampSiteValidation`, `CampPeopleValidation`, `ForageDuty`, `AlarmDuty`, `SessionOpening`, `V/docs/README.md`.
 
 ## Pictures
 
@@ -5490,7 +5640,7 @@ Before the copy the file was searched for private data in 12,540 texts, also ins
 
 Seven lists are empty in both saves: `World.Blockers`, `Succession.Waiting`, `RespawnReceipts`, `Camp.People.Reservations`, `Camp.Guards.Attackers`, `Camp.Works.Borrowers` and `Camp.Works.Trips`. `saves.md` says when each one has a row. Later saves of the same run have borrowers, but each of them has at least eight empty lists.
 
-Before the copy the file was searched for private data in 22,096 texts, in the same way as the first one: none was found. `FirstFormatFightTests` has the same five proofs, and compares each part of the run that opening it leaves as it is: world, survivors, goods, fight, dead, camp and campaign. Each of its tests was seen red: with one changed byte in the file, without the changed byte, with another name for `elapsed`, with lost zombies, with a lost survivor, with lost links and with wrong links.
+Before the copy the file was searched for private data in 22,096 texts, in the same way as the first one: none was found. `FirstFormatFightTests` has the same five proofs, and compares each part of the run that opening it leaves as it is: world, survivors, goods, fight, dead, camp, campaign, succession and receipts. It also pins a few values of the file (7-01). Each of its tests was seen red: with one changed byte in the file, without the changed byte, with another name for `elapsed`, with lost zombies, with a lost survivor, with lost links and with wrong links.
 
 ## Verdict
 
