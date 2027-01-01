@@ -2,16 +2,16 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: f805504b6fbdad1595a6cabf93f7e20241c3eb23
+revision: d690a233b052259e56834fc78be6f843f822b278
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
 rounds: 10
-files_reviewed: 792
+files_reviewed: 797
 ---
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `f805504b` and has no finding. 792 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `d690a233` and has no finding. 797 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5417,6 +5417,8 @@ The full pass of plan 23 had two red rows. Their repairs are `4567a5c4` and `73d
 | Third | `db84866d` | `09c68eee` | no finding |
 | Last | `e11b9d9f` | `db84866d` | no finding |
 | Fourth | `f805504b` | `e11b9d9f` | no finding |
+| Fifth | `8c223941` | `f805504b` | R10-08 (P3), repaired in `8aca2186` |
+| Sixth | `d690a233` | `8c223941` | no finding |
 
 The whole change from `677a23ba` to `e11b9d9f` has 18 files outside of `.planning/`. Five of them were not among the 786 files before.
 
@@ -5713,6 +5715,130 @@ Read: `git diff e11b9d9f..f805504b -- src docs specs` completely (nothing change
 - So the rows that run again are right: `basic.strict-build`, `basic.repository`, `basic.pure`, `camp.headless.walls` and the 41 rows with a window. The other 71 rows without a window need no repeat.
 
 **Suggestion, no finding:** the comment of the class `TargetKeys` still says "Every release and the two directions of walking go on to the world". The release of the wheel does not any more.
+
+#### Fifth look
+
+Read: `git diff f805504b..8c223941 -- src docs specs` completely: 44 files, all below `src`. Each changed function was read whole, with its callers. Also U-190 to U-199, the changed rules of the UI contract, the repair part of the evidence page and the three issue texts. No build, test or game was started.
+
+**Verdict at `8c223941ff8b7dd024de908c7970e39a085a217a`: one new finding. P0 0, P1 0, P2 0, P3 1.** It stops nothing, but it is a place that U-192 missed.
+
+##### Finding
+
+###### R10-08, P3: The sentence "LAN discovery is unavailable" still has the usual colour
+
+- **Where:** `F/menu/FoundationMenu.cs:134`, `Tick`, the line that writes `Browser/Discovery`. The text comes from `FoundationBrowser.Publish`, and the fault from `LanDiscoveryService.Update` (`FailureReason = "lan.unavailable"`).
+- **When:** the search of the network throws, for example because the computer has no usable network or the port cannot be used.
+- **What happens:** the player reads "LAN discovery is unavailable. Refresh to try again, or enter a host address." in the same colour as "3 sessions". All other failures on this screen now have the error colour.
+- **Rule:** the colour table of 09-UI-SPEC.md: "A sentence that says what failed is an error too". U-192 is called "Every sentence that tells a failure has the error colour". The list "Lines that tell a failure" does not name this line either.
+- **Why no proof sees it:** `MessageLines_EachWriter_SaysWhetherItIsAnError` looks only at `Menu/Error` and `Browser/Feedback`.
+- **Confirmed** in the code. Not seen on a screen.
+- **Smallest repair:** let `FoundationBrowser` say whether its line is a fault, write the line with `StartLook.Tell`, and add `Browser/Discovery` to the static test and to the list. Searching, none and the number of sessions keep the usual colour. "This session is no longer available" needs a decision, because nobody did anything wrong there.
+
+##### Answers to the points
+
+**Results of saving: right.**
+
+- A true failure is never hidden. It comes from `Ended`, which has each result for one frame, and it is told before the save that runs next. Only one save can end in a frame, because only one is written at a time.
+- No "Saved" stands over a last save that failed: `Add(SaveFailed)` takes away every older good result, also a waiting one. An older failed autosave beside a newer "Saved" is wanted (U-193, D-11), and both lines are true.
+- Nothing stays for ever: good results go after 3 s, "Saving…" goes with its result, and every job of the worker ends with a result.
+- Autosave and manual save cannot end in another order than they began. The worker has one queue, and a second manual save is refused as busy. A dawn that waits is written after it. An exit save passes a waiting dawn. If it is good, the dawn is dropped without a notice. If it fails, the dawn is written afterwards.
+- **A dawn while the page of a failed exit is open.** The world goes on behind it, so an autosave can be good there. Then "Autosaved" stands beside "The run was not saved". It is newer and true, and the line about the last good save on the page follows it. The contract forbids only an *older* good result. U-193 says "no good result stands", which is a little too much.
+- After Retry the kind is still the exit, so nothing old comes back. After "Return to play" the next save shows its notices as usual.
+- A guest feeds nothing, because `Follow` runs only with an own run. A new run starts with an empty list, and `SaveService.Follow` starts a new report for it.
+
+**`PackagedBytes`: right.**
+
+- Exactly the limit is read, one byte more is not. A missing file gives null, an empty one an empty array, and a short read null. Each reader still names its own reason.
+- Every delivered file fits. The largest rule file has 16,459 of 65,536 bytes, the largest list of pictures 1,793,375 of 2,097,152. That list can grow by only 17 %, and the test says so when it is too large.
+- The export changes nothing here: the files go into the package as they are, and the length comes from the same call of the engine. No row but `survivors.packaged` proves it, and that row is on the list.
+- The errors hold a code and a path inside the game, no folder of the computer. They do not go over the wire.
+
+**Entry notice: right.**
+
+- Each frame first puts it under the hint and then, as the last step, into the band. So an opened or closed window never leaves it in the wrong place.
+- It is the left end of the band, and the others get the rest. At least 240 px stay for them, which is enough for the short form of a failed save. With a tall clock and an alarm it can be cut to 76 px beside another notice. That needs the long test texts.
+- The quick slots end at x 294 and the key hints at y 686, so nothing lies below it. It takes no mouse.
+- The sentence has no player name, only a number. A new one replaces the old one. A guest who waits gets it without a world. On the page of an exit it goes, and a new one waits with its whole time.
+
+**Weights and colours: right, except for R10-08.**
+
+- The fonts are made once for each screen, not for each picture. They build on the font of the engine and keep its search for letters of the computer, so Chinese and Cyrillic stay. This was read in the code and in the numbers of U-191. I saw no picture.
+- No text lost its style: the theme of a screen changes only the font and the colour of labels, and everything else comes from the theme of the root.
+- "Join cancelled", a host who ends the session, a request for a profile and each end after a defeat keep the usual colour. Two places empty the line without `Tell`. That is harmless, because the next text sets its colour.
+
+**Tests and scripts.** No judge was loosened. `bandsKept` became stricter. The changed expected values in `NoticeLedgerTests` and `RunMenuModelTests` follow the new rules. The new tests can fail. The page names the red runs of the native check, and I followed the others by hand.
+
+**The rows that run again: complete.** I asked the catalog with the 52 changed files. It names 203 of 278 rows. Of these the page runs 87, and the counts 60, 27 and 191 are right. The 50 and 19 rows that it leaves out by content do not judge a changed line. `survivors-headless.cjs` reads the list of notices, but only the silent host, whose rule did not change.
+
+**The three issue texts.**
+
+- `comment-46.md`: true. The commit, the 17 files, the test and its limits from 100 to 50 are right.
+- `comment-47.md`: true. The commit, the error text and both test cases are right. The method is at the lines 33 to 47.
+- `local-folder-in-delivered-file.md`: true in what matters: seven paths and one, three and four, line 385, the bound hash, and the two other places with the hash. One sentence is not exact: of the four classes only `CompletedIndexReader` and `PackLinkCheck` name `scale-pilot.json`. `ObligationSources` names `guards.json`, and `PngCheck` names the picture `scale-pilot.png`.
+
+##### Suggestions, no findings
+
+1. `F/RootPlaces.cs:52` still reads `pack-index.json` (227,569 bytes) without a limit. `F/RootResources.Packaged` with the 2 MiB limit would do it. The title of U-195 says "No file of the game is read above its limit", and this one is.
+2. "Current status" on the evidence page still says that only `.planning/` changed after `f805504b`. The part about the repairs says it right. Correct it together with the results of the 87 rows.
+3. `Issue46_...` asks only that the lower limits give some error. The name of the error would make it exact.
+4. Correct the sentence about the four classes before the issue is filed.
+
+##### Not read, not checked
+
+- `09-SECURITY.md`, `09-UI-REVIEW.md`, `09-VALIDATION.md` and the older parts of `09-RENDERED-EVIDENCE.md` only in parts.
+- The reports of the named runs. No picture was opened.
+- Nothing of mine runs now. Folder W is unchanged.
+
+#### Sixth look
+
+Read: `git diff 8c223941..d690a233 -- src docs specs` completely (15 files, all below `src`) with the callers, and the changed lines of the 4 planning pages (U-200 to U-204, UI contract, UI review, evidence page). I also opened the reports of two named runs. No build, test or game was started.
+
+**The change is clean at `d690a233b052259e56834fc78be6f843f822b278`.** No new finding. P0 0, P1 0, P2 0, P3 0. R10-08 is closed.
+
+##### Answers
+
+**R10-08: closed.** `FoundationBrowser.Publish` sets `Failed` and the text in one step, and `FoundationMenu.Tick` writes both in one call. So text and colour always belong together.
+
+- **After a refresh:** `Refresh` empties the reason. While the adapters are read, the line has a normal text in the usual colour. If the search works, it stays so. If it fails again, text and colour come back together.
+- **After leaving and opening:** `Browse` refreshes, and the services run in each frame, also while the page is closed. Until the first new frame the old text stands with its own colour, never with a wrong one.
+- **While joining** the line is not written, and the loading screen covers it.
+- "This session is no longer available" in the usual colour is a fair decision (U-200). The order of these two texts is older than this change.
+
+**Other missed sentences: I found none.** My way: every place in `menu`, `setup`, `RootScene` and `FoundationRoot` that writes a text, and two word searches through `en.json` for the texts of the start screens and the in-run menu.
+
+- Each text that says what failed is now coloured, or it is one of the exceptions in the contract.
+- `exit.failed.none` ("This run has no save.") and `save.busy` say a state and no failure.
+- `save.failure`, `save.confirm-unsaved` and `save.missing-definition` are used by no code.
+- `SetupSide.Tells` is right: only `SetupModel.Failure` makes an error without the parts, and a wrong value always has at least its reason.
+
+**`pack-index.json` above the limit: right.** It is not read, `OwnVersion` catches the error and gives null, exactly as with a missing or unreadable list. The log names the cause.
+
+- **Host:** `FoundationServices.Create` refuses before a connection is made, so nothing is announced either. The panel says that the session could not start.
+- **Join:** the same refusal, for a session of the list and for a typed address. The reason is `join.network`, as before.
+- **Alone:** works, because no version is needed.
+- The delivered list has 227,569 of 2,097,152 bytes and gives the same identity as before.
+
+**The new tests can fail.**
+
+- `SearchFails` and `FailedStart` were red with the old code, as the page says. They read the real colour, and both directions.
+- `Publish_SearchFails_...` has a case for each order, also the session that went away during a failed search.
+- `Read_ListAboveTheLimit_...` has the exact limit, one more, the largest number and no file. The too large one has right content, so only the length can refuse it.
+- The issue 46 test now names `RUN_SNAPSHOT_SURVIVOR`. That is the check of health and stamina, but also of other values of a survivor.
+- The static test sees only labels that are written by a full path in `menu` and `setup`. U-201 says so.
+
+**The 89 rows: complete.** The catalog names 201 rows for this follow-up, and no row that it did not name before. `adapters.discovery` and `adapters.substitutions` are right. The test methods of the other 7 rows of `core` and `adapters` judge no changed line. 60 + 29 and 189 are right.
+
+**"Current status": true.** It says that the passes of the 89 rows belong to the state before. It is careful in one number: `basic.strict-build` is one of the 89 and passed on `f27fb408` in the same run, so three have passed and not two. To run it again does no harm.
+
+##### Suggestions, no findings
+
+1. Give the three passes the same treatment: name `basic.strict-build` as passed, or say that it runs again.
+2. `09-REVIEW.md` still says that no reader has read the repairs. Write the fifth and the sixth look there.
+
+##### Not checked
+
+- The run that is going on, and the red runs of the two native checks. No picture was opened.
+- Nothing of mine runs now. Folder W is unchanged.
 
 ## Pictures
 
@@ -6171,7 +6297,7 @@ The threat counts as closed with a thin proof (U-198).
 
 ## Verdict
 
-**Clean on commit `f805504b`.** The fourth look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `d690a233`.** The sixth look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -6191,10 +6317,12 @@ The threat counts as closed with a thin proof (U-198).
 | 10, third look | `db84866d` | 0 | 0 | 0 | 0 | 0 |
 | 10, last look | `e11b9d9f` | 0 | 0 | 0 | 0 | 0 |
 | 10, fourth look | `f805504b` | 0 | 0 | 0 | 0 | 0 |
+| 10, fifth look | `8c223941` | 0 | 0 | 0 | 0 | 1 |
+| 10, sixth look | `d690a233` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 
-**How the 792 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `f805504b`: 474 changed and 318 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 71 came later, six of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
+**How the 797 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `d690a233`: 476 changed and 321 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 76 came later, 11 of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
 
 **Open points.**
 
@@ -6204,7 +6332,7 @@ Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is r
 | Older runs | Answered by the full pass. It ran all 278 rows on one commit, also `basic.headless`, `survivors.packaged` and the 53 content rows | Closed |
 | The tree of the older headless runs | Answered by the full pass, whose tree was clean. The runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` on `1be4e00b` had a tree that was not clean, and the full pass ran each of their rows again | Closed |
 | Second look at the pictures | 17 of the 347 pictures were compared with their rows by an agent that wrote none of them, and all 17 rows are right. See "Second look at the pictures". The other 330 have only the look of their author | The creator may look at more |
-| Repairs after the two checks | The repairs `e5597842`, `fbeb3275`, `44854b55` and `1486e377` came after the last reading. No reviewer has read them yet, so "clean" does not speak about them | A reader follows |
+| Repairs after the two checks | The repairs `e5597842`, `fbeb3275`, `44854b55` and `1486e377` were read in the fifth look of round 10. Its one finding and the follow-up batch up to `d690a233` were read in the sixth look | Closed |
 | Kept saves | A step that changes a value outside of the pinned ones stays green. `saves.md` gives this to the test of the step | The author of the first step |
 | Accepted limits | A disk that hangs (U-144), one program that fills a host (U-145), an ended session in the list for 3.5 s (U-146), a lost goodbye (U-147), a second click that a key takes (U-163) | Accepted |
 | Older fault | The line of a later player goes over the markers of others on the map. It comes from phase 8 and is issue 65, which is open | Not part of this phase |

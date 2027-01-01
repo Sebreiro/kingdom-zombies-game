@@ -10,7 +10,7 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **The fault of the game that was found with the first red row is repaired too** (U-184 to U-187). See "The rows of the list of targets" and "The wheel". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). That look is clean on `f805504b`.
 
-**The game changed after `f805504b`.** A security check and a UI check found faults, and their repairs are in `e5597842`, `fbeb3275`, `44854b55` and `1486e377`. The fifth look of the same reader found one more, R10-08, which is repaired in `8aca2186`, with two smaller things in `2c13ef07` and `921b1f67`. **So 89 rows have to run again. Their passes above belong to the state before.** Two of them have passed since, on `f27fb408`, and 87 are still to run. See "Repairs after the two checks".
+**The game changed after `f805504b`.** A security check and a UI check found faults, and their repairs are in `e5597842`, `fbeb3275`, `44854b55` and `1486e377`. The fifth look of the same reader found one more, R10-08, which is repaired in `8aca2186`, with two smaller things in `2c13ef07` and `921b1f67`. The sixth look read these too and is clean on `d690a233`. **So 89 rows have to run again. Their passes above belong to the state before.** Two of them have passed since, on `f27fb408`, and 87 are still to run. See "Repairs after the two checks".
 
 **What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
@@ -22,10 +22,10 @@ Written and committed on 2027-01-01 before the first window run.
 
 | Point | Value |
 | --- | --- |
-| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it is `f805504b6fbdad1595a6cabf93f7e20241c3eb23`, clean in the fourth look of round 10 |
+| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it was `f805504b6fbdad1595a6cabf93f7e20241c3eb23`, clean in the fourth look of round 10. Since the repairs after the two checks it is `d690a233b052259e56834fc78be6f843f822b278`, clean in the sixth look |
 | Tested commit | The one that each run names. Since the reviewed commit only `.planning/` changed, as long as "Repairs" is empty |
 | Base | `origin/dev` at `eedd6bc716171697a91dbb4d6bccc044840394bf`, fetched on 2027-01-01. It is also the merge base |
-| Changed files outside `.planning/` | 786, and 861 with it. On `f805504b` they are 792 and 868 |
+| Changed files outside `.planning/` | 786, and 861 with it. On `f805504b` they are 792 and 868, and on `d690a233` 797 and 876 |
 | Selection | `select` of the [catalog](../../../src/godot-game/tools/game-tests/catalog.cjs) with `phase-end`, phase 9 and all files that differ from the base. Printed without running it |
 
 ### Selected rows
