@@ -1997,3 +1997,12 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave the game alone; remove the double work
 - **Chosen:** the second (`ae0391c1`, `9351d142`, `ed064851`, `259625d3`). The results are the same: a test compares each start place with the search, for five sizes of a page. Another test compares both ways of a load for each field that is null or missing. Once it also compared them for all other wrong values. Both kept saves still open, and the format and `compatibility` 1 did not change
 - **Follow-up:** because the game changed, the four rows of `basic` and the eleven of `persistence.headless` run again. The rows with a window keep their pass by content: no text, picture, rule or message changed
+
+## U-219: Two more tests after the review, and the save rows with a window run again
+
+- **Step:** review of the repair of the hosted checks
+- **Kind:** verification
+- **Question or problem:** round 11 of the review found no fault and made two suggestions: a link without a target, and a number without an end in a save. U-218 keeps the passes of all rows with a window by content, but the load of a save is code that changed
+- **Options:** leave both; add the tests and run the rows of saving and loading again; run all rows with a window again
+- **Chosen:** the second. Both tests passed at once, and no game code changed. The seven rows of `persistence.solo` and `persistence.lan` run again. All other rows with a window keep their pass by content, as U-218 says
+- **Follow-up:** the next hosted run shows the link without a target on Linux

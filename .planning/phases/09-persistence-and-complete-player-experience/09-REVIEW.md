@@ -2,16 +2,16 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: fc3b7962992a2f5e2628765427c28e5a46910c3b
+revision: 48d634e1e7e9314ba6aafe573778fc79def73eb1
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 10
-files_reviewed: 798
+rounds: 11
+files_reviewed: 808
 ---
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `fc3b7962` and has no finding. 798 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in eleven rounds, and none of them had written a part of it. The last reading was of commit `48d634e1` and has no finding. 808 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5926,6 +5926,62 @@ No. `_leftOut` has one more name, and the comment says six instead of five. No a
 - No build was made by me. "ExportRelease with 0 errors" is the word of the coordinator.
 - Folder W: `09-DECISIONS.md` has an open change that is not mine. I changed nothing, and nothing of mine runs.
 
+### Round 11
+
+The hosted checks were red since 2026-12-29 (U-213). Their repair changed the game and the tests. 1 fresh agent read all of it and wrote none of it. Result: 0 P0, 0 P1, 0 P2 and 0 P3.
+
+- Commit read: `48d634e1e7e9314ba6aafe573778fc79def73eb1`, change against `fc3b7962`: 36 files below `src/godot-game`, each change completely, with callers and used members. U-213 to U-218 too.
+- **The change is clean.** There is no answer to write, because there is no finding.
+
+#### 1. Links with the name of a save
+
+- **Linux, by reading.** The source of .NET 10.0.0 (`FileStatus.Unix.cs`, `GetExists`) says that an entry exists, and that it is a folder or not. A link to a file, to a folder or to nothing is an entry. So exactly one of the two questions in `SaveFolder.IsLink` is true for it, and the old code asked only one. U-214 is right about the cause.
+- **Windows, tried.** A throwaway program used the real `SaveStore` with a junction to a folder outside, one to nothing, a linked folder of a run and a linked root with a separator at its end. The list showed none of them. Load gave `SAVE_PATH`, delete gave `Delete`, save into the linked run gave `SAVE_LINK`. Eight dawn saves and two exit saves removed only real files. Everything outside stayed the same.
+- **"Deleted".** A link, a folder in the place of a save, and a linked run all answer that the deletion failed. A file that is already gone answers "deleted", as the contract of `Delete` says. After "delete run" a link with the name of a save stays, and the saves are gone.
+- **Races.** Between the check and the deletion somebody can put a link there. `File.Delete` then removes the link and never its target. A load could read a file behind it. Who can do this can read that file already, so this is no finding.
+
+#### 2. The stash
+
+- I wrote the old filling again with a search of my own that compares rectangles, and compared it with the game for 3,000 random setups: pages from 1 x 1 to 18 x 18, things up to 6 x 6, turning or not, up to 70 pages. Places, order, IDs, rotation, amounts, pages and the next ID were equal each time. 275 setups stop the start, with the same exception.
+- `FindFree` may skip a taken square, because the files give no size below 1. All callers of `FindCell` get the same answer.
+
+#### 3. A load without the second encoding
+
+- I took the two kept saves and changed every kind of field of the run: 35 other values, numbers in other spellings, a doubled, an unknown and a missing field. 63,205 cases, both ways each. **None is accepted now that was refused before, or the other way round.** Each accepted one gives the same run. None ends in another exception.
+- **Only one thing did depend on the encoding.** A number like `1e999` becomes infinite, and the writer refused it. Only `Aim` and `StrikeAim` have this type of number. `CombatAim.Valid` refuses them now, with another text inside and the same reason for the player.
+- Trailing bytes, the check sums, the lengths, and doubled or unknown parts of the body are checked before, in code that did not change. Opening a run still encodes and decodes it (`RunResume.Open`).
+- D-06: both kept saves load, and no step or number of the format changed.
+
+#### 4. The other parts of the game
+
+- `RunPopulation.Ordinary`: the survivors have only `init` members, and each change of them makes a new `RunPopulation` with an empty list. So a death, a join, a new role or a load never meets an old list. No caller compares the list by its identity. Two threads can only store equal lists.
+- `RunLocomotion.Load` adds in the same order with the same exceptions. `CampaignFields`, `DefinitionReader` and `JsonFields` only ask for the size earlier. A wrong kind of value has the same exception as before.
+
+#### 5. Tests and `basic.cjs`
+
+- The listing has 6,164 tests, 7 more than the 6,157 before: the new ones of `StartingStashTests` and `SavedRunFieldTests`. I compared the ranges of each changed loop one by one. All are the same, and `FallingThingTests` draws its random numbers in the old order.
+- The parallel parts share only things that do not change, files that are read once, and nodes of JSON that each belong to one case. A failed assertion in a part ends the query, and the test fails with its text.
+- One thing is less than before, and U-217 says so: three of four loads in `CampaignTableExtremesTests` go over an empty run.
+- `failureDetail`: tried with the real log of the red run `5dae4a11` (both names), with nothing, with missing streams, with a name twice, and with very long lines. All are right and quick. With a broken build it prints the last lines as before.
+
+#### Checks that ran
+
+- `basic.test.cjs` and `persistence-window.test.cjs`: 45 of 45. 26 changed or near test classes: 535 of 535 tests, 203 of them twice.
+- **The hosted run 53210132702 of `48d634e1` is green on Windows and on Ubuntu,** 4 of 4 rows on both. With it the repair of U-214 is seen on Linux for a link to a folder and for a link to a file.
+- `persistence.headless` and `basic` passed on `f584a90b` by their reports (`9523315c`, `eb970585`, `ec852f7e`). Only `.planning/` differs from `48d634e1`.
+
+#### Suggestions, no findings
+
+1. `SavedRunFieldTests`: the comment says that only a part without a value could change by the writing. An infinite number could too. With `1e999` among the values of `_broken`, a later field of this type without a check would be found.
+2. `SaveListTests`: no test has a link to nothing. By the source of .NET it works.
+
+#### Not checked
+
+- A link to nothing on a real Linux computer. Only the source of .NET and the two other kinds stand for it. On Windows I tried junctions, and no link to a file, which needs a right. A folder in the place of a save I only read.
+- No game window and no row with a window. That their older passes still hold by content is the word of U-218.
+- No release build was made by me.
+- My programs and their folder are deleted. Source and tests are unchanged.
+
 ## Pictures
 
 Task 4 filled this table. `seen` is the answer to "what does the picture show", and `verdict` is good or a finding.
@@ -6383,7 +6439,7 @@ The threat counts as closed with a thin proof (U-198).
 
 ## Verdict
 
-**Clean on commit `fc3b7962`.** The eighth look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `48d634e1`.** Round 11 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -6407,10 +6463,11 @@ The threat counts as closed with a thin proof (U-198).
 | 10, sixth look | `d690a233` | 0 | 0 | 0 | 0 | 0 |
 | 10, seventh look | `72322fae` | 0 | 0 | 0 | 0 | 0 |
 | 10, eighth look | `fc3b7962` | 0 | 0 | 0 | 0 | 0 |
+| 11 | `48d634e1` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 
-**How the 798 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `fc3b7962`: 476 changed and 322 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 77 came later, 12 of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
+**How the 808 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `48d634e1`: 484 changed and 324 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 87 came later, 12 of them in round 10 and 10 in round 11, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
 
 **Open points.**
 
