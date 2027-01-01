@@ -11,6 +11,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 const {copy} = require('./survivors-rendered.cjs');
+const {rowPoint} = require('../../tools/gameplay-checks/target-choice.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
   recordsAfter, framesAfter, endRun, activate, startGame} = native.helpers;
@@ -1650,6 +1651,67 @@ function onlyWorkersWork(rows) {
   }
 }
 
+// How long the open list takes no click where something has moved, and no key after the focus has passed on by itself.
+const SlideMs = 500;
+const hasTarget = (row, id) => row.campaign.Targets.Rows.some(entry => entry.Id === id);
+
+async function clickWorld(state, peer, point) {
+  for (const pressed of [true, false]) await inject(state, peer, {action: 'click-world', ...point, pressed});
+}
+
+// The hand that is too late, in the real game: the list is open with the focus on the tower, and the survivor walks out
+// of its reach. The row of the tower goes, the rows above it slide down, and the focus passes to another target. At
+// once the mouse presses the place where the tower stood, and Enter follows. The game must take neither, keep the list
+// open and count both. The clock of the game judges this: when a slow PC worked the presses off later than half a
+// second after the move, they prove nothing, and the walk starts anew.
+async function lateHand(state, peer, wallId, towerId) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await standAt(state, peer, -22_900, -22_300, 'stand between the wall and the tower for the late hand');
+    const enter = await aimTarget(state, peer, 'Site', towerId);
+    const aimed = current(peer);
+    let place;
+    await hold(state, peer, key.left, true);
+    try {
+      await sample(state, peer, row => {
+        if (!hasTarget(row, towerId)) return true;
+        place = rowPoint(row.campaign.Targets, 'Site', towerId);
+        return false;
+      }, 'the row of ' + towerId + ' goes');
+      await clickWorld(state, peer, place);
+      await tap(state, peer, enter);
+    } finally {
+      await hold(state, peer, key.left, false);
+    }
+    const end = await sample(state, peer, row => row.direction === 0, 'the late hand is over');
+    const gone = native.helpers.framesAfter(peer, aimed)().find(row => !hasTarget(row, towerId));
+    const wait = end.nowMilliseconds - gone.nowMilliseconds;
+    const {Open: open, Refused: clicks, RefusedKeys: keys} = end.campaign.Targets;
+    if (open && !end.campWindow?.Site && clicks === 1 && keys === 1) {
+      return {attempt, place, wait, gone: gone.campaign.Targets, end: end.campaign.Targets};
+    }
+    assert(wait >= SlideMs, 'LATE_HAND_TAKEN ' + JSON.stringify({wait, place, gone: gone.campaign.Targets,
+      end: end.campaign.Targets, site: end.campWindow?.Site ?? null}));
+    await closeTargets(state, peer);
+    await closeSite(state, peer);
+  }
+  throw new Error('CAMP_WAIT the PC was too slow for the late hand three times');
+}
+
+// When the rows have stood for the half second, a click opens the site of its row. Somebody can still come or go just
+// before the click. The game says then that it refused it, and the click is made again.
+async function clickSite(state, peer, id) {
+  for (let left = 2; ; left--) {
+    const stood = await sample(state, peer, ({campaign: {Targets}}) => Targets.Still && Targets.Steady,
+      'the rows stand again');
+    await clickWorld(state, peer, rowPoint(stood.campaign.Targets, 'Site', id));
+    const seen = await sample(state, peer, row => row.campWindow?.Site || left > 0
+      && row.campaign.Targets.Refused > stood.campaign.Targets.Refused, 'the click opens a site');
+    if (!seen.campWindow?.Site) continue;
+    assert.equal(seen.campWindow.Site, id, 'the click opens the site of its row');
+    return closeSite(state, peer);
+  }
+}
+
 async function walls(state) {
   const {peer, first} = await enter(state, 'solo', 'camp');
   const config = content(state.root);
@@ -1719,6 +1781,9 @@ async function walls(state) {
   await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower');
   const both = await sample(state, peer, row => [wallId, towerId].every(id => row.campWindow?.Reach?.includes(id)),
     'both sites in reach');
+  const late = await lateHand(state, peer, wallId, towerId);
+  await clickSite(state, peer, wallId);
+  await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower again');
   // E asks which of the two. The rows go from left to right, and each one opens its own site.
   const asked = {};
   for (const id of [wallId, towerId]) {
@@ -1771,7 +1836,7 @@ async function walls(state) {
   flank: {...person(flanked, flank), X: xOf(flanked, flank)}, shots,
   destroyed: site(destroyed, wallId), fallen: {CampLeft: world(fallen).CampLeft, guard: person(fallen, warrior)},
   rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
-  rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, asked, listed: listed.campWindow,
+  rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, late, asked, listed: listed.campWindow,
     chosen: chosen.campWindow}, health: series};
   // Escape: the list closes, then the panel, then the in-run menu opens and closes; only its Leave ends the run.
   await tap(state, peer, key.escape);

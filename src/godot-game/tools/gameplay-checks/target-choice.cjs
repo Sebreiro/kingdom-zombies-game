@@ -24,4 +24,20 @@ function targetRow(targets, kind, id) {
   return {path: rowsPath + index, down: (index - focus + rows.length) % rows.length};
 }
 
-module.exports = {targetRow};
+// TargetLayout of the game: the middle of the list on the left of the figure, its lower edge, the frame below the rows,
+// and the height of a row with one or two lines.
+const [listX, listBottom, listPadding, rowHeight] = [360, 596, 16, 44];
+
+/**
+ * Gets the middle of a row in the open list, for a driver without a window: its records name the rows but not their
+ * places. It holds for a survivor in the middle of a view of 1280x720 and for at most five rows of up to two lines.
+ */
+function rowPoint({Rows: rows}, kind, id) {
+  const index = rows.findIndex(row => row.Kind === kind && row.Id === id);
+  if (index < 0 || rows.length > 5 || rows.some(row => row.Text.split('\n').length > 2)) {
+    throw new Error('TARGET_PLACE ' + kind + ' ' + id + ' among ' + JSON.stringify(rows));
+  }
+  return {x: listX, y: listBottom - listPadding - rowHeight * (rows.length - index - 0.5)};
+}
+
+module.exports = {targetRow, rowPoint};

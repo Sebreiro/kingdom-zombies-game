@@ -5281,7 +5281,7 @@ test('LanBuildings_FullCamp_CountsPeopleAndQueue', () => {
 // ---------------------------------------------------------------------------------------------------------------
 // The list of targets: E asks when two or more things are in reach.
 
-const {targetRow} = require('../../tools/gameplay-checks/target-choice.cjs');
+const {targetRow, rowPoint} = require('../../tools/gameplay-checks/target-choice.cjs');
 const listRow = (Kind, Id, Text, Enabled = true) => ({Kind, Id, Text, Enabled});
 const targetsOpen = (Focus = 0) => ({Open: true, Focus, Count: 4, Rows: [listRow('Rally', 'left.rally',
   'Send squad · 25 money'), listRow('Site', 'left.wall.1', 'Wall 1 (left)'), listRow('Site', 'left.tower.1',
@@ -5292,6 +5292,16 @@ test('TargetRow_ClosedList_NeedsNoChoice', () => {
   assert.equal(targetRow({Open: false, Focus: 0, Rows: [], Count: 2}, 'Site', 'left.tower.1'), null,
     'the list that a choice has closed');
   assert.equal(targetRow(undefined, 'Camp', 'main'), null, 'a record without a run');
+});
+
+// The places are those of TargetSightTests.At_EachEdge_NamesWhatIsThere.
+test('RowPoint_OpenList_GivesTheMiddleOfTheRow', () => {
+  assert.deepEqual(rowPoint(targetsOpen(), 'Nearby', 'nearby'), {x: 360, y: 558}, 'the lowest row');
+  assert.deepEqual(rowPoint(targetsOpen(), 'Rally', 'left.rally'), {x: 360, y: 426}, 'the first of four');
+  assert.throws(() => rowPoint(targetsOpen(), 'Camp', 'main'), /TARGET_PLACE Camp main/);
+  const rows = [...targetsOpen().Rows, ...targetsOpen().Rows];
+  assert.throws(() => rowPoint({Rows: rows}, 'Nearby', 'nearby'), /TARGET_PLACE/, 'a list that scrolls');
+  assert.throws(() => rowPoint({Rows: [listRow('Site', 'a', '1\n2\n3')]}, 'Site', 'a'), /TARGET_PLACE/, 'a higher row');
 });
 
 test('TargetRow_OpenList_GivesThePathAndTheWayDown', () => {

@@ -431,18 +431,40 @@ function rowLeft(draw, kind, id, point) {
   return !!text && (Math.abs(text.x - point.x) >= text.width / 2 || Math.abs(text.y - point.y) >= text.height / 2);
 }
 
-// Whether the game refused a click since an earlier draw because something had just moved there. It says so itself, and
-// a draw must show that the list did not stand still. So a list that refuses clicks for no reason stays a fault.
-const clickRefused = (peer, draw, since) => draw.input.campaign.Targets.Refused > since.input.campaign.Targets.Refused
-  && render.draws(peer).some(seen => seen.drawFrame > since.drawFrame && listOpen(seen)
-    && seen.input.campaign.Targets.Still === false);
+// The target and the place of each row of the open list in a draw.
+const rowPlaces = draw => JSON.stringify(draw.input.campaign.Targets.Rows.map((row, index) => {
+  const text = draw.controls.find(entry => entry.path === 'TargetSelector/Rows/' + index + '/Text');
+  return [row.Kind, row.Id, text?.x, text?.y];
+}));
+
+// How long the game takes no click on a place where something has moved.
+const RefusalMs = 500;
+
+// Whether a move of the rows is the reason why a click did nothing. `usable` is the draw that was read before the click
+// and `mark` the last draw that may not have worked it off yet; the first one after it judges the click, and no later
+// one does. The draws must show the move themselves, because the word of the game alone could hide a fault of it. Either
+// the game says that it refused the click, and the rows had moved less than half a second before. The game works a click
+// off before it moves rows, so the draw before the refusal decides that. Or the row is away from the clicked place, and
+// for so long that the game no longer refuses a click there: the click met the frame of the list.
+function clickMissed(draws, usable, mark, kind, id, point) {
+  const since = draws.filter(draw => draw.drawFrame > usable.drawFrame);
+  const judge = since.find(draw => draw.drawFrame > mark);
+  if (!judge || !listOpen(judge)) return false;
+  const told = since.slice(0, since.indexOf(judge) + 1).filter(listOpen);
+  const refusal = told.findIndex(draw => draw.input.campaign.Targets.Refused > usable.input.campaign.Targets.Refused);
+  const span = refusal < 0 ? told : told.slice(0, refusal);
+  const moved = span.findLast((draw, index) => rowPlaces(draw) !== rowPlaces(span[index - 1] ?? usable));
+  if (!moved) return false;
+  const recent = span.at(-1).input.nowMilliseconds - moved.input.nowMilliseconds < RefusalMs;
+  return refusal < 0 ? !recent && rowLeft(judge, kind, id, point) : recent;
+}
 
 // Chooses a target in the open list with the mouse. The list keeps its lower edge, so a row that comes or goes moves
 // the others. For half a second after that the game takes no click there, so this waits until the rows stand still.
 // They can still move between the draw that was read and the click. The click then meets the frame of the list or is
-// refused, and a player looks and clicks again. So does this, twice at most, and only when the row has left the
-// clicked place or the click was refused, in a draw that has worked off the click (two past the newest one, see
-// focus). A click that the game ignores on a row that stands still stays a fault.
+// refused, and a player looks and clicks again. So does this, twice at most, and only when `clickMissed` finds the move
+// in the draws around the click. The draw that judges it is two past the newest one, see focus. A click that the game
+// ignores or refuses on a row that stands still is a fault, also when something moves later.
 async function takeTarget(state, peer, kind, id) {
   const label = 'the row of ' + kind + ' ' + id;
   for (let left = 2; ; left--) {
@@ -456,8 +478,9 @@ async function takeTarget(state, peer, kind, id) {
     const point = await control(peer, entry => entry.path === row + '/Text');
     await click(state, peer, point);
     const mark = last(peer).drawFrame + 1;
-    const seen = await after(peer, draw => !listOpen(draw) || left > 0 && draw.drawFrame > mark
-      && (rowLeft(draw, kind, id, point) || clickRefused(peer, draw, usable)), label + ' is taken', usable.drawFrame);
+    const seen = await after(peer, draw => !listOpen(draw)
+      || left > 0 && clickMissed(render.draws(peer), usable, mark, kind, id, point), label + ' is taken',
+    usable.drawFrame);
     if (!listOpen(seen)) return usable.input.campaign.Targets.Rows;
   }
 }

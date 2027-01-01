@@ -107,25 +107,34 @@ async function tapSeen(state, peer, code, look) {
 }
 
 // Leads the focus of an open list to the wanted row. A row that comes or goes meanwhile changes the way, so the list is
-// read again before the choice. Gives false when no list is open.
+// read again before the choice. A focus that came to the row by itself, because its own target went, takes no key for
+// half a second, so this waits for it. Gives false when no list is open.
 async function aimRow(state, peer, row, kind, id, look) {
   let seen = row;
   for (let round = 0; round < 4; round++) {
     const way = targetRow(seen.campaign?.Targets, kind, id);
     if (way === null) return false;
-    if (way.down === 0) return true;
+    if (way.down === 0 && seen.campaign.Targets.Steady) return true;
+    if (way.down === 0) {
+      seen = await look(state, peer, ({campaign: {Targets}}) => !Targets.Open || Targets.Steady, 'the focus stands');
+      continue;
+    }
     for (let count = 0; count < way.down; count++) seen = await tapSeen(state, peer, key.down, look);
   }
   throw new Error('TARGET_MOVES ' + kind + ' ' + id);
 }
 
 // Uses one target with E, as a player does who knows what he wants. Returns the rows of the list, or none when the
-// target was the only one in reach. What the target opens or sends is for the caller to await.
+// target was the only one in reach. What the target opens or sends is for the caller to await. A key that does nothing is
+// never given again: the focus stood on the row, so the game had to take it, or the target went just before.
 async function useTarget(state, peer, kind, id, look = observe) {
   const pressed = await tapSeen(state, peer, key.interact, look);
   if (!await aimRow(state, peer, pressed, kind, id, look)) return [];
-  const chosen = await tapSeen(state, peer, key.enter, look);
-  assert.equal(chosen.campaign.Targets.Open, false, 'TARGET_NOT_TAKEN ' + kind + ' ' + id);
+  const {RefusedKeys: before} = current(peer).campaign.Targets;
+  const {Open: open, RefusedKeys: refused, Rows: rows, Focus: focus} = (await tapSeen(state, peer, key.enter, look))
+    .campaign.Targets;
+  assert(!open, 'TARGET_NOT_TAKEN ' + kind + ' ' + id + ': the game ' + (refused > before ? 'refused the key with the'
+    + ' focus on ' + rows[focus]?.Kind + ' ' + rows[focus]?.Id : 'ignored the key'));
   return pressed.campaign.Targets.Rows;
 }
 

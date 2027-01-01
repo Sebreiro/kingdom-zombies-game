@@ -1032,22 +1032,28 @@ test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
   const main = {Kind: 'Camp', Id: 'main', Text: 'Main building', Enabled: true};
   const ignored = /RENDERED_DEADLINE solo the row of Camp main is taken/;
   const near = {Kind: 'Nearby', Id: 'nearby', Text: 'People and items nearby (1)', Enabled: true};
-  // A game that loses its last row before the first `moves` clicks, and then takes a click only on the row itself.
-  const world = (t, {moves = 1, deaf = false} = {}) => {
+  // A game that loses its last row before the first `moves` clicks, and then takes a click only on the row itself. The
+  // clicks come late: when the game works one off, the row has been away for `late` milliseconds.
+  const world = (t, {moves = 1, deaf = false, late = 500} = {}) => {
     const directory = scratch(t);
     const peer = fakePeer(directory, 'solo', 4304);
-    let rows = [main, near], clicks = 0;
+    let rows = [main, near], clicks = 0, now = 0;
     const top = index => 558 - 44 * (rows.length - 1 - index);
-    const show = () => writeDraw(peer, {inputEvents: 0, lastInput: null, campaign: {Targets: {Open: rows.length > 0,
-      Focus: 0, Count: 2, Still: rows.length > 0, Refused: 0, Rows: rows}}}, rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text',
-      row.Text, {x: 360, y: top(index), width: 264, height: 44})));
+    const show = () => writeDraw(peer, {inputEvents: 0, lastInput: null, nowMilliseconds: now, campaign: {Targets: {
+      Open: rows.length > 0, Focus: 0, Count: 2, Still: rows.length > 0, Refused: 0, Rows: rows}}}, rows.map(
+      (row, index) => control('TargetSelector/Rows/' + index + '/Text', row.Text, {x: 360, y: top(index), width: 264,
+        height: 44})));
     show();
     const timers = [];
     t.after(() => timers.forEach(clearTimeout));
     const input = fakeInput(directory, (target, request) => {
       if (request.action !== 'click') return;
       clicks += 1;
-      if (clicks <= moves) rows = rows.length === 2 ? [main] : [main, near];
+      if (clicks <= moves) {
+        rows = rows.length === 2 ? [main] : [main, near];
+        show();
+        now += late;
+      }
       const hit = rows.findIndex((row, index) => Math.abs(request.y - top(index)) < 22);
       if (hit >= 0 && !deaf) rows = [];
       for (let draw = 0; draw < 4; draw++) timers.push(setTimeout(show, 15 * draw));
@@ -1075,6 +1081,12 @@ test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
     await assert.rejects(run.takeTarget(state, peer, 'Nearby', 'nearby'), /TARGET_MISSING Nearby nearby among Camp/);
     assert.deepEqual(clicks(), [[360, 558]]);
   });
+  // Half a second after a move the game refuses a click. So a click that it neither took nor refused was ignored.
+  await t.test('a click that the game does not refuse just after a move is a fault', async t => {
+    const {state, peer, clicks} = world(t, {deaf: true, late: 484});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514]]);
+  });
   await t.test('a row that never comes to rest gets three clicks', async t => {
     const {state, peer, clicks} = world(t, {moves: 9, deaf: true});
     await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
@@ -1087,17 +1099,19 @@ test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
 test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
   const main = {Kind: 'Camp', Id: 'main', Text: 'Main building', Enabled: true};
   const near = {Kind: 'Nearby', Id: 'nearby', Text: 'People and items nearby (1)', Enabled: true};
-  // A game that shows its steps one after the other, those of `start` at once and the others after the first click. The
-  // second click takes the row.
-  const world = (t, start, steps) => {
+  // A game that shows its steps one after the other, those of `start` at once, those of `during` before the first click
+  // is over and the others after it. The second click takes the row.
+  const world = (t, start, steps, during = []) => {
     const directory = scratch(t);
     const peer = fakePeer(directory, 'solo', 4305);
     const clicks = [], timers = [];
-    let now;
+    let now, time = 0;
     const show = step => {
-      now = {Still: true, Refused: 0, Rows: [main], ...step};
-      writeDraw(peer, {inputEvents: 0, lastInput: null, campaign: {Targets: {Open: now.Rows.length > 0, Focus: 0,
-        Count: 2, ...now}}}, now.Rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text', row.Text,
+      const {Ms = 16, ...shown} = step;
+      now = {Still: true, Refused: 0, Rows: [main], ...shown};
+      time += Ms;
+      writeDraw(peer, {inputEvents: 0, lastInput: null, nowMilliseconds: time, campaign: {Targets: {
+        Open: now.Rows.length > 0, Focus: 0, Count: 2, ...now}}}, now.Rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text', row.Text,
         {x: 360, y: 558 - 44 * (now.Rows.length - 1 - index), width: 264, height: 44})));
     };
     const play = list => list.forEach((step, index) => timers.push(setTimeout(show, 20 * (index + 1), step)));
@@ -1107,6 +1121,7 @@ test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
     const input = fakeInput(directory, (target, request) => {
       if (request.action !== 'click') return;
       clicks.push([request.x, request.y, now.Still]);
+      if (clicks.length === 1) during.forEach(show);
       play(clicks.length === 1 ? steps : [{Rows: []}]);
     });
     return {peer, state: {directory, nonce, peers: [peer], input}, clicks};
@@ -1131,11 +1146,122 @@ test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
       /RENDERED_DEADLINE solo the row of Camp main is taken/);
     assert.deepEqual(clicks, [[360, 558, true]]);
   });
-  await t.test('a press that the game ignores while the rows move is a fault', async t => {
-    const {state, peer, clicks} = world(t, [{}], [{Still: false, Rows: [main, near]}, {Still: false}, {}, {}]);
-    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
-      /RENDERED_DEADLINE solo the row of Camp main is taken/);
-    assert.deepEqual(clicks, [[360, 558, true]]);
+  // Each of these games has a fault, and something moves near it. The move excuses nothing, so no second click follows.
+  const Refused = 1, moved = {Still: false, Rows: [main, near]};
+  for (const [name, steps] of Object.entries({
+    'a press that the game ignores while the rows move': [moved, {Still: false}, {}, {}],
+    'a press that the game ignores on a row that moves later': [{}, {}, {}, moved, moved, {...moved, Still: true}],
+    'a press that the game refuses before anything moves': [{Refused}, {...moved, Refused}, {...moved, Refused},
+      {...moved, Refused, Still: true}],
+    'a press that the game refuses for a move that only its own word knows': [{Still: false}, {Still: false, Refused},
+      {Still: false, Refused}, {Refused}],
+    'a press that the game refuses for a move that comes later': [{Still: false, Refused}, {Still: false, Refused},
+      {Still: false, Refused}, {...moved, Refused}, {...moved, Still: true, Refused}],
+    'a press that the game refuses in the frame that shows the move': [{...moved, Refused}, {...moved, Refused},
+      {...moved, Refused}, {...moved, Still: true, Refused}],
+    'a press that the game ignores between two moves': [moved, {Still: false, Rows: [main, near, near], Ms: 600},
+      {Rows: [main, near, near]}, {Rows: [main, near, near]}],
+  })) {
+    await t.test(name + ' is a fault', async t => {
+      const {state, peer, clicks} = world(t, [{}], steps);
+      await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
+        /RENDERED_DEADLINE solo the row of Camp main is taken/);
+      assert.deepEqual(clicks, [[360, 558, true]]);
+    });
+  }
+  await t.test('a press is refused for half a second after a move and not longer', async t => {
+    for (const [Ms, count] of [[499, 2], [500, 1]]) {
+      const {state, peer, clicks} = world(t, [{}], [{...moved, Refused}, {...moved, Refused},
+        {...moved, Still: true, Refused}], [moved, {...moved, Ms}]);
+      const taking = run.takeTarget(state, peer, 'Camp', 'main');
+      if (count === 2) await taking;
+      else await assert.rejects(taking, /RENDERED_DEADLINE solo the row of Camp main is taken/);
+      assert.equal(clicks.length, count, Ms + ' ms');
+    }
+  });
+});
+
+// Without a window the keys lead the focus to the row. When the focused target goes, the focus passes to another one by
+// itself, and for half a second no key chooses it. The record says so in `Steady` and counts such keys.
+test('UseTarget_ByKeys_WaitsForTheFocusAndBlamesAnIgnoredKey', async t => {
+  const rowOf = Id => ({Kind: 'Site', Id, Text: Id, Enabled: true});
+  // A game without a window that answers the keys of the list. `before` is what happens when Enter goes down, and
+  // `slips` when the list has opened.
+  const world = (t, {slips = null, before = () => {}, wait = 4} = {}) => {
+    const directory = scratch(t);
+    const peer = {role: 'solo', directory, pid: 4306, sequence: 0, output: '', exit: null, error: null};
+    fs.writeFileSync(path.join(directory, 'launch.json'), JSON.stringify({role: 'solo', pid: peer.pid}));
+    const file = path.join(directory, 'input.request');
+    const list = {Open: false, Focus: 0, Rows: [], Count: 2, Steady: false, RefusedKeys: 0};
+    const keys = [];
+    let frame = 0, inputEvents = 0, lastInput = null, held = 0;
+    list.go = (id, steady = false) => {
+      list.Rows = list.Rows.filter(row => row.Id !== id);
+      list.Focus = 0;
+      list.Steady = steady;
+      held = wait;
+    };
+    const act = code => {
+      if (code === native.key.interact && !list.Open) {
+        Object.assign(list, {Open: true, Rows: ['a', 'b', 'c'].map(rowOf), Steady: true});
+      } else if (code === native.key.down) Object.assign(list, {Focus: (list.Focus + 1) % list.Rows.length, Steady: true});
+      else if (code === native.key.enter) {
+        keys.push([list.Rows[list.Focus].Id, list.Steady]);
+        before(list);
+        if (list.Steady && !list.deaf) Object.assign(list, {Open: false, Rows: [], Focus: 0, Steady: false});
+        else if (!list.Steady) list.RefusedKeys += 1;
+      }
+    };
+    const write = () => {
+      const {go, deaf, ...Targets} = list;
+      fs.appendFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify({pid: peer.pid, nonce,
+        provenance: 'read-only-state-observation', frame: ++frame, ready: true, inputEvents, lastInput,
+        survivors: {World: {Elapsed: frame}}, campaign: {Targets}}) + '\n');
+    };
+    write();
+    const timer = setInterval(() => {
+      if (fs.existsSync(file)) {
+        const request = JSON.parse(fs.readFileSync(file, 'utf8'));
+        fs.rmSync(file);
+        inputEvents += 1;
+        lastInput = {key: request.key, pressed: request.pressed};
+        if (request.pressed) act(request.key);
+        if (request.pressed && request.key === native.key.interact) slips?.(list);
+        fs.writeFileSync(path.join(directory, 'input.ack'), request.sequence + '\n');
+      } else if (list.Open && held > 0 && --held === 0) list.Steady = true;
+      write();
+    }, 2);
+    t.after(() => clearInterval(timer));
+    return {peer, state: {peers: [peer], nonce}, keys, list};
+  };
+  const use = ({state, peer}, id) => native.useTarget(state, peer, 'Site', id);
+  await t.test('Down leads to the row and Enter takes it at once', async t => {
+    const game = world(t);
+    assert.deepEqual((await use(game, 'b')).map(row => row.Id), ['a', 'b', 'c']);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a focus that has just come to the row by itself gets no key yet', async t => {
+    for (const aim of [use, ({state, peer}, id) => native.aimTarget(state, peer, 'Site', id)]) {
+      const game = world(t, {slips: list => list.go('a')});
+      await aim(game, 'b');
+      assert.deepEqual(game.keys, aim === use ? [['b', true]] : []);
+      assert.equal(game.list.Steady, aim !== use, 'the key that is left to the caller counts');
+    }
+  });
+  await t.test('a key that the game ignores on a focus that stands is a fault', async t => {
+    const game = world(t, {before: list => { list.deaf = true; }});
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game ignored the key/);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a key that the game refuses without a reason is a fault', async t => {
+    const game = world(t, {before: list => { list.Steady = false; }});
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game refused the key with the focus on Site b/);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a target that goes just before the key is not taken, and nothing else is', async t => {
+    const game = world(t, {before: list => list.go('b')});
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game refused the key with the focus on Site a/);
+    assert.deepEqual(game.keys, [['b', true]]);
   });
 });
 
