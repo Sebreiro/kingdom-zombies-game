@@ -1567,3 +1567,21 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** wait for that job, which has no known end; stop it, which no session may do to another one; start, and repeat a row alone when only the load made it fail
 - **Chosen:** the third. Window rows need the screen and the input, and every session agreed to leave both free. `basic.pure` passed in 293.5 s in the same night, with that session open. A limit does not change because of the load, and both results of a repeated row stay on the evidence page
 - **Follow-up:** the daily video job of another session is due at about 13:06 and waits for our word, so no run may go on past that time without telling it
+
+## U-176: The walk with long texts follows the repairs of 09-22
+
+- **Step:** execute 09-23, task 2
+- **Kind:** test
+- **Question or problem:** Both rows `persistence.solo.surfaces` failed. Repairs of 09-22 changed how very long texts look, and nobody ran the walk after them. The signs on the step buttons of the settings end with an ellipsis (U-168), and so does the title of the list of targets (`740d33db`). The buttons of the in-run menu wrap, so its list scrolls and the last three buttons are not in the first picture
+- **Options:** for the two texts: make their boxes larger, or let the judge accept an ellipsis there. For the menu: smaller buttons, or a second picture after the focus went down
+- **Chosen:** the judge accepts an ellipsis on `Minus` and `Plus` of a settings row and on the title of the list of targets, and only on a long text of the inspection. A delivered text that is cut stays a fault in both places. The in-run menu has the second view `run-menu-end`. Each of its seven buttons is still judged in a picture. The game does not change
+- **Follow-up:** the catalog still says 38 views and names only the camp and the bags for the ellipsis. The table had 36 views and has 37 now. No test compares these sentences. They can follow with the next change of the catalog
+
+## U-177: The refused recall in the LAN row may take its picture twice
+
+- **Step:** execute 09-23, task 2
+- **Kind:** test
+- **Question or problem:** `campaign.lan.rally` failed once with "changed before its image" and passed in the next run on the same commit. The row holds the messages back, and then all of them come at once. In the draw of the picture a warrior had just come to the edge of the area in which a figure is asked for, 27 units from the camera, and his figure came one draw later. The notice that the picture is about was right in that draw
+- **Options:** leave it, because the second run passed; judge no figures in this picture; take the picture once more
+- **Chosen:** the third, once and only for this message. `campaign-solo.cjs` does the same for the pictures of a clip. The second picture has the same rule, and it fails when the notice has gone
+- **Follow-up:** none

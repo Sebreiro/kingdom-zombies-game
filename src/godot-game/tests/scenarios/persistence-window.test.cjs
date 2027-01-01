@@ -338,7 +338,7 @@ const wanted = {
   'Save/load': ['load-empty', 'load', 'load-foreign', 'load-damaged', 'question'],
   'Victory / defeat': ['victory', 'victory-inventory', 'defeat'],
   'LAN list': ['lan-empty', 'joining'],
-  'In-run menu': ['run-menu', 'leave', 'exit-failed'],
+  'In-run menu': ['run-menu', 'run-menu-end', 'leave', 'exit-failed'],
   'Target selector': ['targets'],
 };
 
@@ -381,6 +381,41 @@ test('each view of the walk has a way in and texts that both catalogs have', () 
         + ' is not observed');
     }
   }
+});
+
+// The label of a step button has no room in 48 px. Its sign stands first and stays in view (U-168).
+test('the step buttons of the settings may end a long text with an ellipsis, and nothing else there may', () => {
+  const long = '+ — Extended inspection label: +';
+  const cut = (name, changes = {}) => {
+    const draw = sample('setup');
+    Object.assign(control(draw, name), {text: long, clipped: true, shortened: true, ...changes});
+    return whole(draw, paths.setup);
+  };
+  for (const name of ['NightLength/Plus', 'NightLength/Minus', 'StartNight/Plus']) {
+    const button = paths.setupRows + name;
+    assert.equal(cut(button), null, name);
+    assert.equal(cut(button, {shortened: false}), button + ' is cut', name + ' without an ellipsis');
+    assert.equal(cut(button, {text: '+'}), button + ' is cut', name + ' with the delivered sign');
+  }
+  for (const name of [paths.setupRows + 'NightLength/Label', paths.setupRows + 'NightLength/Field',
+    paths.setupRows + 'NightLength/Lines/Range', paths.setupStart, paths.setupReset, 'Setup/Title']) {
+    assert.equal(cut(name), name + ' is cut');
+  }
+});
+
+// The list of targets is 320 px wide, and its title has one line (U-176). The rows are higher instead.
+test('the title of the list of targets may end a long text with an ellipsis, and its rows may not', () => {
+  const long = 'Choose what to use - Extended inspection label: Choose what to use';
+  const cut = (name, changes = {}) => {
+    const draw = sample('targets');
+    Object.assign(control(draw, name), {text: long, clipped: true, shortened: true, ...changes});
+    return whole(draw, 'TargetSelector');
+  };
+  const title = 'TargetSelector/Title', row = 'TargetSelector/Rows/0/Text';
+  assert.equal(cut(title), null);
+  assert.equal(cut(title, {shortened: false}), title + ' is cut');
+  assert.equal(cut(title, {text: 'Choose what to use'}), title + ' is cut', 'the delivered title');
+  assert.equal(cut(row), row + ' is cut');
 });
 
 test('only the panels of the camp and the bags may end a long text with an ellipsis, and no delivered text', () => {

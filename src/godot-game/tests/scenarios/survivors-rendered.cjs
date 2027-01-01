@@ -237,12 +237,15 @@ const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every
   return !!value && value.clipped === false && insideBand(edges(value), topRow);
 });
 
-// The panels of the camp and of the inventory and the HUD end a text that is too long with an ellipsis, as decision U-129
-// allows. Only the long texts of expanded.json may need it: each of them has these words, and a camp tab and the target
-// button show them in capitals. A delivered text that ends with an ellipsis, a text that is cut without one, and a text of
-// any other panel stay a fault.
+// The panels of the camp and of the inventory, the HUD, the step buttons of the run settings and the title of the list
+// of targets end a text that is too long with an ellipsis, as the decisions U-129, U-168 and U-176 allow. Only the long
+// texts of expanded.json may need it: each of them has these words, and a camp tab and the target button show them in
+// capitals. A delivered text that ends with an ellipsis, a text that is cut without one, and a text of any other place
+// stay a fault.
+const shortenedPlaces = [/^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//,
+  /^Setup\/Rows\/List\/[^/]+\/(?:Minus|Plus)$/, /^TargetSelector\/Title$/];
 const endsOnPurpose = entry => entry.shortened === true && /Extended inspection label/i.test(entry.text ?? '')
-  && /^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//.test(entry.path);
+  && shortenedPlaces.some(place => place.test(entry.path));
 
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
 // reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of

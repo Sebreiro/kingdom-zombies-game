@@ -248,8 +248,8 @@ The rows run in the order `persistence.solo`, `persistence.solo.expanded`, `pers
 ### 3. `persistence.solo.surfaces`
 
 - **Setup:** a copy of the game with the longer texts of `expanded.json`.
-- **Actions:** the walk opens each of the 38 views of the table, takes its picture and closes it. The table has all 14 surfaces of section 13.1 of the specification, by their names.
-- **Expected:** each view passes `whole`. Its texts are the ones that the game reads (`says`), and each named button is free. The game counts in 1280x720 and the menu stands at its place (`sameUnits`). Only the panels of the camp and the bags may end a long text with an ellipsis (U-129).
+- **Actions:** the walk opens each of the 37 views of the table, takes its picture and closes it. The table has all 14 surfaces of section 13.1 of the specification, by their names.
+- **Expected:** each view passes `whole`. Its texts are the ones that the game reads (`says`), and each named button is free. The game counts in 1280x720 and the menu stands at its place (`sameUnits`). Only the panels of the camp and the bags, the HUD, the step buttons of the settings and the title of the list of targets may end a long text with an ellipsis (U-129, U-168, U-176). The in-run menu has two views, because the long texts make its list scroll.
 
 ### 4. `persistence.solo.surfaces-large`
 

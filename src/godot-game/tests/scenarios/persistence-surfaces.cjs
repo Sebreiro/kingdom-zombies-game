@@ -225,9 +225,16 @@ const views = [
     ], close: back('leaves the map')},
   {surface: 'In-run menu', name: 'run-menu', layer: paths.runMenu, running: true, async open(state, peer) {
     await keyTo(state, peer, key.escape, page('Main'), 'Escape opens the in-run menu');
-  }, buttons: ['Resume', 'Save', 'Sound', 'Picture', 'Controls', 'Leave', 'Quit'], texts: [
+  }, buttons: ['Resume', 'Save', 'Sound', 'Picture'], texts: [
       'menu.run.title', 'menu.run.note', 'menu.run.resume', 'save.action', 'menu.run.sound', 'menu.run.picture',
-      'menu.run.controls', 'menu.run.leave', 'menu.run.quit', 'menu.keys.main'
+      'menu.keys.main'
+    ]},
+  // The long texts make the buttons two lines high, so the list scrolls. The focus brings the lower buttons into view.
+  {surface: 'In-run menu', name: 'run-menu-end', layer: paths.runMenu, running: true, async open(state, peer) {
+    await campaign.menuKeys(state, peer).to('Main', 'Quit');
+    await campaign.settled(peer, 3, 'the menu scrolls');
+  }, buttons: ['Controls', 'Leave', 'Quit'], texts: [
+      'menu.run.title', 'menu.run.note', 'menu.run.controls', 'menu.run.leave', 'menu.run.quit', 'menu.keys.main'
     ]},
   {surface: 'HUD', name: 'save-notice', layer: paths.notices, running: true, async open(state, peer) {
     await saved(peer, await saveByMenu(state, peer));
