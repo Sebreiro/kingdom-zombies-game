@@ -6,11 +6,13 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **Each of the 278 rows of the phase has a pass as its newest result. The full pass itself failed: it was 276 of 278.** It ran once. The red rows were `campaign.solo.rally` and `verification.runner`. Both causes lay in the tests, both are repaired (`4567a5c4`, `73d61a53`), and both rows have passed since.
 
-**Not all passes are on the last commit.** 45 rows passed on `a0aaea21`, also all 41 that the repairs made run again in a window. 127 rows have an older pass that **holds only by content**: by its paths the catalog names them for a later change, and this page gives the reason why the change cannot reach them. See "Is there a pass for each row?".
+**Not all passes are on the last commit.** After the repairs of the two checks 89 rows ran again and all passed: 27 without a window on `d690a233`, 60 with a window on `22d2e1cb` and two on `f27fb408`. The other 189 keep an older pass. For most of them it **holds only by content**: by its paths the catalog names them for a later change, and this page gives the reason why the change cannot reach them. See "Is there a pass for each row?".
 
 **The fault of the game that was found with the first red row is repaired too** (U-184 to U-187). See "The rows of the list of targets" and "The wheel". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). That look is clean on `f805504b`.
 
-**The game changed after `f805504b`.** A security check and a UI check found faults, and their repairs are in `e5597842`, `fbeb3275`, `44854b55` and `1486e377`. The fifth look of the same reader found one more, R10-08, which is repaired in `8aca2186`, with two smaller things in `2c13ef07` and `921b1f67`. The sixth look read these too and is clean on `d690a233`. **So 89 rows have to run again. Their passes above belong to the state before.** Two of them have passed since, on `f27fb408`, and 87 are still to run. See "Repairs after the two checks".
+**The game changed after `f805504b`.** A security check and a UI check found faults, and their repairs are in `e5597842`, `fbeb3275`, `44854b55` and `1486e377`. The fifth look of the same reader found one more, R10-08, which is repaired in `8aca2186`, with two smaller things in `2c13ef07` and `921b1f67`. The sixth look read these too and is clean on `d690a233`. So 89 rows ran again, and all of them passed. See "Repairs after the two checks".
+
+**The game changed once more after these runs.** The new pictures showed wrong text sizes, a wrong text colour and a label in the wrong place. The repairs are in `ac5a8940`, `b8a1d9ec` and `0af2d4f3`. **So 10 rows have to run again.** Two of them have passed since, and 8 are still to run: 3 without a window and 5 with one. Nobody has read these three commits yet. See "Repairs after the new pictures".
 
 **What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
@@ -300,6 +302,19 @@ A script read the reports and the catalog and asked for each of the 278 rows: wh
 | **Holds only by content**, from the full pass on `5e590908` | 59 | 11 of `survivors.headless`, `survivors.packaged`, 10 of `persistence.headless`, 9 of `gameplay-checks.rendered`, 10 of `lan-checks.rendered`, 18 of `survivors.inspection`. Reason: U-190 |
 
 22 files outside `.planning/` changed after the full pass, 10 of them after `db84866d`, and none after `f805504b`.
+
+**Since the repairs of the two checks.** The table above is the state on `a0aaea21`. Now the newest pass of 89 rows is a later one:
+
+| Newest pass | Rows | Which |
+| --- | --- | --- |
+| `98d9d7ed-f885-40ac-83e7-f0e3035e7d51` on `d690a233` | 1 | `basic.pure` |
+| `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233` | 24 | `basic.repository`, `basic.headless`, `survivors.packaged`, `campaign.headless.defeat`, `.victory`, `.lan.outcomes`, 11 of `persistence.headless`, 4 of `lan-checks.network`, `lan-checks.runner.tracer`, `asset-pipeline.layouts.camp`, `.map-warnings` |
+| `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb` | 7 | `persistence.solo` (4), `persistence.lan` (3) |
+| `71452a2d-31ec-4db0-ae65-c686d7d5129d` on `22d2e1cb` | 53 | `survivors.solo` (7), `survivors.lan` (3), `camp.solo` (10), `camp.lan` (4), `campaign.solo` (7), `campaign.lan` (3), `gameplay-checks.rendered` (9), `lan-checks.rendered` (10) |
+| `91936338-6e44-4e3e-b57f-74ee0756d6ae` on `f27fb408` | 2 | `lan-checks.adapters.discovery`, `.substitutions` |
+| `fb1aac13-86ff-45f5-915b-85621ac6ebe2` on `0af2d4f3` | 2 | `basic.strict-build`, `lan-checks.network.discovery-profile` |
+
+`basic.strict-build` and `lan-checks.network.discovery-profile` passed in `c85f0cf5` too, and only their newest pass counts here. The other 189 rows keep the pass of the table above, with the reasons under "Rows that run again after the two checks".
 
 **Why the 59 hold.** In the game only the list of targets changed (`TargetPanel` and its helper classes, and two constants in `ControlButton`).
 
@@ -597,6 +612,12 @@ After the follow-up, on `f27fb408` with a clean tree where a run is named:
 | `0c43a102-4752-44ec-b6cf-4eb189c40e6c` | `8c223941` | `basic.pure` | pass. It runs again, because the follow-up changed the game and its tests |
 | `aceb75a8-f505-4b19-b212-3bda2dd512f2` | `8c223941` | the other 26 rows without a window | **No result.** The orchestrator stopped it on purpose for the repair of R10-08. It gives no pass |
 | `91936338-6e44-4e3e-b57f-74ee0756d6ae` | `f27fb408` | `lan-checks.adapters.discovery`, `lan-checks.adapters.substitutions` | pass |
+| `98d9d7ed-f885-40ac-83e7-f0e3035e7d51` | `d690a233` | `basic.pure`, alone | pass. 16:54:28 to 17:00:49 UTC |
+| `c85f0cf5-6450-4186-a0f8-31a872568ce3` | `d690a233` | the other 26 rows without a window | pass, 26 of 26. 17:00:50 to 17:18:40 UTC |
+| `8b34df45-b6b4-4f7d-9505-69ef5fa41565` | `22d2e1cb` | `persistence.solo` (4), `persistence.lan` (3), in a window | pass, 7 of 7. 17:29:55 to 17:37:47 UTC |
+| `71452a2d-31ec-4db0-ae65-c686d7d5129d` | `22d2e1cb` | the other 53 rows with a window | pass, 53 of 53. 17:38:27 to 18:09:03 UTC |
+
+Between `d690a233` and `22d2e1cb` only `.planning/` changed. Each of these trees was clean and did not change during its run.
 
 #### Rows that run again after the two checks
 
@@ -629,9 +650,91 @@ These are 60 rows with a window, about 37 min, and 29 rows without, about 27 min
 
 By its paths the catalog names the first two lines too. Who does not want to rely on this starts the full pass.
 
+### Repairs after the new pictures
+
+An agent opened all 131 pictures of run `8b34df45` at full size. It found five things, all older than the repairs of the two checks. Each was compared with [09-UI-SPEC](09-UI-SPEC.md) first.
+
+| # | What the picture shows | What the contract says | Repair |
+| --- | --- | --- | --- |
+| F1 | "Back" and "Refresh" of the LAN list, 144 px wide, have 24 px | A button narrower than 200 px has 20 px | `0af2d4f3` (U-205) |
+| F2 | "Not saved: …" and "… lost connection" have the bar of a warning and the usual text colour | A warning has `#FFB39E` in text and bar | `ac5a8940` (U-206) |
+| F3 | Cancel of the joining page, Keep and "Delete save" have 20 px. They are 240 and 248 px wide | A button of 200 px and more has 24 px | `0af2d4f3` (U-205) |
+| F4 | The line about the chosen session stands 4 px right of and below the place of the refusal | Nothing. It stands on its own ground, and the 4 px are the edge of that ground | none (U-207) |
+| F5 | With long texts "Local profile" stands at the edge of the window, far from its list | The label and the list begin at the same place | `b8a1d9ec` (U-208) |
+
+**Every button and every notice was asked, not only these.** `LookRegression` is a new part of the native check in `lan-checks.network.discovery-profile`. It reads the real screens without a window:
+
+- each button of the main menu, the LAN list, the Load screen, the run settings and the joining page, against its width. The rows of the LAN list are left out, because their texts are labels of their own;
+- each button of each page of the in-run menu, which must have 20 px;
+- each kind of notice, its text and its bar;
+- the place of the profile label, with a short name and with one of 40 Chinese letters.
+
+It found one more fault: the buttons − and + of the run settings are 48 px wide and had 24 px. `0af2d4f3` repairs them too. The size now comes from the width in one place, `StartLook.Size`. A new screen that makes its button without it is found only when somebody adds the screen to the check.
+
+| Check | Run | Result |
+| --- | --- | --- |
+| The new check with the old game | `d5738d9a-ebb4-46ed-8e78-427dce7f796d` | **fail**, as it should: `SIZE_` for Refresh, Back, Keep, Delete, Cancel, − and +, `NOTICE_COLOUR_` for Lost, HostSilent, WorldStopped and SaveFailed, `PROFILE_LABEL_` |
+| The same with the repairs, before the commits | `05793c79-a5c9-4744-9454-f417a5d96b06` | pass |
+| `basic.strict-build`, `lan-checks.network.discovery-profile` on `0af2d4f3`, clean tree | `fb1aac13-86ff-45f5-915b-85621ac6ebe2` | pass, 2 of 2 |
+| 10 test classes: the touched screens and their neighbours | no report | pass, 186 of 186 |
+| All tests of the drivers and of the runner | no report | pass, 1,433 of 1,433 |
+
+Three builds before that were red by mistakes of their author: a line and a method that were too long, and a wrong name (`3f9e0187`, `39de24d2`, `01810660`). One start of the check on such a build was refused as blocked (`55a24dd6`). It gives no result.
+
+**Who looks at the new sizes.** No judge of a row with a window sees a size or a colour, because the record of a draw has neither. So somebody has to open the new pictures of the rows below.
+
+#### Rows that run again after the new pictures
+
+Written before they run. The rule is the one of U-189 and U-190.
+
+| Rows | Why | Window | Min |
+| --- | --- | --- | --- |
+| `basic.pure`, `basic.headless`, `basic.repository` | The game and its tests changed | no | 10 |
+| `basic.strict-build`, `lan-checks.network.discovery-profile` | The same, and the new check. **Both passed on `0af2d4f3`** | no | done |
+| `persistence.solo.screens` | Run settings, the question before a delete, "Not saved" | yes | 1 |
+| `persistence.solo.surfaces`, `.surfaces-large` | Every start screen with long texts, where a larger text needs more room, and the profile label | yes | 4 |
+| `persistence.lan.join` | LAN list and joining page | yes | 1 |
+| `persistence.lan.loss` | "… lost connection" | yes | 1 |
+
+These are 5 rows with a window, about 7 min, and 3 rows without, about 10 min. Each call needs a build of about 2 min more.
+
+**Why the others keep their pass.** By its paths the catalog names 182 rows for these three commits. The changes are the size of a text, the colour of a text and the place of one label. No record holds the first two, and the label moves only with a name or a text that is wider than its list.
+
+| Rows | Why the change does not reach them |
+| --- | --- |
+| `persistence.solo.play-on`, `persistence.lan.return` | Their notices ("Saving…", "Saved", "You are back…") are no warnings. Their start screens are those of the rows above |
+| `gameplay-checks.rendered` (9), `lan-checks.rendered` (10) | They pass the run settings and the LAN list. Each changed button has the same place and the same width as before with the delivered texts, so each click meets it. The scripts read texts, focus and places |
+| `lan-checks.rendered.profiles` among them | It has a profile with a long name. There the label above moves with the list. No script reads the place of this label |
+| `persistence.headless` (11) | They read the words of the notices, and the words are the same |
+| The rows with a window of `survivors`, `camp` and `campaign` (34), the rows without a window of `survivors`, `camp`, `campaign`, and `survivors.packaged` | They pass the run settings by text and key, and no warning is part of what they judge |
+| `gameplay-checks` and the other rows of `lan-checks` without a window | Tests by name of other classes, and games that open no changed screen or read none of its sizes |
+| `verification` (6) | The project file of the C# tests is among their inputs, and it changed in one line. The line leaves the new file `LookRegression.cs` out, as it does with the other native checks. So these tests are built from the same files as before |
+| `asset-pipeline.layouts.camp`, `.map-warnings` | They name the whole folder `style`. Of it they use the colours, and only `StartLook` changed |
+| The hub rows, `asset-pipeline.rendered.hub-navigation` and the other row of `asset-pipeline` | The hub uses none of the changed classes |
+
+### Views that the persistence rows do not show
+
+The repairs of the two checks also changed lines that no picture of `8b34df45` shows. An agent looked for them in the pictures of `71452a2d`, with `3966900e-04df-48ff-a9d4-bb668fafe88a` in `.local/runs/gameplay-checks` and the folder `631ff629` for the rows of `lan-checks`. It searched the records for the words and then opened the pictures named here at full size.
+
+| View | Picture | Seen |
+| --- | --- | --- |
+| "You now control…" over the camp window | `conflict-original-guest-1-2` (stash), `danger-cue-32` (people), `campaign-lan-camp-13` (stash with the victory card) | Right. One line in the lower band in the usual colour. It covers no button |
+| "You now control…" in the play | `life-transfer-22`, `population-guest-1-1`, `moving-join-scene-1` | Right, in its place of the play |
+| "Join cancelled…" | `cancelled-2` | Right, in the usual colour |
+| The host ends the session | `host-end-scene-2` | Right. The sentence is "The host ended the session.", in the usual colour |
+| "The run cannot start" | `capture-36` of `gameplay-checks` | Right. Title and reason have the error colour |
+| A join without an answer, seen with them | `timeout-13` | Right, in the error colour |
+| "Autosaved" | no picture | |
+| A failed search for LAN sessions | no picture | |
+| An error of a profile, and a setting that was not kept | no picture | |
+| "Not saved" below "Save game" in the in-run menu | no picture | |
+| "Dismiss" of the recovery line | no picture | |
+
+The last five stand under "Not proven".
+
 ## Open rows
 
-None is red. Each row has a pass as its newest result, so none needs an issue. 89 rows run again after the repairs of the two checks, see "Rows that run again after the two checks". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
+None is red. Each row has a pass as its newest result, so none needs an issue. 8 rows still run again after the last repairs, see "Rows that run again after the new pictures". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
 
 ### Found in passed runs
 
@@ -724,6 +827,8 @@ What the proof does not reach:
 - The late click and the late key on the list of targets are proven in the game without a window and in C# tests. No person tried them. The 500 ms are a reasoned value and not a measured one.
 - Four players in windows (phase 11), two real computers and real Wi-Fi (phase 10), Linux, mixed systems, a power cut.
 - How the sounds sound.
+- **No picture shows these five views since their repairs:** "Autosaved", a failed search for LAN sessions, an error of a profile and a setting that was not kept, "Not saved" below "Save game" in the in-run menu, and "Dismiss" of the recovery line. The native check reads the colour of the failed search and the text size of Dismiss. The colour of an error of a profile or setting is held by a static test of its line. C# tests hold that "Not saved" in the menu counts as an error, and its colour was only read in the code. No new view was made for them (U-209).
+- The text sizes, the colour of a warning and the place of the profile label after `0af2d4f3` are proven only by the native check, until somebody opens the new pictures.
 - The checks that only the pictures of 09-22 show were not seen again after the repairs of this plan. In the game those repairs changed only the list of targets.
 
 ## Judgements by an agent; the creator's review is open

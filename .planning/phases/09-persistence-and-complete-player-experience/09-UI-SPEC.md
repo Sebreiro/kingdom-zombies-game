@@ -135,7 +135,7 @@ Run look: the colours of `StylePalette`. Dominant is the panel `#191613`, second
 - the line in the main menu after the host was lost during a run
 - title and reason of the page "The run was not saved", and the line of a setting that was not kept
 
-Everything that somebody chose or that is no fault keeps the usual colour: "Join cancelled…", "The host closed the session.", "Choose a local profile", each end after a defeat, and the line about the last good save on the page of a failed exit. So do these (U-200, U-201):
+Everything that somebody chose or that is no fault keeps the usual colour: "Join cancelled…", "The host ended the session.", "Choose a local profile", each end after a defeat, and the line about the last good save on the page of a failed exit. So do these (U-200, U-201):
 
 - "Searching…", "No LAN sessions found…", the number of sessions, and "This session is no longer available…" above the list. The chosen session went away by itself, and nobody tried to join it. After a press of Join the same news is the reason of a failed join and has the error colour
 - the line that offers the last save after a run that did not end normally. It is an offer
@@ -588,7 +588,7 @@ Column of 640 px at x 320. Positions are absolute.
 | Element | x, y, width, height |
 | --- | --- |
 | Title, 32 px | 320, 24, 640, 48 |
-| "Local profile" and its list | 320, 80, 640, 24 and 320, 104, 640, 48 |
+| "Local profile" and its list | 320, 80, 640, 24 and 320, 104, 640, 48. When a long name widens the list, the label still begins at its left edge (U-208) |
 | "Display name" and its field | 320, 160, 640, 24 and 320, 184, 480, 48 |
 | New profile | 816, 184, 144, 48, text 20 px |
 | **New solo run** / New hosted run | 320, 264, 312, 48 / 648, 264, 312, 48 |

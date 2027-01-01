@@ -1859,3 +1859,61 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Chosen:** the second, the rule of U-189 and U-190. `lan-checks.adapters.discovery` and `lan-checks.adapters.substitutions` are tests by name of `FoundationBrowser`, which changed. So the list has 89 rows: 60 with a window and 29 without
   - The screens that changed are judged only by rows that are on the list already. The content identity is made at every start, but from the same bytes it is the same value, and a test holds it
 - **Follow-up:** both new rows passed on `f27fb408`, so the 87 rows of the first list are still to run. `basic.pure` passed on `8c223941` and runs again
+
+## U-205: The text size of a button comes from its width, in one place
+
+- **Step:** execute 09-23, repairs after the new pictures
+- **Kind:** design
+- **Question or problem:** the review found a wrong size on one button, and then the pictures showed it on five more. Each screen wrote its own number
+- **Options:** repair the five; one rule in the code and a check over all buttons
+- **Chosen:** the second. `StartLook.Size` takes the width of the place and gives 24 px from 200 px on and 20 px below. The native check asks every button of the five start screens and of every page of the in-run menu
+  - It found the buttons − and + of the run settings too. They are 48 px wide and had 24 px. Now they have 20 px
+  - Cancel, Keep and "Delete save" are wider than 200 px and became larger. A longer text makes each of them wider, so nothing is cut
+  - The rows of the LAN list are buttons without a text of their own, so the check leaves them out
+- **Follow-up:** a new start screen has to be added to the check by hand
+
+## U-206: A warning has its colour in the text too
+
+- **Step:** execute 09-23, repairs after the new pictures
+- **Kind:** design
+- **Question or problem:** "Not saved" and "lost connection" had the bar of a warning and the usual text colour. The contract asks for both
+- **Options:** colour the text; change the contract
+- **Chosen:** colour the text, with the same method as the lines of the start screens. It holds for all four kinds of warning: a lost player, a silent host, a stopped world and a failed save. The check asks each kind
+- **Follow-up:** none
+
+## U-207: The line about a chosen session keeps its place
+
+- **Step:** execute 09-23, repairs after the new pictures
+- **Kind:** design
+- **Question or problem:** it stands 4 px right of and below the place where a refusal stands
+- **Options:** move it; leave it
+- **Chosen:** leave it. The contract does not speak about this place. The line stands on its own ground since phase 3, and the 4 px are the edge of that ground. Without them the letters would touch it
+- **Follow-up:** none
+
+## U-208: The label "Local profile" begins where its list begins
+
+- **Step:** execute 09-23, repairs after the new pictures
+- **Kind:** design
+- **Question or problem:** a long name makes the list wider on both sides (U-126). With the delivered texts the label stayed at 320 px. With long texts it stood at the edge of the window
+- **Options:** keep the label at 320 px; let it follow the list
+- **Chosen:** let it follow. The contract gives both the same left edge. So the label also moves when only the name is long
+- **Follow-up:** none
+
+## U-209: Five views have no picture, and no new view is made for them
+
+- **Step:** execute 09-23, repairs after the new pictures
+- **Kind:** test
+- **Question or problem:** the repairs of the two checks changed lines that no picture shows: "Autosaved", a failed search, an error of a profile or a setting, "Not saved" below "Save game", "Dismiss" of the recovery line
+- **Options:** add views to the rows with a window; write them down as not proven
+- **Chosen:** write them down. Each view needs its own fault in a running game, and a longer row. The coordinator asked for no new view. Five other views that were missing were found in the pictures of the other rows and are right
+- **Follow-up:** the creator sees these views when he plays
+
+## U-210: Ten rows run again after these repairs
+
+- **Step:** execute 09-23, repairs after the new pictures
+- **Kind:** test
+- **Question or problem:** the catalog names 182 rows by paths for three small changes of the look
+- **Options:** all of them; the rows that show a changed screen
+- **Chosen:** the second, the rule of U-189 and U-190: the four of `basic`, the native check, and the five rows with a window whose pictures show each changed place. `basic.strict-build` and the native check passed already on `0af2d4f3`. The reasons for the others stand on the evidence page
+  - The six rows of `verification` are named because the project file of the C# tests changed. It leaves one new file out that it never built, so the tests are the same
+- **Follow-up:** somebody opens the pictures of the five rows
