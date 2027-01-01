@@ -6,10 +6,10 @@ current_phase: 9
 current_phase_name: Persistence and complete player experience
 current_plan: 26
 status: verifying
-stopped_at: Phase 9 planned, 26 plans
+stopped_at: Phase 9 executed and verified, human checks deferred
 last_updated: "2027-01-01T19:09:43.882Z"
-last_activity: 2026-12-29
-last_activity_desc: Phase 9 execution started
+last_activity: 2027-01-01
+last_activity_desc: Phase 9 verified, seven human checks open
 state_head: 721f7642d359eb3ecba298ac004bd23a2064efa1
 progress:
   total_phases: 12
@@ -36,8 +36,8 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 Phase: 9 (Persistence and complete player experience) — EXECUTING
 Current Plan: 26
 Total Plans in Phase: 26
-Status: Phase complete — ready for verification
-Last activity: 2026-12-29 — Phase 9 execution started
+Status: Verified without a gap, seven human checks open (`/gsd-verify-work 9`)
+Last activity: 2027-01-01 — Phase 9 verified, seven human checks open
 
 Progress: [███████░░░] 67%
 
@@ -456,12 +456,13 @@ The [rule for unattended runs](../docs/workflow/unattended-decisions.md#what-the
 | Phase | Status | Open items | Deferred At | Resume with |
 | --- | --- | --- | --- | --- |
 | 8 | closed 2026-12-27 | None. The creator accepted the checks for a person as a whole, and `verification.rules` has a result from pull request #44. See "Decision of the creator, 2026-12-27: Phase 8 is finished" in [08-DECISIONS](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md) | 2026-12-26 | - |
+| 9 | verification_deferred_human | Seven checks for a person, see [09-UAT](phases/09-persistence-and-complete-player-experience/09-UAT.md): warnings with the silent portal, how the screens feel, P1 to P4 of the hub navigation, five views without a picture. No gap was found. See U-212 in [09-DECISIONS](phases/09-persistence-and-complete-player-experience/09-DECISIONS.md) | 2027-01-01 | `/gsd-verify-work 9` |
 
 ## Session Continuity
 
-Last session: 2026-12-28T23:39:20.822Z
-Stopped at: Phase 9 UI-SPEC approved
-Resume file: .planning/phases/09-persistence-and-complete-player-experience/09-UI-SPEC.md
+Last session: 2027-01-01T19:26:25.114Z
+Stopped at: Phase 9 executed and verified, human checks deferred
+Resume file: .planning/phases/09-persistence-and-complete-player-experience/09-UAT.md
 
 Phase 8 is merged into `dev` as `69fa4d95` ([PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37)) and closed. Its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).
 

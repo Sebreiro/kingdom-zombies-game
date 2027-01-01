@@ -1926,3 +1926,13 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** put the file into `#if DEBUG`; leave it out like the five files of its kind
 - **Chosen:** leave it out in `KingdomZombies.csproj`, and name it in the list `_leftOut` of `CampaignFixtureTests` (`fc3b7962`). The list grew by the new file, and no check became weaker. `ExportRelease` builds with 0 warnings and 0 errors, and the 55 tests of the class pass
 - **Follow-up:** `basic.pure` and `survivors.packaged` run again
+
+## U-212: The phase waits for the checks of a person
+
+- **Step:** execute-phase 9, verification of the goal
+- **Kind:** verification
+- **Question or problem:** the verification is `human_needed`. It found no gap: 5 of 5 criteria of the roadmap, 29 of 29 requirements with evidence. Seven checks need a person
+- **Options:** wait for the creator; defer the checks and go on to the end of the phase
+- **Chosen:** `verification_deferred_human`. The checks stand in [09-UAT](09-UAT.md), and the phase is not complete. The pull request stays a draft. `/gsd-verify-work 9` goes on. It affects phase 10, which brings the second computer, real Wi-Fi and listening, and the release
+  - The verifier also named outdated sentences in four pages. They are corrected. `09-23-SUMMARY.md` still says 127 rows by content. That was true when the plan ended, and the report of the verifier is bound to that file, so it stays
+- **Follow-up:** the creator runs `/gsd-verify-work 9`. Until then the pull request stays a draft

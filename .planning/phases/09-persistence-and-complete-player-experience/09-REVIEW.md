@@ -6416,7 +6416,7 @@ Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is r
 
 | Point | What is known | Who |
 | --- | --- | --- |
-| Rows that run again | The full pass `65a68009` on `5e590908` passed 276 of 278 rows. After its repairs 116 rows ran again, and each of them has passed, also `basic.pure` and the 41 rows with a window. 127 rows have an older pass that holds only by content (U-189, U-190). Each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | Closed |
+| Rows that run again | The full pass `65a68009` on `5e590908` passed 276 of 278 rows. After its repairs 116 rows ran again, and each of them has passed, also `basic.pure` and the 41 rows with a window. 127 rows had an older pass that held only by content then (U-189, U-190). The newer state is in "Is there a pass for each row?". Each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | Closed |
 | Older runs | Answered by the full pass. It ran all 278 rows on one commit, also `basic.headless`, `survivors.packaged` and the 53 content rows | Closed |
 | The tree of the older headless runs | Answered by the full pass, whose tree was clean. The runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` on `1be4e00b` had a tree that was not clean, and the full pass ran each of their rows again | Closed |
 | Second look at the pictures | 17 of the 347 pictures were compared with their rows by an agent that wrote none of them, and all 17 rows are right. See "Second look at the pictures". The other 330 have only the look of their author | The creator may look at more |

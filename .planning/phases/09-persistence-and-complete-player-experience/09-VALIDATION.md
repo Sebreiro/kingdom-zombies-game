@@ -53,7 +53,7 @@ Every command that builds, tests or runs the game needs `KZ_GODOT=<path of the G
 - **During a run** nobody changes a file of the tree. The runner compares the tree before and after and refuses the run.
 - **Max feedback latency:** about 90 s, strict build and one test class.
 
-`basic.pure` used 257 of 360 s before the phase. Phase 9 may add about 30 s. In its last run it used 281.5 s. The limit stays. Tests share one saved run where they can.
+`basic.pure` used 257 of 360 s before the phase. Phase 9 may add about 30 s. In its last run it used 310.2 s. The limit stays. Tests share one saved run where they can.
 
 ---
 

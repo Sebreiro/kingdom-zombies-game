@@ -712,7 +712,7 @@ These are 5 rows with a window, about 7 min, and 3 rows without, about 10 min. E
 | `gameplay-checks` and the other rows of `lan-checks` without a window | Tests by name of other classes, and games that open no changed screen or read none of its sizes |
 | `verification` (6) | The project file of the C# tests is among their inputs, and it changed in one line. The line leaves the new file `LookRegression.cs` out, as it does with the other native checks. So these tests are built from the same files as before |
 | `asset-pipeline.layouts.camp`, `.map-warnings` | They name the whole folder `style`. Of it they use the colours, and only `StartLook` changed |
-| The hub rows, `asset-pipeline.rendered.hub-navigation` and the other row of `asset-pipeline` | The hub uses none of the changed classes |
+| The hub rows, `asset-pipeline.rendered.hub-navigation` and the other row of `asset-pipeline` | The hub uses one changed class, `SoundBuses` in `FightStage.cs`, and only the parts of it that did not change |
 
 #### Results of these rows
 
@@ -752,7 +752,7 @@ The last five stand under "Not proven".
 
 ## Open rows
 
-None is red. Each row has a pass as its newest result, so none needs an issue. 8 rows still run again after the last repairs, see "Rows that run again after the new pictures". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
+None is red. Each row has a pass as its newest result, so none needs an issue. The rows that the last repairs made run again have passed, see "Results of these rows". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
 
 ### Found in passed runs
 
@@ -801,7 +801,7 @@ The criteria R1 to R27 stand in [09-SPEC](09-SPEC.md). All test classes ran in `
 | UX-03 | R19 | `LateJoinTests` 18, `MapViewTests` 36 | `persistence.headless.lan.join`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.lan.return`: `8b34df45-b6b4-4f7d-9505-69ef5fa41565` on `22d2e1cb`. `survivors.lan.succession`: `71452a2d-31ec-4db0-ae65-c686d7d5129d` on `22d2e1cb` |
 | UX-04 | R23 | `ControlBindingsTests` 12, `ControlSettingsTests` 8, `ControlsPageModelTests` 6, `ProfileSettingsTests` 19 | `persistence.headless.list`: `c85f0cf5-6450-4186-a0f8-31a872568ce3` on `d690a233`. `persistence.solo.screens`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
 | UX-05 | R22 | `LongTextPlanTests` 8, `NoticeFrameTests` 25 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
-| UX-06 | R25 | `WarningTests` 5, `NoticeLedgerTests` 29 | `persistence.lan.loss`: `69f212b5-54b4-48a7-9652-66e758795c3a` on `a0aaea21`. 9 hub rows of the sounds: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
+| UX-06 | R25 | `WarningTests` 5, `NoticeLedgerTests` 29 | `persistence.lan.loss`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4`. 9 hub rows of the sounds: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
 | UX-07 | R24 | `PlayerTextTests` 27, `PersistenceCopyTests` 8, `CampCopyTests` 11, `InventoryTextsTests` 15 | `persistence.solo.surfaces`, `persistence.solo.surfaces-large`: `ad73ebe0-7f9e-4036-a93e-895468ad7489` on `ce14a4a4` |
 | ASSET-04 | R26 | none, the driver has its own tests | the 29 hub rows of the phase: `65a68009-7cc2-4022-918f-e16eb0d66c1b` on `5e590908` |
 
