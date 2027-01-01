@@ -764,7 +764,7 @@ public sealed class CampaignFixtureTests
     }
 
     /// <summary>
-    /// The project leaves five files out of a release build. No other code of such a build names them, or it does
+    /// The project leaves six files out of a release build. No other code of such a build names them, or it does
     /// not compile.
     /// </summary>
     [Fact]
@@ -790,7 +790,7 @@ public sealed class CampaignFixtureTests
 
     /// <summary>The files that the project leaves out of a release build.</summary>
     private static readonly string[] _leftOut = ["FoundationAutomation", "FoundationNativeRegression",
-        "ConnectionRegression", "JoinRegression", "ScreenRegression"];
+        "ConnectionRegression", "JoinRegression", "LookRegression", "ScreenRegression"];
 
     /// <summary>Everything that a release build must not contain. A new test-only name joins this list.</summary>
     private static readonly string[] _testOnly =
