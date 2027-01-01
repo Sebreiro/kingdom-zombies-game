@@ -189,7 +189,7 @@ An agent opened the pictures named here. No person has looked at them. Where it 
 | `8c4d78d9` join | 9, sheets | The reasons of a refused session, a run name of 40 letters on two lines, a label with Latin, Cyrillic and Chinese letters |
 | `bff7cd43` return | 6, sheets | "You are back as Survivor 3", and the two takeovers after a death |
 | `42269ac0` loss | 5, sheets | The red clock at dusk, "Guest 2 lost connection" on both screens, the main menu of the guest with its reason |
-| `864f9c32` data | 49, sheets | Each chosen state has its name in the head line. Long lists reach their last line in both ways |
+| `864f9c32` data | 19 of 49, sheets. Most others repeat the open and the reset page | Each chosen state has its name in the head line. Long lists reach their last line in both ways |
 | `4c20059a` audio | 22 of all, sheets | Play, stop, mute, day and night, the number field of a rule, the map states, long names, an unknown sound with no results |
 | `4e0615ce` night | 10, sheets | Both players in one place and apart, the map with both, dusk with "!", the night with zombies and the guard on the tower |
 | `a3b1f06b` rally | 9, sheets, the notice enlarged | The squad ready, out, refused, on its way back, out again, and the refused recall |
