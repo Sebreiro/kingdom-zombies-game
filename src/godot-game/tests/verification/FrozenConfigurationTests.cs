@@ -79,7 +79,7 @@ public sealed class FrozenConfigurationTests
                 actorId: "actor", secret: "frozen", read: (path, _) => files[key: path]);
         changed.Definitions.MaximumHealth.ShouldBe(expected: 50);
         changed.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeFalse();
-        error.ShouldNotBeNull(customMessage: "the rows alone do not fit the lower limits");
+        error.ShouldBe(expected: "RUN_SNAPSHOT_SURVIVOR", customMessage: "the rows alone do not fit");
     }
 
     /// <summary>
