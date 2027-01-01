@@ -2,10 +2,10 @@
 phase: "09"
 slug: "persistence-and-complete-player-experience"
 status: draft
-threats_open: 1
+threats_open: 0
 threats_open_blocking: 0
 threats_total: 126
-threats_closed: 125
+threats_closed: 126
 asvs_level: 1
 block_on: high
 register_authored_at_plan_time: true
@@ -17,7 +17,7 @@ created: "2027-01-01"
 
 # Phase 09 - Security
 
-**Result: nothing blocks. 125 of 126 threats are closed and 1 is open.** The open one is T-09-114, medium: the comparison of the pull request texts before they are sent. The orchestrator does it with the pull request.
+**Result: nothing blocks. All 126 threats are closed.** The last one was T-09-114, medium: the comparison of the pull request texts before they are sent. The orchestrator did it on 2027-01-01, see its row in the evidence table.
 
 The audit itself found 122 closed and 4 open. T-09-46, T-09-110 and T-09-115 were closed after it, see "Repairs after this audit". That part was written by the agent that made the repairs, and no auditor has looked at it again. The rest of this page describes the state of the audit, except for the status of these three threats.
 
@@ -27,11 +27,9 @@ The audit compared the threat models of all 26 plans with the code of commit `f8
 
 ## Open threats
 
-| Threat | Severity | Blocks | Place | What is missing | Smallest repair |
-| --- | --- | --- | --- | --- | --- |
-| T-09-114 | medium | no | Task 6 of plan 23 | No record of the comparison of the pull request texts | Search the texts for drive paths, computer name and account name before they are sent, and record it |
+None. T-09-114 was the last one.
 
-The search of the drafts is done: in plan 23 the drafts of the pull request and of the comments were searched for drive paths, the computer name and the account name, and nothing was found. The threat closes when the orchestrator has searched the final text again and sent it.
+In plan 23 the drafts were searched, and on 2027-01-01 the final texts, before the first was sent. Nothing was found.
 
 ## Repairs after this audit
 
@@ -173,7 +171,7 @@ NS-06 was checked. `scale-pilot.json` holds seven full paths, and `packs/guards.
 | T-09-111 | 09-23 | Repudiation | Evidence with a number, a picture or a verdict that no run gave | high | mitigate | Fixed lines on the page; the checks of Tasks 2 to 5 compare them with the reports and their commits | closed |
 | T-09-112 | 09-23 | Spoofing | A check of the creator or a merge done in the name of a person | high | mitigate | Both manual checks stay `open, for the creator`, checked by a command; no agent merges | closed |
 | T-09-113 | 09-23 | Tampering | A limit, an expected value or the selection changed to get green | high | mitigate | A fresh agent reads each change; the full pass uses `--phase-end`, which selects by itself; the omitted rows are on the page | closed |
-| T-09-114 | 09-23 | Information disclosure | Paths, computer names or player names of this computer in the pull request or in a comment | medium | mitigate | Texts are drafted locally and compared before they are sent; the names in pictures come from the rows | open, non-blocking |
+| T-09-114 | 09-23 | Information disclosure | Paths, computer names or player names of this computer in the pull request or in a comment | medium | mitigate | Texts are drafted locally and compared before they are sent; the names in pictures come from the rows | closed |
 | T-09-115 | 09-23 | Denial of service | The run fills the disk or disturbs another session | medium | mitigate | 35 GB before the start, a yes of each session, no foreign process or lock is touched | closed after the audit |
 | T-09-116 | 09-24 | Tampering | Notice row and name label | low | mitigate | The name is plain text in a label without markup, at most 256 characters on the wire, and goes through the display rule of the roster | closed |
 | T-09-117 | 09-24 | Denial of service | `FoundationHostAdmission.Announce` | low | mitigate | A guest that joins and leaves again and again makes one short message per change for at most three others. The ledger shows three at most and keeps none after its time | closed |
@@ -306,7 +304,7 @@ Short forms of the folders: `C/` is `src/godot-game/core/`, `F/` is `src/godot-g
 | T-09-111 | `09-RENDERED-EVIDENCE.md`, one fixed line for each of the 8 passes, and "Proof for each requirement" | This audit compared the 8 lines with their reports: each commit agrees, each tree was clean, and the newest result of all 278 rows is a pass | closed |
 | T-09-112 | `09-VALIDATION.md`, "Manual-Only Verifications": both rows say `open, for the creator`, and the approval is pending | The commit is not part of `origin/dev` as this PC knows it | closed |
 | T-09-113 | Report of run `65a68009`: mode `phase-end`, phase 9, clean tree, 118 omitted rows, as on the page | Later changes were read in round 10 of `09-REVIEW.md`. The limit of `basic.pure` stays (U-188). 127 rows count by content (U-189, U-190), and the page says so | closed |
-| T-09-114 | **Gap.** Task 6 of plan 23 is not done. No record says that the texts of the pull request were compared before they were sent | None yet | open, non-blocking |
+| T-09-114 | On 2027-01-01 the orchestrator searched the text of pull request 61, the comments for the issues 39, 46, 47, 51 and 53 and the text of one new issue before the first was sent. It looked for drive paths, user folders, the names of the account and of the computer, e-mail addresses and IP addresses. Nothing was found. A later change of these texts needs the same search | Closed by hand, no code | closed |
 | T-09-115 | **Gap.** The yes of the sessions is in U-175. The free space before the start of plan 23 is on no page. `09-REVIEW.md:52` has only the number of plan 22 | All runs ended, and no report names a full disk | closed after the audit |
 | T-09-116 | `F/network/ProtocolNotice.cs:47`, `:64`; `F/notices/SessionNotices.cs:36`; `F/world/FoundationPresentation.cs:96` | `V/SessionNoticeTests.cs:308` | closed |
 | T-09-117 | `F/session/FoundationHostAdmission.cs:149-175`; `F/notices/NoticeLedger.cs:104`, `:129` | `V/NoticeLedgerTests.cs:42` | closed |
@@ -400,12 +398,13 @@ No summary of the phase has a part "Threat Flags", so this list comes from the c
 | --- | --- | --- | --- | --- |
 | 2027-01-01 | 126 | 122 | 4, of these 0 blocking | gsd-security-auditor, a fresh agent |
 | 2027-01-01, after the repairs | 126 | 125 | 1, of these 0 blocking | The agent of the repairs. No new audit |
+| 2027-01-01, before the pull request text was sent | 126 | 126 | 0 | The orchestrator. No new audit |
 
 ## Sign-Off
 
 - [x] All threats have a disposition (mitigate / accept / transfer)
 - [x] Accepted risks documented in Accepted Risks Log
-- [ ] `threats_open: 0` confirmed (1 is open, T-09-114)
+- [x] `threats_open: 0` confirmed
 - [ ] `status: verified` set in frontmatter
 
 **Approval:** pending. Nothing blocks. Look again when the pull request text is sent.
