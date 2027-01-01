@@ -2,16 +2,16 @@
 phase: 09-persistence-and-complete-player-experience
 status: clean
 depth: deep
-revision: 677a23ba22ff14ccd5f68ed3661712f6a6b73aff
+revision: e11b9d9fc641c9d347d262dddaa9c1aa45e94a26
 base_revision: eedd6bc716171697a91dbb4d6bccc044840394bf
 reviewer: fresh gsd-code-reviewer agents, one per lane
-rounds: 9
-files_reviewed: 786
+rounds: 10
+files_reviewed: 791
 ---
 
 # Phase 9: code review
 
-The review is done. Agents read the code of the phase in nine rounds, and none of them had written a part of it. The last reading was of commit `677a23ba` and has no finding. 786 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
+The review is done. Agents read the code of the phase in ten rounds, and none of them had written a part of it. The last reading was of commit `e11b9d9f` and has no finding. 791 changed files are in scope. The review of the creator is open, and the runs with a window are in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md). "Verdict" at the end names the open points.
 
 This page has the checks that ran before the review, the open points of all plans, the changed older tests, the brief for the reviewers, all rounds with their answers, the pictures and the two kept saves. The parts before "Rounds" show the state before round 1, when 721 files were in scope. Only "Changed tests" grew with the rounds.
 
@@ -5288,6 +5288,8 @@ Both changed files were read whole or, for `saves.md`, whole in round 7 and the 
 
 The first runs with a window (plan 23) led to two repairs of the test drivers, `f08c5f36` and `8143d6f8` (U-176, U-177). 1 fresh agent read them, commit `a9684352` against `e1f75d0b`, 6 files. It ran no build, no test and no game. Result: 0 P0, 0 P1, 0 P2 and 3 P3. All three are repaired in `c9f8dd67` (U-178). The same agent, which wrote none of it, read this commit too and has no finding. Then it read `677a23ba`, the repair of the typing helper (U-180), and has no finding there either.
 
+The folder `dry21`, which the texts of rounds 3 and 9 name, was deleted on 2027-01-01 to free space. Its dry runs cannot be opened any more.
+
 ### Round 9, lane R9
 
 - Commit read: `a9684352`. Change: `git diff e1f75d0b..a9684352 -- src docs specs` (6 files, only test drivers and their tests).
@@ -5403,6 +5405,286 @@ All letters fit into one UTF-16 unit, so the driver sends them whole.
 **Suggestion, no finding:** the test has no field that still shows more than the typed text, for example when Ctrl+A did not work, or an old "5" before the empty text. The code is right there, because it compares the whole text. But a later change to `includes` would stay green. One more case with an old text in the first draw closes this.
 
 **Words.** The comment of `write` and U-180 say what the code does. I did not check the sentence of U-180 that no delivered item name is too long for its tile, because it is not part of this change.
+
+### Round 10
+
+The full pass of plan 23 had two red rows. Their repairs are `4567a5c4` and `73d61a53` (U-181, U-182). The first one led to a fault of the game: a click on the list of targets could choose the neighbour of the row that was meant. It is repaired in `521d83d3`, and the scripts follow in `72abf3e9` (U-184). 1 fresh agent read all of it, commit `13a2bf94` against `677a23ba`. It wrote none of it, and it ran no build, no test and no game. Result: 0 P0, 0 P1, 1 P2 and 3 P3. Then it read the repairs, and the repairs of the repairs:
+
+| Look | Commit | Change since | Result |
+| --- | --- | --- | --- |
+| First | `13a2bf94` | `677a23ba` | 1 P2, 3 P3 |
+| Second | `09c68eee` | `13a2bf94` | 1 P2, 2 P3 |
+| Third | `db84866d` | `09c68eee` | no finding |
+| Last | `e11b9d9f` | `db84866d` | no finding |
+
+The whole change from `677a23ba` to `e11b9d9f` has 18 files outside of `.planning/`. Five of them were not among the 786 files before.
+
+#### Answers of round 10
+
+| ID | Lane | Own number | Severity | Finding | Answer |
+| --- | --- | --- | --- | --- | --- |
+| 10-01 | R10 | R10-01 | P2 | When the focused target goes, the focus passes to another row, and a key that is on its way down sends the squad | Repaired in `50493443` (U-185): no key chooses for 500 ms after that. **Red before:** 10 of the 17 cases of `TargetFocusTests` without the wait |
+| 10-02 | R10 | R10-02 | P3 | An ignored click on a still row passes when any row moves in the next 12 seconds | Repaired in `cd32f151`: only the draws up to the second one after the click count, and they must show the move. **Red before:** five new cases with the old `takeTarget` |
+| 10-03 | R10 | R10-03 | P3 | No tracked proof fails when the panel stops asking for the 500 ms | Repaired in `50493443` and `cd32f151`. The panel and the tests call the same `TargetChoice.Point`, and `camp.headless.walls` tries a late click and a late key in the real game. **Red before:** this step refused two changed builds |
+| 10-04 | R10 | R10-04 | P3 | The evidence page names too few rows that click the list | Repaired in `09c68eee` |
+| 10-05 | R10 | R10-05 | P2 | An arrow on its way down meets a changed list, and the next key sends the squad at once | Repaired in `c38d61c2` (U-186): each move of the focus makes the keys wait until 500 ms after the last change of the targets. **Red before:** six cases of `TargetFocusTests`. The fault came from an instruction of the orchestrator, that a move by the player ends the wait at once. The reader had proposed the same. The instruction is withdrawn |
+| 10-06 | R10 | R10-06 | P3 | `clickMissed` still excuses two refusals that are faults | Repaired in `f02afa29`: it compares only what stands at the clicked point, and judges once. **Red before:** three new cases |
+| 10-07 | R10 | R10-07 | P3 | The new file `TargetPictures.cs` makes the catalog ask for three more rows, and the evidence page does not say so | Repaired in `c38d61c2`, where the helper moved into `TargetSightTests.cs`, and in `db84866d`, where the page says it |
+
+`e11b9d9f` answers no finding. It repairs the red row `basic.pure` of the run `57b2db3a`: four reasons of test cases were too long for the test listing. See [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md).
+
+The suggestions:
+
+- First look, 1, 3 and 4: not done. A sound for a refused press would be new. The reader calls the two points about the wheel older than this change, and they need a list with more than five or six targets. He did not check the wheel in the engine.
+- First look, 2, which is also number 2 of the third look: not done, see below.
+- Second look, 1 and 2: done, in `f02afa29` and `db84866d`.
+- Third look, 1 to 3: not done. They concern only the tests. They can only make a right game red, in very rare timing, and never a wrong game green. When a row with a rally fails with "the row of Rally ... is taken", look at number 3 first.
+
+#### Full text of round 10
+
+The text of the reviewer is unchanged. Only the headings stand lower.
+
+### Round 10, lane R10
+
+- Commit read: `13a2bf94b9cf631435c8b3e1b749181a162d19d0`, change against `677a23ba`. The folder W had no changed file at the end of the review.
+- Result: P0 0, P1 0, P2 1, P3 3.
+- No build, test or game was started. I asked the catalog for its selection with a read-only script that wrote nothing.
+- Short paths: `C/` is `src/godot-game/game/foundation/campaign/`, `S/` is `src/godot-game/tests/scenarios/`, `V/` is `src/godot-game/tests/verification/`.
+
+#### Findings
+
+##### R10-01, P2: With the keys the same fault is still there: a row goes, the focus falls on "Send squad", and the key sends the squad
+
+- **Place:** `C/TargetChoice.cs:259-274` (`Follow`), `C/surfaces/TargetPanel.cs:169-170` and `131-146` (`Do`, `Choose`), `09-UI-SPEC.md:1080` ("Keys do not wait") and `1082`.
+- **Condition:** The list shows "Send squad" and below it "People and items nearby (1)". The player presses Down, so the people have the focus. The person walks out of reach just before the player presses E, Enter or Space.
+- **What happens, step by step:**
+  1. The new rows are only the rally. `Follow` does not find the old target behind the old focus. It then goes back and takes the rally (case "a b c", focus 2, "a b" gives "b" in `V/TargetChoiceTests.cs:281-286`).
+  2. The key goes to `TargetKey.Choose`, then `Choose`, then `TargetChoice.Take`. The newest state still has the rally, so `send` runs.
+  3. `RallyPanel.Press` asks `RallyPrompt.Press`. The offer itself did not change, so its wait of one second does not run. The command goes to the host.
+- **Consequence:** The player pays 25 money for a squad that he did not want. The same happens when the focus is on a tower, nobody stands nearby, and the player walks out of reach of the tower. In other orders a wrong panel opens.
+- **Rule:** This is the fault of U-183. U-184 repairs it for the mouse with the reason "a hand that is on its way down cannot answer to that". This is just as true for a finger on a key. The evidence page says "Keys are safe, because the focus stays on its target". That is true only while the focused target itself stays. So "Keys do not wait" was decided on a wrong fact.
+- **Confirmed** in code, whole path. The code follows the written contract. The fault is in the contract and in the reason for it. It is as rare as the mouse case: the key must come within a short moment after the row went.
+- **Smallest repair:** When the focused target goes, remember the time. For 500 ms after that, `Choose` by a key or by a bound mouse button does nothing. Up, Down and Escape work at once. Up or Down ends the wait, because the player then chose the row himself. Do not start the wait when only another row goes. Change line 1080 of the UI contract and the sentence on the evidence page. One test: rows "rally nearby", focus 1, then "rally", press at once sends nothing, press after 500 ms sends one.
+- The drivers without a window press Enter after they have read that the focus is on their row. A row can go between the two, as today. With the repair this gives a red row with `TARGET_NOT_TAKEN` and no wrong target.
+
+##### R10-02, P3: An ignored click on a still row passes when any row moves within the next 12 seconds
+
+- **Place:** `S/survivors-rendered.cjs:427-432` (`rowLeft`), `436-438` (`clickRefused`), `445-463` (`takeTarget`).
+- **Condition A:** The game has a fault and ignores a click on a row that stands still. `Refused` does not change. `takeTarget` goes on reading each new draw until its deadline (12 s in `tools/lan-checks/rendered.cjs:29`, or the budget of the peer). When a person comes or goes at any time in these seconds, the row of the target is away from the clicked point. `rowLeft` is then true, the script clicks again, and the row passes. It never looks whether the row had moved at the time of the click.
+- **Condition B:** The game refuses a click on a row that never moved on the screen, because its own picture changed without a visible reason. Then it also reports `Still: false`. `clickRefused` believes both values, although both come from the same object `TargetSight`. The draws have the real places of the rows, but the script does not compare them. So yes: a wrong `Still` can let a row pass. A later, unrelated move gives the needed draw with `Still: false` too, because `clickRefused` takes any draw since the first one.
+- **Consequence:** A fault that swallows a click now and then can stay green in rows where people walk, for example `campaign.solo.rally`. Before `4567a5c4` such a click was red. The comment "A click that the game ignores on a row that stands still stays a fault" and the same sentence in U-181 are only true while nothing moves afterwards. The test `a press that the game ignores while the rows move is a fault` does not show it. Its moved draw is the one that `mark` skips, and the row is back in the next draw.
+- **Why not P2:** The proof can fail. A list that ignores every click fails after three clicks. A list where nothing moves fails after one. `camp.solo` has many such clicks.
+- **Rule:** A repeated click may excuse a move, not a fault of the game. Confirmed by reading.
+- **Smallest repair:** Since `521d83d3` the game counts each press that it did not take because of a move. So allow a second click only when `Refused` rose, and when one of the draws from `usable` to the first draw with the higher `Refused` shows another place or another set of rows than `usable` in `controls`. `rowLeft` alone is then needed only for a click that met the title more than 500 ms after a move. Judge that case in the first draw after `mark`, and not in every later one. Add a test: ignored click, the row still stands in two draws past `mark`, then a row goes. It must be red.
+
+##### R10-03, P3: No tracked proof fails when the panel stops asking for the 500 ms
+
+- **Place:** `C/surfaces/TargetPanel.cs:187-203`, `V/TargetSightTests.cs`, `S/survivors-rendered.cjs:436`.
+- **Condition:** Somebody changes `TargetPanel.Point` back to the row under the pointer and leaves `_sight.See` in `Draw`.
+- **Consequence:** The fault of U-183 is back and every row stays green. `TargetSightTests` joins `TargetSight` and `TargetChoice` itself (`Press_RowSlidUnderThePointer_SendsNoSquad` has its own local `Press`), so it does not run the panel. The window rows wait for `Still`, which still works, and no row requires that `Refused` rises. The only proof in the real game is the probe on the evidence page, and it is not tracked.
+- **Rule:** A repaired fault of the game needs a proof that fails without the repair. Confirmed: no test file uses `TargetPanel`. `persistence-window.cjs` only searches its source for the name of the node.
+- **Smallest repair:** Put the decision of `Point` into `TargetChoice` or `TargetSight`, as one method that takes the point and gives "nothing", "close" or "choose". Let the test and the panel call the same method. Then only one line of the panel has no proof. A short step in a row without a window, like the probe, would close that too.
+
+##### R10-04, P3: The page names too few rows that click the list
+
+- **Place:** `09-RENDERED-EVIDENCE.md`, "Added for the repair of the list of targets": "All rows that click the list are among the 41: ...".
+- **Condition and consequence:** The names in this sentence miss two places. `survivors.lan.conflicts` calls `run.stash`, which calls `useTarget` (`S/survivors-lan.cjs:205`, `S/survivors-rendered.cjs:657-662`). The four rows of `camp.lan` call `openCamp` of `camp-solo.cjs`, which calls `run.useTarget`. Each of them clicks when two targets are in reach. All five rows are in the 41 anyway, so nothing is left out of the run. Only the sentence is wrong.
+- **Confirmed.** Repair: add the two names.
+
+#### Answers to the points of the brief
+
+##### `521d83d3`, the game
+
+| Point | Answer |
+| --- | --- |
+| A press is swallowed though nothing moved | I found no such case. The list has no animation. All places are whole pixels. Rows that are drawn again with another text compare as equal, because only kind and ID count. The height changes only with the number of lines. The side of the list has a margin (568 and 608), so it does not jump back and forth |
+| Resize, scale, language | A new view width moves the list and starts the wait once. The scale of the window does not count, because the input and the places use the same 1280x720 space. A new language is not possible while the list is open |
+| Scrolling | The wheel starts the wait for the rows, as U-184 says. This needs more than five targets. A notch that moves nothing starts no wait |
+| A guest whose rows change with the network | The guest gets a whole view at once (`FoundationViewInbox.Install`). A part of a view never shows, so no row goes for one frame only because of that. A lost control closes the list |
+| A row that flickers | The row of the people is the only one that other persons switch on and off, and it is the lowest, so it moves all rows. The list stays silent only while this row changes more than once in each half second. A walking person does not do that. The keys and Escape work in that time. The change from "(1)" to "(2)" is no move |
+| A wrong row still chosen | Not with the mouse. The press counts from the newest picture, and the picture before is still in `_gone`, so a press between two pictures is refused. `_gone` is emptied only in `See`, never between a press and the next picture |
+| Double click | The second press of a refused first press comes inside the wait and is refused too. After a press that chose, nothing differs from before |
+| A held button | A refused press leaves the left button held and the list open. I followed it into `FoundationHandsInput.Hold`: without `Press` in the world it draws no bow and strikes nothing. The shield takes the press from the world. When the list closes, `Pulse` ends all held buttons |
+| Touch | The game reads no touch of its own. A touch comes as a mouse press |
+| Close and open again | `Forget` runs in the first frame with a closed list. Only closing and opening within one frame would keep the old pictures, and then the old wait goes on. No player does this |
+| Changed price or offer | The price is fixed. A changed kind of offer disables the row for 1 s. Another rally has another ID and counts as a move |
+| Focus and keys | See R10-01. A refused press moves no focus. There is no gamepad input in the game |
+| The press that closes the list | It counts only where the list did not stand in the last 500 ms. Escape closes at once |
+| State after load, reconnect, death, closed run | `Reset` and each closing lead to `Forget` in `Draw`. Death, a new control, a silent host, a defeat and an open panel close the list |
+| Growth and work for each frame | One picture for each change, and none is older than 500 ms. One comparison of at most a few rows in each frame |
+| Time | `NowMilliseconds` is the clock of the engine, which never goes back and does not stop in a pause. It is read once in each `_Process`. In a frozen frame the wait can only end with the next picture |
+
+`Point(kind, id)` in `TargetChoice` and its two changed tests are right. The rows of the picture and of the choice are always the same between two frames.
+
+##### `4567a5c4` and `72abf3e9`, the scripts
+
+- **Can the second click hide a real fault?** Yes, in the cases of R10-02.
+- **Does an ignored click on a still row fail?** Yes, if no row moves afterwards until the deadline. Otherwise no.
+- **Do `Still` and `Refused` tell the truth?** Yes. `Still` is written after `See` of the same frame. `Refused` rises only in `Press`, and starts from 0 for each opening. A press before the first picture also counts as refused, which is right.
+- **Could a wrong `Still` let a row pass?** Yes, see R10-02, condition B. A `Still` that stays false makes the row red.
+- The new leaves in `campaign-records.cjs` and `CampaignHudTests.cs` show nothing hidden. Both values say only what this computer drew and clicked.
+- The contested send of `campaign.lan.rally` opens the list long before the click. During the hold the rows of the guest do not change, so the new wait costs nothing there.
+
+##### `73d61a53`, the fixture
+
+- The test still proves that descendants are killed. `descendant.ready` must hold the same number as `descendant.pid`, so the process really ran. `AssertPidsExited` then checks each `*.pid` file, and the descendant is one of them.
+- The start folder is `KZ_PROOF_ROOT`, the root of the isolated fixture. The descendant gets its assembly as a full path and inherits the environment, so nothing else depends on the folder. This is the same on Linux. I did not run it there.
+
+##### Rows that run again
+
+The list is complete for this change. I compared it with the selection of the catalog for `677a23ba..13a2bf94` and with every driver that opens the list, also in `S/persistence/`. The catalog also selects `survivors.headless`, `survivors.packaged`, the other rows of `persistence.headless`, `gameplay-checks.rendered`, `lan-checks.rendered` and the hub rows. None of them opens the list, so the reason on the page holds. `basic.headless` opens the list with E and is in the list of rows. The sums 41, 75 and 116 are right.
+
+##### Documents
+
+The mouse rule in `09-UI-SPEC.md`, `shared-game-tests.md` and U-184 say what the code does. Exceptions: the sentence on safe keys (R10-01), the sentence on ignored clicks (R10-02) and the list of names (R10-04).
+
+#### Questions and suggestions, no findings
+
+1. A refused press gives no sign at all. A quiet "rejected" sound could tell the player that the click was seen.
+2. `takeTarget` reads the place of the row from a second draw by its number. It could take the place from `usable` itself. Then a row that changes its number in between cannot end in a wait for a missing node.
+3. `TargetPanel.Wheel` does not look at `Pressed`. As far as I know, the engine sends a press and a release for each notch on Windows, so one notch would move two rows. This is older than this change and shows only with seven or more targets. Not checked in the engine.
+4. When a text of a row changes, `Draw` scrolls back to the focused row. With six or more targets the wheel position is lost then. This is older than this change.
+
+#### Files
+
+- Read whole: the change of all 13 files below `src` and `docs` (nothing below `specs` changed), `TargetPanel.cs`, `TargetChoice.cs`, `TargetPicture.cs`, `TargetSight.cs`, `TargetReport.cs`, `TargetLayout.cs`, `TargetText.cs`, `TargetRow.cs`, `TargetKeys.cs`, `CampaignWorkspace.cs`, `RallyPanel.cs`, `RallyReach.cs`, `RootCampaign.cs`, `CampaignViewFrame.cs`, `TargetSightTests.cs`, `RunnerProcessFixture.cs`, `target-choice.cjs`.
+- Read in part, the callers and used members: `RootScene.cs`, `FoundationRoot.cs`, `RunStage.cs`, `FoundationInput.cs`, `FoundationWorldInput.cs`, `FoundationHandsInput.cs`, `FoundationHandInput.cs`, `RallyPrompt.cs`, `RallyText.cs`, `FoundationViewInbox.cs`, `RunExternalAccess.cs`, `RunnerContractTests.cs`, `TargetChoiceTests.cs`, `survivors-rendered.cjs`, `survivors-headless.cjs`, `survivors-drivers.test.cjs`, `campaign-solo.cjs`, `campaign-lan.cjs`, `persistence-solo.cjs`, `rendered.cjs`, `catalog.cjs`, the three changed planning pages.
+- Not read: the rest of `CampaignHudTests.cs` and `campaign-records.cjs` beside the changed lines, the run reports and logs that the evidence page names, and the source of the engine.
+
+#### Second look
+
+- Commit read: `09c68eee5e49bde367288738521b0fb68e66df00`, change against `13a2bf94`. The folder W had no changed file. No build, test or game was started. The catalog was asked with a read-only script.
+- **Result: the change is not clean at `09c68eee`.** New findings: P0 0, P1 0, P2 1, P3 2.
+- The four old findings are repaired. R10-05 is a case that I missed in the first look. My own proposal for R10-01 ("Up or Down ends the wait") did not cover it either.
+
+##### The four findings
+
+| Finding | Answer | Where |
+| --- | --- | --- |
+| R10-01 | **Repaired** as it was written. When the focused target goes, `Observe` starts the wait, and `Choose` obeys it on every way. The arrows are a separate hole, see R10-05 | `C/TargetChoice.cs` (`Observe`, `Choose`), `C/TargetSight.cs` (`Slip`, `Key`, `See`), `09-UI-SPEC.md:1078` |
+| R10-02 | **Repaired.** The draw two past the click judges it, and the draws must show the move. An ignored click is no longer excused by a later move. `Still` is no longer believed. Two small gaps are in R10-06 | `S/survivors-rendered.cjs` (`rowPlaces`, `clickMissed`, `takeTarget`) |
+| R10-03 | **Repaired.** The panel calls `TargetChoice.Point`, which the tests call too. `camp.headless.walls` fails in the real game when the panel goes around the rule | `C/surfaces/TargetPanel.cs` (`Do`), `V/TargetSightTests.cs` (`Point_InTheOpenList_AsksTheSight`), `S/camp-headless.cjs` (`lateHand`) |
+| R10-04 | **Repaired.** `camp.lan` and `survivors.lan.conflicts` are named | `09-RENDERED-EVIDENCE.md`, "Added for the repair of the list of targets" |
+
+##### New findings
+
+###### R10-05, P2: An arrow on its way down meets a changed list, and the next key sends the squad at once
+
+- **Place:** `C/TargetChoice.cs`, `Move` (`Sight.Hold()` after each move of the focus). `09-UI-SPEC.md:1078` ("A focus that the player moves himself ends this at once"). U-185. The test case `"a b c", 2, "a b,up"` in `V/TargetFocusTests.cs` even asks for it.
+- **Case A, no focused target goes:** The list is "Send squad", "Tower 1 (left)", "People and items nearby (1)". The focus starts on the squad. The player wants the people and quickly presses Down, Down, Enter. The person walks away after the first Down. The list now has two rows and the focus is still on the tower, so no wait starts. The second Down wraps from the tower to "Send squad". `Hold` runs, `Steady` is true, and Enter goes through `Choose` and `Take` to `RallyPanel.Press`.
+- **Case B, the wait is ended:** The same list with the focus on the tower. The tower goes, and the focus passes to the people. The wait runs. The player has already begun to press Down, because he wanted the people. Down wraps to "Send squad" and ends the wait. Enter follows at once and sends the squad.
+- **Consequence:** 25 money for a squad that nobody wanted. This is the consequence of R10-01 and of U-183.
+- **Rule:** The reason of U-184 and U-185: for about half a second a hand cannot answer to a change. An arrow that goes down in this time is counted from the old list. So the player did not choose the row where it lands.
+- **Confirmed** by reading, whole path. The arithmetic is `(1 + 1) % 2 = 0`. The offer itself did not change, so its own wait of one second does not help. It is rare: the change must fall into a quick series of keys. That is the same kind of moment as in R10-01, so I give it the same level.
+- **Smallest repair:** Remember in `Observe` when the targets of the list last changed, by kind and ID, whatever row it was. An arrow within 500 ms after that still moves the focus, but the keys wait until 500 ms after the change. An arrow later than that ends the wait as now. Do not use `Still` for this, because a list with more than five rows also scrolls when the focus moves. The longest extra wait is 500 ms after a change. `aimRow` already waits for `Steady` after Down, so the headless drivers need no change.
+- **Tests:** `"a b c", 1, "a b,down"` chooses nothing at once and "a" after 500 ms. `"a b c", 2, "a b,up"` chooses nothing at once. An arrow 500 ms after the change chooses at once. Change the sentence of the UI contract and U-185.
+
+###### R10-06, P3: `clickMissed` still excuses two refusals that are faults
+
+- **Place:** `S/survivors-rendered.cjs`, `rowPlaces` and `clickMissed`.
+- **Case A:** `rowPlaces` compares the whole list and not the clicked place. A new target comes above, and the clicked row keeps its place. The contract says "A place where nothing moved answers at once". If the game refuses this click by mistake, for example because it locks the whole list after each move, the script sees a move less than 500 ms before and clicks again. The row passes.
+- **Case B:** `render.draws` keeps only the newest 256 draws (`tools/lan-checks/rendered.cjs:23`), about 4 s at 60 draws a second. `clickMissed` is asked again every 2 ms until the deadline. Take a click that the game refuses 600 ms after a move, which is a fault. At first the answer is no. When the draw with the move has left the 256, the first draw that is left differs from `usable` and now counts as the move. It can lie less than 500 ms before the refusal. The answer becomes yes, and the click is repeated. So the comment "no later one does" does not hold.
+- **Consequence:** A wrong refusal can stay green in a window row. The C# tests cover both rules of the game, so the risk is small. That is why it is P3.
+- **Confirmed** by reading.
+- **Smallest repair:** For a refused click compare only the target at the clicked point, in the draws of the last 500 ms before the refusal. Judge once, in the first draw after `mark`, and keep the answer. Two tests: a refused click on a row that kept its place while one came above it, and the case of 500 ms with more than 256 draws after it.
+
+###### R10-07, P3: The new file `TargetPictures.cs` makes the catalog ask for three more rows, and the page does not say so
+
+- **Place:** `V/TargetPictures.cs`, `src/godot-game/tools/game-tests/catalog.cjs:634-642` (`unmappedVerificationSources`), `09-RENDERED-EVIDENCE.md`, "Rows that run again after the review".
+- **Condition:** The file is a helper without a test. The catalog does not know which group uses it, so a change of it selects every row of `verification`. For `677a23ba..09c68eee` these are `verification.rules`, `engine`, `state`, `pins`, `docs` and `runner`, with the reason "verification source outside every group changed". The list has only the last three.
+- **Consequence:** The page says that the list follows the catalog, and for these three rows it does not. In fact only `TargetSightTests` and `TargetFocusTests` use the helper, and both belong to `basic.pure`. So the rows need not run for its content. `verification.rules` alone took 49 minutes.
+- **Confirmed** with the selection of the catalog.
+- **Smallest repair:** One sentence on the page with this reason. Or move the helper into `TargetSightTests.cs` as an internal method. Then the catalog no longer asks for the three rows.
+
+##### Answers to the points
+
+**A key that is refused or dead.**
+
+- The focus kept its target: no wait starts. `Observe` compares kind and ID. Another text, another order, a new row and a row that goes elsewhere start nothing.
+- The player moved it: the key answers at once. That is too early in R10-05.
+- One row: the arrow moves nothing and the wait goes on, at most 500 ms. The only row cannot slip again. When it goes, the list closes.
+- Flicker: the keys cannot stay dead. When a focused target goes, the focus leaves it and does not come back by itself. So a target that flickers can start the wait only once. Each further start needs another focused target that goes.
+- After closing, load, death, reconnect or the end of a run: `Close` and `Reset` both call `Sight.Forget` now. This clears the wait, the pictures and both counters. It is earlier than before, so a list that opens again in the same frame is fresh too.
+
+**Paths that choose.** All go through `TargetChoice.Choose`, which asks `Sight.Key`: Enter, keypad Enter, Space and the Interact key by `TargetPanel.Route`; a mouse button with Interact by `TargetKeys.OfMouse`; the Interact command by `CampaignWorkspace.Pick`. The left button goes through `TargetChoice.Point`. I found no way around the rule. A held key gives `Taken`, as before.
+
+**`clickMissed`.** Real faults that can still pass: R10-06. Can a correct game fail? For a normal late click no. The time rule is the same as in the game: the last draw before the refusal against the draw of the move. The judging draw is safe for the same reason as in `focus`. One very rare case is left: the script clicks more than 500 ms after the row left its place, the click meets the title, and another row moves just before the judging draw. Then the row is red without a fault. I would leave it. When the offer of a rally changes between the read draw and the click, the row is red too. That is older than this change.
+
+**The new step in `camp.headless.walls`.**
+
+- Can it pass without a proof? No. It needs an open list, no site, one refused click and one refused key. The page names two changed builds that it refused.
+- Can it blame the game wrongly? I found no way. A press that the game takes needs a frame at least 500 ms after the move, and then `wait` is at least 500 too. The new try begins with a new list.
+- Can it fail on a slow PC without a fault? Yes, when the presses come later than 500 ms three times in a row. The measured times were 183 and 199 ms. The message then names the slow PC and not the game. I accept that.
+- A late click opens the wall and Enter meets the site panel. In this state no order should be usable, so "Close site" has the focus. The rows that the case judges lie before this step, and the two later choices do not depend on it.
+- The allowance of 60 s fits its rule: 1.4 times 40 s is 56 s.
+
+**The 116 rows.** They are still complete for what the change does. `target-choice.cjs` is used only by the survivor drivers, by `camp-headless.cjs` and by tests, and not by `gameplay-checks`. For the three rows that the catalog adds see R10-07. A repair of R10-05 touches the same files and adds no row.
+
+##### Suggestions, no findings
+
+1. `lateHand` has a parameter `wallId` that it does not use.
+2. The evidence page still says "No other agent has read these two commits yet" about `4567a5c4` and `73d61a53`, and "Reader: open" at `73d61a53`. Both were read in this round. `73d61a53` has no finding.
+
+##### Files
+
+- Read: the whole change below `src` and `docs`, and the three changed planning pages. Nothing changed below `specs`.
+- Read again in part: `FoundationSitePanel.cs`, `FoundationAutomation.cs`, `camp-headless.cjs` (`walls` and its helpers), `campaign-headless-lan.cjs` (`raceToSend`), `campaign-headless.cjs` (`listAtRally`), `windows-input.ps1` (`click`), `rendered.cjs`, `catalog.cjs`.
+- Not read: the run reports that the page names, the two changed builds of the trial, the engine source.
+
+#### Third look
+
+Read: `git diff 09c68eee..db84866d -- src docs specs` completely, U-186, `09-UI-SPEC.md:1078`, the changed parts of the evidence page. `C/` is `src/godot-game/game/foundation/campaign/`, `S/` is `src/godot-game/tests/scenarios/`, `V/` is `src/godot-game/tests/verification/`. No build, test or game was started.
+
+**The change is clean at `db84866d`.** No new finding. P0 0, P1 0, P2 0, P3 0.
+
+##### The three findings
+
+| Finding | Answer | Where |
+| --- | --- | --- |
+| R10-05 | repaired | `C/TargetChoice.cs:138-162` notes each change of the targets or of their order and starts the wait when the focus passed on. `C/TargetChoice.cs:174-178` (`Move`) asks for the wait with each arrow. `C/TargetSight.cs:68-71` (`Focus`) sets it to 500 ms after the last change. Both cases of the finding now refuse Enter. |
+| R10-06 | repaired | `S/survivors-rendered.cjs`: `standsAt` and `standsFor` compare only the clicked point, and `takeTarget` keeps the first answer with `missed ??=`. Both cases of the finding are now faults, each with a test. |
+| R10-07 | repaired | The helper is in `V/TargetSightTests.cs`, and `TargetPictures.cs` is gone. I asked the catalog for `677a23ba..db84866d`: 202 rows, the same as for `677a23ba..13a2bf94`. Of `verification` it selects only `runner`. |
+
+##### The questions
+
+**A way to choose by key within 500 ms after a change.** Only on a focus that stood on its target before the change and stands there still. This is the contract, because the player chose that row himself. Checked by reading:
+
+- Down, Down, Enter with the change before, between or after the arrows. An arrow after the change waits. An arrow before the change was counted from the right list, and the focus then keeps its target or passes on and waits.
+- An arrow sets the wait to the same or a later end, never to an earlier one. Only a click that counts, and the end of the list, clear it.
+- All keys still go through `TargetChoice.Choose` and `Sight.Key`, also the Interact command.
+- An input comes before the frame that follows it, so `Key` uses the time of the last drawn frame. That makes the wait up to one frame longer, never shorter.
+
+**Keys that stay dead in a busy place.** No. The end of the wait is fixed when the focus moves. Later changes move `_changed` but not `_waits`. After the last move of the focus the keys wait 500 ms at most. A refused key does not make the wait longer. A focus that loses its target does not go back to it by itself, so one flickering target cannot start the wait again and again.
+
+**One row.** An arrow just after the change waits, although it moves nothing. Without a change the key answers at once. When the only row goes, the list closes and everything is forgotten.
+
+**`clickMissed` on a correct game.** The stricter rule adds no false fault in a normal window run.
+
+- A click that was not refused and did nothing: in the game this happens only on the title or frame, or on a row that cannot be used. These are exactly the two cases that the script accepts. On a usable row the game would have chosen, and the list would be closed.
+- A refused click: the game refuses when another target stood at the point less than 500 ms before. The script asks the same, with the same clock (`_runtime.NowMilliseconds`) and the same draws. The frame of the list and the texts of the rows are both in the draws (`DrawLayers.Areas`, `DrawLayers.Run`).
+- Slow draws: the answer stays open (`null`) until the judging draw is there. Few draws a second change nothing, because only the clock counts.
+- The list closes while the click lands: `takeTarget` sees the closed list first and ends. An answer "no" that is kept does not block this.
+- Left over and very rare: the row at the point changes from "cannot be used" to "can be used" in the few frames between the click and the judging draw, and this after a late click on a moved row. I would leave it.
+
+**The key driver (`aimRow`).** It waits for `Steady` also after Down, so it obeys the new rule. Four rounds are enough: once the focus stands on the wanted row, a change of other rows does not start a new round of arrows.
+
+**The evidence page.** The six red cases fit the old rule, I worked them out by hand. The 116 rows stay complete. The results of the runs are not checked.
+
+##### Suggestions, no findings
+
+1. `S/survivors-drivers.test.cjs:1230`: the stand-in game still sets `Steady` to true with each Down. That is the rule of U-185. It should stay false when the targets have just changed. The comments above `aimRow` in `S/survivors-headless.cjs`, at `S/camp-headless.cjs:1654` and at `S/survivors-drivers.test.cjs:1207` also name only the focus that passes on by itself.
+2. `takeTarget` reads the row number from one draw and its place from a later one (`control`). A move exactly between the two can give the place of another row. It is older than this change, lasts a few milliseconds and makes the row red, not falsely green. Taking the place from `usable.controls` would close it.
+3. When the offer of a rally changes between the read draw and the click, its row cannot be used for a second. The click then does nothing and the window row is red after the deadline. This is also older than the change, see the second look. Remember it if a rally row fails with "the row of Rally ... is taken".
+
+##### Own processes
+
+One read-only command of my second look (task `b11n9wf6k`) was still there. It waited for an input that never came, and had done nothing else. I stopped it by its process ID after checking that it wrote to its own output file. Nothing of mine runs now. Folder W is unchanged.
+
+#### Last look
+
+- Read: `git diff db84866d..e11b9d9fc641c9d347d262dddaa9c1aa45e94a26 -- src docs specs`. It is one commit, and only four reason texts in `V/TargetFocusTests.cs` changed. No input and no expected value changed.
+- Each of the four still describes its case: "another one went; the arrow lands on the first", "the arrow was for the lost row; one is left", "the target came back, the focus did not", "another one went before the wait ended". No reason in this file has more than 50 characters now.
+- The change is clean at `e11b9d9fc641c9d347d262dddaa9c1aa45e94a26`. No new finding. No test was started.
 
 ## Pictures
 
@@ -5844,7 +6126,7 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 
 ## Verdict
 
-**Clean on commit `677a23ba`.** The third look of round 9 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
+**Clean on commit `e11b9d9f`.** The last look of round 10 has no P0, P1, P2 or P3, and after this commit only `.planning/` changed. Agents did this review. The review of the creator is open, and nobody marked a check of the creator as passed.
 
 | Round | Commit | Texts | P0 | P1 | P2 | P3 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -5859,18 +6141,22 @@ Before the copy the file was searched for private data in 22,096 texts, in the s
 | 9 | `a9684352` | 1 | 0 | 0 | 0 | 3 |
 | 9, second look | `c9f8dd67` | 0 | 0 | 0 | 0 | 0 |
 | 9, third look | `677a23ba` | 0 | 0 | 0 | 0 | 0 |
+| 10 | `13a2bf94` | 1 | 0 | 0 | 1 | 3 |
+| 10, second look | `09c68eee` | 0 | 0 | 0 | 1 | 2 |
+| 10, third look | `db84866d` | 0 | 0 | 0 | 0 | 0 |
+| 10, last look | `e11b9d9f` | 0 | 0 | 0 | 0 | 0 |
 
 Each finding has an ID and an answer. The P1 and each P2 are repaired. A P3 is repaired, or its answer gives the reason why not. Some faults were found by two lanes and count twice.
 
-**How the 786 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `e1f75d0b`: 472 changed and 314 new ones. A script compared them with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 65 came later, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
+**How the 791 files were counted.** They are the files outside of `.planning/` that differ between `eedd6bc7` and `e11b9d9f`: 473 changed and 318 new ones. Up to round 9 they were 786, and a script compared those with the lists of the lanes. 721 stand in the 22 lists of round 1, each in exactly one. The other 70 came later, five of them in round 10, and each of them was in the change that a later round read. The change of each round begins where the one before it ended, so no change is left out. The number says that a reader had the file in its list. It does not say that each file was read whole: the written files of the content chain were not read line by line, and some large drivers and older tests were read in part. Each text names them under its files not read.
 
 **Open points.**
 
 | Point | What is known | Who |
 | --- | --- | --- |
-| Rows with a window | They run in plan 23, and each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | 09-23 |
-| Older runs | After the last change of the game, `3c68935d`, these ran: the 69 headless rows of campaign, persistence, survivors, camp and network, and `basic.pure` in 293.5 of 360 s on `68c6e5c8`, run `ac3f6a06`. `7a004d8a` changes only comments of the game after that. `basic.headless` and `survivors.packaged` last ran on `98a8c362`, before the repairs of the pictures. The 53 content rows ran as a whole before round 1 and 14 of them again after round 3 | 09-23 runs all of them on one commit |
-| The tree of these headless runs | The reports of the runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` name commit `1be4e00b` and say that the tree was not clean. They do not say which files differed. The commits between `3c68935d` and `34234e0f` change only `.planning/` | 09-23 |
+| Rows that run again | The full pass `65a68009` on `5e590908` passed 276 of 278 rows. After its repairs 116 rows run again, and 74 of them have passed. `basic.pure` and the 41 rows with a window have no pass yet. Each run stands in [09-RENDERED-EVIDENCE](09-RENDERED-EVIDENCE.md) | 09-23 |
+| Older runs | Answered by the full pass. It ran all 278 rows on one commit, also `basic.headless`, `survivors.packaged` and the 53 content rows | Closed |
+| The tree of the older headless runs | Answered by the full pass, whose tree was clean. The runs `6638d799`, `8e6d89f0`, `97ef36d6`, `4395040a` and `d58605b4` on `1be4e00b` had a tree that was not clean, and the full pass ran each of their rows again | Closed |
 | Second look at the pictures | The executors looked at each picture with a row. No second look stands on this page yet | Orchestrator, Task 1 of 09-23 |
 | Kept saves | A step that changes a value outside of the pinned ones stays green. `saves.md` gives this to the test of the step | The author of the first step |
 | Accepted limits | A disk that hangs (U-144), one program that fills a host (U-145), an ended session in the list for 3.5 s (U-146), a lost goodbye (U-147), a second click that a key takes (U-163) | Accepted |

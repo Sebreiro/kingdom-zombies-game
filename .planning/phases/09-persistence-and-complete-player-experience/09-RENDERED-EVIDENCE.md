@@ -4,9 +4,14 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 ## Current status
 
-**The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. An independent reader has read both. **Neither row has a pass in a phase-end run.** No row ran again after them. The rows that must run after the review stand in "Rows that run again after the review".
+**The full pass ran once: 276 of 278 rows passed, 2 failed.** The red rows are `campaign.solo.rally` and `verification.runner`. Both causes lie in the tests, not in the game. Both are repaired in `4567a5c4` and `73d61a53`. **Neither row has a pass in a phase-end run.**
 
-**The fault of the game that was found with the first red row is repaired too** (U-184, `521d83d3` and `72abf3e9`). See "The rows of the list of targets". An independent reader found four more points in it. They are repaired in `50493443` and `cd32f151` (U-185). His second look found three more, repaired in `c38d61c2` and `f02afa29` (U-186). No other agent has read these last two commits yet, and no row with a window has run on any of the six.
+**The fault of the game that was found with the first red row is repaired too** (U-184 to U-186). See "The rows of the list of targets". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). Its seven findings are repaired, and the change is clean on `e11b9d9f`.
+
+**After these repairs 116 rows run again, and 74 of them have passed**, also `verification.runner`. See "Runs after the review". **These have no pass yet:**
+
+- `basic.pure`. It failed twice: once at a test name that was too long, which is repaired, and once at its time limit, after 3,695 of 6,126 tests.
+- The 41 rows with a window, also `campaign.solo.rally`. None of them has run since the repairs.
 
 The declaration below was committed before the first window.
 
@@ -16,10 +21,10 @@ Written and committed on 2027-01-01 before the first window run.
 
 | Point | Value |
 | --- | --- |
-| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9 |
+| Reviewed commit | `e1f75d0ba30ece64eb56e4766e97718bb33ff9e7`, clean in round 8 of [09-REVIEW](09-REVIEW.md). Since the repairs it is `c9f8dd673c4ab7878a707df19c8a1871332b3d58`, clean in round 9. Since the repairs after the full pass it is `e11b9d9fc641c9d347d262dddaa9c1aa45e94a26`, clean in round 10 |
 | Tested commit | The one that each run names. Since the reviewed commit only `.planning/` changed, as long as "Repairs" is empty |
 | Base | `origin/dev` at `eedd6bc716171697a91dbb4d6bccc044840394bf`, fetched on 2027-01-01. It is also the merge base |
-| Changed files outside `.planning/` | 786, and 861 with it |
+| Changed files outside `.planning/` | 786, and 861 with it. On `e11b9d9f` they are 791 and 867 |
 | Selection | `select` of the [catalog](../../../src/godot-game/tools/game-tests/catalog.cjs) with `phase-end`, phase 9 and all files that differ from the base. Printed without running it |
 
 ### Selected rows
@@ -150,6 +155,8 @@ All of them ran on commit `2bda0ad149d95729d72c595942131e808f610c59` with a clea
 
 The logs of the single draws (`.ndjson` above 5 MB) of the passed runs are deleted to keep the disk free. Their pictures and reports are there. The failed runs are whole.
 
+On 2027-01-01 at 13:13 (12:13 UTC) the large `.ndjson` logs of the finished runs were compressed in place by Windows. Their content is the same, and they open as before.
+
 ### Second runs of the open rows, 2027-01-01
 
 All on commit `ca2be45d8888a1d13541bca0f54a2f788816f37f` with a clean tree. Outside `.planning/` it is equal to the reviewed commit `c9f8dd67`.
@@ -247,7 +254,8 @@ Both red rows stay failed rows of this pass, also when they pass later.
 | Small points of round 9 in both repairs | Script. The second picture of the refused recall was also taken when the notice itself was wrong. A button of which a scrolled list draws two pixels counted as in view | `c9f8dd67`: the second picture comes only for a late figure, and each named button must be drawn whole with one pixel of slack (U-178) | New samples that the judges must refuse. The stricter judge passed in both sizes in a window |
 | No row failed. Found in the picture `joining` of run `a9d70150` | Script. `write` did not wait until the field shows the text, so a click overtook the last letters of the address | `677a23ba`: `write` waits until the field with the focus shows exactly the text (U-180) | A new test fails without the repair |
 | `campaign.solo.rally` of the full pass | Script. A row of the list of targets moved between the read draw and the click | `4567a5c4`: `takeTarget` clicks again, twice at most, and only when a later draw shows that the row has left the clicked place (U-181). Reader: one finding, a later move could hide an ignored click. Repaired in `cd32f151` | `TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace`, five parts. The first fails without the repair with the message of the row. Two parts check that an ignored click on a row that stands still stays a fault |
-| `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: no finding | The case `runner.process.timeout` failed before and passes now |
+| `verification.runner` of the full pass | Script. The test starts its hanging process from a folder with a too long path | `73d61a53`: the process starts from the root of the test files (U-182). Reader: no finding | The case `runner.process.timeout` failed before and passes now. The whole row passed in run `57b2db3a` |
+| `basic.pure` of run `57b2db3a` | Script. xUnit shortens a text of more than 50 characters in the name of a test case with three middle dots. They are not ASCII, and the runner refuses such a name. Four reasons in `TargetFocusTests` were too long | `e11b9d9f`: the four reasons are shorter. No input and no expected value changed. Reader: no finding | In run `b23317bc` the listing passed and all 27 cases of the class passed |
 
 These repairs did not change the game. The next one does. No limit, no selection and no row of the catalog changed.
 
@@ -329,7 +337,7 @@ The 20 rows of `bf5017f0` ran before these two commits.
 
 #### What the second look found
 
-Each point was checked against the code first, and all three are right. Reader of the repairs: **open**.
+Each point was checked against the code first, and all three are right. Reader of the repairs: all three are repaired, and there is no new point.
 
 | Point | What was wrong | Repair |
 | --- | --- | --- |
@@ -339,7 +347,7 @@ Each point was checked against the code first, and all three are right. Reader o
 
 **Red before, green after.** Six cases of `TargetFocusTests` were red with the rule of U-185. Two others show that a target that flickers does not leave the keys dead. They were green before too and guard the new rule. In `survivors-drivers.test.cjs` three new cases were red with the old `clickMissed`. One of them draws more than 256 pictures after the click.
 
-`camp.headless.walls` passed once more in a copy of the checkout, in 38 s. This is no proof of the row.
+`camp.headless.walls` passed once more in a copy of the checkout, in 38 s. This is no proof of the row. The proof is run `57b2db3a`, see "Runs after the review".
 
 | Check | Run | Result |
 | --- | --- | --- |
@@ -382,9 +390,46 @@ Now it is 116 rows: 41 with a window, about 27 min, and 75 without, about 53 min
 
 Not added, because they never open the list: the other rows of `survivors.headless` and `persistence.headless`, `survivors.packaged`, and the rows with a window of `gameplay-checks` and `lan-checks`. The catalog names them for each change of the game. The rows of the hub and of the assets use another scene or no game.
 
+### Runs after the review
+
+Both runs had a clean tree, which did not change during the run.
+
+| Rows | Run | Commit | Result | Time |
+| --- | --- | --- | --- | --- |
+| The 75 rows without a window | `57b2db3a-2298-4fe7-b439-0d44255c9eb7` | `db84866d` | **fail**: 74 passed, `basic.pure` failed | 11:23:42 to 12:18:16 UTC, 54.6 min |
+| `basic.strict-build`, `basic.repository`, `basic.pure` | `b23317bc-7e24-42b4-a02b-20ee2d159b82` | `e11b9d9f` | **fail**: 2 passed, `basic.pure` failed | 12:19:17 to 12:28:55 UTC, 9.6 min |
+
+Minutes of each group in `57b2db3a`:
+
+| Group | Rows | Min |
+| --- | --- | --- |
+| basic | 4, one failed | 2.5 |
+| survivors: headless | 1 | 0.7 |
+| camp: headless, headless with LAN | 20, 3 | 12.8, 1.8 |
+| campaign: headless, headless with LAN | 13, 5 | 19.2, 4.4 |
+| persistence: headless with LAN | 1 | 0.6 |
+| gameplay-checks, lan-checks: headless | 6, 19 | 0.3, 3.6 |
+| verification: runner, pins, docs | 1 each | 3.7, 1.7, 3.2 |
+
+| Red row | Message | Cause |
+| --- | --- | --- |
+| `basic.pure` in `57b2db3a` | `TEST_DISCOVERY_ASCII` at a case of `TargetFocusTests` | **script**, repaired in `e11b9d9f`, see "Repairs". The row stopped at the listing after 2 s, so none of its tests ran |
+| `basic.pure` in `b23317bc` | `CHILD_EXIT 3`, "Canceling the test session" | **outside**, a likely reading and not a proven one |
+
+**`basic.pure` in `b23317bc`.** The listing has 6,126 tests. At the limit of 360 s the session was cancelled. 3,695 tests had passed by then and none had failed. The summary of the console counts one less. **The other 2,431 tests did not run**, so this run says nothing about them.
+
+- The row was about half as fast as in the full pass. The 3,636 tests that both reports name took 161 s there and 356 s here, 2.2 times as long. At this speed the whole row needs about 10 minutes.
+- The slowness is not in one place. Each of the 25 classes with the most time was 1.5 to 4 times slower. Nearly all of them have nothing to do with the repairs.
+- Another session made videos on the same PC at that time. That fits, but nothing measured its load.
+- The limit stays 360 s. The row runs again on a quiet PC. In the full pass it took 279.5 s.
+
+**Why the other passes still hold.** `basic.strict-build` and `basic.repository` passed again on `e11b9d9f`. For the other 72 rows only four reason texts in `TargetFocusTests` changed after `db84866d`, and only `basic.pure` runs this class.
+
+By its paths the catalog still names 25 of the 72 for this change: the three rows of `gameplay-checks.core`, the three of `gameplay-checks.runner` and the 19 of `lan-checks` without a window. Their impact path is the whole folder of the C# tests. Each of them starts one other test by its name, or the game, or a script. So their content did not change, and they did not run again.
+
 ## Open rows
 
-`campaign.solo.rally` and `verification.runner`. Both are repaired and wait for the review and their run. No issue is filed for them, because both are faults of tests and are repaired here.
+`basic.pure` and the 41 rows with a window, `campaign.solo.rally` first. They wait for their run. `verification.runner` has passed since its repair, in run `57b2db3a`. No issue is filed for the red rows, because their faults lie in tests and are repaired here, or come from outside.
 
 ### Found in passed runs
 
@@ -456,6 +501,7 @@ What looks wrong although the row passed:
 | `persistence.solo.surfaces` | 96.1 s with start and end | the allowance of its row stays |
 | Slowest new persistence window row, `persistence.solo.surfaces-large` | 105.3 s with start and end | the allowance of its row stays |
 | `basic.pure` in the full pass | 279.5 s. It was 257 s before the phase | 360 s |
+| `basic.pure` in run `b23317bc` | cancelled at the limit, after 3,695 of 6,126 tests | 360 s |
 
 The allowances of the new rows are far above 1.4 times these times. They stay as they are.
 
