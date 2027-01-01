@@ -130,11 +130,17 @@ Run look: the colours of `StylePalette`. Dominant is the panel `#191613`, second
 
 - the reason below the list of saves, for a save that cannot be loaded, and a delete that failed
 - the reason of a refused, failed or lost join in the feedback line
-- a profile that cannot be used or kept, and a run that did not start
+- the line about the list of LAN sessions while the search for them fails (U-200)
+- a profile that cannot be used or kept, and a run that did not start: in the message line, and as title and sentence in the side panel of the run settings (U-201)
 - the line in the main menu after the host was lost during a run
 - title and reason of the page "The run was not saved", and the line of a setting that was not kept
 
-Everything that somebody chose or that is no fault keeps the usual colour: "Join cancelled…", "The host closed the session.", "Choose a local profile", each end after a defeat, and the line about the last good save on the page of a failed exit.
+Everything that somebody chose or that is no fault keeps the usual colour: "Join cancelled…", "The host closed the session.", "Choose a local profile", each end after a defeat, and the line about the last good save on the page of a failed exit. So do these (U-200, U-201):
+
+- "Searching…", "No LAN sessions found…", the number of sessions, and "This session is no longer available…" above the list. The chosen session went away by itself, and nobody tried to join it. After a press of Join the same news is the reason of a failed join and has the error colour
+- the line that offers the last save after a run that did not end normally. It is an offer
+- the four parts of a wrong value and the sentence below them. The title above them has the error colour
+- a host who does not answer, on the page for leaving. He may still answer
 
 Destructive: Delete and Leave without saving use a plain button. The question before them and the safe first focus protect the player. No red button is used.
 
@@ -687,7 +693,7 @@ Values, ranges and steps:
 | Broken field in a file | Name of the file | Path of the field in the file | As in the file, or "missing" |
 | Missing, empty or unreadable file | Name of the file | not shown | not shown |
 
-- **A failed start without a wrong value.** The side panel shows "The run cannot start" and one sentence instead of the four lines: `run-settings.error.network` when the session could not be opened on the network, `run-settings.error.start` in every other case. The values stay, Start is enabled again and has the focus. No session is visible on the LAN.
+- **A failed start without a wrong value.** The side panel shows "The run cannot start" and one sentence, both in the error colour, instead of the four lines: `run-settings.error.network` when the session could not be opened on the network, `run-settings.error.start` in every other case. The values stay, Start is enabled again and has the focus. No session is visible on the LAN.
 - A broken `hostSettings` section is a file error too, with `session-save.json` as the file. A range that goes past the limits of its field is such an error.
 - The file is shown by its name without a folder.
 - The screen reads the files when it opens and shows an error at once. Start stays enabled for a file error, reads the files again and either starts or shows the current error. So the host can correct a file without leaving the screen.

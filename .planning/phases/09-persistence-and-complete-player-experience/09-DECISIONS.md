@@ -1807,3 +1807,55 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
   - **N6:** the page behind shines through the card of the menu a little. This is known from the pictures of 09-22
   - **N7 and N8:** the reason below the fold and the tab "CAMP ST" without dots show only with the long test texts
 - **Follow-up:** the creator decides
+
+## U-200: A failed search for LAN sessions is an error, a session that went away is none
+
+- **Step:** execute 09-23, follow-up of the repairs, finding R10-08 of the fifth look
+- **Kind:** design
+- **Question or problem:** "LAN discovery is unavailable…" had the colour of "3 sessions". And what about "This session is no longer available…" in the same line?
+- **Options:** both in the error colour; only the failed search; leave both
+- **Chosen:** only the failed search. `FoundationBrowser.Failed` says it, and the line has the usual colour again when the search works
+  - "This session is no longer available" above the list keeps the usual colour. A host closed his game, which is normal, and the player had only selected the row. After a press of Join the feedback line tells it as the reason of a failed join, and there it is an error as before
+  - **Seen with it, not changed:** without a search every session leaves the list after 3.5 s. A player who had selected one then reads that it is gone. The failed search shows after the next Refresh or choice. The contract of phase 3 and its test want this order, and the sentence tells the player to refresh
+- **Follow-up:** none
+
+## U-201: The search for more sentences like this, and what it found
+
+- **Step:** execute 09-23, follow-up of the repairs, finding R10-08 of the fifth look
+- **Kind:** design
+- **Question or problem:** a missed sentence came back once. Are there more?
+- **Options:** read only the named line; go through all writers and all texts
+- **Chosen:** go through all, from both ends. First every place in `foundation/menu`, `foundation/setup` and `FoundationRoot` that writes a text into a control, and every label of `Foundation.tscn`. Then every text of `en.json` with a word of failure, and where its key is used
+  - **Found:** the sentence below "The run cannot start" ("The session could not start…", "The world could not be opened…") had the usual colour. It tells the failure, as the reason on the page of a failed exit does, so it has the error colour now
+  - **Not changed:** the four parts of a wrong value. The contract gives the error colour to their title. The reason is one of four values there, and the sentence below only says what to do
+  - **Not changed:** "… did not end normally" in the recovery line, which is an offer, and "The host does not answer right now" on the page for leaving, which can still change
+  - The static test now looks at every label of the start scene that is written by its path, and not at two names. Only the name of the player, the address of a session and the recovery line may be written without saying whether they are an error
+- **Follow-up:** a label that code makes itself is not seen by this test. Those are in the run settings, the Load screen, the loading screen and the in-run menu, and they were read by hand
+
+## U-202: The list of the content is read with the limit too
+
+- **Step:** execute 09-23, follow-up of the repairs, suggestion of the fifth look
+- **Kind:** design
+- **Question or problem:** `RootPlaces.OwnVersion` still read `pack-index.json` whole. So the title of U-195 was not true
+- **Options:** the limit of the lists; a limit of its own
+- **Chosen:** the limit of the lists, 2 MiB. The file has 227,569 bytes. A missing and a too large list end in the same way: a run alone works, nobody can host or join. The log now names the cause, `CONTENT_IDENTITY_MISSING` or `CONTENT_IDENTITY_TOO_LARGE`. The identity of the delivered list is the same as before
+- **Follow-up:** none
+
+## U-203: "Autosaved" may stand beside a failed exit when it is newer
+
+- **Step:** execute 09-23, follow-up of the repairs, answer of the fifth look
+- **Kind:** design
+- **Question or problem:** U-193 says that no good result stands while the page of a failed exit is open. The world goes on behind that page, so a dawn can come and its autosave can be good
+- **Options:** hide this notice; let it stand
+- **Chosen:** let it stand. It is newer than the failure and true, and the line about the last good save on the page follows it. U-193 means only an **older** good result, as the contract says. The code already does this and did not change
+- **Follow-up:** none
+
+## U-204: Two rows more run again after this follow-up
+
+- **Step:** execute 09-23, follow-up of the repairs
+- **Kind:** test
+- **Question or problem:** do the new changes reach a row that is not on the list of 87?
+- **Options:** keep the list; add the rows that run a changed line and judge its result; add every row that the catalog names by its paths
+- **Chosen:** the second, the rule of U-189 and U-190. `lan-checks.adapters.discovery` and `lan-checks.adapters.substitutions` are tests by name of `FoundationBrowser`, which changed. So the list has 89 rows: 60 with a window and 29 without
+  - The screens that changed are judged only by rows that are on the list already. The content identity is made at every start, but from the same bytes it is the same value, and a test holds it
+- **Follow-up:** both new rows passed on `f27fb408`, so the 87 rows of the first list are still to run. `basic.pure` passed on `8c223941` and runs again

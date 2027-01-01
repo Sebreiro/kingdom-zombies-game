@@ -200,8 +200,8 @@ Each finding was checked against the code first, and all of them are right.
 | # | What is different now | Commit | Decision |
 | --- | --- | --- | --- |
 | W1 | Titles and headings of the start screens are bold. All other texts, fields and buttons are lighter than before. Both weights come from the one font of the engine, so each language has them. No delivered text and no name of 40 letters is cut by it | `1486e377` | U-191 |
-| W2 | Each sentence that tells a failure has the error colour: a foreign or damaged save, a refused or lost join, a lost host, a failed exit, and a profile or setting that was not kept. What somebody chose keeps the usual colour | `1486e377` | U-192 |
-| W3 | A new failure takes each older "Saving…", "Saved" and "Autosaved" away at once. The same good result stands once. While an exit save runs or has failed, no good result stands | `e5597842` | U-193 |
+| W2 | Each sentence that tells a failure has the error colour: a foreign or damaged save, a refused or lost join, a lost host, a failed exit, and a profile or setting that was not kept. What somebody chose keeps the usual colour. Two sentences were missed at first and have it now: the failed search for LAN sessions, and the reason below "The run cannot start" | `1486e377`, `8aca2186`, `2c13ef07` | U-192, U-200, U-201 |
+| W3 | A new failure takes each older "Saving…", "Saved" and "Autosaved" away at once. The same good result stands once. While an exit save runs or has failed, no older good result stands (U-203) | `e5597842` | U-193 |
 | N1 | Over the inventory and the camp window the entry notice is one line at the left end of the lower band | `44854b55` | U-194 |
 | N3 | "Back" of the run settings has 20 px. So has "Dismiss" of the recovery line, which broke the same rule | `1486e377` | U-191 |
 | N5 | The page of an exit save takes the entry notice away. A new one waits for the play | `44854b55` | U-194 |

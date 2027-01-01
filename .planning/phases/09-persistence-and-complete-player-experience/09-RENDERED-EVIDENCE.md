@@ -8,7 +8,9 @@ This page holds the window runs and the full pass of phase 9 on the Windows deve
 
 **Not all passes are on the last commit.** 45 rows passed on `a0aaea21`, also all 41 that the repairs made run again in a window. 127 rows have an older pass that **holds only by content**: by its paths the catalog names them for a later change, and this page gives the reason why the change cannot reach them. See "Is there a pass for each row?".
 
-**The fault of the game that was found with the first red row is repaired too** (U-184 to U-187). See "The rows of the list of targets" and "The wheel". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). The last look is clean on `f805504b`, and only `.planning/` changed after it.
+**The fault of the game that was found with the first red row is repaired too** (U-184 to U-187). See "The rows of the list of targets" and "The wheel". One independent reader read all of it in round 10 of [09-REVIEW](09-REVIEW.md). That look is clean on `f805504b`.
+
+**The game changed after `f805504b`.** A security check and a UI check found faults, and their repairs are in `e5597842`, `fbeb3275`, `44854b55` and `1486e377`. The fifth look of the same reader found one more, R10-08, which is repaired in `8aca2186`, with two smaller things in `2c13ef07` and `921b1f67`. **So 89 rows have to run again. Their passes above belong to the state before.** Two of them have passed since, on `f27fb408`, and 87 are still to run. See "Repairs after the two checks".
 
 **What is still open:** both checks of the creator, the ear for the sounds, and everything under "Not proven". An agent judged all pictures. No person has looked at them.
 
@@ -518,14 +520,22 @@ Rows that run now, with the times of their last runs:
 
 ### Repairs after the two checks
 
-After plan 23 a security check and a UI check looked at the phase, see [09-SECURITY](09-SECURITY.md) and [09-UI-REVIEW](09-UI-REVIEW.md). Their findings are repaired in four commits that change the game. **No row has run since.** So the passes above belong to the state before these repairs.
+After plan 23 a security check and a UI check looked at the phase, see [09-SECURITY](09-SECURITY.md) and [09-UI-REVIEW](09-UI-REVIEW.md). Their findings are repaired in four commits that change the game. The passes above belong to the state before these repairs. What has run since stands in "Runs after the repairs".
 
 | Commit | What changed in the game | Finding |
 | --- | --- | --- |
-| `e5597842` | A new failure of saving takes the older results away. No good result stands while an exit save runs or has failed (U-193) | W3 |
+| `e5597842` | A new failure of saving takes the older results away. No older good result stands while an exit save runs or has failed (U-193, U-203) | W3 |
 | `fbeb3275` | Each file of the game is read with a limit (U-195) | T-09-46 |
 | `44854b55` | The entry notice stands in the lower band over a full screen, and the page of an exit takes it away (U-194). `bandsKept` in `survivors-rendered.cjs` refuses it in any other place | N1, N5 |
 | `1486e377` | Two weights and the error colour on the start screens and in the in-run menu, "Back" and "Dismiss" at 20 px. The page of a failed exit has the label `LastSave` (U-191, U-192) | W1, W2, N3 |
+
+The fifth look of round 10 read these commits on `8c223941` and found R10-08. Three more commits change the game:
+
+| Commit | What changed in the game | Finding |
+| --- | --- | --- |
+| `8aca2186` | "LAN discovery is unavailable…" has the error colour while the search fails (U-200) | R10-08 |
+| `2c13ef07` | The sentence below "The run cannot start" has the error colour (U-201) | found by the search for more such sentences |
+| `921b1f67` | `pack-index.json` is read with a limit. A missing and a too large list have their own message in the log (U-202) | suggestion of the fifth look |
 
 **A record of a draw has no weight and no colour.** So no judge of a row with a window can see W1 and W2. The native test inside `lan-checks.network.discovery-profile` reads both from the real scene without a window: the weight of each text on the five start screens, and the colour of the lines on the menu, the LAN list, the Load screen and the in-run menu. Somebody has to look at the new pictures too.
 
@@ -538,6 +548,13 @@ After plan 23 a security check and a UI check looked at the phase, see [09-SECUR
 | The entry notice is higher than its band | `ad8e119a-7267-4649-a1cc-3200587a5c90` | `ENTRY_IN_BAND_(456, 692), (219, 25)` |
 
 As committed, the row passed in run `7e0baddc-0244-4da3-9498-18a5ed73aec5`, before the commits and on the same files of the game. These four runs had a changed tree, so none of them counts as a run of the row.
+
+The same was done for the two colours of the follow-up. The new checks failed with the old code, and with the repairs the row passed in run `c3646357-6659-4aed-ad9c-8fab88584ffe`. These runs had a changed tree too.
+
+| Old code | Run | Message |
+| --- | --- | --- |
+| The failed search has the usual colour | `4733a57f-4af0-457a-bade-0dfe1549a450` | `BROWSER_SEARCH_COLOUR` |
+| The sentence about a failed start has the usual colour | `2347fb33-818c-4ac8-9a0b-ec5705dd2403` | `SETUP_FAILURE_COLOUR` |
 
 #### Walks without a window
 
@@ -565,6 +582,22 @@ On `1208bfca` with a clean tree. They are no run of a row with a window.
 | All tests of the drivers | no report | pass, 1,325 of 1,325 |
 | `basic.repository` | `a75eed59-a14c-4874-b130-4fc2961c2038` | pass |
 
+After the follow-up, on `f27fb408` with a clean tree where a run is named:
+
+| Check | Run | Result |
+| --- | --- | --- |
+| `basic.strict-build`, `lan-checks.adapters.discovery`, `lan-checks.adapters.substitutions` | `91936338-6e44-4e3e-b57f-74ee0756d6ae` | pass, 3 of 3 |
+| 6 test classes: the touched ones and their neighbours | no report | pass, 76 of 76 |
+| All tests of the drivers and of the runner | no report | pass, 1,433 of 1,433 |
+
+#### Runs after the repairs
+
+| Run | Commit | Rows | Result |
+| --- | --- | --- | --- |
+| `0c43a102-4752-44ec-b6cf-4eb189c40e6c` | `8c223941` | `basic.pure` | pass. It runs again, because the follow-up changed the game and its tests |
+| `aceb75a8-f505-4b19-b212-3bda2dd512f2` | `8c223941` | the other 26 rows without a window | **No result.** The orchestrator stopped it on purpose for the repair of R10-08. It gives no pass |
+| `91936338-6e44-4e3e-b57f-74ee0756d6ae` | `f27fb408` | `lan-checks.adapters.discovery`, `lan-checks.adapters.substitutions` | pass |
+
 #### Rows that run again after the two checks
 
 Written before any of them runs. The rule is the one of U-189 and U-190: a row runs again when it can run a changed line whose result it judges. The times are those of the last runs without builds.
@@ -578,18 +611,19 @@ Written before any of them runs. The rule is the one of U-189 and U-190: a row r
 | `basic` (4) | C# files of the game and of the tests changed | no | 10 |
 | `persistence.headless` (11) | They judge the notices, the page of the exit, refused saves and the end of a session | no | 7 |
 | `lan-checks.network` (5), `lan-checks.runner.tracer` | They start the game from its menu. `discovery-profile` holds the native test | no | 3 |
+| `lan-checks.adapters.discovery`, `.substitutions` | Added after the follow-up (U-204). They are tests by name of `FoundationBrowser`, which changed | no | 1 |
 | `campaign.headless.defeat`, `.victory`, `.lan.outcomes` | They go from the end of a run to the main menu. `victory` leaves by the page that saves | no | 3 |
 | `survivors.packaged` | The only row without a window that plays the exported game. There each file comes out of the package, and the new limits meet it | no | 2 |
 | `asset-pipeline.layouts.camp`, `.map-warnings` | Changed files are among their declared inputs | no | 1 |
 
-These are 60 rows with a window, about 37 min, and 27 rows without, about 26 min. Each call needs a build of about 2 min more. `basic.pure` runs alone on a quiet PC (U-188).
+These are 60 rows with a window, about 37 min, and 29 rows without, about 27 min. Each call needs a build of about 2 min more. `basic.pure` runs alone on a quiet PC (U-188).
 
-**191 rows keep their pass by content:**
+**189 rows keep their pass by content:**
 
 | Rows | Why the changes do not reach them |
 | --- | --- |
 | 12 of `survivors.headless`, 23 of `camp.headless`, 15 of `campaign.headless` | They read no notice of saving and no line of the start screens. Their dawn saves succeed, and then the list of notices is the same as before. Their runs start with the same bytes from the same files. The names in the record of a guest did not change |
-| 6 of `gameplay-checks`, 13 of `lan-checks` without a window | Tests by name of the core and of the scripts, without the game |
+| 6 of `gameplay-checks`, 11 of `lan-checks` without a window | Tests by name of the core, the profiles and the scripts, without the game |
 | 51 of `asset-pipeline`, `asset-pipeline.rendered.hub-navigation` and the 64 hub rows | The hub is another scene. It does not use the changed classes, and no delivered file changed |
 | 6 of `verification` | None of their inputs changed |
 
@@ -597,7 +631,7 @@ By its paths the catalog names the first two lines too. Who does not want to rel
 
 ## Open rows
 
-None is red. Each row has a pass as its newest result, so none needs an issue. 87 rows run again after the repairs of the two checks, see "Rows that run again after the two checks". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
+None is red. Each row has a pass as its newest result, so none needs an issue. 89 rows run again after the repairs of the two checks, see "Rows that run again after the two checks". The red rows of this page had their faults in tests, which are repaired here, or came from outside.
 
 ### Found in passed runs
 
