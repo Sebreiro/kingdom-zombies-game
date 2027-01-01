@@ -354,6 +354,7 @@ offset_left = 272.0
 offset_top = 68.0
 offset_right = 416.0
 offset_bottom = 116.0
+theme_override_font_sizes/font_size = 20
 
 [node name="Error" type="Label" parent="Menu"]
 offset_left = 0.0

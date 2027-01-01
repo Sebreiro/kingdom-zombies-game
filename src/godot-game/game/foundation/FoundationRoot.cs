@@ -10,6 +10,7 @@ using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation;
@@ -34,13 +35,11 @@ public sealed partial class FoundationRoot : Control
     public override void _Ready()
     {
         _gateway.RequireThread();
-        Label title = GetNode<Label>(path: "Menu/Title");
-        var headingFont = new FontVariation
+        foreach (string screen in new[] { "Menu", "Browser" })
         {
-            BaseFont = title.GetThemeFont(name: "font"),
-            VariationEmbolden = 0.8f,
-        };
-        title.AddThemeFontOverride(name: "font", font: headingFont);
+            StartLook.Weigh(screen: GetNode<Control>(path: screen), gateway: _gateway);
+        }
+
         string profileDirectory = RootPlaces.ProfileDirectory();
         _scene.Settings.Restore(directory: profileDirectory);
         _services = new FoundationServices(identity: new LocalProfileService(directory: profileDirectory,

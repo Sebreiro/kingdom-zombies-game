@@ -24,6 +24,7 @@ internal sealed class RunMenuExitPane
         Group.AddThemeConstantOverride(name: "separation", constant: 12);
         parent.AddChild(node: Group);
         _hold = Hold();
+        _last = Line();
         foreach (RunMenuEntry entry in RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed))
         {
             AddButton(entry: entry);
@@ -40,12 +41,14 @@ internal sealed class RunMenuExitPane
         return model.Page is RunMenuPage.ExitFailed ? _buttons[model.Focused] : _hold;
     }
 
-    /// <summary>Writes the choices, or hides them while the save runs.</summary>
-    internal void Show(RunMenuModel model, RunMenuRole role)
+    /// <summary>Writes the last good save and the choices, or hides them while the save runs.</summary>
+    internal void Show(RunMenuModel model, RunMenuRole role, RunMenuFacts facts)
     {
         _gateway.RequireThread();
         bool failed = model.Page is RunMenuPage.ExitFailed;
         _hold.Visible = !failed;
+        _last.Visible = failed;
+        _last.Text = failed ? RunMenuCopy.LastSave(facts: facts) : "";
         foreach ((RunMenuEntry entry, Button button) in _buttons)
         {
             button.Visible = failed;
@@ -59,6 +62,7 @@ internal sealed class RunMenuExitPane
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;
     private readonly Control _hold;
+    private readonly Label _last;
     private readonly Dictionary<RunMenuEntry, Button> _buttons = [];
 
     private Control Hold()
@@ -72,6 +76,24 @@ internal sealed class RunMenuExitPane
         };
         Group.AddChild(node: hold);
         return hold;
+    }
+
+    /// <summary>Adds the line about the last good save. It is no error, so it stands apart from the reason.</summary>
+    private Label Line()
+    {
+        _gateway.RequireThread();
+        var line = new Label
+        {
+            Name = "LastSave",
+            ThemeTypeVariation = "Body",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            TextDirection = Control.TextDirection.Ltr,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+        };
+        Group.AddChild(node: line);
+        return line;
     }
 
     private void AddButton(RunMenuEntry entry)

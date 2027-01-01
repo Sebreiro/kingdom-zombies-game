@@ -61,6 +61,8 @@ internal static class JoinRegression
             Require(value: StringComparer.Ordinal.Equals(x: told,
                     y: root.GetNode<Label>(path: "Browser/Feedback").Text),
                     message: "BROWSER_REASON_LOST_AFTER_" + reason);
+            Require(value: ScreenRegression.Warns(line: root.GetNode<Label>(path: "Browser/Feedback"))
+                    == reason is not SessionReason.Cancelled, message: "BROWSER_REASON_COLOUR_" + reason);
         }
     }
 
@@ -81,7 +83,8 @@ internal static class JoinRegression
         show(obj: [FoundationNativeRegression.Advertisement(id: "late", name: "Late", occupied: 4)]);
         menu.Tick(nowMilliseconds: 15);
         string told = feedback.Text;
-        Require(value: told.Length > 0 && !detail.Visible, message: "BROWSER_ADDRESS_OVER_REASON");
+        Require(value: told.Length > 0 && !detail.Visible && ScreenRegression.Warns(line: feedback),
+                message: "BROWSER_ADDRESS_OVER_REASON");
         menu.Refresh();
         menu.Tick(nowMilliseconds: 16);
         Require(value: StringComparer.Ordinal.Equals(x: feedback.Text, y: told),

@@ -126,7 +126,7 @@ internal sealed class MenuHomePane
 
         if (_root.GetNode<Label>(path: "Menu/Error").Text.Length == 0)
         {
-            Say(text: _profile.Summary());
+            Say(text: _profile.Summary(), wrong: false);
         }
 
         if (_root.GetViewport().GuiGetFocusOwner() is null or Button { Disabled: true })
@@ -135,11 +135,14 @@ internal sealed class MenuHomePane
         }
     }
 
-    /// <summary>Shows a message below the entries. It goes with the next press of an entry.</summary>
-    internal void Say(string text)
+    /// <summary>
+    /// Shows a message below the entries. It goes with the next press of an entry. A message that is not
+    /// <paramref name="wrong"/> tells no error, for example that the host ended the session.
+    /// </summary>
+    internal void Say(string text, bool wrong)
     {
         _gateway.RequireThread();
-        _root.GetNode<Label>(path: "Menu/Error").Text = text;
+        StartLook.Tell(line: _root.GetNode<Label>(path: "Menu/Error"), text: text, wrong: wrong, gateway: _gateway);
         _root.GetNode<Control>(path: "Menu/Error").Visible = text.Length > 0;
     }
 
@@ -173,7 +176,7 @@ internal sealed class MenuHomePane
     private void Use(string name, Action use)
     {
         _opener = name;
-        Say(text: "");
+        Say(text: "", wrong: false);
         _drop();
         use();
     }

@@ -141,6 +141,7 @@ internal sealed class LoadingScreen
         {
             BgColor = StylePalette.StartGround,
         });
+        StartLook.Weigh(screen: screen, gateway: gateway);
         root.AddChild(node: screen);
         screen.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         return screen;

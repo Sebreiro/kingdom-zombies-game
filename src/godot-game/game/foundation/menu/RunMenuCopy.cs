@@ -40,8 +40,8 @@ internal sealed class RunMenuCopy
 
     /// <summary>
     /// Gets the line under the title. The confirmations say what happens: a solo or hosted run is saved first, and a
-    /// guest only leaves the others, if the host can still be reached. After an exit save that failed the lines name
-    /// the reason and the last good save.
+    /// guest only leaves the others, if the host can still be reached. After an exit save that failed it names the
+    /// reason, and <see cref="LastSave"/> follows.
     /// </summary>
     internal string Note(RunMenuPage page, RunMenuRole role, RunMenuFacts facts)
     {
@@ -64,8 +64,7 @@ internal sealed class RunMenuCopy
                 _ => throw new ArgumentOutOfRangeException(paramName: nameof(role)),
             }),
             RunMenuPage.Saving => facts.Copy.Text(id: "exit.saving.note"),
-            RunMenuPage.ExitFailed => facts.Copy.Text(id: ReasonId(reason: facts.Exit.reason)) + "\n"
-                    + LastSave(facts: facts),
+            RunMenuPage.ExitFailed => facts.Copy.Text(id: ReasonId(reason: facts.Exit.reason)),
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
     }
@@ -201,13 +200,13 @@ internal sealed class RunMenuCopy
         });
     }
 
-    private readonly FoundationCampCopy _copy;
-
     /// <summary>Gets the line about the last good save of the run.</summary>
-    private static string LastSave(RunMenuFacts facts)
+    internal static string LastSave(RunMenuFacts facts)
     {
         return facts.LastSave is not { } last ? facts.Copy.Text(id: "exit.failed.none")
                 : facts.Copy.Format(id: "exit.failed.last",
                         arguments: [CampCopyArgument.Label(name: "save", value: last)]);
     }
+
+    private readonly FoundationCampCopy _copy;
 }

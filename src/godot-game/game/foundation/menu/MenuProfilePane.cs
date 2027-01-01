@@ -2,6 +2,7 @@ using System;
 using Godot;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
@@ -129,7 +130,7 @@ internal sealed class MenuProfilePane
     {
         _gateway.RequireThread();
         string message = FoundationServices.Explain(failure: failure, copy: _copy);
-        _root.GetNode<Label>(path: "Menu/Error").Text = message;
+        StartLook.Tell(line: _root.GetNode<Label>(path: "Menu/Error"), text: message, wrong: true, gateway: _gateway);
         _root.GetNode<Label>(path: "Menu/Error").Visible = message.Length > 0;
     }
 }

@@ -621,6 +621,21 @@ public sealed class OutcomeCardTests
         }
     }
 
+    /// <summary>
+    /// A lost host is an error. A host that ends its session and every end after a defeat is none, so the line in the
+    /// menu keeps the usual colour there.
+    /// </summary>
+    [Theory]
+    [InlineData(SessionReason.HostLost, null, true)]
+    [InlineData(SessionReason.HostEnded, null, false)]
+    [InlineData(SessionReason.HostLost, 7, false)]
+    [InlineData(SessionReason.HostEnded, 7, false)]
+    public void HostLeft_OnlyALostHost_IsAnError(object reason, int? day, bool wrong)
+    {
+        OutcomeState.Breaks(refusal: new SessionRefusal(reason: (SessionReason)reason), defeatDay: day).ShouldBe(
+                expected: wrong);
+    }
+
     /// <summary>The world of the next run has no defeat, so it empties the remembered day.</summary>
     [Fact]
     public void HostLeft_NewSession_ForgetsTheOldDay()

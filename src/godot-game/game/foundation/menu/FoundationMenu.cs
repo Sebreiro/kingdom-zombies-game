@@ -168,7 +168,8 @@ internal sealed class FoundationMenu
             origin = _listed ? "Browser/Footer/JoinSession" : "Browser/JoinAddress";
         }
 
-        _browserPane.Return(reason: _services.Explain(refusal: refusal, copy: _copy), origin: origin);
+        _browserPane.Return(reason: _services.Explain(refusal: refusal, copy: _copy), wrong: refusal.Reason
+                is not SessionReason.Cancelled, origin: origin);
     }
 
     internal void Activate(Button button)

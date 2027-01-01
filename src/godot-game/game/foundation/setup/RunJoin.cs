@@ -5,6 +5,7 @@ using KingdomZombies.Core.Content;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 
 namespace KingdomZombies.Foundation.Setup;
 
@@ -102,8 +103,15 @@ internal sealed class RunJoin
     private void Correct(string id)
     {
         _tools.Gateway.RequireThread();
-        _tools.Root.GetNode<Label>(path: "Browser/Feedback").Text = _tools.Scene.Copy.Text(id: id);
+        Warn(text: _tools.Scene.Copy.Text(id: id));
         _tools.Root.GetNode<LineEdit>(path: "Browser/Address").GrabFocus();
+    }
+
+    private void Warn(string text)
+    {
+        _tools.Gateway.RequireThread();
+        StartLook.Tell(line: _tools.Root.GetNode<Label>(path: "Browser/Feedback"), text: text, wrong: true,
+                gateway: _tools.Gateway);
     }
 
     /// <summary>
@@ -119,8 +127,7 @@ internal sealed class RunJoin
         }
         catch (InvalidDataException error) when (DefinitionFault.Of(error: error) is { } fault)
         {
-            _tools.Root.GetNode<Label>(path: "Browser/Feedback").Text = FaultText.Line(fault: fault,
-                    copy: _tools.Scene.Copy);
+            Warn(text: FaultText.Line(fault: fault, copy: _tools.Scene.Copy));
             return null;
         }
     }

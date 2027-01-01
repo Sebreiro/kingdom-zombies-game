@@ -323,6 +323,17 @@ test('the points of a large window are scaled, and the script gets its size', as
 // ---------------------------------------------------------------------------------------------------------------
 // The walk over all screens.
 
+// A draw record has no colours. So each writer of the two message lines must say whether its text is an error.
+test('MessageLines_EachWriter_SaysWhetherItIsAnError', () => {
+  const line = /GetNode<Label>\(path: "(?:Menu\/Error|Browser\/Feedback)"\)\.Text = (?!"";)/;
+  const folders = ['menu', 'setup'].map(name => path.join(gameRoot, 'foundation', name));
+  const texts = folders.flatMap(folder => fs.readdirSync(folder).filter(name => name.endsWith('.cs'))
+    .map(name => [name, fs.readFileSync(path.join(folder, name), 'utf8')]));
+  assert.deepEqual(texts.filter(([, text]) => line.test(text)).map(([name]) => name), []);
+  const told = texts.filter(([, text]) => /StartLook\.Tell\(/.test(text)).map(([name]) => name).sort();
+  assert.deepEqual(told, ['LoadScreen.cs', 'MenuBrowserPane.cs', 'MenuHomePane.cs', 'MenuProfilePane.cs', 'RunJoin.cs']);
+});
+
 const catalog = file => JSON.parse(fs.readFileSync(path.join(gameRoot, 'content/text', file), 'utf8')).rows;
 const wanted = {
   'Main menu': ['menu', 'settings', 'sound', 'picture', 'controls'],

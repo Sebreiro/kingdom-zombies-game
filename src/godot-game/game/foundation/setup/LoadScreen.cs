@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Menu;
 using KingdomZombies.Foundation.Saves;
@@ -38,7 +39,7 @@ internal sealed class LoadScreen
         _note = Heading(name: "Note", size: 16, place: new Rect2(x: 80, y: 352, width: 1120, height: 32));
         _notice.VerticalAlignment = VerticalAlignment.Bottom;
         _note.HorizontalAlignment = HorizontalAlignment.Center;
-        _reason = StartLook.Text(name: "Reason", size: 16, gateway: tools.Gateway);
+        _reason = StartLook.Text(name: "Reason", size: 16, gateway: tools.Gateway, color: StylePalette.WarningTint);
         Place(control: _reason, place: new Rect2(x: 496, y: 576, width: 704, height: ReasonHeight));
         AddButton(target: LoadFocus.Solo, text: "load.solo", left: 496, width: 176);
         AddButton(target: LoadFocus.Hosted, text: "load.hosted", left: 688, width: 176);
@@ -153,6 +154,7 @@ internal sealed class LoadScreen
     {
         tools.Gateway.RequireThread();
         var screen = new Control { Name = "Load", Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        StartLook.Weigh(screen: screen, gateway: tools.Gateway);
         tools.Root.AddChild(node: screen);
         screen.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         return screen;
@@ -172,7 +174,8 @@ internal sealed class LoadScreen
         _saves.Scroll.OffsetTop = Below(title: _heading);
         _runs.Scroll.OffsetTop = Below(title: _runsTitle);
         (string title, string note)? notice = model.Notice(now: checked((long)Time.GetTicksMsec()));
-        _notice.Text = notice?.title ?? "";
+        StartLook.Tell(line: _notice, text: notice?.title ?? "", wrong: notice is not null && model.Reason
+                is not SaveReason.None, gateway: _tools.Gateway);
         _note.Text = notice?.note ?? "";
         _notice.HorizontalAlignment = model.Listed ? HorizontalAlignment.Center : HorizontalAlignment.Left;
     }

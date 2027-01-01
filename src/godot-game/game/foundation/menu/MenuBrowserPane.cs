@@ -117,9 +117,10 @@ internal sealed class MenuBrowserPane
     /// <summary>
     /// Opens the list again after an attempt to join that failed, with its reason. The rows come first, because a
     /// session can have gone during the attempt. The keys start in the control at <paramref name="origin"/> when it can
-    /// be used, and otherwise as in a list that opens. The detail line has the place of the reason, so it hides.
+    /// be used, and otherwise as in a list that opens. The detail line has the place of the reason, so it hides. What
+    /// the player chose himself is not <paramref name="wrong"/>.
     /// </summary>
-    internal void Return(string reason, string? origin)
+    internal void Return(string reason, bool wrong, string? origin)
     {
         _gateway.RequireThread();
         _root.GetNode<Control>(path: "Browser").Visible = true;
@@ -136,7 +137,8 @@ internal sealed class MenuBrowserPane
         }
 
         HideDetail();
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = reason;
+        StartLook.Tell(line: _root.GetNode<Label>(path: "Browser/Feedback"), text: reason, wrong: wrong,
+                gateway: _gateway);
     }
 
     /// <summary>Describes the screen for the frame record.</summary>
@@ -259,8 +261,11 @@ internal sealed class MenuBrowserPane
         Label feedback = _root.GetNode<Label>(path: "Browser/Feedback");
         if (!StringComparer.Ordinal.Equals(x: text, y: _told))
         {
-            feedback.Text = text.Length > 0 || StringComparer.Ordinal.Equals(x: feedback.Text, y: _told) ? text
-                    : feedback.Text;
+            if (text.Length > 0 || StringComparer.Ordinal.Equals(x: feedback.Text, y: _told))
+            {
+                StartLook.Tell(line: feedback, text: text, wrong: true, gateway: _gateway);
+            }
+
             _told = text;
         }
     }

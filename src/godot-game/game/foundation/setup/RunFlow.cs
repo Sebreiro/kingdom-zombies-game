@@ -43,7 +43,7 @@ internal sealed class RunFlow
                     if (first)
                     {
                         Home?.Show(played: true);
-                        Home?.Say(text: text);
+                        Home?.Say(text: text, wrong: true);
                     }
                 }, coordinator: () => _coordinator, cancel: Menu.Cancel);
         Home = new MenuHomePane(root: tools.Root, gateway: tools.Gateway, copy: tools.Scene.Copy, profile: Menu.Profile,
@@ -255,7 +255,8 @@ internal sealed class RunFlow
         {
             var refusal = new SessionRefusal(reason: reason);
             Home.Say(text: OutcomeState.Farewell(refusal: refusal, defeatDay: _tools.Runtime.DefeatDay,
-                    copy: _tools.Scene.Copy, usual: _services.Explain(refusal: refusal, copy: _tools.Scene.Copy)));
+                    copy: _tools.Scene.Copy, usual: _services.Explain(refusal: refusal, copy: _tools.Scene.Copy)),
+                    wrong: OutcomeState.Breaks(refusal: refusal, defeatDay: _tools.Runtime.DefeatDay));
         }
     }
 

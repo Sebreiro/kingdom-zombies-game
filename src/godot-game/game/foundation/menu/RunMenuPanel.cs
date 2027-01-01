@@ -138,7 +138,7 @@ internal sealed class RunMenuPanel : IDisposable
         }
         else if (page is RunMenuPage.Saving or RunMenuPage.ExitFailed)
         {
-            _exitPane.Show(model: model, role: role);
+            _exitPane.Show(model: model, role: role, facts: facts);
         }
         else
         {
@@ -217,7 +217,7 @@ internal sealed class RunMenuPanel : IDisposable
 
     /// <summary>
     /// Writes the lines under the title. A failed save replaces the usual text, a host reads the name of the run and
-    /// its address, and an action without a button is named in the warning colour.
+    /// its address. What failed and an action without a button stand in the warning colour.
     /// </summary>
     private void WriteNote(RunMenuModel model, RunMenuPage page, RunMenuRole role, SoundSettings sound,
             RunMenuFacts facts)
@@ -240,16 +240,15 @@ internal sealed class RunMenuPanel : IDisposable
             _note.AddThemeConstantOverride(name: LineSpacing, constant: spacing);
         }
 
-        const string FontColor = "font_color";
-        bool warns = page is RunMenuPage.Controls && !controls.Listening && !unset.IsEmpty;
-        if (!warns)
+        bool failed = page is RunMenuPage.ExitFailed;
+        StartLook.Warn(line: _title, wrong: failed, gateway: _gateway);
+        StartLook.Warn(line: _note, wrong: failed || page switch
         {
-            _note.RemoveThemeColorOverride(name: FontColor);
-        }
-        else if (!_note.HasThemeColorOverride(name: FontColor))
-        {
-            _note.AddThemeColorOverride(name: FontColor, color: StylePalette.WarningTint);
-        }
+            RunMenuPage.Controls => !controls.Listening && (controls.Settings.SaveFailed || !unset.IsEmpty),
+            RunMenuPage.Sound => sound.SaveFailed,
+            RunMenuPage.Picture => model.Picture.SaveFailed,
+            _ => false,
+        }, gateway: _gateway);
     }
 
     private VBoxContainer Column()

@@ -659,11 +659,9 @@ public sealed class RunMenuModelTests
         _words.Title(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host).ShouldBe(
                 expected: "The run was not saved");
         _words.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts).ShouldBe(
-                expected: "The save folder cannot be written.\nThis run has no save.");
-        _words.Note(page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, facts: facts with
-        {
-            LastSave = "Day 3",
-        }).ShouldBe(expected: "The save folder cannot be written.\nLast good save: Day 3");
+                expected: "The save folder cannot be written.");
+        RunMenuCopy.LastSave(facts: facts).ShouldBe(expected: "This run has no save.");
+        RunMenuCopy.LastSave(facts: facts with { LastSave = "Day 3" }).ShouldBe(expected: "Last good save: Day 3");
         RunMenuModel.EntriesOf(page: RunMenuPage.ExitFailed).Select(selector: entry => _words.Entry(entry: entry,
                 page: RunMenuPage.ExitFailed, role: RunMenuRole.Host, on: false)).ShouldBe(
                         expected: ["Retry save", "Return to play", "Leave without saving"]);

@@ -9,6 +9,7 @@ using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Saves;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Setup;
@@ -68,6 +69,75 @@ internal static class ScreenRegression
                     == (state is "hover" ? StylePalette.StartRowHover : StylePalette.StartRow),
                     message: "ROW_OTHER_" + state);
         }
+    }
+
+    /// <summary>
+    /// The start screens have two weights: each heading is bold, and every other text, field and button is not. The
+    /// reason below the saves has the colour of an error, and a narrow button has the smaller font.
+    /// </summary>
+    internal static void StartTexts(Control root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        foreach (string screen in new[] { "Menu", "Browser", "Load", "Setup", "Joining" })
+        {
+            Control[] texts = [.. root.GetNode(path: screen).FindChildren(pattern: "*", type: "Control",
+                    recursive: true, owned: false).OfType<Control>().Where(predicate: control => control is Label
+                            or Button or LineEdit && !((string)control.GetPath()).Contains(value: "/Browser/Scroll/",
+                                    comparisonType: StringComparison.Ordinal))];
+            Require(value: texts.OfType<Label>().Any(predicate: IsHeading), message: "START_WITHOUT_TITLE_" + screen);
+            foreach (Control text in texts)
+            {
+                bool bold = text is Label label && IsHeading(label: label);
+                Require(value: text.GetThemeFont(name: "font") is FontVariation font
+                        && font.VariationEmbolden > 0 == bold && font.VariationEmbolden is not 0,
+                        message: "START_WEIGHT_" + screen + "_" + text.Name);
+            }
+        }
+
+        Require(value: Warns(line: root.GetNode<Label>(path: "Load/Reason"))
+                && !Warns(line: root.GetNode<Label>(path: "Load/Title")), message: "LOAD_REASON_COLOUR");
+        Require(value: root.GetNode<Button>(path: "Setup/Back").GetThemeFontSize(name: "font_size") == 20
+                && root.GetNode<Button>(path: "Setup/Start").GetThemeFontSize(name: "font_size") == 24,
+                message: "SETUP_BUTTON_SIZE");
+    }
+
+    /// <summary>
+    /// The sentence about a new control goes into the lower band as one line of 24 px and back under the hint. A longer
+    /// sentence beside another notice ends before the room of that notice.
+    /// </summary>
+    internal static void EntryPlace(Control root, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        using var art = new FoundationInventoryArt(gateway: gateway);
+        var label = new Label { Theme = art.Theme };
+        var steel = new Control();
+        label.AddChild(node: steel);
+        root.AddChild(node: label);
+        var panel = new EntryNoticePanel(label: label, steel: steel, gateway: gateway);
+        var hint = new Rect2(x: 424, y: 84, width: 300, height: 49);
+        var band = new InventoryModelRect(x: 456, y: 692, width: 800, height: 24);
+        const string Short = "You now control Survivor 5.";
+        foreach ((string text, bool shared) in new[] { (Short, false), (string.Concat(values: Enumerable.Repeat(
+                element: Short, count: 5)), true), (Short, true) })
+        {
+            panel.Show(text: text, hint: hint, gone: false);
+            Require(value: label.Position == new Vector2(x: 424, y: 141) && label.Size.X == 432 && label.Size.Y >= 42
+                    && steel.Visible, message: "ENTRY_IN_PLAY_" + label.GetRect());
+            InventoryModelRect rest = panel.Settle(band: band, shared: shared);
+            Rect2 place = label.GetRect();
+            Require(value: place.Position == new Vector2(x: 456, y: 692) && place.Size.Y == 24
+                    && label.GetLineCount() == 1 && !steel.Visible && rest.X + rest.Width == 1256
+                    && rest.X >= place.End.X + 16 && (text.Length == Short.Length ? place.Size.X < 400
+                            : rest.Width == 240), message: "ENTRY_IN_BAND_" + place + "_" + rest);
+        }
+
+        label.QueueFree();
+    }
+
+    /// <summary>Gets whether a line has the colour of an error.</summary>
+    internal static bool Warns(Label line)
+    {
+        return line.GetThemeColor(name: "font_color") == StylePalette.WarningTint;
     }
 
     /// <summary>
@@ -133,6 +203,14 @@ internal static class ScreenRegression
         Require(value: inventory.PaneSend.FeedbackText.Length == 0, message: "INVENTORY_KEEPS_OLD_MESSAGE");
     }
 
+    /// <summary>The lines of the menu. The last one is no error.</summary>
+    private static readonly string[] _menuLines = ["Title", "Note", "ExitPage/LastSave"];
+
+    private static bool IsHeading(Label label)
+    {
+        return label.GetThemeFontSize(name: "font_size") >= 24;
+    }
+
     private static void Open(RunMenuModel menu, RunMenuPage page)
     {
         if (page is RunMenuPage.Settings)
@@ -173,6 +251,11 @@ internal static class ScreenRegression
         };
         Require(value: StringComparer.Ordinal.Equals(x: (string?)owner?.Name, y: expected),
                 message: "MENU_FOCUS_ON_ANOTHER_CONTROL_" + where);
+        Label[] lines = [.. _menuLines.Select(selector: path => root.GetNode<Label>(
+                path: "RunMenu/Center/Card/Backing/Column/" + path))];
+        bool failed = page is RunMenuPage.ExitFailed;
+        Require(value: lines[2].IsVisibleInTree() == failed && !Warns(line: lines[2]) && lines.Take(count: 2).All(
+                predicate: line => Warns(line: line) == failed), message: "MENU_ERROR_COLOUR_" + where);
     }
 
     private static RunMenuFacts Facts(FoundationCampCopy copy)

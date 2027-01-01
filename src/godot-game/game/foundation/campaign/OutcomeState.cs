@@ -83,6 +83,15 @@ internal static class OutcomeState
         return defeatDay is null || id is null ? usual : Dated(copy: copy, id: id, day: defeatDay);
     }
 
+    /// <summary>
+    /// Gets whether a session that ended by itself broke off. A host that ends it, and every end after a defeat, is how
+    /// a run may end, so the menu tells it without the colour of an error.
+    /// </summary>
+    internal static bool Breaks(SessionRefusal refusal, int? defeatDay)
+    {
+        return defeatDay is null && refusal.Reason is not SessionReason.HostEnded;
+    }
+
     /// <summary>Gets the text ID of a button.</summary>
     internal static string TextId(OutcomeButton button)
     {

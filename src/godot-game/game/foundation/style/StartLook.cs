@@ -9,6 +9,47 @@ namespace KingdomZombies.Foundation.Style;
 /// </summary>
 internal static class StartLook
 {
+    /// <summary>
+    /// Gives a start screen its two weights: a normal one for everything, and a bold one for its headings. The engine
+    /// has one font between both, so each weight is made from it, also for letters that come from the computer. Call it
+    /// before the screen gets its controls, because some of them are measured at once.
+    /// </summary>
+    internal static void Weigh(Control screen, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        var theme = new Theme { DefaultFont = Weight(strength: Normal) };
+        theme.SetTypeVariation(themeType: Headings, baseType: "Label");
+        theme.SetFont(name: "font", themeType: Headings, font: Weight(strength: Bold));
+        theme.SetColor(name: "font_color", themeType: "Label", color: StylePalette.StartText);
+        screen.Theme = theme;
+        if (screen.GetNodeOrNull<Label>(path: "Title") is { } title)
+        {
+            title.ThemeTypeVariation = Headings;
+        }
+    }
+
+    /// <summary>Writes a line that can tell an error. Only an error has the warning colour.</summary>
+    internal static void Tell(Label line, string text, bool wrong, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        line.Text = text;
+        Warn(line: line, wrong: wrong, gateway: gateway);
+    }
+
+    /// <summary>Gives a line the warning colour, or the usual one of its theme again.</summary>
+    internal static void Warn(Label line, bool wrong, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (!wrong)
+        {
+            line.RemoveThemeColorOverride(name: "font_color");
+        }
+        else if (!line.HasThemeColorOverride(name: "font_color"))
+        {
+            line.AddThemeColorOverride(name: "font_color", color: StylePalette.WarningTint);
+        }
+    }
+
     /// <summary>Fills the main button of a screen. Disabled it looks like every other button.</summary>
     internal static void Fill(Button button, MainThreadGateway gateway)
     {
@@ -104,7 +145,9 @@ internal static class StartLook
         field.AddThemeColorOverride(name: "font_color", color: StylePalette.WarningTint);
     }
 
-    /// <summary>Makes a text of a start screen that wraps in its place.</summary>
+    /// <summary>
+    /// Makes a text of a start screen that wraps in its place. From the size of a heading on it is bold.
+    /// </summary>
     internal static Label Text(string name, int size, MainThreadGateway gateway, Color? color = null)
     {
         gateway.RequireThread();
@@ -114,6 +157,7 @@ internal static class StartLook
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            ThemeTypeVariation = size >= HeadingSize ? Headings : "",
         };
         label.AddThemeFontSizeOverride(name: "font_size", fontSize: size);
         label.AddThemeColorOverride(name: "font_color", color: color ?? StylePalette.StartText);
@@ -124,4 +168,18 @@ internal static class StartLook
     private const int Room = 16;
     private const int Line = 4;
     private const int ErrorLine = 2;
+    private const int HeadingSize = 24;
+    private const string Headings = "StartHeading";
+
+    /// <summary>
+    /// How much thicker than the font of the engine a weight is. Its strokes are 0.115 of the font size wide. With
+    /// these values they are 0.090 and 0.147 wide, as in the normal and the bold cut of the same family.
+    /// </summary>
+    private const float Normal = -0.4f;
+    private const float Bold = 0.5f;
+
+    private static FontVariation Weight(float strength)
+    {
+        return new FontVariation { BaseFont = ThemeDB.FallbackFont, VariationEmbolden = strength };
+    }
 }

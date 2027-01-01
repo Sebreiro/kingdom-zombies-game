@@ -118,6 +118,9 @@ internal sealed class SetupScreen
 
     private const int HalfWidth = 640;
 
+    /// <summary>A narrower button has the smaller font.</summary>
+    private const int WideButton = 200;
+
     /// <summary>Where the panel beside the values begins. A longer line for the LAN above it moves this down.</summary>
     private const int SideTop = 168;
     private const int LongestText = 1000;
@@ -152,6 +155,7 @@ internal sealed class SetupScreen
     {
         tools.Gateway.RequireThread();
         var screen = new Control { Name = "Setup", Visible = false, MouseFilter = Control.MouseFilterEnum.Stop };
+        StartLook.Weigh(screen: screen, gateway: tools.Gateway);
         tools.Root.AddChild(node: screen);
         screen.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         return screen;
@@ -319,7 +323,7 @@ internal sealed class SetupScreen
     {
         _tools.Gateway.RequireThread();
         var button = new Button { Name = target.ToString(), Text = _copy.Text(id: text) };
-        button.AddThemeFontSizeOverride(name: "font_size", fontSize: 24);
+        button.AddThemeFontSizeOverride(name: "font_size", fontSize: width < WideButton ? 20 : 24);
         button.Pressed += () =>
         {
             if (_visit.Model?.Click(target: target) == true)
