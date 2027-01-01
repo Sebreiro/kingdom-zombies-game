@@ -107,6 +107,11 @@ internal static class InventoryCellSearch
         {
             for (int x = 0; x < bounds.Width; x++)
             {
+                if (taken[(y * bounds.Width) + x])
+                {
+                    continue;
+                }
+
                 if (Fits(taken: taken, bounds: bounds, size: upright, x: x, y: y))
                 {
                     return cellAt(arg1: x, arg2: y, arg3: false);

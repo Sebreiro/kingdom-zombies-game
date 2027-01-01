@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 using KingdomZombies.Core.Campaign.Zombies;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
@@ -14,8 +13,12 @@ internal static class RunLocomotion
 {
     internal static LocomotionBurden Load(RunInventory inventory, RunDefinitions definitions, string survivorId)
     {
-        decimal weight = inventory.CarriedBy(survivorId: survivorId).Sum(selector: item =>
-                definitions.Items[item.DefinitionId].WeightKilograms * item.Quantity);
+        decimal weight = 0;
+        foreach (InventoryItem item in inventory.CarriedBy(survivorId: survivorId))
+        {
+            weight += definitions.Items[key: item.DefinitionId].WeightKilograms * item.Quantity;
+        }
+
         LocomotionLoadCurve curve = definitions.Locomotion.Load;
         decimal fraction = Fraction(curve: curve, weight: weight);
         LocomotionLoadLevel level = weight >= curve.Severe ? LocomotionLoadLevel.Overloaded : weight > curve.Soft
