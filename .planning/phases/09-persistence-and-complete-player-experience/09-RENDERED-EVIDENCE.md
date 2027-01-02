@@ -770,6 +770,8 @@ A red row now prints the names of its failed tests first (`8a1029dd`, U-216).
 
 **After the repair.** The hosted run 53210132702 on `48d634e1` is green on Windows (8:48 minutes for the whole job) and on Linux (7:23). Round 11 of [09-REVIEW](09-REVIEW.md) is clean on the same commit. Two tests came after it (U-219), and no game code. On `12a91637` the hosted run 53212107388 is green on both systems, with the link without a target on a real Linux. On this PC the four rows of `basic` passed on it (`a4126a2b`), a release build gave no warning, and the seven rows of `persistence.solo` and `persistence.lan` passed with real windows (`00e0b6c6`).
 
+The verifier then asked for the row that plays the release build. It passed on `86a3b48d` (`207bca39`). All rows of three more groups without a window ran there too and passed: `camp.headless` 23 of 23 (`219e0a21`), `campaign.headless` 18 of 18 (`573ec507`) and `survivors.headless` 12 of 12 (`0a678573`).
+
 **Times of the C# tests of `basic.pure`.** The old state is `bbb50edf`, the new one `f584a90b`. Both ran on this PC by turns. Another session worked there too, so a single number says little. In the copy of the old state 67 tests failed at once, because it lies in no git folder. So the old times are a little too short.
 
 | Processors | Old state, s | New state, s | Less, on average |
