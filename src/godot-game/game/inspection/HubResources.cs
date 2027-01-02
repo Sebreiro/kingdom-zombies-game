@@ -14,6 +14,9 @@ namespace KingdomZombies.Inspection;
 /// </summary>
 internal static class HubResources
 {
+    /// <summary>Gets whether a hub session is open. The run screens then keep to the packaged fonts.</summary>
+    internal static bool IsOpen => _sessions > 0;
+
     /// <summary>Starts retention for one hub session.</summary>
     internal static void Open()
     {

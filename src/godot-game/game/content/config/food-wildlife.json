@@ -33,7 +33,6 @@
   ],
   "consumption": {
     "restores": "health-and-stamina-clamped-to-maxima",
-    "quickSlots": true,
     "hunger": false,
     "cooking": false,
     "npcReserveItems": 3,
@@ -45,16 +44,12 @@
     "starvationDamage": 0
   },
   "sale": {
-    "location": "separate-main-building-food-menu",
     "source": "shared-stash-food-only",
-    "carriedFood": "deposit-first",
-    "quantity": "selected",
     "price": "fixed-per-item",
     "dailyQuota": "unlimited",
     "proceeds": "physical-money-in-shared-stash",
     "automaticExpensePayment": false,
-    "sellerCashTransfer": false,
-    "competition": "same-real-items-consumption-sale-withdrawal"
+    "sellerCashTransfer": false
   },
   "plants": [
     {
@@ -98,17 +93,14 @@
       }
     ],
     "dangerDistanceUnits": 8,
-    "dangerSource": "camp-characters",
     "hunterBeyondBorderUnits": 60,
     "activePortalCrossing": false,
     "reachableOnly": true,
     "actualBowAmmunition": true,
     "meatItemRef": "IT-10",
-    "meat": "actual-carried-loot-no-death-reroll",
     "recruitable": false,
     "playerControlEligible": false,
     "attacks": false,
-    "zombiesTarget": false,
-    "corpseHauling": "idle-non-busy-npcs-common-hauling-rules"
+    "zombiesTarget": false
   }
 }

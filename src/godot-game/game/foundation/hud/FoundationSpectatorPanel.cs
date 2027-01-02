@@ -2,8 +2,10 @@ using System;
 using System.Globalization;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -22,21 +24,30 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _art?.Dispose();
     }
 
-    internal FoundationSpectatorPanel(Control root, MainThreadGateway gateway, Func<FoundationCoordinator?> authority)
+    internal FoundationSpectatorPanel(Control root, MainThreadGateway gateway, FoundationCampCopy copy,
+            Func<FoundationCoordinator?> authority)
     {
+        State = new FoundationSpectator(copy: copy);
         _root = root;
         _gateway = gateway;
         _authority = authority;
         _cover = new SpectatorCardCover(root: root, gateway: gateway);
+        _waiting = new SpectatorWaitingCard(copy: copy, gateway: gateway);
     }
 
-    internal FoundationSpectator State { get; } = new();
+    internal FoundationSpectator State { get; }
+
+    /// <summary>Gets the sentence about a new control, or null before the first one.</summary>
+    internal EntryNoticePanel? Entry { get; private set; }
 
     /// <summary>
     /// Gets or sets whether a screen lies over the card. A covered card hides, keeps its state and comes back with
     /// the same control focused.
     /// </summary>
     internal bool Covered { get; set; }
+
+    /// <summary>Gets or sets whether the hint of the scene gave its place to a surface below it.</summary>
+    internal bool HintGone { get; set; }
 
     /// <summary>
     /// Gets whether the card gets the keys of a menu: it shows, and no control outside it has the focus. When nobody
@@ -53,13 +64,19 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         }
     }
 
+    /// <summary>
+    /// Shows the state of this frame. The view keeps its place while the host is silent, so the place is read back as
+    /// <see cref="WorldCamera.Offset"/> writes it, which does not know how wide the view is. What the player has seen
+    /// lies around the real middle of the screen, see <see cref="Remember"/>.
+    /// </summary>
     internal void Observe(Node2D world, FoundationRunReadback? readback, FoundationCoordinator coordinator, long now)
     {
         _gateway.RequireThread();
-        double span = _root.GetViewportRect().Size.X;
+        double width = _root.GetViewportRect().Size.X;
+        double center = WorldCamera.At(worldOffsetX: world.Position.X);
+        State.Aside = WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: width) - center;
         State.Observe(readback: coordinator.WaitingForHost ? null : readback, binding: coordinator.BindingId,
-                now: now, center: WorldCamera.At(worldOffsetX: world.Position.X, viewportWidth: span),
-                span: span / WorldCamera.Zoom);
+                now: now, center: center, span: width / WorldCamera.Zoom, entry: coordinator.Entry);
         if (State.Visible || State.TransferNotice.Length > 0)
         {
             Build();
@@ -89,6 +106,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private readonly MainThreadGateway _gateway;
     private readonly Func<FoundationCoordinator?> _authority;
     private readonly SpectatorCardCover _cover;
+    private readonly SpectatorWaitingCard _waiting;
     private FoundationInventoryArt? _art;
     private Panel? _card;
     private Button? _respawn;
@@ -123,16 +141,16 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _root.AddChild(node: _card);
         Back(decor: decor, control: _card);
         Label heading = Text(parent: _card, name: "Heading", at: new Rect2(x: 14, y: 8, width: 370, height: 40));
-        heading.Text = "Spectating";
+        heading.Text = State.Copy.Text(id: "spectator.title");
         heading.ThemeTypeVariation = "Heading";
         heading.AddThemeFontSizeOverride(name: "font_size", fontSize: 32);
-        _respawn = AddButton(parent: _card, name: "Respawn", text: "Respawn", action: Request,
-                at: new Rect2(x: 14, y: 54, width: 176, height: 46));
+        _respawn = AddButton(parent: _card, name: "Respawn", text: State.Copy.Text(id: "spectator.respawn"),
+                action: Request, at: new Rect2(x: 14, y: 54, width: 176, height: 46));
         _cover.Lead(card: _card, first: _respawn);
         _status = Text(parent: _card, name: "RespawnStatus", at: new Rect2(x: 204, y: 54, width: 180, height: 46));
-        _previous = AddButton(parent: _card, name: "PreviousTeammate", text: "Previous teammate",
+        _previous = AddButton(parent: _card, name: "PreviousTeammate", text: State.Copy.Text(id: "spectator.previous"),
                 action: () => Cycle(previous: true), at: new Rect2(x: 14, y: 108, width: 176, height: 36));
-        _next = AddButton(parent: _card, name: "NextTeammate", text: "Next teammate",
+        _next = AddButton(parent: _card, name: "NextTeammate", text: State.Copy.Text(id: "spectator.next"),
                 action: () => Cycle(previous: false), at: new Rect2(x: 204, y: 108, width: 180, height: 36));
         _following = Text(parent: _card, name: "FollowStatus",
                 at: new Rect2(x: 14, y: 147, width: 370, height: 58));
@@ -144,32 +162,33 @@ internal sealed class FoundationSpectatorPanel : IDisposable
             MouseFilter = Control.MouseFilterEnum.Pass
         };
         _card.AddChild(node: choices);
-        _transfer = Text(parent: _root, name: "ControlTransferred",
+        Label transfer = Text(parent: _root, name: "ControlTransferred",
                 at: new Rect2(x: 424, y: 141, width: 432, height: 42));
-        _transfer.Theme = _art.Theme;
-        _transfer.ZIndex = 53;
-        _transfer.HorizontalAlignment = HorizontalAlignment.Center;
-        _transfer.AddThemeStyleboxOverride(name: "normal", stylebox: new StyleBoxEmpty());
-        Back(decor: decor, control: _transfer);
-        Arrange(card: _card, heading: heading, status: _status, previous: _previous, next: _next,
+        transfer.Theme = _art.Theme;
+        transfer.ZIndex = 53;
+        Entry = new EntryNoticePanel(label: transfer, steel: Back(decor: decor, control: transfer), gateway: _gateway);
+        _transfer = transfer;
+        Arrange(card: _card, heading: heading, respawn: _respawn, status: _status, previous: _previous, next: _next,
                 following: _following, choices: choices);
+        _waiting.Attach(card: _card, replaced: [_respawn, _status], below: [_previous, _next, _following, choices]);
         _choices = new SpectatorRows(list: choices, gateway: _gateway, build: BuildRow);
     }
 
     /// <summary>
     /// Godot draws a button at least at its themed minimum size, so the follow row is laid out from the buttons' real
     /// widths and heights (Run 3: a 176 px Previous teammate grew to 235 px under Next teammate). The card widens to
-    /// fit both buttons side by side, and the follow text and the teammate list start under the row. The list holds
-    /// up to three teammates: each row is as tall as the follow row, so the third row stays inside the card and the
-    /// screen (36 px, unless the theme makes a button taller), apart by the list's own separation. The card keeps its
-    /// 24 px bottom margin, also when the height of the window changes.
+    /// fit both buttons side by side, and Respawn with its state beside it. The follow text and the teammate list
+    /// start under the row. The list holds up to three teammates: each row is as tall as the follow row, so the third
+    /// row stays inside the card and the screen (36 px, unless the theme makes a button taller), apart by the list's
+    /// own separation. The card keeps its 24 px bottom margin, also when the height of the window changes.
     /// </summary>
-    private void Arrange(Panel card, Label heading, Label status, Button previous, Button next, Label following,
-            VBoxContainer choices)
+    private void Arrange(Panel card, Label heading, Button respawn, Label status, Button previous,
+            Button next, Label following, VBoxContainer choices)
     {
         _gateway.RequireThread();
         const float Top = 108;
         const float FollowHeight = 58;
+        float again = Math.Max(val1: 176, val2: respawn.GetCombinedMinimumSize().X);
         Vector2 back = previous.GetCombinedMinimumSize();
         Vector2 forward = next.GetCombinedMinimumSize();
         float row = Math.Max(val1: 36, val2: Math.Max(val1: back.Y, val2: forward.Y));
@@ -179,12 +198,15 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         Place(control: previous, at: new Rect2(x: 14, y: Top, width: Math.Max(val1: 176, val2: back.X), height: row));
         Place(control: next, at: new Rect2(x: previous.Position.X + previous.Size.X + 8, y: Top,
                 width: Math.Max(val1: 180, val2: forward.X), height: row));
-        float width = Math.Max(val1: 400, val2: next.Position.X + next.Size.X + 16);
+        Place(control: respawn, at: new Rect2(x: 14, y: 54, width: again, height: 46));
+        float width = Math.Max(val1: 400, val2: Math.Max(val1: next.Position.X + next.Size.X + 16, val2: again + 224));
         float followTop = Top + row + 4;
         float height = followTop + FollowHeight + choicesHeight + 8;
         card.Size = new Vector2(x: width, y: height);
-        heading.Size = new Vector2(x: width - 30, y: heading.Size.Y);
-        status.Size = new Vector2(x: width - 220, y: status.Size.Y);
+        heading.Size = new Vector2(x: width - 30, y: 0);
+        heading.UpdateMinimumSize();
+        heading.Size = new Vector2(x: width - 30, y: 40);
+        Place(control: status, at: new Rect2(x: again + 28, y: 54, width: width - again - 44, height: 46));
         Place(control: following, at: new Rect2(x: 14, y: followTop, width: width - 30, height: FollowHeight));
         Place(control: choices, at: new Rect2(x: 14, y: followTop + FollowHeight, width: width - 30,
                 height: choicesHeight));
@@ -192,16 +214,21 @@ internal sealed class FoundationSpectatorPanel : IDisposable
 
     /// <summary>
     /// Draws the card and gives it the focus when nobody has it. The control from before a cover comes first, then
-    /// Next teammate, then the card itself. Respawn is never the new choice, so an Enter that was meant for something
-    /// else takes no survivor.
+    /// <see cref="FoundationSpectator.FirstChoice"/>. While the player waits for its first survivor, Respawn is away
+    /// and the first arrow key goes to Previous teammate.
     /// </summary>
     private void Draw()
     {
         _gateway.RequireThread();
         if (_card is null || _respawn is null || _previous is null || _next is null || _status is null
-                || _following is null || _choices is null || _transfer is null)
+                || _following is null || _choices is null || Entry is null)
         {
             return;
+        }
+
+        if (_waiting.Show(waiting: State.Waiting))
+        {
+            _cover.Lead(card: _card, first: State.Waiting ? _previous : _respawn);
         }
 
         PlaceCard(card: _card);
@@ -212,13 +239,19 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         _previous.Disabled = State.Teammates.IsEmpty;
         _next.Disabled = State.Teammates.IsEmpty;
         _following.Text = FollowingText();
-        PlaceTransfer(notice: _transfer);
-        _transfer.Text = State.TransferNotice;
-        _transfer.Visible = State.TransferNotice.Length > 0;
+        Label hint = _root.GetNode<Label>(path: "Hint");
+        Entry.Show(text: State.TransferNotice, hint: !State.Visible ? hint.GetRect()
+                : HudPaneVitals.HintFrame(top: (int)hint.Position.Y), gone: HintGone);
         _choices.Show(teammates: State.Teammates, followed: State.Followed);
         if (SpectatorFocus.Takes(shown: _card.Visible, held: _root.GetViewport().GuiGetFocusOwner() is not null))
         {
-            (_cover.TakeLast() ?? (State.Teammates.IsEmpty ? _card : _next)).GrabFocus();
+            Control first = State.FirstChoice switch
+            {
+                SpectatorChoice.Previous => _previous,
+                SpectatorChoice.Next => _next,
+                _ => _card,
+            };
+            (_cover.TakeLast() ?? first).GrabFocus();
         }
     }
 
@@ -232,25 +265,17 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         card.Position = new Vector2(x: at.X, y: at.Y);
     }
 
-    /// <summary>Lays the transfer message under the hint, whose box can grow with its text.</summary>
-    private void PlaceTransfer(Label notice)
-    {
-        _gateway.RequireThread();
-        const float Gap = 8;
-        notice.Position = new Vector2(x: notice.Position.X,
-                y: _root.GetNode<Label>(path: "Hint").GetRect().End.Y + Gap);
-    }
-
     private string FollowingText()
     {
-        const string Empty = "No living teammates to follow";
+        string? empty = State.Teammates.IsEmpty ? State.Copy.Text(id: "spectator.none") : null;
         if (State.FollowNotice.Length > 0)
         {
-            return State.Teammates.IsEmpty ? State.FollowNotice + "\n" + Empty : State.FollowNotice;
+            return empty is null ? State.FollowNotice : State.FollowNotice + "\n" + empty;
         }
 
-        return State.Teammates.IsEmpty ? Empty : State.Followed is { } followed
-                ? "Following " + NameOf(player: followed) : "Choose a living teammate";
+        return empty ?? (State.Followed is { } followed ? State.Copy.Format(id: "spectator.following", arguments:
+                CampCopyArgument.Label(name: "name", value: NameOf(player: followed)))
+                : State.Copy.Text(id: "spectator.choose"));
     }
 
     private Button BuildRow(SpectatorTeammate player)
@@ -294,7 +319,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     private Button AddButton(Control parent, string name, string text, Action action, Rect2 at)
     {
         _gateway.RequireThread();
-        var button = new Button { Name = name, Text = text, TooltipText = text };
+        var button = new Button { Name = name, Text = text };
         Place(control: button, at: at);
         parent.AddChild(node: button);
         button.Pressed += action;
@@ -308,6 +333,7 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         {
             Name = name,
             MouseFilter = Control.MouseFilterEnum.Ignore,
+            TextDirection = Control.TextDirection.Ltr,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -317,13 +343,14 @@ internal sealed class FoundationSpectatorPanel : IDisposable
     }
 
     /// <summary>Lays steel behind a control and its texts. It follows the size of the control.</summary>
-    private void Back(StyleDecor decor, Control control)
+    private Control Back(StyleDecor decor, Control control)
     {
         _gateway.RequireThread();
         Control steel = decor.AddSteel(parent: control, name: "Steel", rect: new Rect2(position: Vector2.Zero,
                 size: control.Size), blood: false);
         steel.ShowBehindParent = true;
         steel.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
+        return steel;
     }
 
     private void Place(Control control, Rect2 at)
@@ -333,8 +360,12 @@ internal sealed class FoundationSpectatorPanel : IDisposable
         control.Size = at.Size;
     }
 
-    private static string NameOf(SpectatorTeammate player)
+    private string NameOf(SpectatorTeammate player)
     {
-        return "P" + player.Slot.ToString(provider: CultureInfo.InvariantCulture) + " · " + player.Label;
+        return State.Copy.Format(id: "hud.player", arguments:
+        [
+            CampCopyArgument.Integer(name: "number", value: player.Slot),
+            CampCopyArgument.Label(name: "name", value: player.Label),
+        ]);
     }
 }

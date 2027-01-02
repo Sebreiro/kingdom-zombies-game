@@ -37,7 +37,7 @@ Integer phases execute in order. Decimal phases are reserved for explicitly inse
 - [x] **Phase 6: Survivors, inventory, and combat** - Players manage real belongings, fight, die, and continue through ordinary-survivor succession. (completed 2026-11-30)
 - [x] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp. (completed 2026-12-07)
 - [x] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat. (completed 2026-12-27)
-- [ ] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably.
+- [x] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably. (completed 2027-01-02)
 - [ ] **Phase 10: Release validation and balancing** - Complete campaigns and measured desktop, LAN, performance, endurance, and pacing evidence establish release readiness.
 - [ ] **Phase 11: Nightly full regression testing**
 - [ ] **Phase 12: Stash and inventory filtering** - Add the filtering explicitly deferred from earlier gameplay increments.
@@ -682,32 +682,101 @@ Plans:
 
 ### Phase 9: Persistence and complete player experience
 
-The Phase 4 [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) assigns this phase the 95 named listening verdicts: 88 samples, 5 loops and the live D-31 and D-32 mixes.
-
 Include the rendered case IDs assigned to Phase 9 in the [asset handoff](phases/04-asset-production/04-HANDOFF.md) when selecting and verifying this phase.
 
-Make the full-screen inventory fit when the interface scale setting reaches 150% in a 1280x720 window. The three panels do not fit there today ([specification 17.6](../specs/0.1/initial-spec.md#176-in-game-screens-in-the-last-camp-style-2026-12-22-quick-261222-i0x), quick 261222-i0x).
-
-Show the game's settings on the screen where the host starts a session (creator request, 2026-12-28). The screen lists all or most of the values that can be configured for the hosted game, with their current values, and the host can change them there before the game starts. The list includes the day when the zombies start coming: the first night with a scheduled attack, which the specification sets through the grace count ([section 4](../specs/0.1/initial-spec.md), proposed default night 2). Changed values follow the rules for [applying changed host settings](../specs/0.1/initial-spec.md#112-applying-changed-host-settings) and the same validation as the configuration files.
+Show the game's settings on the screen where the host starts a session (creator request, 2026-12-28). The screen lists all or most of the values that can be configured for the hosted game, with their current values, and the host can change them there before the game starts. The list includes the day when the zombies start coming: the first night with a scheduled attack, which the specification sets through the grace count ([3.2](../specs/0.1/initial-spec.md#32-time-and-daily-events) and [12.2](../specs/0.1/initial-spec.md#122-required-configuration-domains), proposed default night 2). Changed values count for the new run only ([17.16](../specs/0.1/initial-spec.md#1716-saves-run-settings-and-frozen-configuration-2026-12-29-phase-9)) and pass the same checks as the configuration files.
 
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 **Mode:** mvp
 **Depends on:** Phase 8
-**Requirements:** WORLD-04, WORLD-06, WORLD-07, SESSION-01, SESSION-02, SESSION-03, SESSION-04, SESSION-05, SESSION-06, SAVE-01, SAVE-02, SAVE-03, SAVE-04, SAVE-05, SAVE-06, SAVE-07, SAVE-08, DATA-01, DATA-02, DATA-03, DATA-04, UX-01, UX-02, UX-03, UX-04, UX-05, UX-06, UX-07
+**Requirements:** WORLD-04, WORLD-06, WORLD-07, SESSION-01, SESSION-02, SESSION-03, SESSION-04, SESSION-05, SESSION-06, SAVE-01, SAVE-02, SAVE-03, SAVE-04, SAVE-05, SAVE-06, SAVE-07, SAVE-08, DATA-01, DATA-02, DATA-03, DATA-04, UX-01, UX-02, UX-03, UX-04, UX-05, UX-06, UX-07, ASSET-04
 **Success Criteria** (what must be TRUE):
 
 1. The host can manually save, autosave at dawn, save on normal exit, and select multiple named runs with the specified retention. Coherent saves preserve all run/character/item/corpse/work/random/event/player/exploration state without healing, rerolls, or repeated dawn events after load/join. Active inventories/menus/saving/victory overlays keep play running; failure/corruption/interruption preserves prior/original data and exit failure offers retry, return, or explicit unsaved departure.
-2. Designers can edit the complete separately documented configuration baseline, including independent zombie progression, with stable references and field/unit/default/range/relationship documentation. Invalid values/content fail before start/load with file/field/value/reason; valid host changes apply only at start/load, preserving commitments, fractional time, possessions, and existing populations. Players can see and extract legacy-layout contents under current destination rules without forced relocation or silent loss.
+2. Designers can edit the complete separately documented configuration baseline, including independent zombie progression, with stable references and field/unit/default/range/relationship documentation. Invalid values/content fail before start/load with file/field/value/reason; valid host changes count for new runs only, and a loaded run keeps the configuration, commitments, fractional time, possessions, and populations of its save. Players can see and extract legacy-layout contents from saves of an older format under current destination rules without forced relocation or silent loss.
 3. Windows/Linux players can discover sessions or use a manual address with metadata/capacity/compatibility feedback, join a continuing host without extra survivors/supplies, and gain control only after coherent catch-up. Equal camp permissions and host-only session controls hold; guest departures restore NPC roles/belongings, reconnection respects survivor availability, and host loss ends the session clearly with last-successful-save recovery.
 4. Players have independent cameras and shared explored minimap knowledge, preserved through actual save/load/late join, with identifiable teammates and no unexplored-threat leakage. Every required menu/HUD/people/sale/inventory/stash/loot/building/rally/map/spectator/save/outcome interaction is usable; panel priority, overlapping targets, access loss, and focus prevent background attacks/purchases, while spectators can follow and inspect permitted status without mutating the camp.
-5. Each player retains independent display/audio/binding preferences, can remap essential actions and restore defaults, and can use readable 1280x720/1920x1080 layouts and UI scales. Required effects/ambience work in play, critical warnings remain visible when muted, and the English catalog/layouts pass longer-string checks without gameplay text trapped in artwork.
+5. Each player retains independent audio/binding preferences, can remap essential actions and restore defaults, and can use readable 1280x720/1920x1080 layouts. Required effects/ambience work in play, critical warnings remain visible when muted, and the English catalog/layouts pass longer-string checks without gameplay text trapped in artwork.
 
-**Plans:** TBD
+**Plans:** 26/26 plans complete
+
+Plans:
+**Wave 1**
+- [x] 09-01-PLAN.md — Test base: one start step for all drivers, private folders, debug switches, planned rows, judges
+- [x] 09-02-PLAN.md — Specification and planning documents, session file with real values, release number
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 09-03-PLAN.md — Open a run from its saved state in core
+- [x] 09-26-PLAN.md — All new texts of the UI contract in the catalog
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 09-04-PLAN.md — Save files and their folder
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 09-05-PLAN.md — Save game in the run menu
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [x] 09-06-PLAN.md — Main menu and Load screen
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [x] 09-07-PLAN.md — Autosave at dawn and the notice stack
+
+**Wave 7** *(blocked on Wave 6 completion)*
+- [x] 09-08-PLAN.md — Leave, Quit and window close save first
+
+**Wave 8** *(blocked on Wave 7 completion)*
+- [x] 09-09-PLAN.md — Older saves and old layouts
+- [x] 09-10-PLAN.md — Every configuration error has four parts
+
+**Wave 9** *(blocked on Wave 8 completion)*
+- [x] 09-25-PLAN.md — Every configuration field has an effect
+
+**Wave 10** *(blocked on Wave 9 completion)*
+- [x] 09-11-PLAN.md — Run settings screen
+
+**Wave 11** *(blocked on Wave 10 completion)*
+- [x] 09-12-PLAN.md — Versions, refusals and the LAN list
+
+**Wave 12** *(blocked on Wave 11 completion)*
+- [x] 09-13-PLAN.md — Come back as the same survivor
+
+**Wave 13** *(blocked on Wave 12 completion)*
+- [x] 09-14-PLAN.md — Random survivor or spectator
+
+**Wave 14** *(blocked on Wave 13 completion)*
+- [x] 09-24-PLAN.md — Who joined, left or lost the connection, and the name label
+
+**Wave 15** *(blocked on Wave 14 completion)*
+- [x] 09-15-PLAN.md — The rules of the run for everybody, loading screen, host loss
+
+**Wave 16** *(blocked on Wave 15 completion)*
+- [x] 09-16-PLAN.md — Settings per profile and the recovery line
+
+**Wave 17** *(blocked on Wave 16 completion)*
+- [x] 09-17-PLAN.md — Target selector
+
+**Wave 18** *(blocked on Wave 17 completion)*
+- [x] 09-18-PLAN.md — All texts in the catalog, names in every script
+
+**Wave 19** *(blocked on Wave 18 completion)*
+- [x] 09-19-PLAN.md — Inventory texts, visible warnings, small faults
+- [x] 09-20-PLAN.md — Inspection hub rows of the handoff
+
+**Wave 20** *(blocked on Wave 19 completion)*
+- [x] 09-21-PLAN.md — Window rows and the walk over all screens
+
+**Wave 21** *(blocked on Wave 20 completion)*
+- [x] 09-22-PLAN.md — Merge, review and a look at real pictures
+
+**Wave 22** *(blocked on Wave 21 completion)*
+- [x] 09-23-PLAN.md — The one full pass
 **UI hint:** yes
 
 **Delivery boundary:** Consolidate the state, configuration, UI, audio, and session foundations already delivered; do not introduce stable identity, serialization, item ownership, or input usability for the first time. Test coherent capture/catch-up during concurrent gameplay, once-only dawn orchestration, both-platform save replacement/recovery, legacy extraction, and no replay of old one-shot audiovisual events. Full SESSION/SAVE/DATA/UX requirements and WORLD-04/WORLD-06/WORLD-07 reach complete acceptance here; earlier partial deliveries are prerequisites only.
 
 ### Phase 10: Release validation and balancing
+
+The Phase 4 [closure exception](phases/04-asset-production/04-CLOSURE-EXCEPTION.md) assigns this phase the 95 named listening verdicts: 88 samples, 5 loops and the live D-31 and D-32 mixes. The creator moved them here from Phase 9 on 2026-12-28.
 
 **Goal:** Players receive a complete, runnable Windows/Linux v0.1 whose unaided campaigns, LAN behavior, default pacing, and measured performance/endurance satisfy the release gates.
 **Mode:** mvp
@@ -809,7 +878,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
 | 8. Zombie campaign and outcomes | 44/44 | Complete | 2026-12-27 |
-| 9. Persistence and complete player experience | 0/TBD | Not started | - |
+| 9. Persistence and complete player experience | 26/26 | Complete    | 2027-01-02 |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
 | 12. Stash and inventory filtering | 0/TBD | Not started | - |

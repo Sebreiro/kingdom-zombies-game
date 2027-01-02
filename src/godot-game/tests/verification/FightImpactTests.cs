@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -314,26 +315,34 @@ public sealed class FightImpactTests
     }
 
     /// <summary>
-    /// The states of a fight are not saved: the file of a run with them is the file of the same run without them, and a
-    /// loaded run has none.
+    /// The last hit is only for the picture, so the file of a run with it is the file of the same run without it. The
+    /// stagger and the fall hold the body, so the file has them, and the loaded run too.
     /// </summary>
     [Fact]
-    public void Save_StatesOfAFight_AreNotInTheFile()
+    public void Save_StatesOfAFight_OnlyWhatHoldsTheBodyIsInTheFile()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
         SurvivorsMeleeTests.Enemy(session: session, id: Enemy, x: -7500);
         FightDriver.Change(session: session, id: Enemy, edit: row => row with { Facing = 1 });
         string before = WithoutRevision(saved: session.CaptureRunSnapshot());
         var hit = new BodyHit(at: 0, by: RunImpact.Kick, side: 1, effect: HitEffect.Down, push: 5);
-        FightDriver.Change(session: session, id: Enemy, edit: row => row with { LastHit = hit });
+        FightDriver.Change(session: session, id: Enemy, edit: row => row with
+        {
+            LastHit = hit,
+            Hits = 1,
+            PushedSubunits = 5,
+            LandedAt = 0,
+        });
+        WithoutRevision(saved: session.CaptureRunSnapshot()).ShouldBe(expected: before);
         FightDriver.Stagger(session: session, id: Enemy, milliseconds: 500);
         FightDriver.Throw(session: session, id: Enemy);
         byte[] saved = session.CaptureRunSnapshot();
-        WithoutRevision(saved: saved).ShouldBe(expected: before);
+        StringComparer.Ordinal.Equals(x: WithoutRevision(saved: saved), y: before).ShouldBeFalse();
         FoundationSession loaded = SurvivorsMeleeTests.Start();
         loaded.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
         RunSurvivor body = Body(session: loaded, id: Enemy);
-        (body.LastHit, body.StaggerUntil, body.DownAt, body.ActsAt).ShouldBe(expected: (null, null, null, null));
+        (body.LastHit, body.Hits, body.PushedSubunits, body.LandedAt).ShouldBe(expected: (null, 0, 0, null));
+        (body.StaggerUntil, body.DownAt, body.DownSide, body.ActsAt).ShouldBe(expected: (500, 0, 1, 1400));
         loaded.CaptureRunSnapshot().ShouldBe(expected: saved);
     }
 

@@ -46,4 +46,19 @@ internal sealed class FoundationPeerBinding
             ItemScopes
     { get; set; } = [];
     internal ImmutableQueue<byte[]> PublicParts { get; set; } = [];
+
+    /// <summary>Gets or sets when this guest got the first state of its visit, and began to build its world.</summary>
+    internal long ReadyAt { get; set; }
+
+    /// <summary>Gets or sets the parts of the last state for this guest: one, or more for a large world.</summary>
+    internal ImmutableArray<byte[]> StateParts { get; set; } = [];
+
+    /// <summary>Gets or sets when the last part of a state went to this guest.</summary>
+    internal long StateSentAt { get; set; }
+
+    /// <summary>Gets or sets when this guest last confirmed a large world.</summary>
+    internal long StateConfirmedAt { get; set; }
+
+    /// <summary>Gets or sets how many large worlds went to this guest since it confirmed one.</summary>
+    internal int StatesUnconfirmed { get; set; }
 }

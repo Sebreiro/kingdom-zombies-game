@@ -6,7 +6,10 @@ using KingdomZombies.Core.Session;
 
 namespace KingdomZombies.Core.Population;
 
-/// <summary>Orders explicit post-death requests and leases untouched existing survivors.</summary>
+/// <summary>
+/// Orders the players who wait, after a death by their request and without a survivor from their join, and leases
+/// untouched existing survivors.
+/// </summary>
 internal static class RunSuccession
 {
     internal static SuccessionState Start(string secret)
@@ -65,12 +68,9 @@ internal static class RunSuccession
         }
 
         ImmutableArray<SuccessionWait>.Builder waiting = ImmutableArray.CreateBuilder<SuccessionWait>();
-        IRandomInput? random = null;
         foreach (SuccessionWait ticket in state.Waiting.OrderBy(keySelector: ticket => (ticket.At, ticket.Slot)))
         {
-            FoundationParticipantState? participant = Find(participants: participants, binding: ticket.BindingId);
-            LootDeath? death = LatestDeath(loot: loot, binding: ticket.BindingId);
-            if (participant is null || death?.Lease is not { } retired || retired.Generation != ticket.Epoch
+            if (Claim(participants: participants, loot: loot, ticket: ticket) is not var (participant, retired)
                     || population.FindLivingControl(bindingId: ticket.BindingId) is not null
                     || Defeated(population: population))
             {
@@ -84,15 +84,48 @@ internal static class RunSuccession
                 continue;
             }
 
-            RunSurvivor chosen = Choose(candidates: candidates, state: state, random: ref random);
+            (RunSurvivor chosen, state) = Draw(candidates: candidates, state: state);
             population = population.AssignSuccessor(retired: retired, successor: chosen);
             participants = participants.Replace(oldValue: participant, newValue: participant.FollowControl(
                     survivor: chosen));
         }
 
-        return new SuccessionFrame(population: population, participants: participants, state: new SuccessionState(
-                waiting: waiting.ToImmutable(), seed: state.Seed, drawPosition: random?.DrawPosition
-                        ?? state.DrawPosition));
+        return new SuccessionFrame(population: population, participants: participants,
+                state: state.WithWaiting(waiting: waiting.ToImmutable()));
+    }
+
+    /// <summary>
+    /// Chooses one of the free survivors with the saved stream, and gives the stream behind the draw. The caller
+    /// publishes it with the choice. One survivor needs no draw. When the stream is used up it is the first one, so no
+    /// guest can stop the run by coming and going.
+    /// </summary>
+    internal static (RunSurvivor chosen, SuccessionState state) Draw(ImmutableArray<RunSurvivor> candidates,
+            SuccessionState state)
+    {
+        if (candidates.Length == 1 || state.DrawPosition >= ReplayRandom.MaxDrawPosition)
+        {
+            return (candidates[0], state);
+        }
+
+        var random = new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
+                drawPosition: state.DrawPosition);
+        long limit = long.MaxValue - long.MaxValue % candidates.Length;
+        long draw;
+        do
+        {
+            draw = random.Draw();
+        }
+        while (draw >= limit);
+        return (candidates[(int)(draw % candidates.Length)], new SuccessionState(waiting: state.Waiting,
+                seed: state.Seed, drawPosition: random.DrawPosition));
+    }
+
+    /// <summary>Gets the last death of a survivor under the control of a binding, or null.</summary>
+    internal static LootDeath? LatestDeath(LootState loot, string binding)
+    {
+        return loot.Deaths.Values.Where(predicate: death => death.Lease is { } lease
+                && StringComparer.Ordinal.Equals(x: lease.BindingId, y: binding))
+                .MaxBy(keySelector: death => death.Lease?.Generation ?? 0);
     }
 
     internal static SuccessionView? Read(RunPublication current, string binding)
@@ -149,6 +182,28 @@ internal static class RunSuccession
         }
 
         return results.MoveToImmutable();
+    }
+
+    /// <summary>
+    /// Gets who waits with a ticket, and the control that the new one follows. A player who never had a survivor needs
+    /// no death and can still load the world; its control has the number 0. Null drops the ticket: the player left, or
+    /// the ticket belongs to an older death.
+    /// </summary>
+    private static (FoundationParticipantState participant, ControlLease retired)? Claim(
+            ImmutableArray<FoundationParticipantState> participants, LootState loot, SuccessionWait ticket)
+    {
+        if (ticket.Epoch == SuccessionWait.NeverControlled)
+        {
+            FoundationParticipantState? watcher = participants.FirstOrDefault(predicate: participant =>
+                    StringComparer.Ordinal.Equals(x: participant.BindingId, y: ticket.BindingId));
+            return watcher is null ? null : (watcher, new ControlLease(sessionId: watcher.Actor.SessionId,
+                    playerId: watcher.Actor.PlayerId, bindingId: watcher.BindingId, slot: watcher.Slot,
+                    survivorId: "", generation: SuccessionWait.NeverControlled));
+        }
+
+        return Find(participants: participants, binding: ticket.BindingId) is { } dead
+                && LatestDeath(loot: loot, binding: ticket.BindingId)?.Lease is { } retired
+                && retired.Generation == ticket.Epoch ? (dead, retired) : null;
     }
 
     private static (SuccessionAttempt attempt, SuccessionWait? ticket) Check(RunPublication current,
@@ -220,26 +275,6 @@ internal static class RunSuccession
                 ? SuccessionStatus.Early : SuccessionStatus.Ready;
     }
 
-    private static RunSurvivor Choose(ImmutableArray<RunSurvivor> candidates,
-            SuccessionState state, ref IRandomInput? random)
-    {
-        if (candidates.Length == 1)
-        {
-            return candidates[0];
-        }
-
-        random ??= new ReplayRandom(seed: state.Seed, runtimeContract: ReplayRandom.PinnedRuntimeContract,
-                drawPosition: state.DrawPosition);
-        long limit = long.MaxValue - long.MaxValue % candidates.Length;
-        long draw;
-        do
-        {
-            draw = random.Draw();
-        }
-        while (draw >= limit);
-        return candidates[(int)(draw % candidates.Length)];
-    }
-
     private static ImmutableArray<SuccessionTeammate> Teammates(RunPublication current, string binding)
     {
         ImmutableArray<SuccessionTeammate>.Builder teammates = ImmutableArray.CreateBuilder<SuccessionTeammate>();
@@ -262,13 +297,6 @@ internal static class RunSuccession
     {
         return participants.FirstOrDefault(predicate: participant => participant.Ready
                 && StringComparer.Ordinal.Equals(x: participant.BindingId, y: binding));
-    }
-
-    private static LootDeath? LatestDeath(LootState loot, string binding)
-    {
-        return loot.Deaths.Values.Where(predicate: death => death.Lease is { } lease
-                && StringComparer.Ordinal.Equals(x: lease.BindingId, y: binding))
-                .MaxBy(keySelector: death => death.Lease?.Generation ?? 0);
     }
 
     private static bool Defeated(RunPopulation population)

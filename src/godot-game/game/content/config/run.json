@@ -2,14 +2,11 @@
   "id": "DT-01",
   "version": 1,
   "startingSurvivors": 6,
-  "playerLimit": 4,
   "recruitedSurvivorCap": 100,
   "livingWildlifeCap": 24,
-  "defaultMap": "EN-01",
   "initialDay": 1,
   "initialPhase": "dawn",
   "initialMainTier": 1,
-  "livingPortals": 6,
   "initialSiteState": "unbuilt",
   "initialUncontrolledRole": "unassigned",
   "startingOutfit": ["IT-11", "IT-12", "IT-17"],
@@ -48,6 +45,5 @@
     {"item": "IT-29", "quantity": 5, "stackQuantity": 5, "stacks": 1, "condition": "not-applicable", "contents": "empty"},
     {"item": "IT-30", "quantity": 5, "stackQuantity": 1, "stacks": 5, "condition": "not-applicable", "contents": "empty"}
   ],
-  "succession": {"delaySeconds": 1, "selection": "random-eligible-uncontrolled-recruit", "waitingOrder": "fifo", "preserveActualState": true, "reconnectPreviousPriority": true, "crownConsumesSlot": false, "crownBecomesLoot": false},
-  "outcomes": {"victory": "all-six-portals-destroyed", "defeat": "main-destroyed-or-no-eligible-living-recruit", "simultaneousPrecedence": "defeat", "continueAfterVictory": true, "retainAwardedVictory": true, "cancelDestroyedPortalPendingSpawns": true}
+  "succession": {"delaySeconds": 1, "selection": "random-eligible-uncontrolled-recruit", "waitingOrder": "fifo", "preserveActualState": true, "crownConsumesSlot": false, "crownBecomesLoot": false}
 }

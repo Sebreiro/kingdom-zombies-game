@@ -3,6 +3,8 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Campaign.Definitions;
+using KingdomZombies.Core.Content;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
@@ -13,6 +15,9 @@ namespace KingdomZombies.Core.Camp.Definitions;
 /// </summary>
 internal sealed class RunCampDefinitions
 {
+    /// <summary>The longest day and the longest night. Every other duration ends at 600 s.</summary>
+    internal const int MaximumPhaseSeconds = 1800;
+
     internal RunCampDefinitions(OpeningSettings opening, TimeSettings time, JobSettings jobs, FoodSettings food,
             WildlifeSettings wildlife, SiteMap sites, StructureSettings structures, GuardSettings guards,
             BuildingSettings buildings)
@@ -49,6 +54,9 @@ internal sealed class RunCampDefinitions
         RequireText(parent: root, field: "initialPhase", expected: "dawn");
         int tier = Integer(parent: root, field: "initialMainTier", minimum: 1, maximum: 3);
         RequireText(parent: root, field: "initialSiteState", expected: "unbuilt");
+        NotBelow(value: Field(parent: root, field: "recruitedSurvivorCap"), field: "recruitedSurvivorCap",
+                limit: survivorCount, cause: FaultCause.Relation(other: Field(parent: root,
+                        field: "startingSurvivors")));
         return new OpeningSettings(initialDay: day, initialPhase: Text(parent: root, field: "initialPhase"),
                 initialMainTier: tier, initialSiteState: Text(parent: root, field: "initialSiteState"),
                 populationCap: Integer(parent: root, field: "recruitedSurvivorCap", minimum: survivorCount,
@@ -58,15 +66,23 @@ internal sealed class RunCampDefinitions
 
     internal static TimeSettings ReadTime(JsonElement root)
     {
-        decimal daylight = Milliseconds(root: root, name: "daylightSeconds", minimum: 0.001m);
-        decimal night = Milliseconds(root: root, name: "nightSeconds", minimum: 0.001m);
+        decimal daylight = Number(parent: root, field: "daylightSeconds", minimum: 0.001m,
+                maximum: MaximumPhaseSeconds) * 1000;
+        decimal night = Number(parent: root, field: "nightSeconds", minimum: 0.001m,
+                maximum: MaximumPhaseSeconds) * 1000;
         decimal eveningLead = Milliseconds(root: root, name: "eveningLeadSeconds", minimum: 0.001m);
-        Require(condition: eveningLead < daylight, field: "eveningLeadSeconds");
+        Require(condition: eveningLead < daylight, field: "eveningLeadSeconds",
+                place: Field(parent: root, field: "eveningLeadSeconds"),
+                cause: FaultCause.Relation(other: Field(parent: root, field: "daylightSeconds")));
         ImmutableArray<string> events = ReadOutfit(parent: root, field: "dawnEvents");
+        JsonElement list = Field(parent: root, field: "dawnEvents");
+        Names(list: list, field: "dawnEvents", known: name => KnownDawnEvents.Contains(value: name,
+                comparer: StringComparer.Ordinal));
         Require(condition: events.Length > 0 && StringComparer.Ordinal.Equals(x: events[0], y: KnownDawnEvents[0])
                 && events.Order(comparer: StringComparer.Ordinal).SequenceEqual(
                         second: KnownDawnEvents.Order(comparer: StringComparer.Ordinal),
-                        comparer: StringComparer.Ordinal), field: "dawnEvents");
+                        comparer: StringComparer.Ordinal), field: "dawnEvents", place: list,
+                cause: FaultCause.Entries);
         RequireFlag(parent: root, field: "activeGamePauses", expected: false);
         RequireText(parent: root, field: "dailyEventPolicy", expected: "once-per-dawn-no-replay-on-load-or-join");
         RequireText(parent: root, field: "transitionTiming", expected: "at-phase-boundary");

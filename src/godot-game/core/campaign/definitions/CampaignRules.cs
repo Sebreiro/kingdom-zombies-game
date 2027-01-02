@@ -2,6 +2,7 @@ using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
 
 namespace KingdomZombies.Core.Campaign.Definitions;
@@ -17,9 +18,10 @@ internal static class CampaignRules
     {
         foreach ((string field, string expected) in rules)
         {
-            if (!StringComparer.Ordinal.Equals(x: Word(parent: parent, field: field), y: expected))
+            var cause = FaultCause.Fixed(expected: expected);
+            if (!StringComparer.Ordinal.Equals(x: Word(parent: parent, field: field, cause: cause), y: expected))
             {
-                throw Refuse(parent: parent, field: field, reason: "must be \"" + expected + "\"");
+                throw Refuse(parent: parent, field: field, reason: "must be \"" + expected + "\"", cause: cause);
             }
         }
     }
@@ -32,7 +34,8 @@ internal static class CampaignRules
         {
             if (Find(parent: parent, field: field)?.ValueKind != kind)
             {
-                throw Refuse(parent: parent, field: field, reason: expected ? "must be true" : "must be false");
+                throw Refuse(parent: parent, field: field, reason: expected ? "must be true" : "must be false",
+                        cause: FaultCause.Fixed(expected: expected ? "true" : "false"));
             }
         }
     }
@@ -42,7 +45,7 @@ internal static class CampaignRules
         if (!List(parent: parent, field: field).SequenceEqual(second: expected, comparer: StringComparer.Ordinal))
         {
             throw Refuse(parent: parent, field: field, reason: "must be " + string.Join(separator: ", ",
-                    values: expected) + " in this order");
+                    values: expected) + " in this order", cause: FaultCause.Entries);
         }
     }
 
@@ -53,7 +56,9 @@ internal static class CampaignRules
                 || !value.TryGetDecimal(value: out decimal number) || number != other)
         {
             throw Refuse(parent: parent, field: field, reason: FormattableString.Invariant(
-                    formattable: $"must equal {authority}, which is {(object?)other ?? "no number"}"));
+                    formattable: $"must equal {authority}, which is {(object?)other ?? "no number"}"),
+                    cause: Find(parent: parent, field: field) is { ValueKind: JsonValueKind.Number }
+                            ? FaultCause.Same(authority: authority) : FaultCause.Number);
         }
     }
 
@@ -62,7 +67,8 @@ internal static class CampaignRules
     {
         if (Find(parent: parent, field: field) is not { ValueKind: JsonValueKind.Null })
         {
-            throw Refuse(parent: parent, field: field, reason: "must be null");
+            throw Refuse(parent: parent, field: field, reason: "must be null",
+                    cause: FaultCause.Fixed(expected: "null"));
         }
     }
 
@@ -71,7 +77,8 @@ internal static class CampaignRules
     {
         if (Find(parent: parent, field: field) is not null)
         {
-            throw Refuse(parent: parent, field: field, reason: "the field is retired: " + reason);
+            throw Refuse(parent: parent, field: field, reason: "the field is retired: " + reason,
+                    cause: FaultCause.Retired);
         }
     }
 }

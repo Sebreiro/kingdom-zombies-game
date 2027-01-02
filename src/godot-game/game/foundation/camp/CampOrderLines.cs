@@ -68,12 +68,12 @@ internal static class CampOrderLines
             return [];
         }
 
+        var archers = CampCopyArgument.Integer(name: "archers", value: Reader.Collection(
+                world: context.World, name: "Guards").Count(predicate: row => Reader.Same(
+                        left: Reader.OptionalText(row: row, name: "StructureId"), right: site.Id)));
         if (site.Kind is "Tower")
         {
-            int archers = Reader.Collection(world: context.World, name: "Guards").Count(predicate: row =>
-                    Reader.Same(left: Reader.OptionalText(row: row, name: "StructureId"), right: site.Id));
-            return [copy.Format(id: "camp.site.archers", arguments: [CampCopyArgument.Integer(name: "archers",
-                    value: archers)])];
+            return [copy.Format(id: "camp.site.archers", arguments: [archers])];
         }
 
         if (site.Kind is not "Main")
@@ -82,7 +82,8 @@ internal static class CampOrderLines
         }
 
         string pages = copy.Text(id: "camp.site.stash-pages");
-        return site.Tier >= Sites.HighestTier ? [pages, copy.Text(id: "camp.site.attached")] : [pages];
+        return site.Tier >= Sites.HighestTier ? [pages, copy.Format(id: "camp.site.attached",
+                arguments: [archers])] : [pages];
     }
 
     /// <summary>

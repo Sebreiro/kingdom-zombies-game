@@ -8,17 +8,22 @@ namespace KingdomZombies.Foundation.Session;
 /// <summary>The coordinator's end of the wire: connection, peer table, attempt, clock and event log.</summary>
 internal sealed class FoundationPeerLink
 {
-    internal FoundationPeerLink(string label, IConnectionService? connection, Func<long> nowMilliseconds)
+    internal FoundationPeerLink(string label, IConnectionService? connection, Func<long> nowMilliseconds,
+            PeerVersion own)
     {
         _label = label;
         _connection = connection;
         _generation = connection?.Generation ?? "solo";
         _nowMilliseconds = nowMilliseconds;
+        Own = own;
     }
 
     internal IConnectionService? Connection => _connection;
     internal string Generation => _generation;
     internal string Label => _label;
+
+    /// <summary>Gets the version of this player. It stands before every message.</summary>
+    internal PeerVersion Own { get; }
     internal string Attempt => _attempt;
     internal Dictionary<int, FoundationPeerBinding> Peers => _peers;
     internal IReadOnlyList<string> Events => _events;
@@ -36,12 +41,15 @@ internal sealed class FoundationPeerLink
         return now;
     }
 
-    internal void Send(int peer, FoundationEnvelope envelope)
+    /// <summary>
+    /// Sends a message. It arrives for certain, except for a state and for one that the next of its kind replaces.
+    /// </summary>
+    internal void Send(int peer, FoundationEnvelope envelope, bool replaceable = false)
     {
         if (_connection?.Connected == true)
         {
-            _connection.Send(peer: peer, payload: FoundationProtocol.Encode(envelope: envelope),
-                    reliable: envelope.Kind is not "state");
+            _connection.Send(peer: peer, payload: FoundationProtocol.Encode(envelope: envelope, own: Own),
+                    reliable: !replaceable && envelope.Kind is not "state");
         }
     }
 
@@ -58,8 +66,17 @@ internal sealed class FoundationPeerLink
     internal FoundationPeerBinding? CurrentReadyPeer(int sender)
     {
         return _peers.TryGetValue(key: sender, value: out FoundationPeerBinding? peer) && peer.Ready
-                && peer.ConnectionGeneration.Length > 0 && StringComparer.Ordinal.Equals(
-                        x: peer.ConnectionGeneration, y: _connection?.PeerGeneration(peer: sender)) ? peer : null;
+                && Attached(sender: sender, peer: peer) ? peer : null;
+    }
+
+    /// <summary>
+    /// Gets whether the connection of a guest is still the one it joined with. A new connection can get the number of
+    /// an old one.
+    /// </summary>
+    internal bool Attached(int sender, FoundationPeerBinding peer)
+    {
+        return peer.ConnectionGeneration.Length > 0 && StringComparer.Ordinal.Equals(x: peer.ConnectionGeneration,
+                y: _connection?.PeerGeneration(peer: sender));
     }
 
     internal static bool Bound(FoundationEnvelope envelope, FoundationPeerBinding peer)

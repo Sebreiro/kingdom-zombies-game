@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
@@ -27,7 +28,7 @@ internal static class PackFields
         var parsed = JsonDocument.Parse(utf8Json: bytes, options: new JsonDocumentOptions { MaxDepth = 16 });
         try
         {
-            Validate(element: parsed.RootElement);
+            Validate(element: parsed.RootElement, limit: ListLimit(path: path));
             return parsed;
         }
         catch
@@ -130,7 +131,16 @@ internal static class PackFields
                 ? path["src/godot-game/".Length..] : path) + ", field " + field + ", value " + value + " — " + reason;
     }
 
-    private static void Validate(JsonElement element)
+    /// <summary>
+    /// Gets the most records of one list. The two text tables hold one row for each text of the game and have a higher
+    /// bound.
+    /// </summary>
+    private static int ListLimit(string path)
+    {
+        return path is "content/text/en.json" or "content/text/expanded.json" ? 4096 : 1024;
+    }
+
+    private static void Validate(JsonElement element, int limit)
     {
         if (element.ValueKind == JsonValueKind.Object)
         {
@@ -142,19 +152,20 @@ internal static class PackFields
                     throw new FormatException(message: "duplicate field: " + property.Name);
                 }
 
-                Validate(element: property.Value);
+                Validate(element: property.Value, limit: limit);
             }
         }
         else if (element.ValueKind == JsonValueKind.Array)
         {
-            if (element.GetArrayLength() > 1024)
+            if (element.GetArrayLength() > limit)
             {
-                throw new FormatException(message: "collection exceeds1024 records");
+                throw new FormatException(message: "collection exceeds " + limit.ToString(
+                        provider: CultureInfo.InvariantCulture) + " records");
             }
 
             foreach (JsonElement child in element.EnumerateArray())
             {
-                Validate(element: child);
+                Validate(element: child, limit: limit);
             }
         }
         else if (element.ValueKind == JsonValueKind.Number && !double.IsFinite(d: element.GetDouble()))

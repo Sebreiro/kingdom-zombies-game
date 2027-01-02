@@ -86,7 +86,7 @@ internal static class ImpactReader
         {
             throw Refuse(parent: heavy, field: field, reason: FormattableString.Invariant(
                     formattable: $"lifts the highest melee attacks/*/{source} above {limit}, which a saved run cannot ")
-                    + "hold");
+                    + "hold", cause: FaultCause.Relation(other: "combat.json: attacks.*." + source));
         }
     }
 

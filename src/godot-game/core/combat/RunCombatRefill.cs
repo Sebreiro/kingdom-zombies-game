@@ -113,12 +113,13 @@ internal static class RunCombatRefill
     internal static ContainerCell? CellIn(RunInventory inventory, RunDefinitions definitions,
             InventoryItem container, InventoryItem item)
     {
-        if (container.StorageGrid is not { } bounds || container.Id == item.Id)
+        ItemDefinition rule = definitions.Items[item.DefinitionId];
+        if (InventoryCellSearch.RoomIn(inventory: inventory, container: container, definition: rule) is not { } bounds
+                || container.Id == item.Id)
         {
             return null;
         }
 
-        ItemDefinition rule = definitions.Items[item.DefinitionId];
         return (ContainerCell?)InventoryCellSearch.FindCell(bounds: bounds,
                 occupied: inventory.InContainer(containerId: container.Id).Where(predicate: other =>
                         other.Id != item.Id).Select(selector: other => other.Location).OfType<ContainerCell>(),

@@ -85,7 +85,8 @@ public sealed class FoundationLanOrderingTests
                 game: new FoundationRunFrame
                 {
                     Action = "move",
-                    Survivor = "survivor-02",
+                    Survivor = host.Session.ShouldNotBeNull().Population.FindLease(bindingId: baseline.BindingId)
+                            .ShouldNotBeNull().SurvivorId,
                     Epoch = 2,
                     Body = JsonSerializer.SerializeToElement(value:
                             new { Direction = 1, Sprint = false, Jump = false }),
@@ -104,6 +105,6 @@ public sealed class FoundationLanOrderingTests
         port.Enqueue(sender: 2, envelope: intent);
         host.Update(elapsedMilliseconds: 100);
         host.AcceptedIntents.ShouldBe(expected: 1);
-        host.Snapshot?.Participants[1].Actor.PositionSubunits.ShouldBe(expected: -7700);
+        host.Snapshot.ShouldNotBeNull().Participants[1].Actor.PositionSubunits.ShouldBe(expected: -7700);
     }
 }

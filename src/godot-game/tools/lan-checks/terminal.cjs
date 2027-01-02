@@ -6,6 +6,8 @@ function track(peer,context){
   peer.child.once('exit',(code,signal)=>peer.exit={code,signal,observedAt:now()});
   peer.closed=new Promise(resolve=>peer.child.once('close',()=>{peer.streamsClosed=true;resolve();}));
 }
+// When a process began and ended, for the rules inTurn and apart.
+const span=peer=>({pid:peer.pid,launchedAt:peer.launchedAt,endedAt:peer.exit?.observedAt});
 function requestQuit(peer){
   e.requireTrue(!peer.exit&&!peer.quitRequested,'QUIT_ALREADY_EXITED_OR_REQUESTED '+peer.role);
   peer.quitRequested={before:now()};
@@ -16,12 +18,15 @@ function expect(peer,caseId,reason){
 }
 // guest-lifecycle loses guest1 with a host and one guest on the development PC and guest2 in its four-player form (D-49).
 const lostGuests=['guest1','guest2'];
+// The rows of the saves that kill on purpose, with the roles they may kill. A production record takes none of them.
+const saveRows={'persistence.headless.lan.loss':['host','guest-2'],'persistence.lan.loss':['host','guest-2'],
+ 'persistence.headless.killed':['solo']};
 function validate(record,production=false){
   e.requireTrue(record.exit&&/^\d+$/.test(record.exit.observedAt)&&record.streamsClosed===true&&!record.error,'TERMINAL_RECORD');
   if(record.expectedLoss){
     const expected=record.expectedLoss;
-    const allowed=production?['rendered.host-loss','rendered.guest-lifecycle']:['rendered.host-loss','rendered.guest-lifecycle','network.lifecycle','control.expected-loss'];
-    e.requireTrue(allowed.includes(expected.caseId)&&(!production||expected.caseId==='rendered.host-loss'&&record.role==='host'||expected.caseId==='rendered.guest-lifecycle'&&lostGuests.includes(record.role))&&
+    const allowed=production?['rendered.host-loss','rendered.guest-lifecycle']:['rendered.host-loss','rendered.guest-lifecycle','network.lifecycle','control.expected-loss',...Object.keys(saveRows)];
+    e.requireTrue(allowed.includes(expected.caseId)&&(!Object.hasOwn(saveRows,expected.caseId)||saveRows[expected.caseId].includes(record.role))&&(!production||expected.caseId==='rendered.host-loss'&&record.role==='host'||expected.caseId==='rendered.guest-lifecycle'&&lostGuests.includes(record.role))&&
       expected.pid===record.pid&&expected.nonce===record.nonce&&expected.reason?.trim()&&BigInt(expected.declaredBefore)<=BigInt(record.exit.observedAt)&&
       record.intentionalKill===true&&!record.cleanupKill,'TERMINAL_EXPECTED_LOSS');
   }else{
@@ -56,4 +61,4 @@ function invalidate(results,state,error){
     result.status='fail';result.cleanupError=error.message;result.message??=error.message;
   }
 }
-module.exports={track,requestQuit,expect,validate,cleanup,terminateExpected,invalidate};
+module.exports={track,span,requestQuit,expect,validate,cleanup,terminateExpected,invalidate};

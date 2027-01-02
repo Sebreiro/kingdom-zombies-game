@@ -7,6 +7,8 @@ const {createHash} = require('node:crypto');
 const render = require('../../tools/lan-checks/rendered.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const runMenu = require('../../tools/gameplay-checks/run-menu.cjs');
+const {targetRow} = require('../../tools/gameplay-checks/target-choice.cjs');
+const {startRun} = require('../../tools/lan-checks/run-start.cjs');
 const {helpers: native} = require('./survivors-headless.cjs');
 
 const method = 'physical-SendInput';
@@ -88,7 +90,7 @@ const pendingCopy = new Set(['Opening inventory…', 'Opening stash page…', co
 // must be whole.
 const textLayers = new RegExp('^(?!CampaignMap/Body/Picture/Player_\\d+$)(?:(?:RunHud|AlarmSign|InventoryWorkspace'
   + '|SpectatorCard|ControlTransferred|CampWindow|SitePanel|CampCues|MapStrip|CampaignMap|RallyPanel|OutcomeCard'
-  + '|DefeatScreen)(?:/|$)|Hint$|Roster/[^/]+$)');
+  + '|TargetSelector|DefeatScreen|RunMenu|Load|Setup|Joining|Notices)(?:/|$)|Hint$|Roster/[^/]+$)');
 // FoundationInventoryWorkspace.PointerMove starts a drag once the pointer is this far from the press.
 const dragStart = 4;
 
@@ -158,6 +160,7 @@ const carriedPanel = band(408, 68, 372, 576);
 const carriedWide = band(408, 68, 848, 576);
 const thirdPanel = band(792, 68, 464, 576);
 const screenMargin = band(24, 24, 1232, 672);
+const noticeBand = band(456, 692, 800, 24);
 const workspacePanels = 'InventoryWorkspace/InventoryPanels/';
 const layerName = name => name.replace(/^(?:InventoryWorkspace\/InventoryPanels|CampWindow\/CampPanels)\//, '');
 const inTopRow = name => /^(?:CampTab_[^/]+|CloseCamp|CloseInventory|ScreenTitle)$/.test(layerName(name));
@@ -212,7 +215,8 @@ function noticesKept(shown) {
 
 // Spec 17.6: every control of the inventory and the camp window draws inside its own band, the controls of the top row
 // and the vitals of the HUD stay apart, the quick slots, the key hints, the clock and the sign of the alarm below the
-// hints stay apart, and Close inventory ends at the right margin. The screens have no panel node that
+// hints stay apart, and Close inventory ends at the right margin. The sentence about a new control stands in the row of
+// the notices and beside each of them, so it covers no value and no item. The screens have no panel node that
 // FoundationDrawObserver can report as `bounds`, so this rule keeps their controls in their panels. A hover tooltip is
 // no part of the layout (inTooltip).
 function bandsKept(draw) {
@@ -222,6 +226,10 @@ function bandsKept(draw) {
   if (!layers.every(entry => insideBand(drawnExtent(entry), bandOf(entry.path, third)))) return false;
   const close = layers.find(entry => entry.path === workspacePanels + 'CloseInventory');
   if (close && Math.abs(edges(close).right - topRow.right) > 0.5) return false;
+  const sentence = shown.find(entry => entry.path === 'ControlTransferred');
+  const notices = shown.filter(entry => /^Notices\/Box\d+\/Text$/.test(entry.path) || entry.path === 'AlarmSign/Text');
+  if (layers.length && sentence && (!insideBand(edges(sentence), noticeBand)
+    || notices.some(entry => crossing(edges(sentence), edges(entry))))) return false;
   const quick = entry => /\/Quick_[1-4]\//.test(entry.path);
   return apart([...layers.filter(entry => inTopRow(entry.path)),
     ...shown.filter(entry => /^RunHud\/(?:Health|Stamina|Load)\//.test(entry.path))])
@@ -235,6 +243,16 @@ const vitalsKept = draw => ['RunHud/Health/Value', 'RunHud/Stamina/Value'].every
   return !!value && value.clipped === false && insideBand(edges(value), topRow);
 });
 
+// The panels of the camp and of the inventory, the HUD, the step buttons of the run settings and the title of the list
+// of targets end a text that is too long with an ellipsis, as the decisions U-129, U-168 and U-176 allow. Only the long
+// texts of expanded.json may need it: each of them has these words, and a camp tab and the target button show them in
+// capitals. A delivered text that ends with an ellipsis, a text that is cut without one, and a text of any other place
+// stay a fault.
+const shortenedPlaces = [/^(?:InventoryWorkspace|CampWindow|SitePanel|RunHud)\//,
+  /^Setup\/Rows\/List\/[^/]+\/(?:Minus|Plus)$/, /^TargetSelector\/Title$/];
+const endsOnPurpose = entry => entry.shortened === true && /Extended inspection label/i.test(entry.text ?? '')
+  && shortenedPlaces.some(place => place.test(entry.path));
+
 // A picture may show only a settled view: no pending view copy, every observed run text (textLayers) unclipped and
 // reporting whether it is interactive (and an interactive one its bounds), no two overlapping interactive controls of
 // one parent, no interactive control outside its panel or the screen, no text of the spectator card under a button and
@@ -246,7 +264,7 @@ function settledView(draw) {
   const shown = (draw?.controls ?? []).filter(entry => entry.visible);
   if (shown.some(entry => pendingCopy.has(entry.text))) return false;
   if (shown.some(entry => textLayers.test(entry.path)
-    && (entry.clipped !== false || typeof entry.interactive !== 'boolean'
+    && (entry.clipped !== false && !endsOnPurpose(entry) || typeof entry.interactive !== 'boolean'
       || (entry.interactive && !boundsReported(entry))))) return false;
   if (overlapping(shown) || escaping(shown, draw) || !noticesKept(shown) || !builtAppearance(draw)) return false;
   const row = draw?.input;
@@ -262,9 +280,9 @@ function settledView(draw) {
   });
 }
 
-async function open(context, roles, prepare = null) {
+async function open(context, roles, prepare = null, {windowSize} = {}) {
   assert.equal(process.platform, 'win32', 'saved physical procedure needs Windows');
-  const state = await native.open(context, true);
+  const state = await native.open(windowSize ? {...context, windowSize} : context, true);
   try {
     await prepare?.(state);
     for (const role of roles) await native.launch(state, role);
@@ -333,18 +351,23 @@ function committed(peer, predicate, label, before = 0, milliseconds = undefined)
   return after(peer, frame => frame.input.survivors?.World && predicate(frame.input, frame), label, before, milliseconds);
 }
 
-// The one enabled control a selector names. The tooltip of a hovered button repeats its text (`title`), so tooltip labels
-// are no candidates: their place is not a place on the screen (inTooltip).
-function control(peer, selector) {
-  const usable = entry => selector(entry) && entry.visible && !entry.disabled && !inTooltip(entry);
-  return after(peer, frame => frame.controls.some(usable), 'visible native control').then(frame => {
-    const matches = frame.controls.filter(usable);
-    assert.equal(matches.length, 1, matches.map(entry => entry.path).join(','));
+// The enabled controls a selector names. The tooltip of a hovered button can repeat its text (`title`), so tooltip
+// labels are no candidates: their place is not a place on the screen (inTooltip).
+const usableControls = (draw, selector) => draw.controls.filter(entry => selector(entry) && entry.visible
+  && !entry.disabled && !inTooltip(entry));
 
-    const [point] = matches;
-    assert(point.width > 0 && point.height > 0, point.path);
-    return point;
-  });
+// The only usable control that fits, in one draw.
+function controlIn(draw, selector) {
+  const matches = usableControls(draw, selector);
+  assert.equal(matches.length, 1, matches.map(entry => entry.path).join(','));
+  const [point] = matches;
+  assert(point.width > 0 && point.height > 0, point.path);
+  return point;
+}
+
+function control(peer, selector) {
+  return after(peer, draw => usableControls(draw, selector).length > 0, 'visible native control')
+    .then(draw => controlIn(draw, selector));
 }
 
 // The focused draw is one whose frame began after the driver acknowledged the foreground. A draw can still report the
@@ -397,6 +420,104 @@ async function choose(state, peer, selector, button) {
   return click(state, peer, await control(peer, selector), button);
 }
 
+const listOpen = draw => draw.input.campaign?.Targets?.Open === true;
+
+// Uses one target with E, as a player does who knows what he wants. A native key ends with a draw that has worked it
+// off, so the last draw says whether the list opened. Then the pointer clicks the row of the target. The row of a rally
+// waits for a second after its offer changed. Returns the rows of the list, or none when the target was the only one in
+// reach. What the target opens or sends is for the caller to await.
+async function useTarget(state, peer, kind, id) {
+  await tap(state, peer, key.interact);
+  return listOpen(last(peer)) ? takeTarget(state, peer, kind, id) : [];
+}
+
+const rowText = path => entry => entry.path === path + '/Text';
+const isTarget = (kind, id) => row => row.Kind === kind && row.Id === id;
+
+// What stands at a point in a draw of the open list: the row there, 'list' for its title and frame, or 'world' beside
+// it. The row itself is no button, so the draws name only the text in it.
+function standsAt(draw, {x, y}) {
+  const at = part => {
+    const entry = draw.controls.find(({path: name}) => name === 'TargetSelector' + part);
+    return !!entry && Math.abs(entry.x - x) < entry.width / 2 && Math.abs(entry.y - y) < entry.height / 2;
+  };
+  return draw.input.campaign.Targets.Rows.find((row, index) => at('/Rows/' + index + '/Text')) ?? (at('') ? 'list'
+    : 'world');
+}
+const standsFor = (draw, point) => {
+  const found = standsAt(draw, point);
+  return found.Kind ? found.Kind + ' ' + found.Id : found;
+};
+
+// How long the game takes no click on a place where something has moved.
+const RefusalMs = 500;
+
+// Whether a move at the clicked point is the reason why a click did nothing. `usable` is the draw that was read before
+// the click and `mark` the last draw that may not have worked it off yet. The first draw after it judges the click;
+// before that the answer is null. The draws must show the move themselves, because the word of the game alone could hide
+// a fault of it. Either the game says that it refused the click, and another thing stood at the point less than half a
+// second before. The game works a click off before it moves rows, so the draw before the refusal decides that. Or the
+// point has shown the title of the list or a row that cannot be used, for so long that the game no longer refuses a
+// click there.
+function clickMissed(draws, usable, mark, point) {
+  const since = draws.filter(draw => draw.drawFrame > usable.drawFrame);
+  const judge = since.find(draw => draw.drawFrame > mark);
+  if (!judge) return null;
+  if (!listOpen(judge)) return false;
+  const told = since.slice(0, since.indexOf(judge) + 1).filter(listOpen);
+  const refusal = told.findIndex(draw => draw.input.campaign.Targets.Refused > usable.input.campaign.Targets.Refused);
+  const span = refusal < 0 ? told : told.slice(0, refusal);
+  const moved = span.findLast((draw, index) => standsFor(draw, point) !== standsFor(span[index - 1] ?? usable, point));
+  if (!moved) return false;
+  const recent = span.at(-1).input.nowMilliseconds - moved.input.nowMilliseconds < RefusalMs;
+  if (refusal >= 0) return recent;
+  const met = standsAt(judge, point);
+  return !recent && (met === 'list' || met.Enabled === false);
+}
+
+// Chooses a target in the open list with the mouse. The list keeps its lower edge, so a row that comes or goes moves
+// the others. For half a second after that the game takes no click there, so this waits until the rows stand still.
+// They can still move between the draw that was read and the click. The click then meets the frame of the list or is
+// refused, and a player looks and clicks again. So does this, twice at most, and only when `clickMissed` finds the move
+// in the draws around the click. The draw that judges it is two past the newest one, see focus, and no later one is
+// asked. A click that the game ignores or refuses on a row that stands still is a fault, also when something moves
+// later or elsewhere in the list. The number of the row and its place come from the same draw.
+async function takeTarget(state, peer, kind, id) {
+  const label = 'the row of ' + kind + ' ' + id;
+  for (let left = 2; ; left--) {
+    const usable = await after(peer, draw => {
+      const {Rows, Still} = draw.input.campaign.Targets;
+      const index = Rows.findIndex(isTarget(kind, id));
+      return index < 0 || Rows[index].Enabled && Still
+        && usableControls(draw, rowText('TargetSelector/Rows/' + index)).length > 0;
+    }, label + ' can be used');
+    const {path: row} = targetRow(usable.input.campaign.Targets, kind, id)
+      ?? assert.fail('TARGET_LIST_CLOSED ' + kind + ' ' + id);
+    const point = controlIn(usable, rowText(row));
+    await click(state, peer, point);
+    const mark = last(peer).drawFrame + 1;
+    let missed = null;
+    const seen = await after(peer, draw => !listOpen(draw)
+      || left > 0 && (missed ??= clickMissed(render.draws(peer), usable, mark, point)), label + ' is taken',
+    usable.drawFrame);
+    if (!listOpen(seen)) return usable.input.campaign.Targets.Rows;
+  }
+}
+
+// Opens the list with E where two or more targets must be in reach.
+async function openTargets(state, peer) {
+  await tap(state, peer, key.interact);
+  const draw = last(peer);
+  assert(listOpen(draw), 'TARGET_LIST_CLOSED ' + peer.role);
+  return draw;
+}
+
+// The line of the world hint. With one target in reach it is the line of this target, with more only their number.
+function reachHint(draw, single) {
+  const count = draw.input.campaign?.Targets?.Count ?? 0;
+  return count > 1 ? copy('target.hint', {count}) : single;
+}
+
 // Puts the pointer on the side a movement key leads to: a survivor walks against its look only at the backward speed.
 function look(state, peer, code) {
   return render.look(state.input, peer, code);
@@ -410,12 +531,15 @@ async function moveUntil(state, peer, code, predicate, label, milliseconds = und
   finally { await press(state, peer, code, false); }
 }
 
-async function enter(state, peer, mode = null) {
+// `before` changes the settings of the run before it starts; without settings to change it fails.
+async function enter(state, peer, mode = null, before = null) {
   await focus(state, peer);
   native.seed(peer, mode);
-  const before = await choose(state, peer, named(peer.role === 'host' ? 'Menu/Host' : 'Menu/Start'));
+  const pressedAt = await startRun({activate: path => choose(state, peer, named(path)), record: () => last(peer)?.input,
+    wait: (check, name) => render.until([peer], check, name + ' ' + peer.role)},
+  {hosted: peer.role === 'host', before});
   const current = await committed(peer, input => input.ready && input.survivors.FixtureName === mode,
-    'fresh normal Start and current binding', before);
+    'fresh normal Start and current binding', pressedAt);
   if (peer.previousSession) assert.notEqual(current.snapshot.SessionId, peer.previousSession, 'fresh session identity');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')));
   peer.previousSession = current.snapshot.SessionId;
@@ -451,13 +575,14 @@ const campOpen = draw => draw.input.campWindow?.Open === true;
 
 // D-14: Escape cancels an active drag and leaves browsing open, then closes the active inventory window, and only
 // then reaches the in-run menu, which alone leaves the run. An in-run menu that is already open lies over everything
-// else, so Escape steps it back first. The workspace closes its item menu, nearby target
-// list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
+// else, so Escape steps it back first. Then comes the list of targets, which shows only without a panel. The workspace
+// closes its item menu, nearby target list and bag windows, in that order, before the workspace itself. E168 (07-13, 07-18, 07-24) then leaves a focused
 // Food sales quantity field, closes the site list, the site panel and the camp window (with its Stash tab workspace)
 // before the own inventory window opened with I.
 const escapeOrder = [
   {step: 'step back in the in-run menu', active: draw => runMenuPage(draw) !== null,
     done: (draw, before) => runMenuPage(draw) !== runMenuPage(before)},
+  {step: 'close target list', active: draw => listOpen(draw), done: draw => !listOpen(draw)},
   {step: 'cancel drag or split preview', active: draw => browsing(draw) && shown(draw, dragging) > 0,
     done: draw => browsing(draw) && shown(draw, dragging) === 0},
   {step: 'close item menu', active: draw => browsing(draw) && shown(draw, /\/ItemMenu\//) > 0,
@@ -499,6 +624,7 @@ async function menu(state, peer) {
 
 function leaveRun(state, peer) {
   return runMenu.leaveRun({keys: runMenu.WINDOWS_KEYS, tap: code => tap(state, peer, code),
+    unsaved: () => runMenu.cannotSave(last(peer)?.input),
     seen: (reached, description) => render.until([peer], () => reached(last(peer)?.input.runMenu),
       peer.role + ' ' + description)});
 }
@@ -528,6 +654,12 @@ async function close(state) {
   native.ended(state);
 }
 
+// The game counts in 1280x720 at both sizes of its window. Only the picture is larger, by the size of the window.
+function requireSize(peer, draw) {
+  assert.deepEqual([draw.width, draw.height], [1280, 720], 'the numbers of the draw');
+  assert.deepEqual([draw.imageWidth, draw.imageHeight], [...peer.windowSize ?? [1280, 720]], 'the size of the picture');
+}
+
 async function picture(state, peer, label, predicate, minimumFrame = 0) {
   const current = await committed(peer, predicate, label, minimumFrame);
   const {state: draw, image} = await render.capture(state, peer, label);
@@ -538,8 +670,7 @@ async function picture(state, peer, label, predicate, minimumFrame = 0) {
   assert.equal(draw.bindingId, current.bindingId);
   assert(draw.input.survivors.Revision >= current.input.survivors.Revision && predicate(draw.input, draw),
     label + ' changed before its image');
-  assert.equal(draw.width, 1280);
-  assert.equal(draw.height, 720);
+  requireSize(peer, draw);
   assert.match(image.sha256, /^[\da-f]{64}$/);
   return {draw, image};
 }
@@ -569,7 +700,7 @@ async function stash(state, peer) {
   if (last(peer).input.survivors.Views.external?.Header.Kind === 'Stash') return last(peer);
   const reach = await committed(peer, row => row.campWindow?.AtMainBuilding === true,
     'camp scope reports the main building in reach');
-  await tap(state, peer, key.interact);
+  await useTarget(state, peer, 'Camp', 'main');
   return committed(peer, row => row.campWindow?.Open === true && row.campWindow.Tab === stashTab
     && external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
   'E at the main building opens the camp window on Stash with the stash selected', reach.drawFrame);
@@ -599,8 +730,9 @@ async function drag(state, peer, from, to, held = async () => null) {
 }
 
 module.exports = {open, close, reset, endFiles, enter, join, menu, key, last, after, committed, focus, send, press, tap,
-  pointer, look, click, choose, control, named, title, within, actor, own, nearby, item, external, moveUntil, picture,
-  finish, stash, bagWindow, drag, settledView, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
+  useTarget, takeTarget, openTargets, reachHint, pointer, look, click, choose, control, named, title, within, actor, own, nearby,
+  item, external, moveUntil, picture,
+  finish, stash, bagWindow, drag, requireSize, textLayers, drawnExtent, settledView, endsOnPurpose, bandsKept, vitalsKept, inTooltip, copy, itemPress, pressMark, pressSince,
   explainPress, fixture: native.inject, privacy: native.privacy, motionInterval: native.motionInterval,
   checkBackward: native.checkBackward, profileNames: native.profileNames};
 

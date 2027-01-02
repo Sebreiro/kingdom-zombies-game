@@ -24,7 +24,7 @@ public sealed class MapControlTests
         ControlBindings.Defaults.InWorld(code: 77).ShouldBe(expected: ControlAction.Map);
         ControlBindings.ContextOf(action: ControlAction.Map).ShouldBe(expected: ControlContext.Both);
         ControlBindings.Actions[^1].ShouldBe(expected: ControlAction.Map);
-        ControlCopy.Action(action: ControlAction.Map).ShouldBe(expected: "Expand / close map");
+        ControlBindingsTests.Words.Action(action: ControlAction.Map).ShouldBe(expected: "Expand / close map");
     }
 
     /// <summary>
@@ -43,7 +43,7 @@ public sealed class MapControlTests
             ControlBindings taken = Restored(json: $$$"""{"schema":1,"bindings":{"{{{owner}}}":[77,null]}}""");
             taken.Of(action: Enum.Parse<ControlAction>(value: owner)).Primary.ShouldBe(expected: 77);
             taken.Unset.ShouldBe(expected: [ControlAction.Map], customMessage: owner);
-            ControlCopy.Note(listening: null, saveFailed: false, unset: taken.Unset).ShouldBe(
+            ControlBindingsTests.Words.Note(listening: null, saveFailed: false, unset: taken.Unset).ShouldBe(
                     expected: "Not set: Expand / close map.");
         }
     }
@@ -117,8 +117,9 @@ public sealed class MapControlTests
     [Fact]
     public void Hint_AnyButtons_HasMovementAndOthersOnTwoLines()
     {
-        string hint = ControlCopy.World(bindings: ControlBindings.Defaults, name: code => code == 'M' ? "Middle mouse"
-                : "Page Down");
+        string hint = ControlBindingsTests.Words.World(bindings: ControlBindings.Defaults,
+                name: code => code == 'M' ? "Middle mouse"
+                        : "Page Down");
         hint.ShouldBe(expected: "Move: Page Down / Page Down or Page Down / Page Down arrows.\nMiddle mouse: Map. "
                 + "Esc: Menu.");
         ControlBindings still = ControlBindings.Defaults;
@@ -203,7 +204,7 @@ public sealed class MapControlTests
 
     private static string Named(string text, string? interact, string? map)
     {
-        return ControlCopy.Current(text: text, interact: interact, inventory: "I", map: map);
+        return ControlBindingsTests.Words.Current(text: text, interact: interact, inventory: "I", map: map);
     }
 
     private static ControlAction? Click(FoundationInput input, bool world, int button)
@@ -215,7 +216,7 @@ public sealed class MapControlTests
 
     private static string Hint(ControlBindings bindings)
     {
-        return ControlCopy.World(bindings: bindings, name: code => ((char)code).ToString());
+        return ControlBindingsTests.Words.World(bindings: bindings, name: code => ((char)code).ToString());
     }
 
     private static ControlBindings Restored(string json)

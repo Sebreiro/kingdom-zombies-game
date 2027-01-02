@@ -410,6 +410,60 @@ test('HandoffActivation_PhaseEnd_SelectsOwner8Rows', () => {
   assert(changed.every(row => row.reason === 'declared input changed'), changed.map(row => row.reason).join());
 });
 
+const persistenceIds = handoffRegister['9'].map(id => 'asset-pipeline.' + id);
+
+test('HandoffActivation_Owner9_RunsTwentyNineExactHubRowsInTwoGroups', () => {
+  const catalog = loadCatalog(root);
+  const active = catalog.cases.filter(row => persistenceIds.includes(row.id));
+  assert.equal(persistenceIds.length, 29);
+  assert.equal(active.length, 29);
+  const order = new Map(require('../asset-pipeline/required-cases.json').renderedCases
+    .map(item => [item.id, item.order]));
+  const inData = id => id.startsWith('asset-pipeline.UIH.UI-TEXT-STATUS.')
+    || id.startsWith('asset-pipeline.UIH.DATA-TEXT-INSPECTOR.');
+  for (const row of active) {
+    assert.equal('asset-pipeline.' + row.legacyId, row.id);
+    assert.equal(row.order, order.get(row.legacyId), row.id);
+    assert.deepEqual([row.owner, row.status, row.adapter], [9, 'required', 'scenario'], row.id);
+    const group = inData(row.id) ? 'persistence.inspection.data' : 'persistence.inspection.audio';
+    assert.deepEqual([row.group, row.runGroup, row.driver], [group, group,
+      'src/godot-game/tests/scenarios/persistence-inspection.cjs'], row.id);
+    assert.deepEqual([row.tier, row.needsGameWindow], [3, true], row.id);
+    assert.equal(row.scenario, '.planning/phases/04-asset-production/04-SCENARIOS.md');
+    assert.equal(row.procedure, 'src/godot-game/tools/asset-pipeline/check.cjs');
+    assert.deepEqual(row.requirements, ['ASSET-04']);
+    assert.deepEqual(row.roles, ['inspection-hub']);
+    assert.deepEqual(row.tags, ['asset-handoff', 'inspection', 'asset-rendered']);
+    assert.deepEqual(row.inputs, ['src/godot-game/tests/scenarios/survivors-inspection.cjs',
+      'src/godot-game/tools/asset-pipeline/evidence.cjs', 'src/godot-game/tools/asset-pipeline/content.cjs',
+      'src/godot-game/tools/gameplay-checks/rendered.cjs', 'src/godot-game/game/project.godot',
+      'src/godot-game/game/KingdomZombies.csproj']);
+    assert.equal(row.phaseEnd, undefined, row.id);
+    assert.equal(row.sourceIds, undefined, row.id);
+    assert(typeof row.freshProcessReason === 'string' && row.freshProcessReason.length > 0, row.id);
+  }
+  const chosen = value => ids(select(catalog, {mode: 'group', value}).selected).toSorted();
+  assert.deepEqual(chosen('persistence.inspection.data'), persistenceIds.filter(inData).toSorted());
+  assert.deepEqual(chosen('persistence.inspection.audio'), persistenceIds.filter(id => !inData(id)).toSorted());
+  assert.deepEqual(['data', 'audio'].map(name => chosen('persistence.inspection.' + name).length), [15, 14]);
+  // The release rows of the same owner wait for their own plan.
+  const release = catalog.cases.filter(row => row.owner === 9 && row.status === 'planned');
+  assert(release.length > 0 && release.every(row => !row.id.startsWith('asset-pipeline.')), ids(release).join());
+});
+
+test('HandoffActivation_PhaseEnd_SelectsOwner9Rows', () => {
+  const catalog = loadCatalog(root);
+  const chosen = (value, changes) => select(catalog, {mode: 'phase-end', value, changes}).selected
+    .filter(row => persistenceIds.includes(row.id));
+  const due = chosen(9, []);
+  assert.deepEqual(ids(due).toSorted(), persistenceIds.toSorted());
+  assert(due.every(row => row.reason === 'due in this phase'), due.map(row => row.reason).join());
+  assert.deepEqual(chosen(10, []), []);
+  const changed = chosen(10, ['src/godot-game/tests/scenarios/persistence-inspection.cjs']);
+  assert.deepEqual(ids(changed).toSorted(), persistenceIds.toSorted());
+  assert(changed.every(row => row.reason === 'declared input changed'), changed.map(row => row.reason).join());
+});
+
 test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   const catalog = loadCatalog(root);
   const byId = new Map(catalog.cases.map(row => [row.id, row]));
@@ -426,7 +480,7 @@ test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   const original = new Map(require('../asset-pipeline/required-cases.json').renderedCases
     .map(item => [item.id, 'asset-pipeline.' + (item.runGroup ?? item.group)]));
   const hubRows = [];
-  for (const owner of ['5', '9']) {
+  for (const owner of ['5']) {
     for (const id of handoffRegister[owner].filter(legacyId => legacyId !== 'rendered.hub-navigation')) {
       const rows = catalog.cases.filter(row => row.id === 'asset-pipeline.' + id);
       assert.equal(rows.length, 1, id);
@@ -437,7 +491,7 @@ test('HandoffActivation_OtherOwners_KeepTheirRowsAndGroups', () => {
   }
   assert.deepEqual(handoffRegister['5'].filter(id => !hubRows.includes(id)),
     ['heldout.H29', 'heldout.H30', 'heldout.H32']);
-  assert.equal(hubRows.length, handoffRegister['5'].length - 3 + handoffRegister['9'].length);
+  assert.equal(hubRows.length, handoffRegister['5'].length - 3);
   const forms = catalog.cases.filter(row => row.id.includes('UI-FORMS-CONTROLS'));
   assert.equal(forms.length, 6);
   assert.equal(new Set(ids(forms)).size, 6);
@@ -507,7 +561,8 @@ test('catalog validation rejects malformed importance, duplicate order, referenc
     [catalog => catalog.cases[0].procedure = '../reference.md#scope', /CATALOG_PROCEDURE/],
     [catalog => catalog.cases[0].procedure = 'C:/reference.md', /CATALOG_PROCEDURE/],
     [catalog => catalog.cases[0].actions = [], /CATALOG_METADATA/],
-    [catalog => catalog.sources.delete('A-46'), /CATALOG_SOURCE_A01_A47/]
+    // The only source that no row names. Without another one the rows that name it would fail first.
+    [catalog => catalog.sources.delete('A-03'), /CATALOG_SOURCE_A01_A47/]
   ]) {
     const catalog = loadCatalog(root);
     change(catalog);
@@ -812,6 +867,218 @@ test('CampaignCatalog_HeadlessRows_MatchDriversAndContract', () => {
     const row = catalog.cases.find(entry => entry.id === 'campaign.headless.' + name);
     assert.deepEqual([row?.order, row?.requirements, row?.sourceIds], [order, requirements, sourceIds], name);
   }
+});
+
+// The rows of the saves. A row is planned until the plan that owns it gives its driver the case, so both states are
+// right, and the required ones are always the cases of the driver.
+const persistenceProcedure = '.planning/phases/09-persistence-and-complete-player-experience/09-SCENARIOS.md';
+const persistenceDrivers = {
+  'persistence.headless': 'src/godot-game/tests/scenarios/persistence-headless.cjs',
+  'persistence.headless.lan': 'src/godot-game/tests/scenarios/persistence-headless-lan.cjs',
+};
+const fourPlayers = ['host', 'guest-1', 'guest-2', 'guest-3'];
+// The place of a row in its group, what it proves and who plays.
+const persistenceContract = {
+  battle: [1, ['SAVE-01', 'SAVE-03'], ['A-41'], ['solo']],
+  list: [2, ['SAVE-02', 'SAVE-04', 'SAVE-07', 'SAVE-08', 'DATA-04', 'UX-04'], ['A-44'], ['solo']],
+  saves: [3, ['SAVE-01', 'SAVE-02', 'WORLD-04'], ['A-30'], ['solo']],
+  exit: [4, ['SAVE-01', 'SAVE-05'], ['A-40'], ['solo', 'guest-1']],
+  settings: [5, ['DATA-01', 'DATA-02', 'DATA-03', 'SAVE-06'], ['A-42'], ['solo']],
+  killed: [6, ['SAVE-04'], ['A-44'], ['solo']],
+  'lan.compatibility': [1, ['SESSION-01'], ['A-38'], ['host', 'guest-1', 'guest-2']],
+  'lan.host': [2, ['SESSION-04', 'SAVE-01', 'WORLD-07'], ['A-28'], fourPlayers],
+  'lan.return': [3, ['SESSION-05'], ['A-39'], fourPlayers],
+  'lan.join': [4, ['SESSION-02', 'SESSION-03', 'WORLD-04', 'WORLD-06', 'UX-03'], ['A-38', 'A-45'], fourPlayers],
+  'lan.loss': [5, ['SESSION-06', 'SAVE-01'], ['A-40'], fourPlayers],
+};
+test('PersistenceCatalog_HeadlessRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  const page = fs.readFileSync(path.join(root, persistenceProcedure), 'utf8');
+  const rows = catalog.cases.filter(row => row.group === 'persistence.headless');
+  assert.deepEqual(ids(rows).sort(), Object.keys(persistenceContract).map(name => 'persistence.headless.' + name).sort());
+  for (const [name, [order, requirements, sourceIds, roles]] of Object.entries(persistenceContract)) {
+    const row = rows.find(entry => entry.id === 'persistence.headless.' + name);
+    const runGroup = name.startsWith('lan.') ? 'persistence.headless.lan' : 'persistence.headless';
+    assert.deepEqual([row.order, row.requirements, row.sourceIds, row.roles, row.runGroup],
+      [order, requirements, sourceIds, roles, runGroup], row.id);
+    assert.deepEqual([row.owner, row.adapter, row.tier, row.needsGameWindow, row.importance, row.phaseEnd, row.procedure,
+      row.driver], [9, 'scenario', 2, false, 'High', true, persistenceProcedure, persistenceDrivers[runGroup]], row.id);
+    assert.deepEqual(row.tags, ['persistence', 'headless'], row.id);
+    assert(typeof row.rationale === 'string' && row.rationale.length > 20, row.id);
+    assert.equal(row.freshProcessReason?.length > 20, runGroup.endsWith('.lan'), row.id);
+    assert(row.requirements.every(id => catalog.requirementOwners.get(id) === 9), row.id + ' proves phase 9');
+    assert(row.sourceIds.every(id => catalog.sources.has(id)), row.id);
+    assert(page.includes('`' + row.id + '`'), row.id + ' stands on the scenario page');
+    assert(['planned', 'required'].includes(row.status), row.id);
+    if (row.status === 'planned') {
+      assert.throws(() => select(catalog, {mode: 'case', value: row.id}), {message: 'SELECTION_PLANNED ' + row.id});
+    }
+  }
+  for (const [runGroup, driver] of Object.entries(persistenceDrivers)) {
+    const required = rows.filter(row => row.runGroup === runGroup && row.status === 'required');
+    assert.deepEqual(ids(required.sort((a, b) => a.order - b.order)), Object.keys(require(path.join(root, driver)).cases),
+      runGroup);
+  }
+});
+
+// The rows of the saves with a window: the same page, no phaseEnd, and a host with one guest on this PC.
+const savesInWindows = {
+  'persistence.solo': ['src/godot-game/tests/scenarios/persistence-solo.cjs', ['solo'],
+    ['persistence', 'rendered', 'solo-rendered', 'inspection']],
+  'persistence.lan': ['src/godot-game/tests/scenarios/persistence-lan.cjs', ['host', 'guest-1'],
+    ['persistence', 'rendered', 'lan', 'solo-rendered', 'inspection']],
+};
+const savesInWindowsContract = {
+  'solo.screens': ['persistence.solo', 1, ['UX-01', 'UX-02', 'SAVE-02'], ['A-46']],
+  'solo.play-on': ['persistence.solo', 2, ['WORLD-07', 'UX-02'], ['A-24']],
+  'solo.surfaces': ['persistence.solo.expanded', 1, ['UX-01', 'UX-05', 'UX-07'], ['A-46']],
+  'solo.surfaces-large': ['persistence.solo.large', 1, ['UX-01', 'UX-05', 'UX-07'], ['A-46']],
+  'lan.join': ['persistence.lan', 1, ['SESSION-01', 'SESSION-02', 'UX-03', 'WORLD-06'], ['A-38', 'A-45']],
+  'lan.return': ['persistence.lan', 2, ['SESSION-05', 'UX-03'], ['A-39']],
+  'lan.loss': ['persistence.lan', 3, ['SESSION-06', 'UX-06'], ['A-40', 'A-34']],
+};
+const persistence = catalog => catalog.cases.filter(row => row.tags.includes('persistence'));
+const savesRendered = (catalog, status) => persistence(catalog).filter(row => Object.hasOwn(savesInWindows, row.group)
+  && row.status === status);
+
+test('PersistenceCatalog_RenderedRows_MatchDriversAndContract', () => {
+  const catalog = loadCatalog(root);
+  const {groupLimit} = require('./scenario-group.cjs');
+  const page = fs.readFileSync(path.join(root, persistenceProcedure), 'utf8');
+  assert.deepEqual(ids(savesRendered(catalog, 'required')).sort(), Object.keys(savesInWindowsContract)
+    .map(name => 'persistence.' + name).sort());
+  for (const [group, [file, roles, tags]] of Object.entries(savesInWindows)) {
+    const driver = require(path.join(root, file));
+    const rows = select(catalog, {mode: 'group', value: group}).selected;
+    assert.deepEqual(ids(rows).sort(), Object.keys(driver.cases).filter(id => !id.endsWith('.four-player')).sort(), group);
+    for (const row of rows) {
+      assert.deepEqual([row.owner, row.status, row.adapter, row.tier, row.needsGameWindow, row.importance, row.phaseEnd,
+        row.procedure, row.driver], [9, 'required', 'scenario', 3, true, 'High', undefined, persistenceProcedure, file],
+      row.id);
+      assert.deepEqual([row.roles, row.tags], [roles, tags], row.id);
+      assert.deepEqual([row.runGroup, row.order, row.requirements, row.sourceIds],
+        savesInWindowsContract[row.id.replace('persistence.', '')], row.id);
+      assert(row.freshProcessReason?.length > 20 && row.rationale?.length > 20, row.id);
+      assert(row.requirements.every(id => catalog.requirementOwners.get(id) === 9), row.id + ' proves phase 9');
+      assert(row.sourceIds.every(id => catalog.sources.has(id)), row.id);
+      assert(page.includes('### ') && page.split('\n').some(line => line.startsWith('### ')
+        && line.endsWith('`' + row.id + '`')), row.id + ' has its section on the page');
+    }
+    for (const runGroup of new Set(rows.map(row => row.runGroup))) {
+      const chosen = ids(rows.filter(row => row.runGroup === runGroup));
+      assert.equal(groupLimit(driver, chosen), driver.budgetMs(chosen) + 5 * 60_000, runGroup);
+    }
+  }
+});
+
+test('PersistenceCatalog_FourPlayerForms_StayPlannedForPhaseEleven', () => {
+  const catalog = loadCatalog(root);
+  const forms = savesRendered(catalog, 'planned');
+  const lan = savesRendered(catalog, 'required').filter(row => row.group === 'persistence.lan');
+  assert.deepEqual(ids(forms), ids(lan).map(id => id + '.four-player'));
+  for (const [index, row] of forms.entries()) {
+    assert.deepEqual([row.owner, row.runGroup, row.variantOf, row.tier, row.order, row.phaseEnd], [11,
+      'persistence.lan.four-player', lan[index].id, 3, lan[index].order, undefined], row.id);
+    assert.deepEqual(row.roles, fourPlayers, row.id);
+    for (const word of ['Phase 11', '06-CONTEXT D-49', 'U-11', 'U-22']) assert(row.rationale.includes(word), row.id);
+    assert.throws(() => select(catalog, {mode: 'case', value: row.id}), {message: 'SELECTION_PLANNED ' + row.id});
+    for (const query of [{mode: 'full'}, {mode: 'phase-end', value: 9, changes: ['src/godot-game/core/']}]) {
+      assert(!ids(select(catalog, query).selected).includes(row.id), row.id + ' ' + query.mode);
+    }
+  }
+});
+
+test('PersistenceCatalog_PhaseNine_LeavesOnlyReleaseRowsPlanned', () => {
+  const catalog = loadCatalog(root);
+  const headless = catalog.cases.filter(row => row.group === 'persistence.headless');
+  assert.deepEqual([headless.length, headless.filter(row => row.status === 'planned').length], [11, 0]);
+  const open = catalog.cases.filter(row => row.owner === 9 && row.status === 'planned');
+  assert.equal(open.length, 15);
+  assert(open.every(row => /^A-\d\d$/.test(row.id)), ids(open).join());
+});
+
+test('PersistenceCatalog_Requirements_EachHasARow', () => {
+  const catalog = loadCatalog(root);
+  const owned = [...catalog.requirementOwners].filter(([, owner]) => owner === 9).map(([id]) => id).sort();
+  const rows = [...persistence(catalog), ...catalog.cases.filter(row => persistenceIds.includes(row.id))]
+    .filter(row => row.status === 'required');
+  const proven = new Set(rows.flatMap(row => row.requirements));
+  assert(owned.length > 0);
+  assert.deepEqual(owned.filter(id => !proven.has(id)), []);
+});
+
+test('PersistenceCatalog_Impact_SelectsTheRowsInWindows', () => {
+  const catalog = loadCatalog(root);
+  for (const row of persistence(catalog)) delete row.phaseEnd;
+  const stored = ids(savesRendered(catalog, 'required'));
+  for (const file of [persistenceProcedure, 'src/godot-game/core/run/RunWorld.cs',
+    'src/godot-game/game/foundation/setup/SetupScreen.cs', 'src/godot-game/game/content/config/session-save.json',
+    'src/godot-game/game/content/text/en.json', 'src/godot-game/game/content/world/map.json',
+    'src/godot-game/tests/scenarios/persistence-window.cjs', 'src/godot-game/tests/scenarios/persistence-lan.cjs',
+    'src/godot-game/tools/lan-checks/network.cjs', 'src/godot-game/tools/gameplay-checks/run-menu.cjs']) {
+    const chosen = ids(select(catalog, {mode: 'phase-end', value: 10, changes: [file]}).selected);
+    assert.deepEqual(stored.filter(id => !chosen.includes(id)), [], file);
+  }
+  const other = ids(select(catalog, {mode: 'phase-end', value: 10, changes: [campProcedure]}).selected);
+  assert.deepEqual(stored.filter(id => other.includes(id)), []);
+});
+
+// The table of the page names a place for each rendered check of the UI contract. A place is a window row, a picture of
+// plan 09-22 or a test, and each of them must exist.
+const savesChecks = [...Array.from({length: 13}, (_, index) => String(index + 1)), 'UI 25', 'UI 26', 'UI 42', 'UI 44'];
+const quoted = text => [...text.matchAll(/`([^`]+)`/g)].map(([, name]) => name);
+function savesTable(page, {rows, texts, sources}) {
+  const [, section = ''] = page.split('### From rendered check to row');
+  const lines = section.split(/\r?\n/).filter(line => /^\| (?:UI )?\d+ \|/.test(line))
+    .map(line => line.split('|').slice(1, -1).map(cell => cell.trim()));
+  if (lines.map(([check]) => check).join() !== savesChecks.join()) return 'the table lists ' + lines.map(([check]) => check);
+  for (const [check, byRow, elsewhere, ...more] of lines) {
+    if (more.length || elsewhere === undefined) return check + ' has not three cells';
+    const named = quoted(byRow).filter(name => !/^entry\./.test(name)).flatMap(name => name === 'surfaces'
+      ? ['solo.surfaces', 'solo.surfaces-large'] : [name]);
+    if (!named.length) return check + ' has no row';
+    const wrong = named.find(name => !rows.includes('persistence.' + name));
+    if (wrong) return check + ' names no existing row ' + wrong;
+    const text = quoted(byRow + elsewhere).find(name => /^entry\./.test(name) && !texts.includes(name));
+    if (text) return check + ' names no existing text ' + text;
+    const point = [...elsewhere.matchAll(/Picture (\d+)/g)].find(([, number]) => number < 1 || number > 12);
+    if (point) return check + ' names no existing ' + point[0];
+    const tests = quoted(elsewhere).filter(name => !/^entry\./.test(name));
+    const classes = tests.filter(name => name.endsWith('Tests'));
+    const missing = classes.find(name => !sources.has(name));
+    if (missing) return check + ' names no existing class ' + missing;
+    const method = tests.find(name => !classes.includes(name) && !classes.some(owner =>
+      sources.get(owner).includes(' ' + name + '(')));
+    if (method) return check + ' names no existing test ' + method;
+    if (elsewhere && !/Picture \d/.test(elsewhere) && !tests.length) return check + ' names nothing for its other parts';
+  }
+  return null;
+}
+
+test('PersistenceChecks_EachRenderedCheck_HasARow', () => {
+  const page = fs.readFileSync(path.join(root, persistenceProcedure), 'utf8');
+  const folder = path.join(root, 'src/godot-game/tests/verification');
+  const known = {rows: ids(savesRendered(loadCatalog(root), 'required')),
+    texts: JSON.parse(fs.readFileSync(path.join(root, 'src/godot-game/game/content/text/en.json'), 'utf8')).rows
+      .map(({id}) => id),
+    sources: new Map(fs.readdirSync(folder).filter(name => name.endsWith('Tests.cs')).map(name => [name.slice(0, -3),
+      fs.readFileSync(path.join(folder, name), 'utf8')]))};
+  assert.equal(savesTable(page, known), null);
+  const broken = (from, to) => {
+    assert(page.includes(from), from);
+    return savesTable(page.replace(from, to), known);
+  };
+  assert.match(savesTable('', known), /^the table lists/);
+  assert.match(savesTable(page.replace(/^\| 9 \|.*\n/m, ''), known), /^the table lists/);
+  assert.match(broken('| UI 44 | `lan.loss` | |', '| UI 44 | | |'), /^UI 44 has no row/);
+  assert.match(broken('| UI 44 | `lan.loss` |', '| UI 44 | `lan.lost` |'), /^UI 44 names no existing row lan\.lost/);
+  assert.match(broken('Picture 12: four', 'Picture 13: four'), /^12 names no existing Picture 13/);
+  assert.match(broken('`SetupModelTests`', '`SetupTests`'), /^2 names no existing class SetupTests/);
+  assert.match(broken('`SevenTargets_Scroll`', '`EightTargets_Scroll`'), /^9 names no existing test EightTargets_Scroll/);
+  assert.match(broken('`entry.back`', '`entry.nothing`'), /^8 names no existing text entry\.nothing/);
+  assert.match(broken('Picture 1: the recovery line', 'the recovery line'), /^1 names nothing for its other parts/);
+  assert.equal(savesTable(page, {...known, rows: known.rows.filter(id => id !== 'persistence.solo.surfaces-large')}),
+    '2 names no existing row solo.surfaces-large');
 });
 
 // The rows with a window: the same page, no phaseEnd, and one owned viewport for each run group.

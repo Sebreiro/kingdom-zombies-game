@@ -35,7 +35,7 @@ internal static class RestoreMutationProof
         var report = XDocument.Load(uri: Path.Combine(path1: fixture.DirectoryPath, path2: "mutation.xml"));
         XElement[] tests = [.. report.Descendants(name: "testcase")];
         tests.Length.ShouldBe(expected: 1);
-        tests[0].Attribute(name: "name")?.Value.ShouldContain(
+        tests[0].Attribute(name: "name").ShouldNotBeNull().Value.ShouldContain(
                 expected: "Restore_InterruptedPreparation_PreservesExactRoot");
         XElement failure = tests[0].Element(name: "failure")
                 ?? throw new InvalidOperationException(message: "MUTATION_ASSERTION_REQUIRED: " + result.Output);

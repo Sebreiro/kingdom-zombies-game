@@ -283,7 +283,10 @@ internal sealed class FoundationWorldInput : IDisposable
     private (string id, long epoch)? _identity;
     private bool _focused = true;
 
-    /// <summary>Drops what the last survivor held; the host has already ended it with the control.</summary>
+    /// <summary>
+    /// Drops what the last survivor held. The host has already ended it with the control, or was told to by
+    /// <see cref="FoundationRunRequests.LetGo"/> when it fell silent.
+    /// </summary>
     private void Forget()
     {
         _motion.Reset();

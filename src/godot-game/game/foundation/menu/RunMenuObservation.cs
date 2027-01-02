@@ -7,10 +7,11 @@ namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
 /// The state of the in-run menu that frames.ndjson records as runMenu: the page and focus while it is open, the
-/// volumes of this computer and the decibels each volume bus really has (null while it is muted). Area is the focused
+/// volumes of the profile and the decibels each volume bus really has (null while it is muted). Area is the focused
 /// control's place in the window as x, y, width and height, so a driver can click it. On the controls page Focused is
 /// Binding for every field; BindingAction and BindingField say which one, and Listening whether it waits for a button.
 /// Bindings has the two button codes of every action in use now. Blood and Shock are the switches of the picture page.
+/// SaveLine is the text under Save game on the main page.
 /// </summary>
 internal sealed record RunMenuObservation
 {
@@ -19,7 +20,7 @@ internal sealed record RunMenuObservation
     {
         Open = model.Open;
         Page = model.Page?.ToString();
-        Focused = model.Open ? model.Focused.ToString() : null;
+        Focused = model.Entries.IsEmpty ? null : model.Focused.ToString();
         Master = sound.Current.Master;
         Effects = sound.Current.Effects;
         Ambience = sound.Current.Ambience;
@@ -50,6 +51,8 @@ internal sealed record RunMenuObservation
     internal int[]? Area { get; init; }
     [JsonInclude]
     internal string? Role { get; init; }
+    [JsonInclude]
+    internal string? SaveLine { get; init; }
     [JsonInclude]
     internal int Master { get; init; }
     [JsonInclude]

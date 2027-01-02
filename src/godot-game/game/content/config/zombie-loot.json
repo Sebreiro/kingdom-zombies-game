@@ -15,15 +15,7 @@
     "condition": "quality-minimum-through-100-percent",
     "capacityPolicy": "actual-slots-grids-stacks-rotation-load-and-compatible-hands",
     "shop": false,
-    "crafting": false,
-    "continuingSources": [
-      "zombie-loot",
-      "purchased-recruit-basic-outfit"
-    ],
-    "exceptions": [
-      "initial-stash",
-      "built-in-structural-tower-equipment"
-    ]
+    "crafting": false
   },
   "weaponPool": [
     "fists",

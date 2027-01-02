@@ -89,7 +89,10 @@ public sealed class RunPublicReadTests
 
         FoundationEnvelope[] sent = [.. room.History.Select(selector: row => FoundationProtocol.Decode(
                 bytes: row.Payload))];
-        (sent[0].Kind, sent[0].Revision).ShouldBe(expected: ("baseline", sent.Min(selector: row => row.Revision)));
+        sent[1..17].Select(selector: row => (row.Kind, row.Revision)).ShouldBe(expected: Enumerable.Repeat(
+                element: ("document-part", 0L), count: 16));
+        (sent[0].Kind, sent[0].Revision).ShouldBe(expected: ("baseline", sent.Where(predicate: row =>
+                row.Kind is not "document-part").Min(selector: row => row.Revision)));
         sent[0].Revision.ShouldBeGreaterThan(expected: 3000);
         sent.Count(predicate: row => row.Kind is "world-part").ShouldBeGreaterThan(expected: 1);
         sent.Where(predicate: row => row.Kind is "view-part").Select(selector: row => row.Game.ShouldNotBeNull().View)

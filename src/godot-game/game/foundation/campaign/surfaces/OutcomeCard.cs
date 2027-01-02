@@ -24,20 +24,25 @@ internal sealed class OutcomeCard : IDisposable
     {
         _context = context;
         _rows = new OutcomeRows(context: context, press: Press);
+        Hint = new HintSpace(context: context);
     }
+
+    /// <summary>Gets the place of the hint, which a long card can need.</summary>
+    internal HintSpace Hint { get; }
 
     /// <summary>Gets the shown outcome, for the card and for the defeat screen.</summary>
     internal OutcomeReport Report { get; private set; } = new();
 
     /// <summary>
-    /// Gets whether the shown card covers a point of the window. The readers of the raw mouse ask it; they know only
-    /// the scene root, so the name of the node is the link.
+    /// Gets whether the shown card, the Dismiss button of a notice or the shield of the open list of targets covers a
+    /// point of the window. The shield is as large as the view. The readers of the raw mouse ask it; they know only the
+    /// scene root, so the names of the nodes are the link.
     /// </summary>
     internal static bool Covers(Control root, Vector2 point)
     {
-        return root.GetNodeOrNull<Control>(path: "OutcomeCard") is { Visible: true } card && OutcomePointer.Covers(
-                card: new InventoryModelRect(x: (int)card.Position.X, y: (int)card.Position.Y, width: (int)card.Size.X,
-                        height: (int)card.Size.Y), x: point.X, y: point.Y);
+        return Holds(root: root, path: "OutcomeCard", point: point)
+                || Holds(root: root, path: "Notices/Dismiss", point: point)
+                || Holds(root: root, path: "TargetSelector/Shield", point: point);
     }
 
     /// <summary>Gets a point of the pointer as the inventory may use it, see <see cref="OutcomePointer.Allowed"/>.
@@ -58,6 +63,7 @@ internal sealed class OutcomeCard : IDisposable
         if (!view.Card)
         {
             _surface?.Hide();
+            Hint.Free();
             return;
         }
 
@@ -70,7 +76,8 @@ internal sealed class OutcomeCard : IDisposable
         }
 
         int left = ViewPlaces.CardLeft(width: (int)_surface.Size.X, view: frame.View, spectator: _spectator);
-        _surface.Position = new Vector2(x: left, y: Top(right: left + (int)_surface.Size.X));
+        _surface.Position = new Vector2(x: left, y: Top(right: left + (int)_surface.Size.X,
+                lowest: (int)(frame.View.height - _surface.Size.Y)));
         _surface.Show();
         _context.KeepInFront(surface: _surface);
     }
@@ -90,6 +97,7 @@ internal sealed class OutcomeCard : IDisposable
     {
         _context.Gateway.RequireThread();
         _surface?.Hide();
+        Hint.Free();
         Report = new OutcomeReport();
     }
 
@@ -98,15 +106,19 @@ internal sealed class OutcomeCard : IDisposable
     /// <summary>How much of the steel covers what lies below.</summary>
     private const float Opacity = 0.96f;
 
-    /// <summary>How far the box of the roster reaches beyond its rows.</summary>
-    private const float RosterMargin = 4;
-
     private readonly SurfaceContext _context;
     private readonly OutcomeRows _rows;
     private FoundationInventoryArt? _art;
     private Panel? _surface;
     private OutcomeView _drawn = new();
     private bool _spectator;
+
+    private static bool Holds(Control root, string path, Vector2 point)
+    {
+        return root.GetNodeOrNull<Control>(path: path) is { } node && node.IsVisibleInTree() && OutcomePointer.Covers(
+                card: new InventoryModelRect(x: (int)node.GlobalPosition.X, y: (int)node.GlobalPosition.Y,
+                        width: (int)node.Size.X, height: (int)node.Size.Y), x: point.X, y: point.Y);
+    }
 
     private Panel Build()
     {
@@ -137,14 +149,18 @@ internal sealed class OutcomeCard : IDisposable
         }
     }
 
-    /// <summary>Reads the lower edges above the card in each frame, because the hint and the notice move.</summary>
-    private int Top(int right)
+    /// <summary>
+    /// Reads the lower edges above the card in each frame, because the hint and the notice move. The card ends in the
+    /// view at the latest when its top is at the lowest place.
+    /// </summary>
+    private int Top(int right, int lowest)
     {
         _context.Gateway.RequireThread();
         Control roster = _context.Root.GetNode<Control>(path: "Roster");
-        return OutcomeLayout.CardTop(right: right, hint: Bottom(name: "Hint"), notice: Bottom(
+        return OutcomeLayout.CardTop(right: right, hint: Hint.Edge(height: 0, floor: lowest), notice: Bottom(
                 name: "ControlTransferred"), roster: Bottom(name: "Roster") is { } bottom
-                        ? (roster.Position.X - RosterMargin, bottom + RosterMargin) : null);
+                        ? (roster.Position.X - ViewPlaces.RosterAcross, bottom + ViewPlaces.RosterDown) : null,
+                lowest: lowest);
     }
 
     /// <summary>Gets the lower edge of a shown child of the scene root; a hidden or transparent one has none.</summary>

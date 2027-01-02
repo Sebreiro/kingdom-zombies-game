@@ -6,6 +6,7 @@ using System.Text.Json;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
@@ -26,8 +27,12 @@ internal static class FoundationNativeRegression
         var discovery = new FoundationRegressionDiscovery();
         var services = new FoundationServices(identity: new LocalProfileService(directory:
                 System.Environment.GetEnvironmentVariable(variable: "KZ_PROFILE_ROOT")
-                        ?? throw new InvalidDataException(message: "REGRESSION_PROFILE_ROOT")),
-                discovery: discovery, connection: () => throw new InvalidOperationException());
+                        ?? throw new InvalidDataException(message: "REGRESSION_PROFILE_ROOT"),
+                copy: CampCopyLoader.Load(gateway: gateway)),
+                discovery: discovery, connection: () => throw new InvalidOperationException())
+        {
+            Own = PeerVersion.Unknown,
+        };
         FoundationCoordinator? coordinator = null;
         FoundationMenu menu = SelectionMenu(root: root, gateway: gateway, services: services,
                 coordinator: () => coordinator, back: () => coordinator = null);
@@ -48,6 +53,7 @@ internal static class FoundationNativeRegression
         menu.Tick(nowMilliseconds: 3);
         Require(value: rows.GetChild(idx: 1).GetInstanceId() == instance && selected.HasFocus(),
                 message: "BROWSER_REBUILT_WITHOUT_CHANGE");
+        ScreenRegression.RowLook(chosen: selected, other: (Control)rows.GetChild(idx: 0));
         menu.JoinSelected();
         Require(value: menu.RequestedSessionId.Length == 0, message: "SELECTED_REQUEST_NOT_CLEARED");
         root.GetNode<Control>(path: "Browser").Visible = false;
@@ -57,23 +63,28 @@ internal static class FoundationNativeRegression
         discovery.Rows = [Advertisement(id: "pending-discovery", name: "New host", occupied: 1)];
         menu.Tick(nowMilliseconds: 4);
         Observe(root: root, gateway: gateway, rows: [.. discovery.Rows], expectedSession: "selected");
-        foreach ((bool Visible, string? Feedback) step in FeedbackSteps(menu: menu,
-                coordinator: () => coordinator, replace: value => coordinator = value))
-        {
-            root.GetNode<Control>(path: "Browser").Visible = step.Visible;
-            Require(value: step.Feedback is null || StringComparer.Ordinal.Equals(x: step.Feedback,
-                    y: root.GetNode<Label>(path: "Browser/Feedback").Text),
-                    message: "READY_RETURN_BROWSER_STALE_JOIN_PROGRESS");
-        }
+        JoinRegression.Feedback(root: root, gateway: gateway, menu: menu, coordinator: () => coordinator,
+                replace: value => coordinator = value);
+        JoinRegression.LineAfterAttempt(root: root, menu: menu, services: services,
+                show: list => discovery.Rows = list);
+        JoinRegression.FocusAfterAttempt(root: root, menu: menu, show: list => discovery.Rows = list);
+        JoinRegression.ReasonOfASession(root: root, menu: menu, show: list => discovery.Rows = list);
+        JoinRegression.SearchFails(root: root, menu: menu, show: (list, fault) =>
+                (discovery.Rows, discovery.FailureReason) = (list, fault));
+        DetailOfLongNames(root: root, menu: menu, show: list => discovery.Rows = list);
         foreach (Node child in rows.GetChildren()) { rows.RemoveChild(node: child); child.QueueFree(); }
         root.GetNode<Control>(path: "Browser").Visible = false;
         root.GetNode<Control>(path: "Menu/Start").GrabFocus();
-        CheckCancellation(root: root, gateway: gateway, services: services);
+        JoinRegression.CheckCancellation(root: root, gateway: gateway, services: services);
+        JoinRegression.WaysToCancel(root: root, gateway: gateway, services: services);
+        root.GetNode<Control>(path: "Browser").Visible = false;
+        root.GetNode<Control>(path: "Menu/Start").GrabFocus();
     }
 
     internal static void Projection(Control root, MainThreadGateway gateway)
     {
         gateway.RequireThread();
+        FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
         using PackedScene fixture = GD.Load<PackedScene>(path: "res://foundation/FoundationWorld.tscn");
         Node2D world = fixture.Instantiate<Node2D>();
         world.Name = "RegressionWorld";
@@ -82,14 +93,18 @@ internal static class FoundationNativeRegression
         int children = world.GetChildCount();
         foreach ((FoundationSnapshot Snapshot, string[] Ids) sample in OpaqueSnapshots())
         {
-            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", gateway: gateway);
-            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", gateway: gateway);
+            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", copy: copy,
+                    gateway: gateway);
+            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: "local", copy: copy,
+                    gateway: gateway);
             Require(value: world.GetChildCount() == children + 3,
                     message: "OPAQUE_ACTOR_PROJECTION_COLLISION");
             foreach (string id in sample.Ids)
             {
                 Require(value: world.GetNode<Node2D>(path: FoundationActorNode.Name(actorId: id)).Position.Y
-                        == WorldCamera.GroundWorldPixels, message: "OPAQUE_ACTOR_PROJECTION");
+                        == WorldCamera.GroundWorldPixels && !world.GetNode<Label>(
+                                path: FoundationActorNode.Name(actorId: id) + "/Marker").Visible,
+                        message: "OPAQUE_ACTOR_PROJECTION");
             }
         }
 
@@ -108,37 +123,63 @@ internal static class FoundationNativeRegression
         double camera = WorldCamera.At(worldOffsetX: world.Position.X);
         Require(value: world.Position.IsFinite() && camera >= -FoundationSpectator.CameraLimitPixels
                 && camera <= FoundationSpectator.CameraLimitPixels, message: "FINITE_CAMERA_RECOVERY");
-        foreach ((FoundationSnapshot Snapshot, string Binding) sample in MarkerCases())
+        foreach ((FoundationSnapshot snapshot, string binding) in MarkerCases())
         {
-            world.RemoveMeta(name: "projection_tick");
-            FoundationView.ProjectRoster(world: world, snapshot: sample.Snapshot, bindingId: sample.Binding,
-                    gateway: gateway);
-            foreach (FoundationParticipantState actor in sample.Snapshot.Participants)
-            {
-                bool own = StringComparer.Ordinal.Equals(x: actor.BindingId, y: sample.Binding);
-                Label marker = world.GetNode<Label>(path: (own ? "Player"
-                        : FoundationActorNode.Name(actorId: actor.Actor.ActorId)) + "/Marker");
-                float left = marker.GetGlobalTransformWithCanvas().Origin.X;
-                Require(value: left >= 0 && left + marker.Size.X <= world.GetViewportRect().Size.X,
-                        message: "WORLD_EDGE_MARKER_CLIPPED");
-                Require(value: StringComparer.Ordinal.Equals(x: marker.Text,
-                        y: "P" + actor.Slot + (own ? " · You" : "")), message: "WORLD_EDGE_MARKER_IDENTITY");
-            }
+            LabelsAtTheEdge(world: world, copy: copy, gateway: gateway, snapshot: snapshot, binding: binding);
         }
 
         foreach (string binding in new[] { "local", "binding2" })
         {
-            NamesOverFigures(world: world, gateway: gateway, binding: binding);
+            NamesOverFigures(world: world, copy: copy, gateway: gateway, binding: binding);
         }
 
         root.RemoveChild(node: world);
         world.QueueFree();
     }
 
+    internal static SessionAdvertisement Advertisement(string id, string name, int occupied)
+    {
+        return new SessionAdvertisement(sessionId: id, sessionName: name, hostLabel: "Host", address: "127.0.0.1",
+                port: 47778, occupied: occupied, availability: "Available", protocol: PeerVersion.Unknown.Protocol,
+                content: PeerVersion.Unknown.Content, release: PeerVersion.Unknown.Release, limit: 4);
+    }
+
+    /// <summary>
+    /// Four players stand on one spot at an edge of the world. Each label is whole inside the screen, a long name is
+    /// cut, and each higher number stands one level above the one before.
+    /// </summary>
+    private static void LabelsAtTheEdge(Node2D world, FoundationCampCopy copy, MainThreadGateway gateway,
+            FoundationSnapshot snapshot, string binding)
+    {
+        world.RemoveMeta(name: "projection_tick");
+        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, copy: copy,
+                gateway: gateway, drawn: Drawn(origin: 0, figures: [.. snapshot.Participants.Select(
+                        selector: actor => (actor, actor.Actor.PositionSubunits))]));
+        float above = float.NaN;
+        foreach (FoundationParticipantState actor in snapshot.Participants)
+        {
+            bool own = StringComparer.Ordinal.Equals(x: actor.BindingId, y: binding);
+            Label marker = world.GetNode<Label>(path: (own ? "Player"
+                    : FoundationActorNode.Name(actorId: actor.Actor.ActorId)) + "/Marker");
+            Vector2 place = marker.GetGlobalTransformWithCanvas().Origin;
+            Require(value: place.X >= 0 && place.X + marker.Size.X <= world.GetViewportRect().Size.X
+                    && marker.Size.X <= 240, message: "WORLD_EDGE_MARKER_CLIPPED");
+            string start = "P" + actor.Slot + (own ? " · You" : " · Actor");
+            bool cut = !own && actor.Label.Length > 40;
+            Require(value: marker.Visible && (cut ? marker.Text.StartsWith(value: start,
+                    comparisonType: StringComparison.Ordinal) && marker.Text.EndsWith(value: '…')
+                    : StringComparer.Ordinal.Equals(x: marker.Text, y: start)), message: "WORLD_EDGE_MARKER_IDENTITY");
+            Require(value: float.IsNaN(f: above) || Math.Abs(value: above - place.Y - 28) < 0.5f,
+                    message: "WORLD_EDGE_MARKER_LEVEL");
+            above = place.Y;
+        }
+    }
+
     /// <summary>
     /// A guest draws moving figures behind the newest places of their actors, and every name stays with its figure.
     /// </summary>
-    private static void NamesOverFigures(Node2D world, MainThreadGateway gateway, string binding)
+    private static void NamesOverFigures(Node2D world, FoundationCampCopy copy, MainThreadGateway gateway,
+            string binding)
     {
         const long Origin = 3000;
         (FoundationParticipantState Actor, long At)[] figures = [
@@ -146,14 +187,9 @@ internal static class FoundationNativeRegression
             (Participant(id: "behind", slot: 2, position: -2000), -1500)];
         var snapshot = new FoundationSnapshot(sessionId: "native-regression", revision: 1,
                 participants: [.. figures.Select(selector: figure => figure.Actor)]);
-        var drawn = new EquipmentProjectionFrame(revision: 1, elapsed: 1, origin: Origin, ground: 0,
-                actors: [.. figures.Select(selector: figure => new EquipmentProjectionSubject(
-                        id: "survivor-0" + figure.Actor.Slot, body: "CH-01", at: (Origin + figure.At, 0), facing: 1,
-                        layers: [], crowned: true, hostile: false, movement: "walk")
-                { Binding = figure.Actor.BindingId })], corpses: [], arrows: []);
         world.RemoveMeta(name: "projection_tick");
-        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, gateway: gateway,
-                drawn: drawn);
+        FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: binding, copy: copy,
+                gateway: gateway, drawn: Drawn(origin: Origin, figures: figures));
         foreach ((FoundationParticipantState actor, long at) in figures)
         {
             Label marker = world.GetNode<Label>(path: (StringComparer.Ordinal.Equals(x: actor.BindingId, y: binding)
@@ -164,6 +200,16 @@ internal static class FoundationNativeRegression
         }
     }
 
+    /// <summary>Gets a drawn frame with a living survivor of each player.</summary>
+    private static EquipmentProjectionFrame Drawn(long origin, (FoundationParticipantState Actor, long At)[] figures)
+    {
+        return new EquipmentProjectionFrame(revision: 1, elapsed: 1, origin: origin, ground: 0,
+                actors: [.. figures.Select(selector: figure => new EquipmentProjectionSubject(
+                        id: "survivor-0" + figure.Actor.Slot, body: "CH-01", at: (origin + figure.At, 0), facing: 1,
+                        layers: [], crowned: true, hostile: false, movement: "walk")
+                { Binding = figure.Actor.BindingId })], corpses: [], arrows: []);
+    }
+
     private static void Observe(Control root, MainThreadGateway gateway, SessionAdvertisement[] rows,
             string expectedSession)
     {
@@ -172,7 +218,7 @@ internal static class FoundationNativeRegression
                 ?? throw new InvalidDataException(message: "REGRESSION_SCOPE"), path2: "corrupt-profile");
         System.IO.Directory.CreateDirectory(path: directory);
         File.WriteAllText(path: Path.Combine(path1: directory, path2: "profiles.json"), contents: "{");
-        var identity = new LocalProfileService(directory: directory);
+        var identity = new LocalProfileService(directory: directory, copy: CampCopyLoader.Load(gateway: gateway));
         Require(value: !identity.Load() && identity.Selected is null, message: "PROFILE_FAILURE_REQUIRED");
         foreach (bool pending in new[] { false, true })
         {
@@ -204,51 +250,13 @@ internal static class FoundationNativeRegression
         Require(value: identity.Create() && identity.Selected is not null, message: "PROFILE_ERROR_RECOVERY");
     }
 
-    private static FoundationParticipantState Participant(string id, int slot, long? position = null)
+    private static FoundationParticipantState Participant(string id, int slot, long? position = null,
+            string label = "Actor")
     {
         return new FoundationParticipantState(bindingId: slot == 1 ? "local" : "binding" + slot,
-                label: "Actor", slot: slot, ready: true, actor: new FoundationActorState(
+                label: label, slot: slot, ready: true, actor: new FoundationActorState(
                         sessionId: "native-regression", playerId: "player" + slot, actorId: id,
                         positionSubunits: position ?? slot * 100, facing: 1, elapsedMilliseconds: 0));
-    }
-
-    private static void CheckCancellation(Control root, MainThreadGateway gateway, FoundationServices services)
-    {
-        long now = 0;
-        var port = new PendingConnection();
-        var current = new FoundationCoordinator(playerId: "cancel-profile", label: "Cancel",
-                connection: port, nowMilliseconds: () => now);
-        current.Join(address: "127.0.0.1", port: 47778);
-        current.Update(elapsedMilliseconds: 0);
-        FoundationCoordinator? closing = null;
-        var runtime = new FoundationRuntimeState();
-        var menu = new FoundationMenu(root: root, gateway: gateway, services: services, join: () => { },
-                back: () => { }, coordinator: () => current, replace: value =>
-                {
-                    Require(value: (current is null || current.Closed == false) && port.CloseCount == 0,
-                            message: "CANCEL_CLOSED_TRANSPORT_BEFORE_ROOT_OWNER");
-                    runtime.Retire(current: ref current, closing: ref closing);
-                    current = value;
-                }, input: new FoundationInput(), runtime: runtime);
-        menu.CancelAttempt();
-        menu.CancelAttempt();
-        Require(value: current is null && closing?.Closed == false && port.Sent.Last().Kind is "cancel",
-                message: "CANCEL_MUST_RETAIN_CONNECTED_ATTEMPT");
-        var nextPort = new PendingConnection();
-        current = new FoundationCoordinator(playerId: "next-cancel", label: "Next", connection: nextPort,
-                nowMilliseconds: () => now);
-        current.Join(address: "127.0.0.1", port: 47778);
-        current.Update(elapsedMilliseconds: 0);
-        menu.CancelAttempt();
-        now = 249;
-        closing?.Update(elapsedMilliseconds: 0);
-        runtime.TickRetired();
-        Require(value: port.CloseCount == 0 && nextPort.CloseCount == 0, message: "CANCEL_DRAIN_CLOSED_EARLY");
-        now = 250;
-        closing?.Update(elapsedMilliseconds: 0);
-        runtime.TickRetired();
-        Require(value: port.CloseCount == 1 && nextPort.CloseCount == 1, message: "CANCEL_DRAIN_NOT_CLOSED");
-        runtime.CloseRetired();
     }
 
     private static FoundationMenu SelectionMenu(Control root, MainThreadGateway gateway,
@@ -258,59 +266,31 @@ internal static class FoundationNativeRegression
         menu = new FoundationMenu(root: root, gateway: gateway, services: services, join: () =>
                 Require(value: menu?.RequestedSessionId is "selected" && menu.RequestedAddress is "127.0.0.1:47778",
                         message: "SELECTED_ROW_REQUEST_IDENTITY"), back: back, coordinator: coordinator,
-                replace: value => { }, input: new FoundationInput(), runtime: new FoundationRuntimeState());
+                replace: value => { }, input: new FoundationInput(), copy: CampCopyLoader.Load(gateway: gateway));
         return menu;
     }
 
-    private static (FoundationCoordinator Guest, Action Complete) ProgressGuest()
+    /// <summary>
+    /// Another computer can announce a name as long as a page, of many words or of one. The line about the chosen
+    /// session stays above the buttons and inside the screen.
+    /// </summary>
+    private static void DetailOfLongNames(Control root, FoundationMenu menu, Action<SessionAdvertisement[]> show)
     {
-        var port = new PendingConnection();
-        var guest = new FoundationCoordinator(playerId: "feedback-guest", label: "Feedback", connection: port);
-        guest.Join(address: "127.0.0.1", port: 47778);
-        guest.Update(elapsedMilliseconds: 0);
-        string attempt = port.Sent.Single().AttemptId;
-        var session = new FoundationSession(sessionId: "feedback", playerId: "host", actorId: "host",
-                secret: "feedback");
-        session.AddParticipant(bindingId: "guest", playerId: "feedback-guest", actorId: "guest", label: "Guest");
-        port.Enqueue(envelope: new FoundationEnvelope(kind: "baseline", sessionId: "feedback", playerId:
-                "feedback-guest", actorId: "guest", bindingId: "guest", revision: session.Snapshot.Revision,
-                snapshot: session.Snapshot, attemptId: attempt));
-        guest.Update(elapsedMilliseconds: 0);
-        Require(value: !guest.Ready && guest.InstalledRevision >= 0, message: "FEEDBACK_BASELINE_REQUIRED");
-        return (guest, () =>
+        foreach ((string id, string name) in new[]
         {
-            session.MarkReady(bindingId: "guest");
-            port.Enqueue(envelope: new FoundationEnvelope(kind: "state", sessionId: "feedback",
-                    revision: session.Snapshot.Revision, snapshot: session.Snapshot, attemptId: attempt));
-            guest.Update(elapsedMilliseconds: 0);
-            Require(value: guest.Ready, message: "FEEDBACK_READINESS_REQUIRED");
+            ("words", string.Concat(values: Enumerable.Repeat(element: "W ", count: 512))),
+            ("word", new string(c: 'W', count: 1024)),
+        })
+        {
+            show(obj: [Advertisement(id: id, name: name, occupied: 1)]);
+            menu.Tick(nowMilliseconds: 11);
+            root.GetNode<Control>(path: "Browser/Scroll/Rows").GetChild<Control>(idx: 0).GrabFocus();
+            Label detail = root.GetNode<Label>(path: "Browser/Detail");
+            float end = detail.Position.Y + Math.Max(val1: detail.Size.Y, val2: detail.GetCombinedMinimumSize().Y);
+            Require(value: detail.Visible && end <= root.GetNode<Control>(path: "Browser/Footer").Position.Y,
+                    message: "BROWSER_DETAIL_OVER_THE_BUTTONS_" + id);
+            Require(value: detail.GetVisibleLineCount() == 4, message: "BROWSER_DETAIL_OUTSIDE_THE_SCREEN_" + id);
         }
-        );
-    }
-
-    private static IEnumerable<(bool Visible, string? Feedback)> FeedbackSteps(FoundationMenu menu,
-            Func<FoundationCoordinator?> coordinator, Action<FoundationCoordinator?> replace)
-    {
-        (FoundationCoordinator Guest, Action Complete) progress = ProgressGuest();
-        replace(obj: progress.Guest);
-        menu.Tick(nowMilliseconds: 5);
-        yield return (true, "Receiving session state…");
-        progress.Complete();
-        yield return (false, null);
-        menu.Tick(nowMilliseconds: 6);
-        yield return (false, "");
-        menu.Escape();
-        Require(value: coordinator()?.Ready == true, message: "READY_ESCAPE_MUST_KEEP_THE_RUN");
-        replace(obj: null);
-        yield return (true, null);
-        menu.Browse();
-        menu.Tick(nowMilliseconds: 7);
-        yield return (true, "");
-        menu.Recover(message: "Full");
-        menu.Tick(nowMilliseconds: 8);
-        yield return (true, FoundationCopy.Error(reason: "Full"));
-        menu.Browse();
-        yield return (true, "");
     }
 
     private static IEnumerable<(FoundationSnapshot Snapshot, string Binding)> MarkerCases()
@@ -319,7 +299,8 @@ internal static class FoundationNativeRegression
         foreach (long edge in new[] { -Edge, Edge })
         {
             FoundationParticipantState[] actors = [.. Enumerable.Range(start: 1, count: 4).Select(selector: slot =>
-                    Participant(id: "edge" + slot, slot: slot, position: edge))];
+                    Participant(id: "edge" + slot, slot: slot, position: edge,
+                            label: "Actor" + new string(c: 'W', count: slot == 3 ? 60 : 0)))];
             var snapshot = new FoundationSnapshot(sessionId: "native-regression", revision: 1, participants: actors);
             foreach (FoundationParticipantState local in actors)
             {
@@ -349,60 +330,8 @@ internal static class FoundationNativeRegression
         }
     }
 
-    private static SessionAdvertisement Advertisement(string id, string name, int occupied)
-    {
-        return new SessionAdvertisement(sessionId: id, sessionName: name, hostLabel: "Host", address: "127.0.0.1",
-                port: 47778, occupied: occupied, availability: "Available", protocol: 1,
-                content: FoundationProtocol.Content);
-    }
-
     private static void Require(bool value, string message)
     {
         if (!value) { throw new InvalidDataException(message: message); }
-    }
-
-    private sealed class PendingConnection : IConnectionService
-    {
-        public string Generation => "cancel-regression";
-        public bool Connected { get; private set; }
-        public string PeerGeneration(int peer)
-        {
-            return "cancel-peer";
-        }
-
-        public void Host(int port)
-        {
-            throw new InvalidOperationException(message: "Guest-only regression");
-        }
-
-        public void Join(string address, int port)
-        {
-            Connected = true;
-        }
-
-        public IReadOnlyList<ConnectionPacket> Poll(int maximumPackets)
-        {
-            return _received.Count > 0 ? [_received.Dequeue()] : [];
-        }
-        public void Send(int peer, ReadOnlyMemory<byte> payload, bool reliable = true)
-        {
-            Sent.Add(item: FoundationProtocol.Decode(bytes: payload));
-        }
-
-        public void Close()
-        {
-            CloseCount++;
-            Connected = false;
-        }
-
-        internal int CloseCount { get; private set; }
-        internal List<FoundationEnvelope> Sent { get; } = [];
-        internal void Enqueue(FoundationEnvelope envelope)
-        {
-            _received.Enqueue(item: new ConnectionPacket(sender: 1, generation: Generation,
-                    payload: FoundationProtocol.Encode(envelope: envelope), peerGeneration: PeerGeneration(peer: 1)));
-        }
-
-        private readonly Queue<ConnectionPacket> _received = new();
     }
 }

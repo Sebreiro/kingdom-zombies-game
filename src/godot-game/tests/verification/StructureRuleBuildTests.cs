@@ -9,10 +9,11 @@ namespace KingdomZombies.Verification.Tests;
 /// SCR0013 (21 methods against the limit of 20), SCR0014 (a partial type with no Godot ancestor) and SCR0015 (a
 /// nested type must be private) report at their positions, and the fixed source builds clean.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class StructureRuleBuildTests
 {
     /// <summary>A violating probe reports every enabled structure rule at its position; the fixed one builds.</summary>
-    [Fact]
+    [Fact, Trait("Case", "rules.build-structure")]
     public void Build_RuntimeStructureViolations_ReportEnabledRules()
     {
         var fixture = new BuildFixture();
@@ -34,6 +35,8 @@ public sealed class StructureRuleBuildTests
         fixture.Write(source: Probe(methods: 20, partial: false, nested: ""));
         (int Exit, string Output) fixedBuild = fixture.Build();
         fixedBuild.Exit.ShouldBe(expected: 0, customMessage: fixedBuild.Output);
+        ProofProtocol.Record(id: "rules.build-structure", diagnostic: "SCR0013 SCR0014 SCR0015",
+                location: "type declarations in a strict core build");
     }
 
     private static string Probe(int methods, bool partial, string nested)

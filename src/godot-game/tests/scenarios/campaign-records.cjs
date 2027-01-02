@@ -46,6 +46,7 @@ const publicMembers = {
     Map: {Open: true, Explored: [true], Markers: [leaves('Kind Id X')]},
     Rally: leaves('Id Action State Reason Message Price Needed Ready Stationed Melee Archers Unarmed Next Order Target '
       + 'Out OnTheWay'),
+    Targets: {...leaves('Open Focus Count Still Refused Steady RefusedKeys'), Rows: [leaves('Kind Id Text Enabled')]},
     Outcome: {...leaves('Card Screen Day EarlierVictoryDay MayContinue'), Causes: [true]},
     Sky: leaves('Body X Y'),
     Portal: [leaves('Id Stage Debris Rocks')],
@@ -222,8 +223,8 @@ const everChanging = [
   ['the input and the requests of the test itself', /^(?:runActions?|campaignContinue|direction|inputEvents|lastInput|acceptedIntents|lastAccepted\w+|aim|polledRight)\b/],
   ['the own body, which the test moves, and the view that follows it',
     /^(?:runPose|snapshot\.Participants\[[^\]]*\]\.Actor\.(?:PositionSubunits|Facing|ElapsedMilliseconds)$|spectator\.Camera$|hud\.Stamina|Brief\.Survivor\.X|Views\.status\.Header\.(?:Stamina|Hud\.(?:Rest|SprintBlock|AttackAt|AttackReady|FlinchAt)))\b/],
-  ['what lies in reach of the own body',
-    /^(?:Views\.nearby|Views\.camp\.Header\.AtMainBuilding|campWindow\.(?:Reach|AtMainBuilding|Site|SiteList))\b/],
+  ['what lies in reach of the own body, and how many targets E has there',
+    /^(?:Views\.nearby|Views\.camp\.Header\.AtMainBuilding|campWindow\.(?:Reach|AtMainBuilding|Site|SiteList)|campaign\.Targets\.Count)\b/],
   ['people walk, turn, tire, eat and reach for things on their way through the day',
     /^World\.Actors\[[^\]]*\]\.(?:X|Y|Facing|Movement|Fatigue|EatAt|BagAt|BagOpen|ReachAt)$/],
   ['people come to the main building and leave it, and there they can change their role',

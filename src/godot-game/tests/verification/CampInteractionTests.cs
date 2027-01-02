@@ -398,7 +398,7 @@ public sealed class CampInteractionTests
 
     private static InventoryModelItem Bag()
     {
-        return new InventoryModelItem(id: 77, stamp: "s77", definition: "IT-23", name: "Bag", icon: "bag", quantity: 1,
+        return new InventoryModelItem(id: 77, stamp: "s77", definition: "IT-23", quantity: 1,
                 maxStack: 1, weight: 1, condition: null, maximumCondition: null, width: 2, height: 2,
                 storageWidth: 4, storageHeight: 4, equipmentSlot: "", food: false, rotatable: false,
                 location: new InventoryModelLocation(kind: "equipment", targetId: "survivor-01", slot: "backpack"));

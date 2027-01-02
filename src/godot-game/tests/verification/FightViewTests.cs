@@ -366,8 +366,8 @@ public sealed class FightViewTests
         Ask(coordinator: guest, kind: "shove", request: new { AimX = 0, AimY = 0 }).ShouldBe(expected: "Pending");
         Pass(room: room, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().ShouldBe(expected: (3, "shove", "Cooldown", false));
-        (_, _, string kind, string text, string? hand) = guest.ActionHudFeedback.ShouldNotBeNull();
-        (kind, text, hand).ShouldBe(expected: ("shove", "Shove cooling down.", null));
+        (_, _, string kind, string status, string? hand) = guest.ActionHudFeedback.ShouldNotBeNull();
+        (kind, status, hand).ShouldBe(expected: ("shove", "Cooldown", null));
         Ask(coordinator: guest, kind: "shove", request: new { AimX = 0 }).ShouldBe(expected: "Pending");
         Pass(room: room, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "InvalidAction");
@@ -377,11 +377,15 @@ public sealed class FightViewTests
     [Fact]
     public void Notice_OfAShove_MarksNoHand()
     {
-        FoundationHudState.BlockedNotice(kind: "shove", status: "InsufficientStamina").ShouldBe(
-                expected: "Not enough stamina to shove.");
-        FoundationHudState.BlockedNotice(kind: "shove", status: "Accepted").ShouldBeNull();
-        FoundationHudState.BlockedNotice(kind: "shove", status: "Rejected").ShouldBeNull();
-        FightSight.Hud(session: SurvivorsMeleeTests.Start()).RefusedHands(kind: "shove", hand: null).ShouldBe(
+        (string key, HudNoticePart part) = HudNotices.For(kind: "shove", status: "InsufficientStamina")
+                .ShouldNotBeNull();
+        (CampClockTests.Copy().Text(id: key), part).ShouldBe(expected: ("Not enough stamina to shove.",
+                HudNoticePart.Shove));
+        (key, part) = HudNotices.For(kind: "shove", status: "Cooldown").ShouldNotBeNull();
+        (CampClockTests.Copy().Text(id: key), part).ShouldBe(expected: ("Shove cooling down.", HudNoticePart.Shove));
+        HudNotices.For(kind: "shove", status: "Accepted").ShouldBeNull();
+        HudNotices.For(kind: "shove", status: "Rejected").ShouldBeNull();
+        FightSight.Hud(session: SurvivorsMeleeTests.Start()).RefusedHands(part: part, hand: null).ShouldBe(
                 expected: (false, false));
     }
 

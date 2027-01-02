@@ -214,12 +214,12 @@ public sealed class CampMovementTests
                 kind: CampActivityKind.Depositing, targetId: null, stage: 0, reason: null,
                 cargo: [food.Id, stack.Id, boots.Id], decidedAt: null);
         CampBundle away = RunCampPolicy.Of(root: root);
-        (CampBundle unchanged, CampActivity same) = RunCampPolicy.Deposit(candidate: away,
+        (CampBundle unchanged, CampActivity same) = CampDeposit.Deposit(candidate: away,
                 definitions: root.Definitions, activity: activity);
         unchanged.ShouldBeSameAs(expected: away);
         same.ShouldBeSameAs(expected: activity);
         CampBundle near = Placed(root: root, x: 0, grid: new GridSize(width: 1, height: 1));
-        (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: near,
+        (CampBundle deposited, CampActivity left) = CampDeposit.Deposit(candidate: near,
                 definitions: root.Definitions, activity: activity);
         left.Cargo.ShouldBe(expected: [boots.Id]);
         deposited.Inventory.Find(itemId: food.Id).ShouldBeNull();

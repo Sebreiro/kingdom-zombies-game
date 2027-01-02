@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -28,6 +30,34 @@ internal sealed class FoundationGuestReplica
     /// <summary>Gets the time of the link's clock at which the last public world was installed.</summary>
     internal long InstalledAt { get; private set; }
 
+    /// <summary>Gets what the host said about the join, or null before the baseline.</summary>
+    internal JoinedState? Joined { get; private set; }
+
+    /// <summary>Gets the rule files of the host with the own session file, or null before all of them passed.</summary>
+    internal RunDocuments? Rules { get; private set; }
+
+    /// <summary>
+    /// Gets how far the join is. A guest that was in the run once never joins again in the same session, also when its
+    /// connection is lost.
+    /// </summary>
+    internal JoinStage Stage
+    {
+        get
+        {
+            if (_arrived || !_owner.Active)
+            {
+                return JoinStage.None;
+            }
+
+            if (_remote is null)
+            {
+                return JoinStage.Connecting;
+            }
+
+            return Rules is null && !Ready ? JoinStage.Receiving : JoinStage.Ready;
+        }
+    }
+
     internal FoundationPublicWorld PublicWorld => _publicWorld;
     internal string LocalActorId { get => _localActor; set => _localActor = value; }
     internal string HostPeerGeneration { get => _hostPeerGeneration; set => _hostPeerGeneration = value; }
@@ -38,7 +68,8 @@ internal sealed class FoundationGuestReplica
     /// </summary>
     internal void ReceiveGuest(FoundationEnvelope envelope)
     {
-        if (envelope.AttemptId.Length > 0 && !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt))
+        if (envelope.AttemptId.Length > 0 ? !StringComparer.Ordinal.Equals(x: envelope.AttemptId, y: Link.Attempt)
+                : envelope.Kind is not ("state" or "world-part" or "reject"))
         {
             Link.RejectedPackets++;
             return;
@@ -48,28 +79,26 @@ internal sealed class FoundationGuestReplica
         {
             if (_remote is null)
             {
-                Lifetime.Fail(reason: envelope.Label);
+                Lifetime.Fail(refusal: new SessionRefusal(reason: SessionRefusal.Read(word: envelope.Reason)));
             }
 
             return;
         }
 
-        if (envelope.AttemptId.Length == 0 && envelope.Kind is not ("state" or "world-part"))
+        switch (envelope.Kind)
         {
-            Link.RejectedPackets++;
-            return;
-        }
-
-        if (envelope.Kind is "action-result" or "view-part" or "view-revoke")
-        {
-            ReceiveGuestRun(envelope: envelope);
-            return;
-        }
-
-        if (envelope.Kind is "end")
-        {
-            ReceiveHostEnd(envelope: envelope);
-            return;
+            case "action-result" or "view-part" or "view-revoke":
+                ReceiveGuestRun(envelope: envelope);
+                return;
+            case "notice":
+                ReceiveNotice(envelope: envelope);
+                return;
+            case "document-part":
+                ReceiveRules(envelope: envelope);
+                return;
+            case "end":
+                ReceiveHostEnd(envelope: envelope);
+                return;
         }
 
         if (envelope.Kind is not ("baseline" or "state" or "world-part")
@@ -99,6 +128,12 @@ internal sealed class FoundationGuestReplica
         }
     }
 
+    /// <summary>Gets what the host told about the other players since the last call.</summary>
+    internal ImmutableArray<SessionNotice> TakeNotices()
+    {
+        return Joined?.Take() ?? [];
+    }
+
     internal bool IsKnownHostGeneration(string generation)
     {
         return _remote is null || StringComparer.Ordinal.Equals(x: _hostPeerGeneration, y: generation);
@@ -120,6 +155,7 @@ internal sealed class FoundationGuestReplica
     private string _localActor = "";
     private string _hostPeerGeneration = "";
     private readonly FoundationPublicWorld _publicWorld = new();
+    private readonly DocumentParts _parts = new();
     private FoundationSnapshot? _remote;
     private string _expectedSession = "";
     private long _heartbeatSequence;
@@ -128,6 +164,11 @@ internal sealed class FoundationGuestReplica
 
     /// <summary>Whether the last installed world was lost. It stays known while the connection is away.</summary>
     private bool _ended;
+
+    /// <summary>
+    /// Whether the world was here once together with control over a survivor or the view as a spectator.
+    /// </summary>
+    private bool _arrived;
     private volatile FoundationRunReadback? _guestRunReadback;
     private bool Ready => _owner.Ready;
     private bool IsHost => _owner.IsHost;
@@ -158,7 +199,16 @@ internal sealed class FoundationGuestReplica
         if (_publicWorld.Offer(envelope: envelope) is { } complete)
         {
             InstallState(candidate: complete.roster, world: complete.world, parts: envelope.Game?.Parts ?? 0);
+            Acknowledge(revision: complete.roster.Revision, replaceable: true);
         }
+    }
+
+    /// <summary>Tells the host that a state is here: the first one of the visit, or a whole large world.</summary>
+    private void Acknowledge(long revision, bool replaceable = false)
+    {
+        Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: _remote?.SessionId ?? "",
+                playerId: PlayerId, actorId: _localActor, bindingId: BindingId, revision: revision,
+                attemptId: Link.Attempt), replaceable: replaceable);
     }
 
     private void InstallState(FoundationSnapshot candidate, JsonElement? world, int parts)
@@ -183,16 +233,22 @@ internal sealed class FoundationGuestReplica
         RefreshGuestReadback();
     }
 
+    /// <summary>
+    /// Takes the farewell of the host and confirms it. Before the first message of the run the guest does not know its
+    /// place there yet. Then the own attempt and the own player are enough, because only this join ends by it.
+    /// </summary>
     private void ReceiveHostEnd(FoundationEnvelope envelope)
     {
-        if (!IsCurrentHostMessage(envelope: envelope))
+        if (_remote is null ? !StringComparer.Ordinal.Equals(x: envelope.PlayerId, y: PlayerId)
+                : !IsCurrentHostMessage(envelope: envelope))
         {
             return;
         }
 
         Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "end-ack", sessionId: envelope.SessionId,
-                bindingId: BindingId, playerId: PlayerId, actorId: _localActor, attemptId: Link.Attempt));
-        Lifetime.Fail(reason: "The host ended the session. Host or join another session.");
+                bindingId: envelope.BindingId, playerId: PlayerId, actorId: envelope.ActorId,
+                attemptId: Link.Attempt));
+        Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.HostEnded));
     }
 
     /// <summary>
@@ -215,7 +271,8 @@ internal sealed class FoundationGuestReplica
             {
                 Requests.RememberCampFeedback(sequence: envelope.Sequence, kind: game.Action, status: game.Status,
                         replayed: game.Replayed);
-                if (envelope.Sequence >= (Requests.RunActionFeedback?.sequence ?? 0))
+                if (envelope.Sequence >= (Requests.RunActionFeedback?.sequence ?? 0)
+                        && !Requests.Released(sequence: envelope.Sequence))
                 {
                     Requests.RunActionFeedback = (envelope.Sequence, game.Action, game.Status, game.Replayed);
                     Requests.RememberHudFeedback(epoch: game.Epoch, kind: game.Action, status: game.Status,
@@ -235,6 +292,18 @@ internal sealed class FoundationGuestReplica
         RefreshGuestReadback();
     }
 
+    /// <summary>
+    /// Keeps a notice about another player. It is no sign of life, because only the state of the run is one.
+    /// </summary>
+    private void ReceiveNotice(FoundationEnvelope envelope)
+    {
+        if (!IsCurrentHostMessage(envelope: envelope) || envelope.Game is not { } frame
+                || Joined?.Keep(notice: ProtocolNotice.Read(frame: frame)) != true)
+        {
+            Link.RejectedPackets++;
+        }
+    }
+
     private bool CurrentReceipt(FoundationRunFrame frame)
     {
         return LocalRunControl is { } control && (frame.Action is "respawn"
@@ -249,6 +318,7 @@ internal sealed class FoundationGuestReplica
                 ? new FoundationRunReadback(roster: roster, world: _remoteWorld, views: _runInbox.Views,
                         feedback: Requests.RunReceipt)
                 : null;
+        _arrived |= _guestRunReadback?.World is not null && _runInbox.Control is not null;
     }
 
     private bool IsCurrentHostMessage(FoundationEnvelope envelope)
@@ -271,8 +341,7 @@ internal sealed class FoundationGuestReplica
         if (_expectedSession.Length > 0 && !StringComparer.Ordinal.Equals(x: _expectedSession,
                 y: candidate.SessionId))
         {
-            Lifetime.Fail(
-                    reason: "The selected session is no longer available. Refresh the list or enter a host address.");
+            Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.Gone));
             return;
         }
 
@@ -284,6 +353,8 @@ internal sealed class FoundationGuestReplica
             throw new InvalidDataException(message: "BASELINE_OWNERSHIP");
         }
 
+        Joined = new JoinedState(sessionName: envelope.SessionName, entry: JoinedState.Read(word: envelope.Entry)
+                ?? throw new InvalidDataException(message: "BASELINE_ENTRY"));
         _remote = candidate;
         BindingId = envelope.BindingId;
         _localActor = envelope.ActorId;
@@ -291,9 +362,44 @@ internal sealed class FoundationGuestReplica
         InstalledRevision = candidate.Revision;
         Lifetime.LastResponse = Link.Now();
         Link.RecordEvent(value: "baseline-installed:" + BindingId);
-        Link.Send(peer: 1, envelope: new FoundationEnvelope(kind: "ack", sessionId: candidate.SessionId,
-                playerId: PlayerId, actorId: envelope.ActorId, bindingId: BindingId, revision: candidate.Revision,
-                attemptId: Link.Attempt));
+    }
+
+    /// <summary>
+    /// Takes a part of the rule files of the host. With the last one the whole set passes the checks of a new run, and
+    /// only then this guest says that it is ready. Files that would not pass end the attempt. Later parts change
+    /// nothing.
+    /// </summary>
+    private void ReceiveRules(FoundationEnvelope envelope)
+    {
+        if (!IsCurrentHostMessage(envelope: envelope) || envelope.Game is not { } frame)
+        {
+            Link.RejectedPackets++;
+            return;
+        }
+
+        if (Rules is not null || Ready)
+        {
+            return;
+        }
+
+        Lifetime.LastResponse = Link.Now();
+        try
+        {
+            if (_parts.Offer(frame: frame) is not { } files)
+            {
+                return;
+            }
+
+            Rules = RunDocuments.Embedded.WithRules(rules: files);
+        }
+        catch (InvalidDataException error)
+        {
+            Link.RecordEvent(value: "rules-refused:" + error.Message);
+            Lifetime.Fail(refusal: new SessionRefusal(reason: SessionReason.Closed));
+            return;
+        }
+
+        Acknowledge(revision: InstalledRevision);
         Link.RecordEvent(value: "baseline-acknowledged:" + BindingId);
     }
 }

@@ -91,8 +91,8 @@ internal sealed class FoundationHudState
     /// </summary>
     internal decimal LoadLimit => Load is "Normal" ? Soft : Severe;
 
-    /// <summary>Gets the carried weight and its next limit, for example "11.4 / 20 kg".</summary>
-    internal string LoadText => WeightText + " / " + Number(value: LoadLimit) + " kg";
+    /// <summary>Gets the carried weight and its next limit without a unit, for example "11.4 / 20".</summary>
+    internal string LoadText => WeightText + " / " + Number(value: LoadLimit);
 
     /// <summary>Gets how much of the next limit is used, from 0 to 1. An overloaded survivor always has 1.</summary>
     internal decimal LoadFraction => Load is "Overloaded" ? 1
@@ -243,9 +243,9 @@ internal sealed class FoundationHudState
     /// that take part in an attack of the whole body, which is the hand with the bow for an archer. A notice about
     /// food, or no notice, marks no hand.
     /// </summary>
-    internal (bool left, bool right) RefusedHands(string? kind, string? hand)
+    internal (bool left, bool right) RefusedHands(HudNoticePart part, string? hand)
     {
-        if (kind is not "attack")
+        if (part is not HudNoticePart.Hands)
         {
             return (false, false);
         }
@@ -262,48 +262,25 @@ internal sealed class FoundationHudState
     /// Gets which tiles the notice of a refused request marks: the hands of <see cref="RefusedHands"/>, or the tile of
     /// the shove.
     /// </summary>
-    internal (bool left, bool right, bool shove) RefusedTiles(string? kind, string? hand)
+    internal (bool left, bool right, bool shove) RefusedTiles(HudNoticePart part, string? hand)
     {
-        (bool left, bool right) = RefusedHands(kind: kind, hand: hand);
-        return (left, right, kind is "shove");
+        (bool left, bool right) = RefusedHands(part: part, hand: hand);
+        return (left, right, part is HudNoticePart.Shove);
     }
 
     /// <summary>
-    /// Gets the text of the notice of a refused request, or null when it says nothing. <paramref name="text"/> is what
-    /// <see cref="BlockedNotice"/> gave for the answer of the host, or empty for a rejected one. The answer does not
-    /// tell that the survivor is down or staggers, so then the state of the survivor names the reason.
+    /// Gets health or stamina as the player reads it: the whole number below it. Somebody who still has a part of a
+    /// point reads 1, so nobody who lives reads 0.
     /// </summary>
-    internal string? Notice(string kind, string text)
+    internal static decimal Points(decimal value)
     {
-        bool waits = text.Length == 0 || StringComparer.Ordinal.Equals(x: text, y: BlockedNotice(kind: kind,
-                status: "Cooldown"));
-        if (waits && Fight.Fall.HasValue)
-        {
-            return "Knocked down. Wait until you stand.";
-        }
-
-        bool staggers = waits && text.Length > 0 && Fight.Held && kind is "attack" or "shove";
-        return staggers ? "Staggered. Wait a moment." : text.Length == 0 ? null : text;
+        return value <= 0 ? 0 : Math.Max(val1: 1, val2: Math.Floor(d: value));
     }
 
-    internal static string? BlockedNotice(string kind, string status)
+    /// <summary>Gets a meter in whole points, for example "92 / 100".</summary>
+    internal static string PointsText(decimal value, decimal maximum)
     {
-        return (kind, status) switch
-        {
-            ("attack", "Cooldown") => "Attack cooling down.",
-            ("attack", "InsufficientStamina") => "Not enough stamina to attack.",
-            ("attack", "BrokenWeapon") => "Weapon broken. Free that hand or change weapons.",
-            ("attack", "HandsBusy" or "IncompatibleHands") => "That hand holds no weapon.",
-            ("shove", "Cooldown") => "Shove cooling down.",
-            ("shove", "InsufficientStamina") => "Not enough stamina to shove.",
-            ("food", "Cooldown") => "Food cooling down.",
-            ("food", "StaleFood" or "InvalidFood") => "Food stack unavailable. Assign carried food.",
-            ("jump", "Overloaded") => "Too much weight to jump.",
-            ("jump", "InsufficientStamina") => "Not enough stamina to jump.",
-            ("sprint", "Overloaded") => "Too much weight to sprint.",
-            ("sprint", "InsufficientStamina") => "Not enough stamina to sprint.",
-            _ => null,
-        };
+        return Number(value: Points(value: value)) + " / " + Number(value: Points(value: maximum));
     }
 
     internal static string Number(decimal value)

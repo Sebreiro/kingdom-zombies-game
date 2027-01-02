@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
@@ -74,22 +75,32 @@ internal sealed class RunPopulation
             }
         }
 
-        var inventory = new RunInventory(items: items.ToImmutable(), stashGrid: definitions.StashGrid,
-                stashPageCount: 1, nextItemId: items.Count + 1L);
+        var stash = new StashFilling(bounds: definitions.StashGrid);
+        int pages = 1;
         foreach (StartingStack stack in definitions.StartingStash)
         {
             ItemDefinition definition = definitions.Items[stack.ItemId];
             for (int index = 0; index < stack.Count; index++)
             {
-                inventory = RunStash.AddStartingStack(inventory: inventory, definition: definition,
-                        quantity: stack.Quantity);
+                StashCell cell = stash.Take(definition: definition)
+                        ?? throw new InvalidOperationException(message: "RUN_STARTING_STASH_FIT");
+                pages = Math.Max(val1: pages, val2: cell.Page + 1);
+                items.Add(item: new InventoryItem(id: items.Count + 1L, definitionId: definition.Id,
+                        quantity: stack.Quantity, condition: definition.MaximumCondition, location: cell,
+                        storageGrid: definition.Storage));
             }
         }
 
-        return inventory;
+        return new RunInventory(items: items.ToImmutable(), stashGrid: definitions.StashGrid, stashPageCount: pages,
+                nextItemId: items.Count + 1L);
     }
 
-    internal RunPopulation? Reserve(string sessionId, string playerId, string bindingId, int slot)
+    /// <summary>
+    /// Gives a player a free survivor: the one of <paramref name="survivorId"/> when it is free, else the first one.
+    /// Null means that nobody is free or that the player or its number is already there.
+    /// </summary>
+    internal RunPopulation? Reserve(string sessionId, string playerId, string bindingId, int slot,
+            string? survivorId = null)
     {
         if (slot is < 2 or > 4 || Leases.Any(predicate: lease =>
                 !StringComparer.Ordinal.Equals(x: sessionId, y: lease.SessionId))
@@ -100,7 +111,9 @@ internal sealed class RunPopulation
             return null;
         }
 
-        RunSurvivor? available = Candidates().FirstOrDefault();
+        ImmutableArray<RunSurvivor> free = Candidates();
+        RunSurvivor? available = free.FirstOrDefault(predicate: survivor => StringComparer.Ordinal.Equals(
+                x: survivor.Id, y: survivorId)) ?? free.FirstOrDefault();
         if (available is null || LastControlGeneration == long.MaxValue)
         {
             return null;
@@ -111,6 +124,17 @@ internal sealed class RunPopulation
                 survivorId: available.Id, generation: generation);
         return new RunPopulation(survivors: Survivors, leases: Leases.Add(item: reserved),
                 issuedBindings: IssuedBindings.Add(item: bindingId), lastControlGeneration: generation);
+    }
+
+    /// <summary>
+    /// Gives out a binding without a survivor, for a player who waits for one. Null means that it cannot be used.
+    /// </summary>
+    internal RunPopulation? Issue(string bindingId)
+    {
+        return string.IsNullOrWhiteSpace(value: bindingId) || IssuedBindings.Contains(item: bindingId) ? null
+                : new RunPopulation(survivors: Survivors, leases: Leases,
+                        issuedBindings: IssuedBindings.Add(item: bindingId),
+                        lastControlGeneration: LastControlGeneration);
     }
 
     /// <summary>
@@ -133,6 +157,27 @@ internal sealed class RunPopulation
         return new RunPopulation(survivors: survivors, leases: Leases.RemoveAll(match: lease =>
                 StringComparer.Ordinal.Equals(x: lease.BindingId, y: bindingId)),
                 issuedBindings: IssuedBindings, lastControlGeneration: LastControlGeneration);
+    }
+
+    /// <summary>
+    /// Gets the survivor with this ID, or null. The rows never change, so the table is built once, on its first use.
+    /// For a repeated ID the first row wins.
+    /// </summary>
+    internal RunSurvivor? Find(string id)
+    {
+        if (_byId is null)
+        {
+            var rows = new Dictionary<string, RunSurvivor>(capacity: Survivors.Length,
+                    comparer: StringComparer.Ordinal);
+            foreach (RunSurvivor survivor in Survivors)
+            {
+                _ = rows.TryAdd(key: survivor.Id, value: survivor);
+            }
+
+            _byId = rows;
+        }
+
+        return _byId.GetValueOrDefault(key: id);
     }
 
     internal ControlLease? FindLease(string bindingId)
@@ -188,11 +233,19 @@ internal sealed class RunPopulation
         return Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: survivorId));
     }
 
-    /// <summary>Lists living, non-hostile survivors in ordinal ID order; the single ordinary filter.</summary>
+    /// <summary>
+    /// Lists living, non-hostile survivors in ordinal ID order; the single ordinary filter. The people never change, so
+    /// the list is made once, and two threads that make it at the same time get equal answers.
+    /// </summary>
     internal ImmutableArray<RunSurvivor> Ordinary()
     {
-        return [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl)
-                .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
+        if (_ordinary.IsDefault)
+        {
+            _ordinary = [.. Survivors.Where(predicate: survivor => survivor.EligibleForControl)
+                    .OrderBy(keySelector: survivor => survivor.Id, comparer: StringComparer.Ordinal)];
+        }
+
+        return _ordinary;
     }
 
     internal ImmutableArray<RunSurvivor> Candidates()
@@ -211,4 +264,7 @@ internal sealed class RunPopulation
         return new RunPopulation(survivors: Survivors, leases: Leases.Add(item: lease),
                 issuedBindings: IssuedBindings, lastControlGeneration: generation);
     }
+
+    private Dictionary<string, RunSurvivor>? _byId;
+    private ImmutableArray<RunSurvivor> _ordinary;
 }

@@ -18,7 +18,7 @@ public sealed class InventoryTargetLabelsTests
     [Fact]
     public void Stash_AnyList_IsTheCampStash()
     {
-        var labels = new InventoryTargetLabels();
+        var labels = new InventoryTargetLabels(texts: new InventoryTexts(copy: CampPeopleFixture.English));
         labels.Label(target: _stash, readback: null).ShouldBe(expected: "Camp stash");
         _ = labels.Label(target: ("Npc", "survivor-02"), readback: Readback());
         labels.Label(target: _stash, readback: Readback()).ShouldBe(expected: "Camp stash");
@@ -28,7 +28,7 @@ public sealed class InventoryTargetLabelsTests
     [Fact]
     public void Survivor_WorldRow_HasThePeopleTabNumber()
     {
-        var labels = new InventoryTargetLabels();
+        var labels = new InventoryTargetLabels(texts: new InventoryTexts(copy: CampPeopleFixture.English));
         labels.Label(target: ("Npc", "survivor-07"), readback: Readback(people: [("survivor-02", 2),
             ("survivor-07", 70)])).ShouldBe(expected: "Survivor 70");
         labels.Label(target: ("Npc", "survivor-12"), readback: Readback()).ShouldBe(expected: "Survivor 12");
@@ -43,7 +43,7 @@ public sealed class InventoryTargetLabelsTests
     {
         (string kind, string id)[] targets = [("Corpse", "run.corpse.41"), ("Pile", "run.pile.41"),
             ("Pile", "carcass.left.d1.deer.1"), ("Pile", "carcass.right.d1.deer.1"), ("Corpse", "run.corpse.7")];
-        var labels = new InventoryTargetLabels();
+        var labels = new InventoryTargetLabels(texts: new InventoryTexts(copy: CampPeopleFixture.English));
         targets.Select(selector: target => labels.Label(target: target, readback: Readback())).ShouldBe(expected:
                 ["Corpse 1", "Loot pile 1", "Loot pile 2", "Loot pile 3", "Corpse 2"]);
     }
@@ -52,7 +52,7 @@ public sealed class InventoryTargetLabelsTests
     [Fact]
     public void Names_ChangingList_StayAndDiffer()
     {
-        var labels = new InventoryTargetLabels();
+        var labels = new InventoryTargetLabels(texts: new InventoryTexts(copy: CampPeopleFixture.English));
         (string kind, string id)[] targets = [.. Enumerable.Range(start: 1, count: 12).SelectMany(selector: index =>
                 new[] { ("Corpse", "run.corpse." + index), ("Pile", "run.pile." + index),
                     ("Npc", "survivor-0" + index) }), _stash];
@@ -69,7 +69,7 @@ public sealed class InventoryTargetLabelsTests
     [Fact]
     public void Survivor_EqualNumbers_GetDifferentNames()
     {
-        var labels = new InventoryTargetLabels();
+        var labels = new InventoryTargetLabels(texts: new InventoryTexts(copy: CampPeopleFixture.English));
         labels.Label(target: ("Npc", "survivor-01"), readback: null).ShouldBe(expected: "Survivor 1");
         labels.Label(target: ("Npc", "guest-01"), readback: null).ShouldBe(expected: "Survivor 2");
         labels.Label(target: ("Npc", "stranger"), readback: null).ShouldBe(expected: "Survivor 3");
@@ -80,7 +80,7 @@ public sealed class InventoryTargetLabelsTests
     [Fact]
     public void Numbers_NewSession_StartAgain()
     {
-        var labels = new InventoryTargetLabels();
+        var labels = new InventoryTargetLabels(texts: new InventoryTexts(copy: CampPeopleFixture.English));
         labels.Label(target: ("Pile", "run.pile.5"), readback: Readback()).ShouldBe(expected: "Loot pile 1");
         labels.Label(target: ("Pile", "run.pile.6"), readback: Readback()).ShouldBe(expected: "Loot pile 2");
         labels.Label(target: ("Pile", "run.pile.6"), readback: Readback(session: "next"))

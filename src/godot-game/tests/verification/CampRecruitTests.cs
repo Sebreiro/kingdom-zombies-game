@@ -263,7 +263,7 @@ public sealed class CampRecruitTests
     internal static FoundationSession Small(int count)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new StartSettings(survivorCount: count, playerLimit: 4, role: baseline.InitialRole,
+        var start = new StartSettings(survivorCount: count, role: baseline.InitialRole,
                 outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);

@@ -385,6 +385,7 @@ public sealed class CampaignMapTests
         for (int index = 0; index < labels.Length; index++)
         {
             string binding = FormattableString.Invariant(formattable: $"guest-{index}");
+            SurvivorsDeathTests.Remember(session: session, player: binding);
             session.AddParticipant(bindingId: binding, playerId: binding, actorId: binding, label: labels[index])
                     .ShouldBeTrue();
             session.MarkReady(bindingId: binding).ShouldBeTrue();

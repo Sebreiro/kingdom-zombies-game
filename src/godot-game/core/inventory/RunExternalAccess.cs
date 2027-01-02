@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Projections;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 
@@ -127,11 +128,16 @@ internal static class RunExternalAccess
         return world.Reachable(actor: actor, kind: WorldAccess.Npc, contact: contact);
     }
 
+    /// <summary>
+    /// Is true for loot in reach that the public world shows. A host can set the distance of the discovery so low that
+    /// loot in reach lies on ground that nobody knows.
+    /// </summary>
     private static bool ReachKnownLoot(RunPublication current, WorldPoint actor,
             WorldAnchor anchor)
     {
         return current.Loot.Targets.TryGetValue(key: anchor.Id, value: out LootTarget? target)
                 && target.Anchor.Kind == anchor.Kind
+                && !CampaignProjections.HiddenLoot(root: current, id: anchor.Id)
                 && current.World.Reachable(actor: actor, kind: anchor.Kind, contact: anchor.Contact);
     }
 }

@@ -81,7 +81,7 @@ internal static class ShelterDuty
         }
 
         bundle = Ended(bundle: bundle, survivor: survivor);
-        (bundle, CampActivity left) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
+        (bundle, CampActivity left) = CampDeposit.Deposit(candidate: bundle, definitions: definitions,
                 activity: activity);
         return left.Cargo.IsEmpty || RunCampSupplies.AtStash(world: bundle.World, survivor: survivor)
                 || StashClosed(context: context, survivor: survivor)

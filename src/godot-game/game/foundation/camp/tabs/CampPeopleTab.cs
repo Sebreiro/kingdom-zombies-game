@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
@@ -23,12 +24,13 @@ internal sealed class CampPeopleTab
 {
     internal CampPeopleTab(FoundationCampWindow owner, MainThreadGateway gateway,
             Func<FoundationCoordinator?> coordinator, FoundationCampLayout layout, FoundationCampCopy copy,
-            Model model)
+            Model model, ControlNames names)
             : this(gateway: gateway, layout: layout, copy: copy, model: model, feed: new CampPeopleFeed(
                     readback: () => owner.Readback, epoch: () => owner.Epoch, now: () => owner.Now,
                     survivor: () => coordinator()?.LocalRunControl?.survivorId,
                     confirm: () => owner.Sounds.Add(key: "ui-confirm"),
-                    submit: terms => owner.Submit(tab: CampWindowTab.People, terms: terms)))
+                    submit: terms => owner.Submit(tab: CampWindowTab.People, terms: terms),
+                    inText: text => names.InText(text: text)))
     {
     }
 
@@ -141,17 +143,45 @@ internal sealed class CampPeopleTab
     }
 
     /// <summary>
+    /// Gives the texts of the header row the same width with an ellipsis, when they are so long that the last
+    /// ones would leave the panel. Our own texts always fit.
+    /// </summary>
+    private void ShortenHeader(Control[] row, float room)
+    {
+        _gateway.RequireThread();
+        Label[] texts = [.. row.OfType<Label>()];
+        foreach (Label text in texts)
+        {
+            text.TextOverrunBehavior = TextServer.OverrunBehavior.NoTrimming;
+            text.UpdateMinimumSize();
+        }
+
+        float free = room - (CampPeopleFrames.HeaderGap * (row.Length - 1));
+        if (row.Sum(selector: control => _layout.Width(control: control)) <= free)
+        {
+            return;
+        }
+
+        float share = (free - _layout.Width(control: row[0])) / texts.Length;
+        foreach (Label text in texts)
+        {
+            text.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            text.UpdateMinimumSize();
+            text.Size = new Vector2(x: share, y: CampPeopleFrames.Slot);
+        }
+    }
+
+    /// <summary>
     /// Writes the header row and its reason line. The reason line keeps its frame, so it never moves the lists. A
-    /// recruit button that is off says the reason in its tooltip.
+    /// recruit button has no tooltip, because one would cover that line.
     /// </summary>
     private void ApplyHeader(HeaderControls controls, CampRosterView view)
     {
         _gateway.RequireThread();
         CampRosterHeader header = view.Header;
-        string recruit = header.RecruitEnabled ? header.Recruit : header.Reason;
         controls.Recruit.Text = header.Recruit;
-        controls.Recruit.TooltipText = recruit;
-        controls.Recruit.AccessibilityDescription = recruit;
+        string reason = _feed.InText(text: header.Reason);
+        controls.Recruit.AccessibilityDescription = reason;
         CampJobList.Allow(button: controls.Recruit, on: header.RecruitEnabled);
         controls.Population.Text = header.Population;
         controls.Unemployed.Text = view.Board.Rows.FirstOrDefault(predicate: row => Reader.Same(left: row.Id,
@@ -163,9 +193,10 @@ internal sealed class CampPeopleTab
             control.Size = new Vector2(x: 0, y: CampPeopleFrames.Slot);
         }
 
+        ShortenHeader(row: row, room: controls.Reason.Size.X);
         _layout.Flow(left: CampPeopleFrames.Left, top: 0, height: CampPeopleFrames.Slot, controls: row,
                 gap: CampPeopleFrames.HeaderGap);
-        controls.Reason.Text = header.Reason;
+        controls.Reason.Text = reason;
     }
 
     private void SelectRow(string id)

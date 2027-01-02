@@ -9,7 +9,7 @@
   "scope": "source/headless configuration/resource proof only; actual packaged Inspection startup pending 04-02 Task 1",
   "nativeEntryComplete": false,
   "sourceContract": {
-    "ordinaryProjectSha256": "1f7d242e12521a4866512b6017f25f1868cd6160e3c9efe0074ad498008b2a9d",
+    "ordinaryProjectSha256": "5b14240dd90c5fa38e8ee6de6f4d6e013ed8342d0a8c83e93c9a80d3b0bad725",
     "presetBeforeFeatureSha256": "d1f8e700c04f393a07f2f8ae51cfa1216fad924abbdaa03b9be53c07d889b8d2"
   },
   "resources": [
@@ -69,7 +69,7 @@
   "currentSourceIcon": {
     "path": "src/godot-game/assets/ui/kingdom-zombies-icon.png",
     "sha256": "198b2c20db8b42c23e7a863a1ae39aeef600266911e12f5411ace6cf17fcfc3c",
-    "projectSha256": "ffd9437ea564f0dda510e738425c755b7344dcbaa60cfd078f21d36036209bb6",
+    "projectSha256": "e2bb7f66a65ce0054a21606429df3b604c981a495189c2933a683e10d059f62e",
     "retainedArchive": "production/phase4/ui-identity.zip",
     "member": "outputs/icon-256.png",
     "appliedToCurrentExport": false

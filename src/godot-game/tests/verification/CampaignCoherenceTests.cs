@@ -85,8 +85,7 @@ public sealed class CampaignCoherenceTests
 
     /// <summary>
     /// From every capture point the restored run and the run that went on without a break have the same bytes after
-    /// each step: the same queue, release progress, zombies, items, orders and retreat. The short states of a fight end
-    /// with a load, so they end in both runs first.
+    /// each step: the same queue, release progress, zombies, items, orders, retreat and states of a fight.
     /// </summary>
     [Theory]
     [MemberData(memberName: nameof(Points))]
@@ -94,8 +93,6 @@ public sealed class CampaignCoherenceTests
     {
         Capture capture = Reached(point: point, at: at);
         capture.Run.CaptureRunSnapshot().ShouldBe(expected: capture.Bytes);
-        FightDriver.Calm(session: capture.Run);
-        FightDriver.Calm(session: capture.Restored);
         CampCoherenceTests.LockStep(first: capture.Run, second: capture.Restored, steps: _later);
     }
 

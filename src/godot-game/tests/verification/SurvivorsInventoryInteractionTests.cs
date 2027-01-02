@@ -84,7 +84,7 @@ public sealed class SurvivorsInventoryInteractionTests
         action.Request.GetProperty(propertyName: "Amount").GetInt32().ShouldBe(expected: 2);
         action.Request.GetProperty(propertyName: "Item").GetProperty(propertyName: "Stamp").GetString()
                 .ShouldBe(expected: carried.Stamp);
-        session.Inventory.Find(itemId: food.Id)?.Quantity.ShouldBe(expected: 5);
+        session.Inventory.Find(itemId: food.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 5);
     }
 
     /// <summary>
@@ -171,7 +171,7 @@ public sealed class SurvivorsInventoryInteractionTests
         (string status, _, _) = session.DispatchRunAction(identity: identity, key: (survivor, 1, 1),
                 kind: assign.Kind, request: assign.Request);
         status.ShouldBe(expected: "Applied");
-        session.Inventory.Find(itemId: food.Id)?.Quantity.ShouldBe(expected: 5);
+        session.Inventory.Find(itemId: food.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 5);
         session.Inventory.QuickReferences[(survivor, 3)].ShouldBe(expected: food.Id);
     }
 

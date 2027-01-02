@@ -148,15 +148,15 @@ public sealed class SurvivorsSnapshotTests
         FoundationSession session = SurvivorsInventoryTests.Start();
         byte[] baseline = session.CaptureRunSnapshot();
         byte[] duplicate = Encoding.UTF8.GetBytes(s:
-                Encoding.UTF8.GetString(bytes: baseline).Insert(startIndex: 1, value: "\"Version\":2,"));
+                Encoding.UTF8.GetString(bytes: baseline).Insert(startIndex: 1, value: "\"Version\":3,"));
         AssertRejected(session: session, data: duplicate, baseline: baseline);
         CheckMalformedCandidates(session: session, baseline: baseline);
         CheckProjectileAndFoodReplay();
     }
 
     /// <summary>
-    /// A run is saved with version 2. A saved document of version 1, from before the camp buildings, is refused with
-    /// the version code and changes nothing.
+    /// A run is saved with version 3. A saved document of version 1, from before the camp buildings, and one of version
+    /// 2, from before the saves on disk, are refused with the version code and change nothing.
     /// </summary>
     [Fact]
     public void SavedRun_VersionOne_IsRefused()
@@ -164,12 +164,15 @@ public sealed class SurvivorsSnapshotTests
         FoundationSession session = SurvivorsInventoryTests.Start();
         byte[] baseline = session.CaptureRunSnapshot();
         JsonObject saved = JsonNode.Parse(utf8Json: baseline).ShouldNotBeNull().AsObject();
-        saved["Version"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: 2);
-        saved["Version"] = 1;
-        byte[] old = Encoding.UTF8.GetBytes(s: saved.ToJsonString());
-        AssertRejected(session: session, data: old, baseline: baseline);
-        session.TryRestoreRunSnapshot(data: old, error: out string? error).ShouldBeFalse();
-        error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        saved["Version"].ShouldNotBeNull().GetValue<int>().ShouldBe(expected: 3);
+        foreach (int version in new[] { 1, 2 })
+        {
+            saved["Version"] = version;
+            byte[] old = Encoding.UTF8.GetBytes(s: saved.ToJsonString());
+            AssertRejected(session: session, data: old, baseline: baseline);
+            session.TryRestoreRunSnapshot(data: old, error: out string? error).ShouldBeFalse();
+            error.ShouldNotBeNull().ShouldContain(expected: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        }
     }
 
     /// <summary>Stored order keys, receipts and random progress continue across reordered records.</summary>
@@ -284,7 +287,7 @@ public sealed class SurvivorsSnapshotTests
 
     private static void CheckMalformedCandidates(FoundationSession session, byte[] baseline)
     {
-        RejectEdit(session: session, baseline: baseline, edit: root => root["Version"] = 3);
+        RejectEdit(session: session, baseline: baseline, edit: root => root["Version"] = 4);
         RejectEdit(session: session, baseline: baseline, edit: root => root["Elapsed"] = -1);
         RejectEdit(session: session, baseline: baseline, edit: root => root["Extra"] = 1);
         RejectEdit(session: session, baseline: baseline, edit: root => _ = root.Remove(propertyName: "Succession"));
@@ -357,7 +360,7 @@ public sealed class SurvivorsSnapshotTests
         restored.Attack(controller: controller, sequence: 8, aim: aim).Replayed.ShouldBeTrue();
         restored.ConsumeFood(controller: controller, sequence: 7, request: food).Replayed.ShouldBeTrue();
         restored.Inventory.Find(itemId: ammo.Id).ShouldBeNull();
-        restored.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: bow.Condition - 1);
+        restored.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: bow.Condition - 1);
         restored.CaptureRunSnapshot().ShouldBe(expected: flight);
         source.Step(elapsedMilliseconds: 1000);
         restored.Step(elapsedMilliseconds: 1000);
@@ -399,10 +402,11 @@ public sealed class SurvivorsSnapshotTests
         restored.CaptureRunSnapshot().ShouldBe(expected: saved);
         restored.RequestRespawns(requests: [guest, host]).All(predicate: result => result.Replayed).ShouldBeTrue();
         restored.RemoveParticipant(bindingId: "leave").ShouldBeTrue();
-        restored.ReadSuccession(bindingId: "local")?.SurvivorId.ShouldBe(expected: "survivor-03");
-        restored.ReadSuccession(bindingId: "guest")?.Status.ShouldBe(expected: SuccessionStatus.Waiting);
+        restored.ReadSuccession(bindingId: "local").ShouldNotBeNull().SurvivorId.ShouldBe(expected: "survivor-03");
+        restored.ReadSuccession(bindingId: "guest").ShouldNotBeNull()
+                .Status.ShouldBe(expected: SuccessionStatus.Waiting);
         restored.RemoveParticipant(bindingId: "final").ShouldBeTrue();
-        restored.ReadSuccession(bindingId: "guest")?.SurvivorId.ShouldBe(expected: "survivor-04");
+        restored.ReadSuccession(bindingId: "guest").ShouldNotBeNull().SurvivorId.ShouldBe(expected: "survivor-04");
     }
 
     private static void CheckRandomContinuation()
@@ -435,7 +439,7 @@ public sealed class SurvivorsSnapshotTests
     private static FoundationSession StartPopulation(int count)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new StartSettings(survivorCount: count, playerLimit: 4, role: "woodcutter",
+        var start = new StartSettings(survivorCount: count, role: "woodcutter",
                 outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);
@@ -450,7 +454,7 @@ public sealed class SurvivorsSnapshotTests
     private static FoundationSession StartWithChangedGeometry()
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new StartSettings(survivorCount: baseline.SurvivorCount, playerLimit: 4,
+        var start = new StartSettings(survivorCount: baseline.SurvivorCount,
                 role: baseline.InitialRole, outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: baseline.MaximumHealth,
                 maximumStamina: baseline.MaximumStamina, refugeUnits: baseline.Ranges.RefugeUnits,
@@ -494,6 +498,9 @@ public sealed class SurvivorsSnapshotTests
         return new SuccessionRequest(sessionId: "combat", bindingId: binding, deathGeneration: epoch, sequence: 1);
     }
 
+    /// <summary>
+    /// Turns the rows around whose order means nothing. The links keep theirs: it says which player came last.
+    /// </summary>
     private static byte[] Shuffle(byte[] data)
     {
         JsonObject root = JsonNode.Parse(utf8Json: data).ShouldNotBeNull().AsObject();
@@ -501,8 +508,8 @@ public sealed class SurvivorsSnapshotTests
                 Member(root: root, key: "Population"), Member(root: root, key: "Loot"),
                 Member(root: root, key: "Succession") })
         {
-            foreach (JsonArray rows in parent.AsObject().Select(selector: property => property.Value)
-                    .OfType<JsonArray>())
+            foreach (JsonArray rows in parent.AsObject().Where(predicate: property => property.Key is not "Links")
+                    .Select(selector: property => property.Value).OfType<JsonArray>())
             {
                 JsonNode?[] reverse = [.. rows.Reverse().Select(selector: row => row?.DeepClone())];
                 rows.Clear();

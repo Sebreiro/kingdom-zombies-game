@@ -39,6 +39,9 @@ internal sealed record InventoryScreenFrames
     internal InventoryModelRect Health => new(x: Left + 492, y: TopRowTop, width: 144, height: TopRowHeight);
     internal InventoryModelRect Stamina => new(x: Left + 654, y: TopRowTop, width: 158, height: TopRowHeight);
     internal InventoryModelRect Load => new(x: Left + 830, y: TopRowTop, width: 248, height: TopRowHeight);
+
+    /// <summary>Gets the most width of the button that closes the screen, right of the meters of the HUD.</summary>
+    internal int CloseRoom => TopRow.X + TopRow.Width - Load.X - Load.Width - 8;
     internal InventoryModelRect HazardLine => new(x: Left, y: 56, width: BlockWidth, height: 6);
 
     internal InventoryModelRect Equipment => new(x: Left, y: PanelTop, width: EquipmentWidth, height: PanelHeight);

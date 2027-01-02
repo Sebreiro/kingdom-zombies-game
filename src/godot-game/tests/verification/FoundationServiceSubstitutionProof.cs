@@ -21,7 +21,7 @@ internal static class FoundationServiceSubstitutionProof
         Dictionary<string, string> before = CoreHashes();
         string root = Path.Combine(path1: WorkspacePaths.Temp(purpose: "lan-checks"),
                 path2: "substitution-profiles", path3: Guid.NewGuid().ToString(format: "N"));
-        var persisted = new LocalProfileService(directory: root);
+        var persisted = new LocalProfileService(directory: root, copy: CampClockTests.Copy());
         persisted.Load().ShouldBeTrue();
         persisted.Rename(displayName: "Equal 生存者").ShouldBeTrue();
         PlayerProfile profile = persisted.Selected ?? throw new InvalidOperationException(message: "PROFILE");
@@ -52,7 +52,10 @@ internal static class FoundationServiceSubstitutionProof
     {
         using var original = new LanDiscoveryService();
         var port = new FoundationHarnessConnection();
-        var services = new FoundationServices(identity: identity, discovery: original, connection: () => port);
+        var services = new FoundationServices(identity: identity, discovery: original, connection: () => port)
+        {
+            Own = PeerVersion.Unknown,
+        };
         using var replacement = new FoundationDiscoveryReplacement
         {
             Rows = [FoundationLanServicesTests.Advertisement(id: "replacement-session")],
@@ -67,11 +70,16 @@ internal static class FoundationServiceSubstitutionProof
         guest.Join(address: selected.Address, port: selected.Port);
         ReadyAndMove(guest: guest, guestPort: port, profile: profile);
         services.Browser.Publish(generation: oldGeneration, rows: [], error: "old provider error").ShouldBeFalse();
-        services.Browser.Selected?.SessionId.ShouldBe(expected: "replacement-session");
-        replacement.FailureReason = "Discovery unavailable";
+        services.Browser.Selected.ShouldNotBeNull().SessionId.ShouldBe(expected: "replacement-session");
+        replacement.FailureReason = "lan.unavailable";
         replacement.Rows = [];
         services.Update(nowMilliseconds: 1);
-        services.Browser.Feedback.ShouldNotBeEmpty();
+        services.Browser.Feedback(copy: CampClockTests.Copy()).ShouldBe(
+                expected: "This session is no longer available. Refresh or enter a host address.");
+        services.Browser.Refresh();
+        services.Update(nowMilliseconds: 2);
+        services.Browser.Feedback(copy: CampClockTests.Copy()).ShouldBe(
+                expected: "LAN discovery is unavailable. Refresh to try again, or enter a host address.");
         FoundationEndpoint.TryParse(value: "127.0.0.1:47778", address: out _, port: out _).ShouldBeTrue();
         guest.Close();
         FoundationCoordinator manual = services.Create(connected: true, nowMilliseconds: () => 0);
@@ -81,7 +89,10 @@ internal static class FoundationServiceSubstitutionProof
         manual.Ready.ShouldBeTrue();
         manual.Close();
         var unavailable = new FoundationServices(identity: identity, discovery: replacement,
-                connection: () => throw new InvalidOperationException(message: "Connection unavailable"));
+                connection: () => throw new InvalidOperationException(message: "Connection unavailable"))
+        {
+            Own = PeerVersion.Unknown,
+        };
         Should.Throw<InvalidOperationException>(actual: () => unavailable.Create(connected: true,
                 nowMilliseconds: () => 0)).Message.ShouldBe(expected: "Connection unavailable");
     }
@@ -91,7 +102,10 @@ internal static class FoundationServiceSubstitutionProof
         using var discovery = new LanDiscoveryService();
         var port = new FoundationHarnessConnection();
         var replacement = new FoundationIdentityReplacement(profile: profile);
-        var services = new FoundationServices(identity: replacement, discovery: discovery, connection: () => port);
+        var services = new FoundationServices(identity: replacement, discovery: discovery, connection: () => port)
+        {
+            Own = PeerVersion.Unknown,
+        };
         FoundationCoordinator guest = services.Create(connected: true, nowMilliseconds: () => 0);
         guest.Join(address: "127.0.0.1", port: 50001);
         ReadyAndMove(guest: guest, guestPort: port, profile: profile);
@@ -104,16 +118,19 @@ internal static class FoundationServiceSubstitutionProof
     {
         using var discovery = new LanDiscoveryService();
         var replacement = new FoundationConnectionReplacement();
-        var services = new FoundationServices(identity: identity, discovery: discovery, connection: () => replacement);
+        var services = new FoundationServices(identity: identity, discovery: discovery, connection: () => replacement)
+        {
+            Own = PeerVersion.Unknown,
+        };
         FoundationCoordinator guest = services.Create(connected: true, nowMilliseconds: () => 0);
         guest.Join(address: "127.0.0.1", port: 50002);
         ReadyAndMove(guest: guest, guestPort: replacement.Subject, profile: profile);
         FoundationSnapshot before = guest.Snapshot ?? throw new InvalidOperationException(message: "SNAPSHOT");
-        replacement.Subject.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", label: "obsolete"),
+        replacement.Subject.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", reason: "full"),
                 generation: "old-adapter");
         guest.Update(elapsedMilliseconds: 0);
         guest.Snapshot.ShouldBeSameAs(expected: before);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.Close();
         replacement.Subject.CloseCount.ShouldBe(expected: 1);
     }
@@ -132,6 +149,7 @@ internal static class FoundationServiceSubstitutionProof
         host.Update(elapsedMilliseconds: 0);
         FoundationEnvelope baseline = hostPort.Sent.Last(predicate: row => row.Envelope.Kind is "baseline").Envelope;
         guestPort.Enqueue(sender: 1, envelope: baseline);
+        DocumentPartsTests.HandOn(host: hostPort, guest: guestPort);
         guest.Update(elapsedMilliseconds: 0);
         FoundationEnvelope ack = guestPort.Sent.Last(predicate: row => row.Envelope.Kind is "ack").Envelope;
         hostPort.Enqueue(sender: 7, envelope: ack);
@@ -147,7 +165,7 @@ internal static class FoundationServiceSubstitutionProof
         guestPort.Enqueue(sender: 1, envelope: state);
         guest.Update(elapsedMilliseconds: 0);
         guest.Ready.ShouldBeTrue();
-        guest.LocalActor?.PlayerId.ShouldBe(expected: profile.PlayerId);
+        guest.LocalActor.ShouldNotBeNull().PlayerId.ShouldBe(expected: profile.PlayerId);
         guest.Submit(direction: 1).ShouldBeTrue();
         FoundationEnvelope intent = guestPort.Sent.Last(predicate: row => row.Envelope.Game?.Action is "move")
                 .Envelope;
@@ -156,7 +174,7 @@ internal static class FoundationServiceSubstitutionProof
         FoundationEnvelope moved = hostPort.Sent.Last(predicate: row => row.Envelope.Kind is "state").Envelope;
         guestPort.Enqueue(sender: 1, envelope: moved);
         guest.Update(elapsedMilliseconds: 0);
-        guest.LocalActor?.PositionSubunits.ShouldBe(expected: -5000);
+        guest.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: -5000);
         host.Close();
     }
 
@@ -172,9 +190,9 @@ internal static class FoundationServiceSubstitutionProof
         port.Enqueue(sender: 4, envelope: new FoundationEnvelope(kind: "hello", playerId: profile.PlayerId,
                 label: "Different name", attemptId: "duplicate"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 3);
-        host.Snapshot?.Participants[0].Label.ShouldBe(expected: profile.DisplayName);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "Duplicate profile");
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 3);
+        host.Snapshot.ShouldNotBeNull().Participants[0].Label.ShouldBe(expected: profile.DisplayName);
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "connected");
         host.Close();
     }
 

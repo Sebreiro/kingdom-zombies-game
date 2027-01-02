@@ -49,11 +49,11 @@ public sealed class SurvivorsDeathTests
         ItemActionView corpse = Open(session: session, controller: guest, id: death.CorpseId);
         corpse.External.Select(selector: item => item.Id).ShouldBe(expected: owned);
         session.Inventory.Items.Select(selector: item => item.Id).ShouldBe(expected: union);
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: 159);
-        session.Inventory.Find(itemId: ammo.Id)?.Quantity.ShouldBe(expected: 2);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 159);
+        session.Inventory.Find(itemId: ammo.Id).ShouldNotBeNull().Quantity.ShouldBe(expected: 2);
         session.Inventory.Find(itemId: money.Id).ShouldBeSameAs(expected: money);
         session.Inventory.Find(itemId: berries.Id).ShouldBeSameAs(expected: berries);
-        session.Inventory.PathTo(itemId: money.Id)?.Root.ShouldBe(expected:
+        session.Inventory.PathTo(itemId: money.Id).ShouldNotBeNull().Root.ShouldBe(expected:
                 new CorpseEquipment(corpseId: death.CorpseId, slot: "backpack"));
     }
 
@@ -209,8 +209,23 @@ public sealed class SurvivorsDeathTests
         return session.UnderInventoryAuthority(action: current => current?.Loot).ShouldNotBeNull();
     }
 
+    /// <summary>
+    /// Lets the run remember a survivor for a player that it does not know yet, by default the first free one. The
+    /// player then gets exactly this one when it joins, as after an earlier visit. A test of the draw, or of the kind
+    /// of an entry, must not use it.
+    /// </summary>
+    internal static void Remember(FoundationSession session, string player, string? survivor = null)
+    {
+        if (session.Persistence.Links.Find(player: player) is null
+                && (survivor ?? session.Population.Candidates().FirstOrDefault()?.Id) is { } wanted)
+        {
+            session.Persistence.Links = session.Persistence.Links.With(player: player, survivor: wanted);
+        }
+    }
+
     internal static ItemActionController Join(FoundationSession session, string binding = "guest")
     {
+        Remember(session: session, player: binding + "-player");
         session.AddParticipant(bindingId: binding, playerId: binding + "-player", actorId: binding + "-actor",
                 label: binding).ShouldBeTrue();
         session.MarkReady(bindingId: binding).ShouldBeTrue();

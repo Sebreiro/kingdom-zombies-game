@@ -16,7 +16,7 @@ internal static class FightSamples
 
     internal static FightNumbers Packaged()
     {
-        return FightNumbersReader.Parse(bytes: Document());
+        return FightNumbersReader.Read(presentation: Document());
     }
 
     /// <summary>A bat that hits a person from the left, one second into the run, close to the own survivor.</summary>

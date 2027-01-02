@@ -31,7 +31,7 @@ The listener is the middle of the view. A sound fades with the distance and is s
 
 [SoundHands](../foundation/sound/characters/SoundHands.cs) says which hand strikes and when the blow lands. It must agree with the drawn strike in [RigStrike](../foundation/rig/RigStrike.cs), also for [one hand](hands-and-items.md).
 
-[SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`. The in-run menu and the start menu open the same sound page, [RunMenuModel](../foundation/menu/RunMenuModel.cs). [SoundPreferenceFile](../foundation/sound/SoundPreferenceFile.cs) saves the volumes in `preferences.json` beside the profiles. When the player changes a volume and that file comes from a newer game, a copy stays as `preferences.schema-<version>.json`.
+[SoundBuses](../foundation/sound/SoundBuses.cs) creates the buses `Effects`, `Ambience` and `Music` under `Master`, applies the volumes from the sound settings and puts a limiter at the end of `Master`. The in-run menu and the start menu open the same sound page, [RunMenuModel](../foundation/menu/RunMenuModel.cs). [SoundPreferenceFile](../foundation/sound/SoundPreferenceFile.cs) saves the volumes in `preferences.json` in the folder of each profile, `<profiles>/<player ID>/`. When the player changes a volume and that file comes from a newer game, a copy stays as `preferences.schema-<version>.json`.
 
 The diagnostics of a test run have a `sounds` record: the last 32 character sounds as `cue:actor`, how many started and how many play, the wanted and the sounding pieces of music with their gains, and the sounding outdoor beds. It works in a headless run too.
 
@@ -90,15 +90,9 @@ The layouts are made for a view of 1280 by 720 px. [ViewPlaces](../foundation/ca
 
 **Helpers for tests.** Three of them exist only in debug builds. The modes `camp-siege` and `camp-last-portal` start a run from a [prepared camp](#debug-camps). `fixture-portal-attack` ([FoundationFixtureEntry](../foundation/session/FoundationFixtureEntry.cs)) puts a hit with a chosen damage on a living portal. It needs no weapon and no reach, so it proves neither; what follows the hit comes from the normal rules. The host writes the hidden facts to `campaign-audit.ndjson` ([CampaignAuditFile](../foundation/automation/CampaignAuditFile.cs)). The fourth helper, `proofs/NoticeProof.tscn`, measures all notices in the engine. A release holds it too, but nothing in the game opens it.
 
-## Controls
+## Controls, texts and saves
 
-[ControlBindings](../foundation/controls/ControlBindings.cs) holds up to two keys or mouse buttons for each [ControlAction](../foundation/controls/ControlAction.cs) and their defaults. A button is one number: the physical keycode of a key, or the negative index of a mouse button ([ControlButton](../foundation/controls/ControlButton.cs)). An action works in the world, in the panels or in both. Two actions that work in the same place never share a button: a new assignment takes the button from the other one. Escape is fixed, and so are the keys inside menus and text fields.
-
-Code that reads a gameplay button asks the bindings and never names a key. `FoundationInput` answers which actions are held, `FoundationWorldInput` gives a press its action in the world, and the inventory asks for the rotate, quick-move and split buttons. [ControlNames](../foundation/controls/ControlNames.cs) names the buttons for the controls page and for every hint, as the player's keyboard prints them.
-
-[Hands](hands-and-items.md) explains the fight buttons and the page Picture.
-
-The in-run menu and the start menu open the same controls page. [ControlsPageModel](../foundation/menu/ControlsPageModel.cs) decides it without the engine, and [RunMenuControlsPane](../foundation/menu/RunMenuControlsPane.cs) draws it. [ControlSettings](../foundation/controls/ControlSettings.cs) uses and saves each change at once in `controls.json` beside the profiles, with the same guarantees as `preferences.json`: [LocalSettingsFile](../foundation/LocalSettingsFile.cs) reads and writes both. A test run starts with the default buttons, because its own profile folder has no such file.
+[Controls, texts and saves](controls-and-saves.md) describes the buttons, the source of the words on the screen and the files of a player. `preferences.json`, `controls.json`, `picture.json` and `open-run.json` lie in `<profiles>/<player ID>/`, and the saves in `saves/<run ID>/`. [Saves of older releases](../../../../docs/architecture/saves.md) has the form of a save.
 
 ## Debug camps
 

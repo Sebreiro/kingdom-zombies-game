@@ -231,7 +231,7 @@ internal sealed class InventoryPanePointer
         }
         else if (placement.Reason is not "Outside")
         {
-            _send.ReportAction(text: InventoryPaneSend.Copy(reason: placement.Reason), nearby: _externalDestination);
+            _send.ReportResult(reason: placement.Reason, nearby: _externalDestination);
         }
 
         _ground.Hide();
@@ -405,8 +405,7 @@ internal sealed class InventoryPanePointer
                 _owner.PaneMenu.Consume(item: press.Item);
                 break;
             case InventoryModelItemClickAction.NoMove:
-                _send.ReportAction(text: InventoryPaneSend.Copy(reason: InventoryInputRules.NoMoveReason(
-                        item: press.Item)), nearby: false);
+                _send.ReportResult(reason: InventoryInputRules.NoMoveReason(item: press.Item), nearby: false);
                 break;
             default:
                 throw new InvalidOperationException(message: "ITEM_CLICK_ACTION");

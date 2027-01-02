@@ -29,8 +29,9 @@ internal sealed record ControlBindings
 
     internal static ImmutableArray<ControlAction> Actions { get; } = [.. Enum.GetValues<ControlAction>()];
 
-    /// <summary>Gets the shipped buttons (specification section 13.2).</summary>
-    internal static ControlBindings Defaults { get; } = new(bindings: [.. Actions.Select(selector: Default)]);
+    /// <summary>Gets the shipped buttons, from the copy inside the program (specification section 13.2).</summary>
+    internal static ControlBindings Defaults { get; } = ControlDefaults.Read(preferences: ShippedFile.Read(
+            path: ControlDefaults.Path));
 
     /// <summary>Gets the actions without any button, in their order.</summary>
     internal ImmutableArray<ControlAction> Unset => [.. Actions.Where(predicate: action => !Of(action: action).Set)];
@@ -74,13 +75,15 @@ internal sealed record ControlBindings
     /// earlier in the order keeps a button that a later one names too. An action without a stored binding gets its
     /// defaults that are still free.
     /// </summary>
-    internal static ControlBindings Repair(IReadOnlyDictionary<ControlAction, ControlBinding> stored)
+    internal static ControlBindings Repair(IReadOnlyDictionary<ControlAction, ControlBinding> stored,
+            ControlBindings? defaults = null)
     {
+        ControlBindings shipped = defaults ?? Defaults;
         var repaired = new ControlBindings(bindings: [.. Actions.Select(selector: _ => new ControlBinding())]);
         foreach (ControlAction action in Actions.OrderByDescending(keySelector: stored.ContainsKey))
         {
             ControlBinding wanted = stored.TryGetValue(key: action, value: out ControlBinding? found) ? found
-                    : Default(action: action);
+                    : shipped.Of(action: action);
             foreach (ControlField field in Enum.GetValues<ControlField>())
             {
                 if (wanted.At(field: field) is { } code && repaired.Free(action: action, code: code))
@@ -92,6 +95,12 @@ internal sealed record ControlBindings
         }
 
         return repaired;
+    }
+
+    /// <summary>Makes bindings from one entry for each action. The caller has checked them.</summary>
+    internal static ControlBindings Create(IReadOnlyDictionary<ControlAction, ControlBinding> entries)
+    {
+        return new ControlBindings(bindings: [.. Actions.Select(selector: action => entries[key: action])]);
     }
 
     internal ControlBinding Of(ControlAction action)
@@ -159,31 +168,6 @@ internal sealed record ControlBindings
     private ControlBindings(ImmutableArray<ControlBinding> bindings)
     {
         _bindings = bindings;
-    }
-
-    private static ControlBinding Default(ControlAction action)
-    {
-        return action switch
-        {
-            ControlAction.MoveLeft => new ControlBinding(primary: 'A', secondary: ControlButton.LeftArrow),
-            ControlAction.MoveRight => new ControlBinding(primary: 'D', secondary: ControlButton.RightArrow),
-            ControlAction.Sprint or ControlAction.Split => new ControlBinding(primary: ControlButton.Shift),
-            ControlAction.Jump => new ControlBinding(primary: ' '),
-            ControlAction.RightHand => new ControlBinding(primary: ControlButton.LeftMouse),
-            ControlAction.LeftHand => new ControlBinding(primary: ControlButton.RightMouse),
-            ControlAction.HeavyBlow or ControlAction.QuickMove => new ControlBinding(primary: ControlButton.Ctrl),
-            ControlAction.Shove => new ControlBinding(primary: 'F'),
-            ControlAction.CancelShot => new ControlBinding(primary: 'Q'),
-            ControlAction.Interact => new ControlBinding(primary: 'E'),
-            ControlAction.Inventory => new ControlBinding(primary: 'I'),
-            ControlAction.Rotate => new ControlBinding(primary: 'R'),
-            ControlAction.Food1 => new ControlBinding(primary: '1'),
-            ControlAction.Food2 => new ControlBinding(primary: '2'),
-            ControlAction.Food3 => new ControlBinding(primary: '3'),
-            ControlAction.Food4 => new ControlBinding(primary: '4'),
-            ControlAction.Map => new ControlBinding(primary: 'M'),
-            _ => throw new ArgumentOutOfRangeException(paramName: nameof(action)),
-        };
     }
 
     private bool Free(ControlAction action, int code)

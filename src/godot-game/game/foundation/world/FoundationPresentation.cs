@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
 
 namespace KingdomZombies.Foundation.World;
@@ -71,28 +73,89 @@ internal static class FoundationPresentation
                 ? figure.At.x - drawn.Origin - participant.Actor.PositionSubunits : 0;
     }
 
-    internal static int LabelOffset(FoundationSnapshot snapshot, FoundationParticipantState participant)
+    /// <summary>
+    /// Gets whether a player has a label. Only a player that is ready and whose living survivor is drawn has one.
+    /// </summary>
+    internal static bool HasLabel(EquipmentProjectionFrame? drawn, FoundationParticipantState participant)
     {
-        var placed = new List<(long Position, int Level)>();
-        foreach (FoundationParticipantState current in snapshot.Participants.Where(predicate: p => p.Ready)
-                .OrderBy(keySelector: p => p.Slot))
+        return participant.Ready && drawn is not null && drawn.Actors.Any(predicate: subject =>
+                !subject.DiedAt.HasValue
+                        && StringComparer.Ordinal.Equals(x: subject.Binding, y: participant.BindingId));
+    }
+
+    /// <summary>
+    /// Gets the text of a label. A name that is too long for the line ends with an ellipsis, and the number of the
+    /// player stays whole. When the words of the catalog alone are too long, the label has more lines, and the name
+    /// may fill one of them.
+    /// </summary>
+    internal static string LabelText(FoundationCampCopy copy, FoundationParticipantState participant, bool own,
+            Func<string, float> measure)
+    {
+        var slot = CampCopyArgument.Integer(name: "slot", value: participant.Slot);
+        if (own) { return copy.Format(id: "campaign.map.you", arguments: [slot]); }
+        string name = FoundationDisplay.Label(value: FoundationDisplay.Line(value: participant.Label));
+        bool lines = measure(arg: Filled(part: Ellipsis)) > LabelTextWidth;
+        if (Fits(part: name)) { return Filled(part: name); }
+        int[] starts = StringInfo.ParseCombiningCharacters(str: name);
+        (int kept, int over) = (0, starts.Length);
+        while (over - kept > 1)
         {
-            int level = 0;
-            while (placed.Any(predicate: previous => previous.Level == level
-                    && Math.Abs(value: previous.Position - current.Actor.PositionSubunits) < 6000))
-            {
-                level++;
-            }
-
-            if (StringComparer.Ordinal.Equals(x: current.Actor.ActorId, y: participant.Actor.ActorId))
-            {
-                return level * 28;
-            }
-
-            placed.Add(item: (current.Actor.PositionSubunits, level));
+            int middle = (kept + over) / 2;
+            (kept, over) = Fits(part: Cut(letters: middle)) ? (middle, over) : (kept, middle);
         }
 
-        throw new ArgumentException(message: "Marker actor is not a ready participant.",
-                paramName: nameof(participant));
+        return Filled(part: Cut(letters: kept));
+
+        string Cut(int letters)
+        {
+            return name[..starts[letters]].TrimEnd() + Ellipsis;
+        }
+
+        string Filled(string part)
+        {
+            return copy.Format(id: "campaign.map.player", arguments:
+                    [slot, CampCopyArgument.Label(name: "name", value: part)]);
+        }
+
+        bool Fits(string part)
+        {
+            return measure(arg: lines ? part : Filled(part: part)) <= LabelTextWidth;
+        }
     }
+
+    /// <summary>Gets the width of a label from the width of its text in one line.</summary>
+    internal static float LabelWidth(float text)
+    {
+        return Math.Clamp(value: MathF.Ceiling(x: text) + (2 * LabelPadding), min: 96,
+                max: LabelTextWidth + (2 * LabelPadding));
+    }
+
+    /// <summary>
+    /// Gets how far the label of a player is lifted, so that it covers no label of a lower number. The boxes are the
+    /// drawn ones, after the edge of the screen pushed them inward. Two labels above each other share the padding of
+    /// 4 px.
+    /// </summary>
+    internal static float LabelOffset(IReadOnlyList<(int slot, float left, float width, float height)> boxes, int slot)
+    {
+        var placed = new List<(float left, float right, float bottom, float top)>();
+        foreach ((int number, float left, float width, float height) in boxes.OrderBy(keySelector: box => box.slot))
+        {
+            float lift = 0;
+            while (placed.FirstOrDefault(predicate: other => left < other.right && other.left < left + width
+                    && lift < other.top && other.bottom < lift + height - SharedPadding) is { top: > 0 } below)
+            {
+                lift = below.top;
+            }
+
+            if (number == slot) { return lift; }
+            placed.Add(item: (left, left + width, lift, lift + height - SharedPadding));
+        }
+
+        throw new ArgumentException(message: "The player has no label.", paramName: nameof(slot));
+    }
+
+    private const string Ellipsis = "…";
+    private const float LabelTextWidth = 224;
+    private const float LabelPadding = 8;
+    private const float SharedPadding = 4;
 }

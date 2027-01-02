@@ -9,10 +9,11 @@ namespace KingdomZombies.Verification.Tests;
 /// CA1502 reports a method of cyclomatic complexity 26 at the method identifier and stays silent at 25, the
 /// documented default limit, with no metrics config file.
 /// </summary>
+[Trait("Group", "rules")]
 public sealed class ComplexityRuleBuildTests
 {
     /// <summary>A method of complexity 26 reports CA1502 at its identifier; one of complexity 25 builds.</summary>
-    [Fact]
+    [Fact, Trait("Case", "rules.build-complexity")]
     public void Build_RuntimeComplexMethod_ReportsCA1502AboveTheDefault()
     {
         var fixture = new BuildFixture();
@@ -27,6 +28,8 @@ public sealed class ComplexityRuleBuildTests
         fixture.Write(source: Probe(branches: 24));
         (int Exit, string Output) fixedBuild = fixture.Build();
         fixedBuild.Exit.ShouldBe(expected: 0, customMessage: fixedBuild.Output);
+        ProofProtocol.Record(id: "rules.build-complexity", diagnostic: "CA1502",
+                location: "method identifier in a strict core build");
     }
 
     private static string Probe(int branches)

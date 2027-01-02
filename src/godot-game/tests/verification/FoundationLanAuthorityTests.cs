@@ -1,7 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using KingdomZombies.Core.Camp.Sites;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -32,6 +36,150 @@ public sealed class FoundationLanAuthorityTests
         CheckDeliveryModes();
         CheckProtocol();
         ProofProtocol.Record(id: "core.authority", diagnostic: "OWNED_INTENT_BEFORE_HOST_STEP");
+    }
+
+    /// <summary>
+    /// A guest that plays asks the host to save, load, change settings or close, as a message and as an action, and
+    /// sends what only a host may send, each twice. Every one is counted and nothing else happens: no answer goes out
+    /// and the run stays as it was to the last byte, except for the number that every frame of the host raises. The
+    /// next command of this guest for the camp works as before.
+    /// </summary>
+    [Fact]
+    public void Phase09_E035_RepeatedSaveRequest_IsRejectedEachTime()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: CampCoherenceTests.Packaged);
+        FoundationCoordinator guest = room.Join(sender: 2);
+        FoundationSession host = SurvivorsPublicationTests.Session(coordinator: room.Host);
+        string survivor = guest.LocalRunControl.ShouldNotBeNull().survivorId;
+        CampRepairTests.Completed(session: host, id: RunCampSites.MainId, tier: 3);
+        CampReservesTests.Place(session: host, survivorId: survivor, x: CampOrderTests.Relative(session: host, x: 0));
+        int price = host.Definitions.Camp.Jobs.Recruitment.Price;
+        CampRepairTests.Purse(session: host, amount: price, owner: survivor);
+        room.Host.PendingPublication = true;
+        room.Exchange(sender: 2, guest: guest);
+        room.Exchange(sender: 2, guest: guest);
+        (string run, long revision) before = Moment(session: host);
+        room.Host.Update(elapsedMilliseconds: 0);
+        Moment(session: host).ShouldBe(expected: (before.run, before.revision + 1), customMessage: "an idle frame");
+        (string name, byte[] data)[] requests = [.. Crafted(room: room, guest: guest)];
+        requests.Length.ShouldBe(expected: 16);
+        foreach ((string name, byte[] data) in requests.SelectMany(selector: row => new[] { row, row }))
+        {
+            Answers(room: room, data: data).ShouldBe(expected: 0, customMessage: name);
+        }
+
+        Moment(session: host).ShouldBe(expected: (before.run, before.revision + 1 + (2 * requests.Length)));
+        room.Host.Ready.ShouldBeTrue();
+        (long sequence, _) = guest.SubmitRunAction(kind: "camp-recruit", request: JsonSerializer.SerializeToElement(
+                value: new { Price = price })).ShouldNotBeNull();
+        room.Exchange(sender: 2, guest: guest);
+        guest.RunActionFeedback.ShouldBe(expected: (sequence, "camp-recruit", "Accepted", false));
+    }
+
+    /// <summary>
+    /// A confirmation, a sign of life, a withdrawal and the confirmation of an end can come late from an honest guest.
+    /// They change nothing and are no refused message.
+    /// </summary>
+    [Fact]
+    public void LateMessages_OfAReadyGuest_AreNotCounted()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator guest = room.Join(sender: 2);
+        long rejected = room.Host.RejectedPackets;
+        foreach (string kind in new[] { "ack", "ping", "cancel", "end-ack" })
+        {
+            room.HostPort.Raw(sender: 2, payload: FoundationProtocol.Encode(envelope: Of(room: room, kind: kind)));
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        room.Host.RejectedPackets.ShouldBe(expected: rejected);
+        guest.Ready.ShouldBeTrue();
+        room.Host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
+    }
+
+    /// <summary>Gives the content of a save of this moment without its revision, and the revision.</summary>
+    private static (string run, long revision) Moment(FoundationSession session)
+    {
+        JsonNode body = JsonNode.Parse(utf8Json: SavedRunTests.Body(session: session)).ShouldNotBeNull();
+        JsonObject run = body["run"].ShouldNotBeNull().AsObject();
+        long revision = run["Revision"].ShouldNotBeNull().GetValue<long>();
+        run.Remove(propertyName: "Revision").ShouldBeTrue();
+        return (body.ToJsonString(), revision);
+    }
+
+    /// <summary>Gives a message of the guest with its own true identity.</summary>
+    private static FoundationEnvelope Of(SurvivorsPublicationTests.Room room, string kind, string reason = "",
+            FoundationRunFrame? game = null, bool roster = false)
+    {
+        FoundationEnvelope baseline = room.Host.Link.Peers[key: 2].Baseline;
+        FoundationSnapshot? snapshot = roster ? room.Host.Snapshot : null;
+        return new FoundationEnvelope(kind: kind, sessionId: baseline.SessionId, playerId: baseline.PlayerId,
+                actorId: baseline.ActorId, bindingId: baseline.BindingId, attemptId: baseline.AttemptId,
+                revision: snapshot?.Revision ?? 0, sequence: game is null ? 0 : 1000, snapshot: snapshot,
+                reason: reason, game: game, sessionName: kind is "baseline" ? baseline.SessionName : "",
+                entry: kind is "baseline" ? baseline.Entry : "");
+    }
+
+    private static IEnumerable<(string name, byte[] data)> Crafted(SurvivorsPublicationTests.Room room,
+            FoundationCoordinator guest)
+    {
+        (string survivor, long generation, _) = guest.LocalRunControl.ShouldNotBeNull();
+        var frame = new FoundationRunFrame { Survivor = survivor, Epoch = generation };
+        foreach (string kind in new[] { "save", "load", "settings", "close" })
+        {
+            yield return (kind, FoundationProtocol.Encode(envelope: Of(room: room, kind: kind)));
+            yield return ("action " + kind, FoundationProtocol.Encode(envelope: Of(room: room, kind: "action",
+                    game: frame with { Action = kind })));
+        }
+
+        yield return ("end", FoundationProtocol.Encode(envelope: Of(room: room, kind: "end")));
+        yield return ("reject", FoundationProtocol.Encode(envelope: Of(room: room, kind: "reject",
+                reason: "full")));
+        yield return ("state", FoundationProtocol.Encode(envelope: Of(room: room, kind: "state", roster: true)));
+        yield return ("baseline", FoundationProtocol.Encode(envelope: Of(room: room, kind: "baseline",
+                roster: true)));
+        yield return ("action-result", FoundationProtocol.Encode(envelope: Of(room: room, kind: "action-result",
+                game: frame with { Action = "move", Status = "Applied" })));
+        yield return ("view-revoke", FoundationProtocol.Encode(envelope: Of(room: room, kind: "view-revoke",
+                game: new FoundationRunFrame { Scope = "camp", View = 1_000_001 })));
+        yield return ("view-part", Renamed(room: room, kind: "view-part"));
+        yield return ("world-part", Renamed(room: room, kind: "world-part"));
+    }
+
+    /// <summary>Gives a true message of the host under the name of the guest.</summary>
+    private static byte[] Renamed(SurvivorsPublicationTests.Room room, string kind)
+    {
+        FoundationEnvelope baseline = room.Host.Link.Peers[key: 2].Baseline;
+        byte[] sent = kind is "world-part" ? World(room: room) : room.History.Last(predicate: packet =>
+                StringComparer.Ordinal.Equals(x: FoundationProtocol.Decode(bytes: packet.Payload).Kind, y: kind))
+                .Payload;
+        JsonObject message = JsonNode.Parse(utf8Json: sent).ShouldNotBeNull().AsObject();
+        message["PlayerId"] = baseline.PlayerId;
+        message["ActorId"] = baseline.ActorId;
+        message["BindingId"] = baseline.BindingId;
+        message["AttemptId"] = baseline.AttemptId;
+        byte[] bytes = Encoding.UTF8.GetBytes(s: message.ToJsonString());
+        FoundationProtocol.Decode(bytes: bytes).Kind.ShouldBe(expected: kind);
+        return bytes;
+    }
+
+    private static byte[] World(SurvivorsPublicationTests.Room room)
+    {
+        (FoundationSnapshot roster, JsonElement world) = SurvivorsPublicationTests.Session(coordinator: room.Host)
+                .ReadRunPublic().ShouldNotBeNull();
+        return FoundationPublicWorld.Encode(roster: roster, world: world)[0];
+    }
+
+    /// <summary>Gives how many messages the host sends after one of the guest, which it must count.</summary>
+    private static int Answers(SurvivorsPublicationTests.Room room, byte[] data)
+    {
+        long rejected = room.Host.RejectedPackets;
+        room.HostPort.WireSent.Clear();
+        room.HostPort.Raw(sender: 2, payload: data);
+        room.Host.Update(elapsedMilliseconds: 0);
+        (room.Host.RejectedPackets - rejected).ShouldBe(expected: 1, customMessage: Encoding.UTF8.GetString(
+                bytes: data.AsSpan(start: 0, length: Math.Min(val1: data.Length, val2: 200))));
+        return room.HostPort.WireSent.Count;
     }
 
     private static void CheckSequencesAndReadiness()
@@ -119,10 +267,10 @@ public sealed class FoundationLanAuthorityTests
         long revision = guest.Snapshot?.Revision ?? throw new InvalidOperationException(message: "READY_SNAPSHOT");
         host.Update(elapsedMilliseconds: 15);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBe(expected: revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: revision);
         host.Update(elapsedMilliseconds: 1);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBeGreaterThan(expected: revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBeGreaterThan(expected: revision);
         foreach (bool local in new[] { true, false })
         {
             foreach (int direction in new[] { 1, -1, 0 })
@@ -163,8 +311,12 @@ public sealed class FoundationLanAuthorityTests
         guest.Update(elapsedMilliseconds: 0);
         hostPort.Enqueue(sender: 2, envelope: guestPort.Sent.Single().Envelope);
         host.Update(elapsedMilliseconds: 0);
-        guestPort.Enqueue(sender: 1, envelope: hostPort.Sent.Single().Envelope);
+        hostPort.Sent.Select(selector: row => row.Envelope.Kind).ShouldBe(expected: ["baseline",
+            .. Enumerable.Repeat(element: "document-part", count: 16)]);
+        guestPort.Enqueue(sender: 1, envelope: hostPort.Sent[index: 0].Envelope);
+        DocumentPartsTests.HandOn(host: hostPort, guest: guestPort);
         guest.Update(elapsedMilliseconds: 0);
+        guestPort.Sent.Skip(count: 1).Select(selector: row => row.Envelope.Kind).ShouldBe(expected: ["ack"]);
         hostPort.Enqueue(sender: 2, envelope: guestPort.Sent.Last().Envelope);
         host.Update(elapsedMilliseconds: 0);
         FoundationEnvelope ready = hostPort.Sent.Last().Envelope;
@@ -186,10 +338,10 @@ public sealed class FoundationLanAuthorityTests
         FoundationEnvelope latest = hostPort.Sent.Last().Envelope;
         guestPort.Enqueue(sender: 1, envelope: latest);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBe(expected: latest.Revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: latest.Revision);
         guestPort.Enqueue(sender: 1, envelope: dropped);
         guest.Update(elapsedMilliseconds: 0);
-        guest.Snapshot?.Revision.ShouldBe(expected: latest.Revision);
+        guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: latest.Revision);
         guest.Submit(direction: 1).ShouldBeTrue();
         guest.RequestClose();
         host.RequestClose();

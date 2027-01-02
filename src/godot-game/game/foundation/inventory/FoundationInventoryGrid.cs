@@ -14,12 +14,13 @@ namespace KingdomZombies.Foundation.Inventory;
 /// </summary>
 internal sealed class FoundationInventoryGrid
 {
-    internal FoundationInventoryGrid(MainThreadGateway gateway, FoundationInventoryArt art)
+    internal FoundationInventoryGrid(MainThreadGateway gateway, FoundationInventoryArt art, InventoryTexts texts)
     {
         _gateway = gateway;
         _art = art;
+        _texts = texts;
         _tiles = new InventoryPaneTiles(gateway: gateway, theme: art.Theme);
-        _details = new InventoryPaneDetails(gateway: gateway, theme: art.Theme);
+        _details = new InventoryPaneDetails(gateway: gateway, theme: art.Theme, texts: texts);
     }
 
     internal bool FocusDetailsVisible => _focusedDetails is not null;
@@ -50,7 +51,7 @@ internal sealed class FoundationInventoryGrid
             board.AddChild(node: button);
             Decorate(button: button, item: item, icon: InventoryPaneTiles.CellIcon(size: button.Size),
                     turned: item.Location.Rotated);
-            _tiles.PaintCell(button: button, item: item);
+            _tiles.PaintCell(button: button, item: item, name: _texts.Short(definition: item.Definition));
             button.GuiInput += value => itemInput(arg1: button, arg2: item, arg3: value);
         }
 
@@ -70,26 +71,27 @@ internal sealed class FoundationInventoryGrid
     {
         _gateway.RequireThread();
         Rect2 icon = InventoryPaneTiles.SlotIcon(size: button.Size);
-        if (item is null)
+        if (item is null || button is not InventoryPaneItemButton filled)
         {
             AddIcon(button: button, texture: null, region: icon);
         }
         else
         {
             bool turned = item.Location.Slot is "left-hand" or "right-hand"
-                    && _art.Icon(item: item) is { } picture && picture.GetHeight() > picture.GetWidth();
-            Decorate(button: button, item: item, icon: icon, turned: turned);
+                    && _art.Picture(definition: item.Definition) is { } picture
+                    && picture.GetHeight() > picture.GetWidth();
+            Decorate(button: filled, item: item, icon: icon, turned: turned);
         }
 
         _tiles.PaintSlot(button: button, item: item);
     }
 
     /// <summary>Fills a row that shows one item on the ground.</summary>
-    internal void FillRow(Button button, InventoryModelItem item)
+    internal void FillRow(InventoryPaneItemButton button, InventoryModelItem item)
     {
         _gateway.RequireThread();
         Decorate(button: button, item: item, icon: InventoryPaneTiles.RowIcon(size: button.Size), turned: false);
-        _tiles.PaintRow(button: button, item: item);
+        _tiles.PaintRow(button: button, item: item, broken: _texts.Text(id: "inventory.slot.broken"));
     }
 
     /// <summary>Fills a quick slot anew, with the food that is assigned to it or with its number alone.</summary>
@@ -104,21 +106,12 @@ internal sealed class FoundationInventoryGrid
 
         if (food is not null)
         {
-            AddIcon(button: button, texture: _art.Icon(definition: food.Definition, icon: food.Icon),
+            AddIcon(button: button, texture: _art.Icon(definition: food.Definition),
                     region: InventoryPaneTiles.QuickIcon(size: button.Size));
         }
 
         _tiles.PaintQuick(button: button, number: number, definition: food?.Definition,
                 quantity: food?.Quantity ?? 0);
-    }
-
-    /// <summary>
-    /// Gets the details of an item as text, the full name first and then one fact per line. The tooltip and the focus
-    /// details show these lines as rows.
-    /// </summary>
-    internal string Details(InventoryModelItem item)
-    {
-        return _art.Details(item: item);
     }
 
     /// <summary>
@@ -167,25 +160,27 @@ internal sealed class FoundationInventoryGrid
 
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryArt _art;
+    private readonly InventoryTexts _texts;
     private readonly InventoryPaneTiles _tiles;
     private readonly InventoryPaneDetails _details;
     private Panel? _focusedDetails;
     private Button? _focusedItem;
 
-    private void Decorate(Button button, InventoryModelItem item, Rect2 icon, bool turned)
+    /// <summary>
+    /// Gives a button its item: the picture, and the details as rows for the pointer and the focus and as text.
+    /// </summary>
+    private void Decorate(InventoryPaneItemButton button, InventoryModelItem item, Rect2 icon, bool turned)
     {
         _gateway.RequireThread();
-        button.TooltipText = Details(item: item);
-        if (button is InventoryPaneItemButton tile)
-        {
-            tile.Details = _details;
-        }
-
+        button.Details = _details;
+        button.Item = _texts.Name(definition: item.Definition);
+        button.Facts = _art.Facts.Of(item: item);
+        button.TooltipText = _texts.Details(name: button.Item, facts: button.Facts);
         button.FocusEntered += () => ShowFocusDetails(button: button);
         button.FocusExited += () => ClearFocusDetails(button: button);
         button.MouseEntered += () => ClearFocusDetails(button: button);
         button.TreeExiting += () => DropFocusDetails(button: button);
-        AddIcon(button: button, texture: _art.Icon(item: item), region: icon, turned: turned,
+        AddIcon(button: button, texture: _art.Picture(definition: item.Definition), region: icon, turned: turned,
                 broken: item.MaximumCondition > 0 && item.Condition <= 0);
     }
 
@@ -238,7 +233,7 @@ internal sealed class FoundationInventoryGrid
     /// Shows the details of a focused item beside it. The mouse shows the same details as a tooltip. Details that
     /// were let go in this frame and still wait for their end leave the layer first, so the new ones get the name.
     /// </summary>
-    private void ShowFocusDetails(Button button)
+    private void ShowFocusDetails(InventoryPaneItemButton button)
     {
         _gateway.RequireThread();
         HideFocusDetails();
@@ -249,8 +244,7 @@ internal sealed class FoundationInventoryGrid
         }
 
         StyleBox box = _art.Theme.GetStylebox(name: "panel", themeType: "TooltipPanel");
-        Control content = _details.Build(text: button.TooltipText,
-                slot: (button as InventoryPaneItemButton)?.Slot ?? "");
+        Control content = _details.Build(button: button);
         var panel = new Panel
         {
             Name = DetailsName,

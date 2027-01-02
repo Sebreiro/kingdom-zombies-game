@@ -145,10 +145,10 @@ Source: Spec §3; A-01–A-03, A-15–A-17, A-30, A-33, A-45.
 - [x] **WORLD-01**: Players can traverse one handcrafted map with six portals and the specified baseline sites, clearing groups, plants, and wildlife zones.
 - [x] **WORLD-02**: Active portals block survivors even when jumping, permit zombies through, and become permanently passable after destruction.
 - [x] **WORLD-03**: Players experience configured day/night cycles, opening scheduled-wave grace, and three-day escalation boundaries.
-- [ ] **WORLD-04**: Dawn applies each daily event once, including across saving/loading and late joining.
+- [x] **WORLD-04**: Dawn applies each daily event once, including across saving/loading and late joining.
 - [x] **WORLD-05**: Completed living outer walls define camp borders, with inner-wall/refuge fallback and danger-aware safe-work conditions.
-- [ ] **WORLD-06**: Players have independent cameras and a shared explored minimap that preserves known terrain, portals, defenses, and teammate identity without revealing unknown threats.
-- [ ] **WORLD-07**: Active gameplay continues during solo/multiplayer inventories, menus, saving, and the victory overlay.
+- [x] **WORLD-06**: Players have independent cameras and a shared explored minimap that preserves known terrain, portals, defenses, and teammate identity without revealing unknown threats.
+- [x] **WORLD-07**: Active gameplay continues during solo/multiplayer inventories, menus, saving, and the victory overlay.
 
 ### Physical economy and food
 
@@ -211,46 +211,46 @@ Source: Spec §7.4; A-16, A-37.
 
 Source: Spec §10; A-28, A-38–A-40, A-45.
 
-- [ ] **SESSION-01**: Windows and Linux players can discover LAN sessions or join a manual address with clear metadata, capacity, and compatibility feedback.
-- [ ] **SESSION-02**: A host can start alone and accept late joiners without creating new survivors or supplies.
-- [ ] **SESSION-03**: Late joiners receive coherent current world state before gaining control while existing participants continue playing.
-- [ ] **SESSION-04**: Players have equal camp permissions; only the host controls session-wide save, load, closing, and effective balance.
-- [ ] **SESSION-05**: A departing guest's survivor returns to NPC control with belongings and remembered role; reconnection restores it only if alive and available.
-- [ ] **SESSION-06**: Host departure or loss ends the session for all players with clear messaging and the specified last-successful-save recovery behavior.
+- [x] **SESSION-01**: Windows and Linux players can discover LAN sessions or join a manual address with clear metadata, capacity, and compatibility feedback.
+- [x] **SESSION-02**: A host can start alone and accept late joiners without creating new survivors or supplies.
+- [x] **SESSION-03**: Late joiners receive coherent current world state before gaining control while existing participants continue playing.
+- [x] **SESSION-04**: Players have equal camp permissions; only the host controls session-wide save, load, closing, and effective balance.
+- [x] **SESSION-05**: A departing guest's survivor returns to NPC control with belongings and remembered role; reconnection restores it only if alive and available.
+- [x] **SESSION-06**: Host departure or loss ends the session for all players with clear messaging and the specified last-successful-save recovery behavior.
 
 ### Saving and configuration compatibility
 
 Source: Spec §§5.6, 11; A-30, A-40–A-44.
 
-- [ ] **SAVE-01**: The host can save manually, at dawn, and on normal exit while active gameplay continues.
-- [ ] **SAVE-02**: Players can select and resume multiple named runs with the specified manual/autosave retention.
-- [ ] **SAVE-03**: A save captures coherent character, inventory, corpse, work, world, wave, random, outcome, exploration, and player-association state without healing, rerolls, or repeated events.
-- [ ] **SAVE-04**: Failed, interrupted, corrupt, or unknown-content save operations give actionable errors and preserve the last valid/original data.
-- [ ] **SAVE-05**: The host can retry, return to play, or explicitly leave without saving when an exit save fails.
-- [ ] **SAVE-06**: Current host configuration applies only on new-run start/load while preserving old payments, work/event commitments, fractional time, possessions, and existing populations.
-- [ ] **SAVE-07**: Players can inspect and extract belongings from saved legacy layouts without forced stash movement, deletion, or whole-save rejection solely for layout changes.
-- [ ] **SAVE-08**: Legacy transfers use current destination rules, preserve unresolved saved layouts, and reject illegal actions without losing the source item.
+- [x] **SAVE-01**: The host can save manually, at dawn, and on normal exit while active gameplay continues.
+- [x] **SAVE-02**: Players can select and resume multiple named runs with the specified manual/autosave retention.
+- [x] **SAVE-03**: A save captures coherent character, inventory, corpse, work, world, wave, random, outcome, exploration, and player-association state without healing, rerolls, or repeated events.
+- [x] **SAVE-04**: Failed, interrupted, corrupt, or unknown-content save operations give actionable errors and preserve the last valid/original data.
+- [x] **SAVE-05**: The host can retry, return to play, or explicitly leave without saving when an exit save fails.
+- [x] **SAVE-06**: A run keeps the configuration it was started with. Every save stores it, a loaded run uses it, and changed files count for new runs only. Payments, work/event commitments, fractional time, possessions, and existing populations are preserved.
+- [x] **SAVE-07**: Players can inspect and extract belongings from legacy layouts from saves of an older format without forced stash movement, deletion, or whole-save rejection solely for layout changes.
+- [x] **SAVE-08**: Legacy transfers use current destination rules, preserve unresolved layouts from saves of an older format, and reject illegal actions without losing the source item.
 
 ### Designer configuration
 
 Source: Spec §12; asset domains DT-01–DT-18; A-42–A-44.
 
-- [ ] **DATA-01**: Designers can edit all specified balance/content domains in separate files with a complete shipped baseline and stable identifiers.
-- [ ] **DATA-02**: Designers can find each field's purpose, unit, default, allowed values, and relationships in maintained documentation.
-- [ ] **DATA-03**: Invalid configuration is rejected before start/load with file, field, value, and reason, including missing content and presentation references.
-- [ ] **DATA-04**: Each player's display, audio, and binding preferences remain independent of shared host gameplay settings. *(Amended 2026-12-30, quick task 261230-0l7, [specification 17.15](../specs/0.1/initial-spec.md#1715-living-fights-force-wind-ups-heavy-blows-and-a-shove-2026-12-30-quick-261230-0l7): the same holds for the switches for blood and for the hit pause with the camera kick.)*
+- [x] **DATA-01**: Designers can edit all specified balance/content domains in separate files with a complete shipped baseline and stable identifiers.
+- [x] **DATA-02**: Designers can find each field's purpose, unit, default, allowed values, and relationships in maintained documentation.
+- [x] **DATA-03**: Invalid configuration is rejected before start/load with file, field, value, and reason, including missing content and presentation references.
+- [x] **DATA-04**: Each player's audio and binding preferences belong to the player's profile and remain independent of shared host gameplay settings and of saves. *(Amended 2026-12-30, quick task 261230-0l7, [specification 17.15](../specs/0.1/initial-spec.md#1715-living-fights-force-wind-ups-heavy-blows-and-a-shove-2026-12-30-quick-261230-0l7): the same holds for the switches for blood and for the hit pause with the camera kick.)*
 
 ### Interface, audio, and translation readiness
 
 Source: Spec §13; A-24, A-45, A-46.
 
-- [ ] **UX-01**: Players can complete every specified menu, HUD, people, sale, inventory, stash, loot, building, rally, map, spectator, save, and outcome interaction with readable state/error feedback.
-- [ ] **UX-02**: Panels consume their input, close in the specified order, handle overlapping targets, and prevent background attacks or purchases.
-- [ ] **UX-03**: Spectators can follow teammates and inspect permitted shared status without mutating the camp or revealing unexplored territory.
-- [ ] **UX-04**: Players can remap all essential actions, restore defaults, and retain their bindings between sessions.
-- [ ] **UX-05**: Players can use the required window/resolution/UI-scale settings with readable layouts at 1280x720 and 1920x1080.
-- [ ] **UX-06**: Players hear the required integrated effects/ambience and receive visible critical warnings even when audio is muted.
-- [ ] **UX-07**: All required text ships in an English catalog with layouts tested using longer replacement strings and without gameplay text embedded solely in artwork.
+- [x] **UX-01**: Players can complete every specified menu, HUD, people, sale, inventory, stash, loot, building, rally, map, spectator, save, and outcome interaction with readable state/error feedback.
+- [x] **UX-02**: Panels consume their input, close in the specified order, handle overlapping targets, and prevent background attacks or purchases.
+- [x] **UX-03**: Spectators can follow teammates and inspect permitted shared status without mutating the camp or revealing unexplored territory.
+- [x] **UX-04**: Players can remap all essential actions, restore defaults, and retain their bindings between sessions.
+- [x] **UX-05**: Players have readable layouts at 1280x720 and 1920x1080, without a setting for window mode, resolution, or interface scale.
+- [x] **UX-06**: Players hear the required integrated effects/ambience and receive visible critical warnings even when audio is muted.
+- [x] **UX-07**: All required text ships in an English catalog with layouts tested using longer replacement strings and without gameplay text embedded solely in artwork.
 
 ### Release validation
 
@@ -452,10 +452,10 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | WORLD-01 | Phase 8 | Complete |
 | WORLD-02 | Phase 8 | Complete |
 | WORLD-03 | Phase 8 | Complete |
-| WORLD-04 | Phase 9 | Pending |
+| WORLD-04 | Phase 9 | Complete |
 | WORLD-05 | Phase 7 | Complete |
-| WORLD-06 | Phase 9 | Pending |
-| WORLD-07 | Phase 9 | Pending |
+| WORLD-06 | Phase 9 | Complete |
+| WORLD-07 | Phase 9 | Complete |
 | ECON-01 | Phase 7 | Complete |
 | ECON-02 | Phase 7 | Complete |
 | ECON-03 | Phase 7 | Complete |
@@ -488,31 +488,31 @@ All 134 version 0.1 requirements have exactly one primary owning phase in [ROADM
 | ARMY-01 | Phase 8 | Complete |
 | ARMY-02 | Phase 8 | Complete |
 | ARMY-03 | Phase 8 | Complete |
-| SESSION-01 | Phase 9 | Pending |
-| SESSION-02 | Phase 9 | Pending |
-| SESSION-03 | Phase 9 | Pending |
-| SESSION-04 | Phase 9 | Pending |
-| SESSION-05 | Phase 9 | Pending |
-| SESSION-06 | Phase 9 | Pending |
-| SAVE-01 | Phase 9 | Pending |
-| SAVE-02 | Phase 9 | Pending |
-| SAVE-03 | Phase 9 | Pending |
-| SAVE-04 | Phase 9 | Pending |
-| SAVE-05 | Phase 9 | Pending |
-| SAVE-06 | Phase 9 | Pending |
-| SAVE-07 | Phase 9 | Pending |
-| SAVE-08 | Phase 9 | Pending |
-| DATA-01 | Phase 9 | Pending |
-| DATA-02 | Phase 9 | Pending |
-| DATA-03 | Phase 9 | Pending |
-| DATA-04 | Phase 9 | Pending |
-| UX-01 | Phase 9 | Pending |
-| UX-02 | Phase 9 | Pending |
-| UX-03 | Phase 9 | Pending |
-| UX-04 | Phase 9 | Pending |
-| UX-05 | Phase 9 | Pending |
-| UX-06 | Phase 9 | Pending |
-| UX-07 | Phase 9 | Pending |
+| SESSION-01 | Phase 9 | Complete |
+| SESSION-02 | Phase 9 | Complete |
+| SESSION-03 | Phase 9 | Complete |
+| SESSION-04 | Phase 9 | Complete |
+| SESSION-05 | Phase 9 | Complete |
+| SESSION-06 | Phase 9 | Complete |
+| SAVE-01 | Phase 9 | Complete |
+| SAVE-02 | Phase 9 | Complete |
+| SAVE-03 | Phase 9 | Complete |
+| SAVE-04 | Phase 9 | Complete |
+| SAVE-05 | Phase 9 | Complete |
+| SAVE-06 | Phase 9 | Complete |
+| SAVE-07 | Phase 9 | Complete |
+| SAVE-08 | Phase 9 | Complete |
+| DATA-01 | Phase 9 | Complete |
+| DATA-02 | Phase 9 | Complete |
+| DATA-03 | Phase 9 | Complete |
+| DATA-04 | Phase 9 | Complete |
+| UX-01 | Phase 9 | Complete |
+| UX-02 | Phase 9 | Complete |
+| UX-03 | Phase 9 | Complete |
+| UX-04 | Phase 9 | Complete |
+| UX-05 | Phase 9 | Complete |
+| UX-06 | Phase 9 | Complete |
+| UX-07 | Phase 9 | Complete |
 | REL-01 | Phase 10 | Pending |
 | REL-02 | Phase 10 | Pending |
 | REL-03 | Phase 10 | Pending |

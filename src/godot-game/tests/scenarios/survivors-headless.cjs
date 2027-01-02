@@ -8,8 +8,10 @@ const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
 const {environment} = require('../../tools/lan-checks/check.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
+const runStart = require('../../tools/lan-checks/run-start.cjs');
+const {targetRow} = require('../../tools/gameplay-checks/target-choice.cjs');
 
-const key = {escape: 4194305, enter: 4194309, menu: 4194370, left: 65, right: 68, interact: 69,
+const key = {escape: 4194305, enter: 4194309, menu: 4194370, left: 65, right: 68, down: 4194322, interact: 69,
   inventory: 73, jump: 32, food1: 49, shift: 4194325, ctrl: 4194326, shove: 70};
 const stash = {TargetKind: 'Stash', TargetId: 'foundation.stash'};
 const current = peer => lines(path.join(peer.directory, 'frames.ndjson')).at(-1);
@@ -65,6 +67,14 @@ async function startRun(state, peer, control) {
   await hold(state, peer, key.enter, false);
 }
 
+// Starts a run from the main menu through the start step that every driver shares. `before` changes the settings of the
+// run before Start there. That last press has the limit and the record of startRun.
+function startGame(state, peer, {hosted = false, before = null} = {}) {
+  return runStart.startRun({
+    activate: control => control === 'Setup/Start' ? startRun(state, peer, control) : activate(state, peer, control),
+    record: () => current(peer), wait: (check, name) => wait(state, check, name + ' ' + peer.role)}, {hosted, before});
+}
+
 function observe(state, peer, predicate, label) {
   return wait(state, () => {
     const frame = current(peer);
@@ -85,6 +95,62 @@ async function open(context, rendered = false) {
     peers: [], port: await network.allocatePort()};
   state.project = await network.prepareProject(state);
   return state;
+}
+
+// One key, and the first record of a frame that has worked it off. `look` waits for a record; a driver with open streams
+// gives its own.
+async function tapSeen(state, peer, code, look) {
+  const {inputEvents} = current(peer);
+  await tap(state, peer, code);
+  return look(state, peer, row => row.inputEvents >= inputEvents + 2 && row.lastInput?.key === code
+    && !row.lastInput.pressed, 'the game takes the key ' + code);
+}
+
+// Leads the focus of an open list to the wanted row. A row that comes or goes meanwhile changes the way, so the list is
+// read again before the choice. A focus that moved just after the targets changed, by itself or with an arrow, takes no
+// key for the rest of half a second, so this waits for it. Gives false when no list is open.
+async function aimRow(state, peer, row, kind, id, look) {
+  let seen = row;
+  for (let round = 0; round < 4; round++) {
+    const way = targetRow(seen.campaign?.Targets, kind, id);
+    if (way === null) return false;
+    if (way.down === 0 && seen.campaign.Targets.Steady) return true;
+    if (way.down === 0) {
+      seen = await look(state, peer, ({campaign: {Targets}}) => !Targets.Open || Targets.Steady, 'the focus stands');
+      continue;
+    }
+    for (let count = 0; count < way.down; count++) seen = await tapSeen(state, peer, key.down, look);
+  }
+  throw new Error('TARGET_MOVES ' + kind + ' ' + id);
+}
+
+// Uses one target with E, as a player does who knows what he wants. Returns the rows of the list, or none when the
+// target was the only one in reach. What the target opens or sends is for the caller to await. A key that does nothing is
+// never given again: the focus stood on the row, so the game had to take it, or the target went just before.
+async function useTarget(state, peer, kind, id, look = observe) {
+  const pressed = await tapSeen(state, peer, key.interact, look);
+  if (!await aimRow(state, peer, pressed, kind, id, look)) return [];
+  const {RefusedKeys: before} = current(peer).campaign.Targets;
+  const {Open: open, RefusedKeys: refused, Rows: rows, Focus: focus} = (await tapSeen(state, peer, key.enter, look))
+    .campaign.Targets;
+  assert(!open, 'TARGET_NOT_TAKEN ' + kind + ' ' + id + ': the game ' + (refused > before ? 'refused the key with the'
+    + ' focus on ' + rows[focus]?.Kind + ' ' + rows[focus]?.Id : 'ignored the key'));
+  return pressed.campaign.Targets.Rows;
+}
+
+// Does everything of `useTarget` but the last key, and returns this key. So two players can use one target together.
+async function aimTarget(state, peer, kind, id, look = observe) {
+  if (current(peer).campaign.Targets.Count < 2) return key.interact;
+  const pressed = await tapSeen(state, peer, key.interact, look);
+  assert(await aimRow(state, peer, pressed, kind, id, look), 'TARGET_LIST_CLOSED ' + kind + ' ' + id);
+  return key.enter;
+}
+
+// Closes a list that is still open. Without one, Escape would open the in-run menu.
+async function closeTargets(state, peer, look = observe) {
+  if (!current(peer).campaign.Targets.Open) return;
+  const closed = await tapSeen(state, peer, key.escape, look);
+  assert.deepEqual([closed.campaign.Targets.Open, closed.runMenu.Open], [false, false], 'Escape closes only the list');
 }
 
 // Each role owns one distinctly named profile (UI-SPEC player identity markers). The root sits outside the role
@@ -118,10 +184,11 @@ function seed(peer, mode) {
   if (mode) fs.writeFileSync(path.join(peer.directory, 'fixture.request'), mode, {flag: 'wx'});
 }
 
-async function enter(state, role, mode = null) {
+// `before` changes the settings of the run before it starts; without settings to change it fails.
+async function enter(state, role, mode = null, before = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
-  await startRun(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
+  await startGame(state, peer, {hosted: role === 'host', before});
   const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');
@@ -159,6 +226,21 @@ async function leaveWorkspace(peer, state, deadline) {
   await network.stop(peer, state, deadline);
 }
 
+/**
+ * The first native error of a process as text, or null. A case that makes the engine fail on purpose names each line
+ * in `peer.expectedErrors` before. Each name stands for exactly one line, and a named line that never came is wrong too.
+ */
+function nativeError(peer) {
+  const rows = peer.output.split(/\r?\n/);
+  for (const line of peer.expectedErrors ?? []) {
+    const at = rows.indexOf(line);
+    if (at < 0) return peer.role + ' never wrote ' + line;
+    rows.splice(at, 1);
+  }
+  const at = rows.findIndex(row => /(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(row));
+  return at < 0 ? null : peer.role + ' native error ' + rows.slice(at).join('\n').slice(0, 1600);
+}
+
 async function close(state, stop = leaveWorkspace) {
   const errors = [];
   for (const peer of [...state.peers].reverse()) {
@@ -168,8 +250,8 @@ async function close(state, stop = leaveWorkspace) {
   for (const peer of state.peers) {
     try {
       await network.cleanup(peer);
-      assert(!/(?:SCRIPT ERROR:|ERROR:|Unhandled exception|FATAL)/.test(peer.output),
-        peer.role + ' native error ' + peer.output.slice(0, 1600));
+      const error = nativeError(peer);
+      assert(!error, error);
     } catch (error) { errors.push(error.message); }
   }
   assert.deepEqual(errors, []);
@@ -215,9 +297,87 @@ function begin(state, id) {
   state.interleaved = [];
 }
 
-// The scenario group runs a case through this wrapper, which starts its receipt record.
-const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]) => [id,
-  (state, context) => { begin(state, id); return run(state, context); }]));
+// How much a peer has written into its record file.
+const framesFile = peer => path.join(peer.directory ?? '', 'frames.ndjson');
+const written = peer => peer.directory && fs.existsSync(framesFile(peer)) ? fs.statSync(framesFile(peer)).size : 0;
+
+// The first record of a peer in which it reads that its host does not answer, or null. It must lie between two places
+// in the file. The record at the first place may have begun before it, so it does not count. The files are large, so
+// this looks for the word and reads only the one record.
+const Silence = 'HostSilent';
+async function firstSilence(peer, from, to) {
+  if (to <= from) return null;
+  let carry = Buffer.alloc(0), begun = from === 0;
+  const span = {start: Math.max(0, from - 1), end: to - 1, highWaterMark: SearchBytes};
+  for await (const added of fs.createReadStream(framesFile(peer), span)) {
+    let bytes = Buffer.concat([carry, added]);
+    if (!begun) {
+      begun = bytes.includes(10);
+      bytes = bytes.subarray(begun ? bytes.indexOf(10) + 1 : bytes.length);
+    }
+    const end = bytes.lastIndexOf(10) + 1;
+    for (let found = bytes.indexOf('"' + Silence + '"'); found >= 0 && found < end;) {
+      const next = bytes.indexOf(10, found);
+      const row = JSON.parse(bytes.toString('utf8', bytes.lastIndexOf(10, found) + 1, next));
+      if ((row.persistence?.Notices ?? []).some(({Type}) => Type === Silence)) return row;
+      found = bytes.indexOf('"' + Silence + '"', next);
+    }
+    carry = bytes.subarray(end);
+  }
+  return null;
+}
+
+// A row that stops the host or its messages on purpose says so before, for each guest that will read of it.
+function silenceExpected(peer) {
+  (peer.silences ??= []).push({from: written(peer), to: Infinity});
+}
+
+// The host is there for this guest again. From here on a silence fails the row as before.
+function silenceOver(peer) {
+  const last = peer.silences?.at(-1);
+  assert(last?.to === Infinity, 'HOST_SILENT nobody expected a silence of ' + peer.role);
+  last.to = written(peer);
+}
+
+// Every guest of a group: the running ones, those that ended or were killed, and those without a window.
+const guestsOf = state => [...new Set([...state.peers ?? [], ...state.launches ?? [], ...state.quiet?.peers ?? [],
+  ...state.quiet?.launches ?? []])].filter(({role, directory}) => /^guest/.test(role ?? '') && directory);
+
+// A guest that reads that its host does not answer lets go of everything, and its player must press again. When nobody
+// stopped the host, this is a fault of the connection. The answer names every such guest, or is empty.
+function silences(state) {
+  const start = new Map(guestsOf(state).map(peer => [peer, written(peer)]));
+  for (const peer of start.keys()) delete peer.silences;
+  return async () => {
+    const found = [];
+    for (const peer of guestsOf(state)) {
+      let from = start.get(peer) ?? 0, row = null;
+      for (const expected of [...peer.silences ?? [], {from: written(peer), to: Infinity}]) {
+        row ??= await firstSilence(peer, from, expected.from);
+        from = expected.to;
+      }
+      if (row) found.push('HOST_SILENT ' + peer.role + ' frame ' + row.frame);
+    }
+    return found.join(', ');
+  };
+}
+
+// The scenario group runs a case through this wrapper, which starts its receipt record. A silence of the host fails the
+// case, also when the case itself saw nothing of it. When the case fails for another reason, its message names both.
+const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]) => [id, async (state, context) => {
+  begin(state, id);
+  const silent = silences(state);
+  let result;
+  try { result = await run(state, context); }
+  catch (error) {
+    const heard = await silent();
+    if (heard) error.message = heard + ': ' + error.message;
+    throw error;
+  }
+  const heard = await silent();
+  if (heard) throw new Error(heard);
+  return result;
+}]));
 
 async function reset(state) {
   state.interleaved = [];
@@ -522,6 +682,7 @@ async function inventory(state) {
   assert(bag?.StorageWidth > 0);
   const windows = own => inject(state, peer, {action: 'survivors-workspace', own, external: []});
   const clicks = await openByDoubleClick(state, peer, bag);
+  const byButton = await openByButton(state, peer, bag);
   await windows([bag.Id]);
   const carried = await observe(state, peer, row => item(row, 'own.1', 'IT-22'), 'carried bag contents');
   const pouch = item(carried, 'own.1', 'IT-22');
@@ -546,7 +707,7 @@ async function inventory(state) {
     'one real berry spent');
   const stale = await action(state, peer, 'assign', {Item: reference(berries), Slot: 2}, 'StaleItem');
   assert(!own(stale).Header.Quick.some(entry => entry.Slot === 2));
-  return evidence(state, 'survivors.headless.inventory', [peer], {first, shown, browsing, clicks, carried, nesting,
+  return evidence(state, 'survivors.headless.inventory', [peer], {first, shown, browsing, clicks, byButton, carried, nesting,
     assigned, consumed, cooldown, changed, stale});
 }
 
@@ -574,6 +735,32 @@ async function openByDoubleClick(state, peer, bag) {
   await tap(state, peer, key.inventory);
   const closed = await observe(state, peer, row => row.inventoryOpen && !isOpen(row), 'the backpack window closed');
   return {single, stray, double, closed};
+}
+
+// The button of the HUD opens the inventory over the world. The second press of a double click on it lies on whatever
+// stands there now, so it reaches no item. The next click does.
+async function openByButton(state, peer, bag) {
+  await tap(state, peer, key.inventory);
+  await observe(state, peer, row => !row.inventoryOpen, 'the inventory closed before the button');
+  const press = async (action, place, twice = false) => {
+    for (const pressed of [true, false]) {
+      await inject(state, peer, {action, ...place, pressed, double: twice && pressed});
+    }
+  };
+  const backpack = {x: 336, y: 264};
+  await press('click-control', {control: 'RunHud/Actions/OpenInventory'});
+  const opened = await observe(state, peer, row => row.inventoryOpen && item(row, 'own', 'IT-23')?.Id === bag.Id,
+    'the button opens the inventory');
+  const before = opened.survivors.ItemPress?.Sequence ?? 0;
+  await press('click-world', backpack, true);
+  const {frame} = current(peer);
+  const still = await observe(state, peer, row => row.frame > frame + 5, 'frames after the second press');
+  assert.deepEqual([still.inventoryOpen, still.survivors.ItemPress?.Sequence ?? 0], [true, before],
+    'the second press of a double click on the button reached the backpack');
+  await press('click-world', backpack);
+  const single = await observe(state, peer, row => row.survivors.ItemPress?.Sequence > before
+    && row.survivors.ItemPress.Item === bag.Id, 'the next click reaches the backpack');
+  return {opened, still, single};
 }
 
 // The workspace captures the jump key (D-08, D-37): every committed frame after a Space tap keeps it open and grounded.
@@ -805,7 +992,8 @@ async function lanPrivacy(state) {
     - (actor(back).X - back.survivors.World.OriginX)) <= 0.5, 'current roster position travels with its world');
   const atMain = await observe(state, watcher, row => row.campWindow?.AtMainBuilding === true,
     'camp scope reports the main building in reach');
-  await tap(state, watcher, key.interact);
+  const others = await peopleAndItems(state, watcher);
+  await useTarget(state, watcher, 'Camp', 'main');
   const camp = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
     && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && settledNearbyWorkspace(row),
   'E at the main building opens the camp window on Stash with the stash selected');
@@ -881,8 +1069,47 @@ async function lanPrivacy(state) {
   const remote = await action(state, guest, 'select', stash, 'AccessLost');
   assert(!external(remote), 'remote stash reveals no rows or token');
   return evidence(state, 'survivors.headless.lan-privacy', peers,
-    {agreement, apart, back, atMain, camp, people, selector, next, pile, returned, dense, selected, closedCamp, views,
+    {agreement, apart, back, atMain, others, camp, people, selector, next, pile, returned, dense, selected, closedCamp, views,
       receipts, corrected, revoked, remote});
+}
+
+// The row for people and items at the main building, where the stash is in reach too. It opens the list to choose from.
+// The stash has no line there and is never selected, not even for one frame. Escape closes the window.
+async function peopleAndItems(state, watcher) {
+  const from = current(watcher);
+  const rows = await useTarget(state, watcher, 'Nearby', 'nearby');
+  assert.deepEqual(rows.map(row => row.Kind).filter(kind => kind !== 'Site'), ['Camp', 'Nearby'],
+    'the main building is one row, and people and items are another one');
+  const open = await observe(state, watcher, row => row.inventoryOpen && settledNearbyWorkspace(row),
+    'the row for people and items opens the inventory');
+  assert.notEqual(open.campWindow?.Open, true, 'it does not open the camp');
+  const listed = nearby(open), offered = listed.filter(entry => entry.Kind !== 'Stash');
+  assert.equal(offered.length, listed.length - 1, 'the host sends the stash too');
+  assert.deepEqual([...new Set(offered.map(entry => entry.Kind))].sort(), ['Npc', 'Pile'], 'people and piles');
+  const line = ({Kind, Id}) => 'InventoryWorkspace/InventoryPanels/NearbyChoices/Rows/NearbyChoice_' + (Kind === 'Stash'
+    ? Kind : Kind + '_' + Buffer.from(Id).toString('hex').toUpperCase());
+  for (const kind of ['Npc', 'Pile']) {
+    await inject(state, watcher, {action: 'focus', control: line(offered.find(entry => entry.Kind === kind))});
+  }
+  // The game answers a request for a node only when the node is there. It looks at the request in each frame until the
+  // next one takes its place, so it gets some frames for it, however slow it is.
+  const asked = current(watcher).frame;
+  await assert.rejects(network.input(watcher, state, Date.now() + 500, {action: 'focus', control: line({Kind: 'Stash'})}),
+    /input ack/, 'the list has no line for the stash');
+  await observe(state, watcher, row => row.frame > asked + 30, 'frames after the request for the line of the stash');
+  assert.notEqual(Number.parseInt(fs.readFileSync(path.join(watcher.directory, 'input.ack'), 'utf8'), 10),
+    watcher.sequence, 'the game found no line for the stash later either');
+  await tap(state, watcher, key.escape);
+  const closed = await observe(state, watcher, row => !row.inventoryOpen && row.frame > open.frame,
+    'Escape closes the list with its window');
+  assert.equal(closed.runMenu.Open, false, 'Escape opens no menu');
+  const frames = framesAfter(watcher, from)().filter(row => row.frame <= closed.frame);
+  assert(frames.length > 0 && frames.every(row => row.nearby?.kind !== 'Stash' && !row.survivors?.Views?.external),
+    'no stash is selected at any moment, and nothing else');
+  const chosen = frames.findLast(row => row.campaign.Targets.Open && row.survivors?.Views?.nearby);
+  assert.equal(Number(/\((\d+)\)$/.exec(chosen.campaign.Targets.Rows.at(-1).Text)[1]),
+    chosen.survivors.Views.nearby.Header.Count - 1, 'the number leaves out the stash');
+  return {rows, offered: offered.length, frames: frames.length};
 }
 
 function settledNearbyWorkspace(row) {
@@ -940,7 +1167,7 @@ async function checkLooseItems(state, watcher, peers) {
   await tap(state, watcher, key.escape);
   const escaped = await observe(state, watcher, row => !row.inventoryOpen && !external(row) && !row.campWindow?.Open,
     'one Escape closes the workspace after the transferred bag and descendant have closed');
-  await tap(state, watcher, key.interact);
+  await useTarget(state, watcher, 'Camp', 'main');
   const reopened = await observe(state, watcher, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
     && row.inventoryOpen && external(row)?.Header.TargetId === stash.TargetId && !windowFor(row, bag.Id)
     && !windowFor(row, opened.pouch.Id) && settledNearbyWorkspace(row),
@@ -989,7 +1216,9 @@ module.exports = {open, reset, close: state => close(state), endFiles, cases: tr
   ...require('./survivors-fights.cjs')({key, actor, enter, join, observe, inject, hold, tap, move, look, framesAfter,
     receipt, evidence, current, endRun, wait}),
   'survivors.headless.lan-privacy': lanPrivacy,
-}), helpers: {endFiles, open, close, ended, key, current, actor, own, nearby, external, item, wait, observe, launch, seed,
-  evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted, profileNames, runConfig,
-  activate, startRun, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, begin, tracked}};
+}), helpers: {endFiles, open, close, nativeError, ended, key, current, actor, own, nearby, external, item, wait,
+  observe, activate, startRun, startGame, launch, seed, enter, join, evidence, privacy, publicWorld, inject, endRun, motionInterval, checkBackward, soundsStarted,
+  useTarget, aimTarget, closeTargets,
+  profileNames, runConfig, receipt, receiptsAfter, contiguous, recordsAfter, framesAfter, tracked,
+  silenceExpected, silenceOver}};
 

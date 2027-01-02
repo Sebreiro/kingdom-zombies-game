@@ -176,8 +176,8 @@ public sealed class FightDownTests
     }
 
     /// <summary>
-    /// A person of the camp that is down does not flee, strike or eat, and a loaded copy of the same moment, where
-    /// nobody is down, does.
+    /// A person of the camp that is down does not flee, strike or eat, and the run that was saved before the fall,
+    /// where nobody is down, does.
     /// </summary>
     [Fact]
     public void Civilian_Down_DoesNotFlee()

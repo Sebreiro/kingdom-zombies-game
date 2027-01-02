@@ -535,12 +535,14 @@
       "setup": "Two separate owned pinned Godot processes use --headless and the ordinary project/main scene, fresh profile IDs and allocated UDP port.",
       "actions": [
         "Run nonce-scoped native browser and projection regressions, including hostile elapsed counters and recovery from a nonfinite camera transform.",
+        "Join two real connections in the host process and let the guest side read only from time to time.",
         "Host through ordinary controls.",
         "Launch and quit a profile process; restart it with the same owned profile root.",
         "Select the actual multicast browser row and Join session."
       ],
       "expected": [
         "Native actor/world transforms remain finite through long.MaxValue to zero, repeated and huge advancing counters; camera uses bounded local monotonic time.",
+        "The states of the host go on over this slow connection: at most 15 in a row are missing.",
         "Different PIDs retain the same opaque identity; real discovery joins the current host and installs two ready actors."
       ],
       "evidence": [
@@ -557,7 +559,7 @@
         "profile-before-restart",
         "profile-after-restart"
       ],
-      "freshProcessReason": "Actual persisted identity restart requires distinct process IDs with one retained storage root.",
+      "freshProcessReason": "Actual persisted identity restart requires a new process after the first one ended, with one retained storage root.",
       "roles": [
         "discovery-host",
         "profile-before-restart",
@@ -896,6 +898,9 @@
         "pending",
         "cancelled"
       ],
+      "imageScreens": {
+        "pending": "joining"
+      },
       "screen": "browser",
       "setup": "Windows 1280x720 only; completed whole-phase review; nonce-owned profiles and port; ordinary menu entry.",
       "actions": [
@@ -1011,6 +1016,9 @@
         "pending",
         "timeout"
       ],
+      "imageScreens": {
+        "pending": "joining"
+      },
       "screen": "browser",
       "setup": "Windows 1280x720 only; completed whole-phase review; nonce-owned profiles and port; ordinary menu entry.",
       "actions": [

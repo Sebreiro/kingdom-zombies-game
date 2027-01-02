@@ -53,8 +53,8 @@ internal static class CampSiteValidation
                 && order.AcceptedAt >= 0 && order.AcceptedAt <= root.ElapsedMilliseconds
                 && order.Contributors.Zip(second: order.Contributors.Skip(count: 1)).All(predicate: pair =>
                         StringComparer.Ordinal.Compare(x: pair.First, y: pair.Second) < 0)
-                && order.Contributors.All(predicate: id => root.Population.Survivors.Any(predicate: survivor =>
-                        !survivor.Hostile && StringComparer.Ordinal.Equals(x: survivor.Id, y: id))),
+                && order.Contributors.All(predicate: id =>
+                        root.Population.Find(id: id) is { Hostile: false }),
                 problem: "ORDER");
     }
 

@@ -10,13 +10,11 @@ function fault(file,field,value,reason){
  const error=new Error('DATA_INVALID '+JSON.stringify(diagnostic));error.diagnostic=diagnostic;throw error;
 }
 function check(ok,file,field,value,reason){if(!ok)fault(file,field,value,reason);}
-// The most bytes of one document that this parser reads. presentation.json carries its own field documentation, so it
-// has a higher bound. ContentPack.DocumentLimit gives the game the same bound for it, and also for
-// content/packs/common.json, which this parser does not read.
-const LARGE_DOCUMENT=BASE+'config/presentation.json';
-const documentLimit=file=>file===LARGE_DOCUMENT?2097152:1048576;
+// The most bytes of one document that this parser reads. ContentPack.DocumentLimit gives the game the same bound for
+// every document except content/packs/common.json, which this parser does not read.
+const DOCUMENT_LIMIT=1048576;
 function strictParse(raw,file){
- check(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=documentLimit(file),file,'',raw?.length,'SIZE');
+ check(Buffer.isBuffer(raw)&&raw.length>0&&raw.length<=DOCUMENT_LIMIT,file,'',raw?.length,'SIZE');
  let text;try{text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(raw);}catch{fault(file,'','invalid UTF-8','ENCODING');}
  check(!text.startsWith('\ufeff'),file,'','BOM','ENCODING');let at=0,count=0;
  const ws=()=>{while(/[ \t\r\n]/.test(text[at]??'')&&at<text.length)at++;};
@@ -34,15 +32,17 @@ function strictParse(raw,file){
  }
  const result=value('',0);ws();check(at===text.length,file,'',text.slice(at,at+64),'JSON_TRAILING');return result;
 }
-function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=documentLimit(file),file,'',stat.size,'SIZE');return strictParse(content.bytes(ROOT,file),file);}
+function read(file){const name=inside(ROOT,file),stat=fs.statSync(name);check(stat.isFile()&&stat.nlink===1&&stat.size>0&&stat.size<=DOCUMENT_LIMIT,file,'',stat.size,'SIZE');return strictParse(content.bytes(ROOT,file),file);}
 // The working-tree specification is the source; the checkout keeps LF line endings (.gitattributes eol=lf).
 function source(){let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(content.bytes(ROOT,SPEC));}catch(error){need(false,'SOURCE_READ',error.message);}
  need(text.length>0&&text.length<=1048576&&!text.includes('\r'),'SOURCE_READ',SPEC);return text;}
 function section(text,id){const start=text.indexOf('### '+id+' ');need(start>=0,'SOURCE_SECTION',id);return text.slice(start).split(/\n(?=###? )/)[0];}
-// Specification section 17.7 replaced sentences of older sections. A field whose rule changed there takes its source from
-// the paragraph that holds now; every other field takes the first text of its own section that was not replaced.
-const CURRENT_SECTION='17.7';
+// Specification sections 17.7 and 17.16 replaced sentences of older sections. A field whose rule changed there takes its
+// source from the paragraph that holds now; every other field takes the first text of its own section that was not
+// replaced. A rule names its section as a fourth member; without it the section is 17.7.
+const CURRENT_SECTION='17.7',SAVE_SECTION='17.16',CAMERA_SECTION='17.1',CURRENT_SECTIONS=[CAMERA_SECTION,CURRENT_SECTION,SAVE_SECTION];
 const CURRENT_RULES=[
+ ['presentation',/^\/camera\/horizontalUnits$/,'Camera.',CAMERA_SECTION],
  ['zombie-progression',/^\/regular(\/source)?$/,'Wave sources (D-01).'],
  ['zombie-progression',/^\/queues(\/corpseCap)?$/,'No limit on living zombies (D-02).'],
  ['zombie-progression',/^\/queues\//,'Releases and ready times (D-04, D-08).'],
@@ -55,22 +55,46 @@ const CURRENT_RULES=[
  ['jobs',/^\/army\/shortageMix$/,'Squad (D-05).'],
  ['jobs',/^\/army\/simultaneousPerSide$/,'One squad per side until it is back (D-06).'],
  ['jobs',/^\/army\/unavailable(\/|$)/,'Rally prompt (D-11).'],
- ['session-save',/^\/saves\/requiredState\/14$/,'Releases and ready times (D-04, D-08).']];
-const usesCurrentRules=name=>CURRENT_RULES.some(rule=>rule[0]===name);
-function replacedSentences(text){return section(text,CURRENT_SECTION).split('\n').flatMap(line=>[...line.slice(Math.max(0,line.indexOf('This replaces'))).matchAll(/"([^"]*)"/g)]).map(x=>x[1]).filter(x=>/^[A-Z].{30}/.test(x));}
+ ['session-save',/^\/session(\/|$)/,'Session file.',SAVE_SECTION],
+ ['session-save',/^\/saves(\/|$)/,'Autosaves and the exit save.',SAVE_SECTION],
+ ['session-save',/^\/hostSettings(\/|$)/,'Run settings.',SAVE_SECTION]];
+const ruleSection=rule=>rule[3]??CURRENT_SECTION;
+// The sections that the rules of these tables use, in the order of the specification.
+function currentSections(names){return CURRENT_SECTIONS.filter(id=>CURRENT_RULES.some(rule=>names.includes(rule[0])&&ruleSection(rule)===id));}
+function replacedSentences(text){return CURRENT_SECTIONS.flatMap(id=>section(text,id).split('\n')).flatMap(line=>[...line.slice(Math.max(0,line.indexOf('This replaces'))).matchAll(/"([^"]*)"/g)]).map(x=>x[1]).filter(x=>/^[A-Z].{30}/.test(x));}
 function withoutReplaced(text,line){return replacedSentences(text).reduce((rest,old)=>rest.split(old+'.').join(''),line).trim();}
 function evidenceOf(text,name,p,sid){const rule=CURRENT_RULES.find(([domain,paths])=>domain===name&&paths.test(p));
- if(rule){const line=section(text,CURRENT_SECTION).split('\n').find(x=>x.startsWith('- **'+rule[2]+'**'));need(line,'SOURCE_PARAGRAPH',rule[2]);return {document:SPEC,section:CURRENT_SECTION,evidence:line};}
+ if(rule){const id=ruleSection(rule),line=section(text,id).split('\n').find(x=>x.startsWith('- **'+rule[2]+'**'));need(line,'SOURCE_PARAGRAPH',rule[2]);return {document:SPEC,section:id,evidence:line};}
  return {document:SPEC,section:sid,evidence:section(text,sid).split('\n').filter(x=>x.trim()&&!x.startsWith('#')).map(x=>withoutReplaced(text,x)).find(x=>x)};}
 // No field may give a replaced sentence as the evidence of its value.
-function checkEvidence(text,files){const replaced=replacedSentences(text);need(replaced.length>=5,'SOURCE_PARAGRAPH','replaced sentences of '+CURRENT_SECTION);for(const file of files)for(const f of file.fields)check(f.source.section===CURRENT_SECTION||!replaced.some(x=>f.source.evidence.includes(x)),file.path,f.path,f.source.evidence,'REPLACED_EVIDENCE');}
+function checkEvidence(text,files){const replaced=replacedSentences(text);need(replaced.length>=5,'SOURCE_PARAGRAPH','replaced sentences of '+CURRENT_SECTIONS.join(' and '));for(const file of files)for(const f of file.fields)check(CURRENT_SECTIONS.includes(f.source.section)||!replaced.some(x=>f.source.evidence.includes(x)),file.path,f.path,f.source.evidence,'REPLACED_EVIDENCE');}
 function row(text,id,label){const found=section(text,id).split('\n').filter(x=>x.startsWith('| '+label+' |'));need(found.length===1,'SOURCE_ROW',id+' '+label);return found[0].split('|').slice(1,-1).map(x=>x.trim());}
 function numbers(text){return [...text.replaceAll(',','').matchAll(/\d+(?:\.\d+)?/g)].map(x=>Number(x[0]));}
 function capture(text,pattern){const match=pattern.exec(text);need(match,'SOURCE_PARAGRAPH',String(pattern));return Number(match[1]);}
 function roster(text){const table=section(text,'5.3').split('\n').filter(x=>/^\| [^|]+ \| \d+×\d+ \|/.test(x));need(table.length===30,'SOURCE_ITEM_ROSTER');return table.map((line,i)=>{const c=line.split('|').slice(1,-1).map(x=>x.trim());return {id:'IT-'+String(i+1).padStart(2,'0'),name:c[0],footprint:numbers(c[1]),maxStack:Number(c[2]),weightKilograms:numbers(c[3])[0],purpose:c[4]};});}
 function referenceSets(){const packs=['items-01-10','items-11-24','items-25-30'].map(x=>read(BASE+'packs/'+x+'.json'));
  const bodies=read(BASE+'packs/bodies-a.json');const obligations=read('tools/phase4/expected-obligations.json').obligations;
- return {sourceItems:roster(source()),items:new Map(packs.flatMap(p=>p.items.map(x=>[x.id,{...x,pack:p}]))),bodies:new Set(bodies.bodies.map(x=>x.id)),obligations:new Set(obligations.map(x=>x.id))};}
+ return {sourceItems:roster(source()),participants:read(BASE+'config/session-save.json').session.participantLimit,items:new Map(packs.flatMap(p=>p.items.map(x=>[x.id,{...x,pack:p}]))),bodies:new Set(bodies.bodies.map(x=>x.id)),obligations:new Set(obligations.map(x=>x.id))};}
+// What each value does and which numbers the game takes. A star stands for a row. An entry with the number of a row
+// adds to the entry with the star, and its numbers replace the ones there. A list as the maximum has one number for each row, "fixed" means that only the
+// present value loads, and "with" names the other fields that have a say in it. A text loads only with its shipped
+// value, unless "choices" lists all texts that load there while the other fields stay, or "text" is "any". Then
+// "known" names the only texts that have an effect.
+const NOTES=require('../field-notes.json');
+function noteOf(name,p){const table=NOTES[name+'.json']??{},rows=p.replace(/\/\d+(?=\/|$)/g,'/*'),last=rows.endsWith('/*')?rows.slice(0,-1)+p.split('/').at(-1):rows;
+ const all=[table[rows],table[last],table[p]].filter(Boolean),range=all.findLast(x=>x.fixed||'minimum' in x);return {...Object.assign({},...all),fixed:range?.fixed,minimum:range?.minimum,maximum:range?.maximum,integer:range?.integer,follows:range?.follows};}
+function purposeOf(name,p){const {purpose}=noteOf(name,p);check(typeof purpose==='string'&&purpose.length>10,BASE+'config/'+name+'.json',p,purpose,'FIELD_PURPOSE_MISSING');return purpose;}
+function rangeOf(name,p,value){const note=noteOf(name,p),index=Number(/\/(\d+)/.exec(p)?.[1]??0),row=x=>Array.isArray(x)?x[index]:x;
+ const [minimum,maximum]=note.fixed?[value,value]:[row(note.minimum),row(note.maximum)];check(Number.isFinite(minimum)&&Number.isFinite(maximum),BASE+'config/'+name+'.json',p,note,'FIELD_RANGE_MISSING');
+ return {minimum,maximum,integer:note.integer,...(note.follows?{follows:note.follows}:{})};}
+function textsOf(name,p,value){const note=noteOf(name,p);if(note.text==='any')return {text:'any',...(note.known?{known:note.known}:{})};
+ const choices=note.choices??[value];check(choices.includes(value),BASE+'config/'+name+'.json',p,note,'FIELD_CHOICES');return {choices};}
+function relatedOf(name,p){return (noteOf(name,p).with??[]).map(x=>'src/godot-game/'+x);}
+// A schema that is written by hand has the same ranges and related fields as the notes, and their purposes where they have one.
+function checkNotes(files){for(const file of files){const name=path.basename(file.path,'.json');for(const f of file.fields){const note=noteOf(name,f.path);
+ if(f.type==='number')check(equal(f.allowed,rangeOf(name,f.path,f.default)),file.path,f.path,f.allowed,'FIELD_RANGE');
+ if(f.type==='string')check(equal(f.allowed,textsOf(name,f.path,f.default)),file.path,f.path,f.allowed,'FIELD_CHOICES');
+ check(relatedOf(name,f.path).every(x=>f.dependencies.includes(x)),file.path,f.path,f.dependencies,'FIELD_RELATED');if(note.purpose)check(f.meaning===note.purpose,file.path,f.path,f.meaning,'FIELD_PURPOSE');}}}
 function describeFields(schema){return schema.files.flatMap(file=>file.fields.map(field=>({file:file.path,...field})));}
 function validateDocument(file,data,definition,refs){
  const fields=new Map();check(Array.isArray(definition.fields)&&definition.fields.length<=5000,file,'schema',definition.fields?.length,'SCHEMA');
@@ -95,13 +119,72 @@ function validateDocument(file,data,definition,refs){
  }walk(data,'',0);
  for(const p of fields.keys())check(seen.has(p),file,p,'<missing>','MISSING_FIELD');return seen.size;
 }
-// Fields of replaced rules. Neither a document nor its documentation may carry one again.
-const RETIRED_FIELDS={run:['activeZombieCap'],time:['regularWavesPerLivingPortalPerNight']};
-function refuseRetiredFields(docs,schema){for(const [name,keys]of Object.entries(RETIRED_FIELDS)){const file=BASE+'config/'+name+'.json',documented=schema.files.find(x=>x.path===file).fields;
- for(const key of keys){check(!Object.hasOwn(docs[name],key),file,'/'+key,docs[name][key],'RETIRED_FIELD');check(!documented.some(x=>x.path==='/'+key||Object.hasOwn(x.default??{},key)),file,'/'+key,'documented','RETIRED_FIELD');}}}
+// Fields that nothing in the game read, and fields of replaced rules. Neither a table nor its documentation may carry one
+// again. A path has slashes between its names and a * for each row of a list. The members of a removed field are not listed.
+const RETIRED_FIELDS={
+ presentation:['camera/aspect','camera/clampToMap','camera/independentPerPlayer','camera/mapRef','minimap','ui','preview','effects',...['contract','physicalResourceStatus','legacyConsumerStatus','catalogOwner','integrationOwner','priority','buses','ambience','warningsVisibleWhenMuted','autoAuditionOnSelection','auditionControls','musicRequired','voiceRequired','eventContracts'].map(x=>'audio/'+x)],
+ 'local-preferences':['scope','hostBalanceOverride','display','audio/minimumPercent','audio/maximumPercent','audio/independent','bindings/*/mode','rebinding','settingsRef'],
+ run:['activeZombieCap','playerLimit','defaultMap','livingPortals','outcomes','succession/reconnectPreviousPriority'],
+ time:['regularWavesPerLivingPortalPerNight'],
+ survivors:['controls','foodRecoveryTiming','appearance/bodyIds','appearance/crown','appearance/pack'],
+ items:['definitions/*/nameKey','definitions/*/handlingSound','definitions/*/breakSound'],
+ combat:['attacks/*/releaseSound','attacks/*/impactSound','bleeding','cosmeticAcid','criticalHits','headshots','penetration',
+  'handRules/fallback','handRules/npcZombieAutoRefill'],
+ inventory:['accessSeconds','conditionDisplay','dragPolicy','hauling','identityPolicy','inspectionLayoutObligations','legacy',
+  'numberFormat','privateControlledInventories','ranges/rallyUnits','ranges/siteUnits','stash/automaticPlacement'],
+ jobs:['army/allocation','army/combatPriority','army/nightfall','army/noWall','army/noWallRally','army/payer',
+  'army/playerDirectAttack','army/rebalanceEligible','army/recall','army/returning','army/sidePreference','army/target',
+  'army/targetDestroyed','army/targetDestroyedByOthers','army/unavailable','army/unavailableCharge',
+  'assignment/eligible','assignment/menu','assignment/preserve','equipment/arrowHandIncluded',
+  'equipment/civilianFleeFirstRetained','equipment/dualWield','equipment/emptyHandRefill',
+  'equipment/equivalentPreference','equipment/fallback','equipment/meleePrimaryBow','equipment/noStowSpace',
+  'equipment/protectionPreference','equipment/resultingLoad','equipment/storageContents','equipment/storagePreference',
+  'hauling/addingItemCancelsCleanup','hauling/allEventuallyEligible','hauling/arrival','hauling/bag','hauling/capacity',
+  'hauling/cosmeticFadeDeletesLoot','hauling/daylightExteriorOnly','hauling/death','hauling/eligible',
+  'hauling/nonemptyExpires','hauling/primaryAndSafetyFirst','hauling/returnWhenNoFit','hauling/unfitting',
+  'money/atomicRecheck','money/expenses','money/quote','money/stashWithdrawal','recruitment/creation',
+  'recruitment/externalCamps','recruitment/involuntaryOverCap','recruitment/location','recruitment/waitingPlayer',
+  'safety/alliesObstructArrows','safety/alliesObstructTravel','safety/border','safety/campWallBlock',
+  'safety/campWallPass','safety/daylightExteriorJobs','safety/daytimeDanger','safety/fight','safety/interior',
+  'safety/nightfall','safety/wallLoss','safety/warriorsRetainCombatWhileHauling','work/constructionClearingUnit',
+  'work/continuousSave','work/dispatch','work/idleSpecialistsBuild','work/interruptedReservation',
+  'work/purchaserDeathDisconnect','work/repairUnit','work/replacement','work/resumeInterrupted',
+  'work/specialistPriority','work/warriorPriority'],
+ 'food-wildlife':['consumption/quickSlots','sale/carriedFood','sale/competition','sale/location','sale/quantity',
+  'wildlife/corpseHauling','wildlife/dangerSource','wildlife/meat'],
+ 'map-sites':['boundaries/wallLoss','interaction','mapResource','pixelsPerUnit','plants/*/artBase','plants/*/stockLayers','rallies',
+  'reveal/liveEnemiesThroughUnexplored','reveal/perPlayerCamera','reveal/preserveKnownTerrain','reveal/saveAndLateJoin',
+  'reveal/shared','reveal/teammateIdentity','reveal/unknownPortalsVisible','rules/authored','rules/designUnit',
+  'rules/destroyedPortal','rules/mandatoryNpcPlatformingGaps','rules/variable','rules/zombiePortal','terrain',
+  'towers/*/artBoundsDoNotCollide','units','walls/*/artBoundsDoNotCollide','wildlifeZones/*/placement',
+  'wildlifeZones/*/retainExisting','wildlifeZones/*/visibleBorder'],
+ structures:['appearance','assemblyResources','construction/buyerDeathDisconnect','construction/constructionRebuildCompletion',
+  'construction/freeRelocation','construction/mainDestroyed','construction/newOrRebuiltBeforeComplete',
+  'construction/oldWallsRemain','construction/replacementWorker','construction/retained','construction/safetyResource',
+  'construction/stashCapacity','construction/upgradeCompletion','construction/upgradeDefenseDestroyed',
+  'construction/upgradePending','repair/buyerDeathDisconnect','repair/destruction','repair/mainRepair',
+  'repair/maximumHealthSettingChange','repair/payment','repair/priceFormula','repair/valuationIncludesEarlierTiers',
+  'repair/workerReplacement','repair/workers','tiers/*/artResource','tiers/*/assemblyResource','tiers/*/assemblyTierId',
+  'tiers/*/collision/source','tiers/*/frame','tiers/*/material','tiers/*/obligationRef','tiers/*/states',
+  'tiers/*/workAnchor','tiers/*/collision/factionBlocker'],
+ towers:['intrinsic/partOfTower','intrinsic/suppliedByPrice','mainAttachments/attachments/*/health','resources/defenseAssembly',
+  'resources/guardPack','resources/mainAssembly'],
+ zombies:['common/equipmentAppearance','common/skin'],
+ 'zombie-loot':['generation/continuingSources','generation/exceptions']};
+function isRetired(name,p){return (RETIRED_FIELDS[name]??[]).some(key=>new RegExp('^/'+key.replaceAll('*','\\d+')+'$').test(p));}
+// The path of the first retired member at this place or below it.
+function retiredIn(name,value,p){if(isRetired(name,p))return p;if(value===null||typeof value!=='object')return undefined;
+ for(const [key,child]of Object.entries(value)){const found=retiredIn(name,child,p+'/'+key);if(found!==undefined)return found;}return undefined;}
+function refuseRetiredFields(docs,files){for(const [name,data]of Object.entries(docs)){const file=BASE+'config/'+name+'.json',found=retiredIn(name,data,'');check(found===undefined,file,found,'present','RETIRED_FIELD');
+ for(const f of files.find(x=>x.path===file)?.fields??[]){const documented=retiredIn(name,f.default,f.path);check(documented===undefined,file,documented,'documented','RETIRED_FIELD');}}}
+// Each retired field is refused when it comes back, in the table and in its documentation.
+function retiredControls(controls,docs,files){for(const name of Object.keys(docs))for(const key of RETIRED_FIELDS[name]??[]){const file=BASE+'config/'+name+'.json',p='/'+key.replaceAll('*','0'),parts=p.split('/').slice(1),old=structuredClone(docs[name]);
+ const owner=parts.slice(0,-1).reduce((at,step)=>at?.[step],old);check(owner!==null&&typeof owner==='object','negative-controls','retired-field:'+name+p,p,'CONTROL_ORACLE');owner[parts.at(-1)]=1;
+ negative(controls,'retired-field:'+name+p,file,p,'RETIRED_FIELD',()=>refuseRetiredFields({[name]:old},files));
+ negative(controls,'retired-documentation:'+name+p,file,p,'RETIRED_FIELD',()=>refuseRetiredFields({[name]:docs[name]},[{path:file,fields:[{path:p,default:1}]}]));}}
 function validateFoundation(docs,refs){const {run:r,time:t,survivors:s}=docs;
  const fail=(domain,p,v,why)=>check(false,BASE+'config/'+domain+'.json',p,v,why);
- if(r.playerLimit>4||r.startingSurvivors<r.playerLimit||r.startingSurvivors>r.recruitedSurvivorCap)fail('run','/startingSurvivors',r.startingSurvivors,'POPULATION_RELATIONSHIP');
+ if(r.startingSurvivors<refs.participants||r.startingSurvivors>r.recruitedSurvivorCap)fail('run','/startingSurvivors',r.startingSurvivors,'POPULATION_RELATIONSHIP');
  const ids=new Set();for(const [i,x]of r.initialStash.entries()){if(ids.has(x.item))fail('run','/initialStash/'+i+'/item',x.item,'DUPLICATE_ID');ids.add(x.item);const it=refs.items.get(x.item);
   const max=refs.sourceItems.find(y=>y.id===x.item)?.maxStack;
   if(x.quantity!==x.stackQuantity*x.stacks||x.stackQuantity>max)fail('run','/initialStash/'+i+'/stackQuantity',x.stackQuantity,'STACK_RELATIONSHIP');
@@ -129,8 +212,6 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  const thresholds=numbers(row(text,'4.1','Soft / severe carried-load thresholds')[1]),effects=numbers(row(text,'4.1','Load effect')[1]);
  for(const [key,value]of [['softKilograms',thresholds[0]],['severeKilograms',thresholds[1]],['minimumSpeedMultiplier',effects[0]/100],['maximumActionCostMultiplier',effects[1]/100]])exact('survivors','/load/'+key,s.load[key],value,'4.1 load table');
  eq('survivors','refugeDistanceUnits',capture(section(text,'3.3'),/refuge extends (\d+) u/),'3.3');
- eq('run','livingPortals',words.indexOf(/and (\w+) living portals/.exec(starting)?.[1]),'2.1 living portal count');
- eq('run','playerLimit',capture(text,/Solo or 1–(\d+) cooperative/),'1 supported player scope');
  eq('time','firstScheduledNight',capture(section(text,'3.2'),/first scheduled attack is night (\d+)/),'3.2');
  eq('time','stageOriginDay',r.initialDay,'2.1 dawn on day1;3.2 stage boundaries');
  eq('time','stageOriginIndex',capture(section(text,'3.2'),/days 1–3 are stage (\d+)/),'3.2');
@@ -139,7 +220,6 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  exact('run','/succession/delaySeconds',r.succession.delaySeconds,words.indexOf(/configured (\w+)-second baseline/.exec(section(text,'2.2'))?.[1]),'2.2 succession delay');
  function policy(domain,p,value,expected,id,quote){need(section(text,id).includes(quote),'SOURCE_POLICY',quote);exact(domain,p,value,expected,id+' '+quote);}
  const policies=[
- ['run','/defaultMap',r.defaultMap,'EN-01','3.1','The terrain, sites, plants, and portal positions are authored content.'],
  ['run','/initialPhase',r.initialPhase,'dawn','2.1','starts at dawn'],
  ['run','/initialSiteState',r.initialSiteState,'unbuilt','2.1','an empty construction landscape at the marked sites'],
  ['run','/initialUncontrolledRole',r.initialUncontrolledRole,'unassigned','2.1','the rest are unassigned.'],
@@ -159,13 +239,8 @@ function foundationSource(docs,text){const {run:r,time:t,survivors:s}=docs,obser
  ['survivors','/load/severeJumpAllowed',s.load.severeJumpAllowed,false,'4.1','No sprint or jump'],
  ['survivors','/load/walkingAlwaysAllowed',s.load.walkingAlwaysAllowed,true,'4.1','Extremely heavy characters can still walk.'],
  ['survivors','/load/countNestedAndEquippedExactlyOnce',s.load.countNestedAndEquippedExactlyOnce,true,'4.1','Weight includes equipped items and every nested item exactly once.'],
- ['survivors','/safeRest',s.safeRest,{insideCamp:true,sprinting:false,jumping:false,attacking:false,ordinaryWalkingAllowed:true},'4.1','Inside camp, no enemy within 12 u, and not sprinting, jumping, or attacking; ordinary walking is allowed'],
- ['survivors','/controls/scope',s.controls.scope,'local-preferences','13.2','saved locally.'],
- ['survivors','/controls/remappable',s.controls.remappable,true,'13.2','All gameplay bindings must be remappable'],
- ['survivors','/controls/resetToDefaults',s.controls.resetToDefaults,true,'13.2','provide reset-to-default.']];
+ ['survivors','/safeRest',s.safeRest,{insideCamp:true,sprinting:false,jumping:false,attacking:false,ordinaryWalkingAllowed:true},'4.1','Inside camp, no enemy within 12 u, and not sprinting, jumping, or attacking; ordinary walking is allowed']];
  for(const args of policies)policy(...args);
- const bindings=[['moveLeft','Move',['A','Left']],['moveRight','Move',['D','Right']],['sprint','Sprint','Shift'],['jump','Jump','Space'],['rightHand','Right hand: strike, or draw and fire the bow','MouseLeft'],['leftHand','Left hand: strike, or draw and fire the bow','MouseRight'],['heavyBlow','Heavy blow of a hand','Ctrl'],['shove','Shove','F'],['cancelShot','Cancel shot','Q'],['aim','Aim bow','mouse-position'],['interact','Interact with nearby target','E'],['inventory','Own inventory','I'],['rotate','Rotate a dragged item','R'],['quickTransfer','Quick transfer between open inventories','Ctrl+click'],['splitStack','Split a stack','Shift+drag-choose-quantity'],['quickFood','Use quick-slot food',['1','2','3','4']],['map','Expand/minimize map view','M'],['closePanelOrMenu','Close panel / in-run menu','Escape']];
- for(const [key,label,value]of bindings){const sourceDefault=row(text,'13.2',label)[1];if(key==='map')need(sourceDefault===value,'SOURCE_MAP_KEY',sourceDefault);exact('survivors','/controls/'+key,s.controls[key],value,'13.2 '+label+' = '+sourceDefault);}
  const proofs=[['2.1','Starting players do not add survivors or duplicate supplies.'],['2.1','Purchased recruits do not replenish the initial stash.'],['3.2','The world never pauses during active play'],['3.2','Opening grace never suppresses provoked defenders or retaliation.'],['4.1','walking never requires stamina.'],['4.1','Stamina can recover outside camp and during fights'],['4.1','Extremely heavy characters can still walk.']];
  for(const [id,quote]of proofs)need(section(text,id).includes(quote),'SOURCE_POLICY',quote);
  return observations;
@@ -178,39 +253,41 @@ function schemaEvidence(schema,docs,text){check(hash(text)===schema.sourceSha256
  for(const file of schema.files){const data=docs[path.basename(file.path,'.json')];for(const f of file.fields){let value=data;const parts=f.path.split('/').slice(1);for(const k of parts)value=value?.[k];check(equal(value,f.default),file.path,f.path,f.default,'DOCUMENTED_DEFAULT');check(section(text,f.source.section).includes(f.source.evidence),file.path,f.path,f.source,'SOURCE_CROSSWALK');const key=/^\d+$/.test(parts.at(-1))?parts.at(-2):parts.at(-1);if(units[key])check(f.unit===units[key],file.path,f.path,f.unit,'SOURCE_UNIT');}}
 }
 function negative(controls,name,file,field,reason,action){let caught;try{action();}catch(error){caught=error;}check(caught?.diagnostic?.file===file&&caught.diagnostic.field===field&&caught.diagnostic.reason===reason,'negative-controls',name,caught?.message??'<accepted>','CONTROL_ORACLE');controls.push({name,status:'rejected',...caught.diagnostic});}
+// The schema with one more allowed text, so a control with a wrong text reaches the check behind the list.
+function admitting(schema,file,p,value){const copy=structuredClone(schema),field=copy.files.find(x=>x.path===file).fields.find(x=>x.path===p);if(typeof value==='string'&&field?.allowed.choices)field.allowed.choices.push(value);return copy;}
 async function foundation(context){const before=inputs(FOUNDATION,'fields-foundation'),{schema,docs}=loadDomains(FOUNDATION,'fields-foundation'),refs=referenceSets(),text=source();write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);
- refuseRetiredFields(docs,schema);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const crosswalk=foundationSource(docs,text),relationships=validateFoundation(docs,refs),controls=[];
+ refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);checkNotes(schema.files);checkNotes(read(BASE+'schema/fields-buildings.json').files);const crosswalk=foundationSource(docs,text),relationships=validateFoundation(docs,refs),controls=[];
  const file=BASE+'config/time.json',bad=(name,p,v,reason)=>{const copy=structuredClone(docs),parts=p.split('/').slice(1);let subject=copy.time;for(const k of parts.slice(0,-1))subject=subject[k];subject[parts.at(-1)]=v;negative(controls,name,file,p,reason,()=>validateSet(copy,schema,refs));};
  bad('zero-duration','/daylightSeconds',0,'BOUNDS');bad('negative-duration','/nightSeconds',-1,'BOUNDS');bad('wrong-type','/nightSeconds','300','TYPE');bad('nonfinite','/nightSeconds',Infinity,'FINITE');bad('fractional-grace','/openingWaveFreeDays',1.5,'INTEGER');bad('unknown-field','/hiddenDefault',1,'UNKNOWN_FIELD');
  const missing=structuredClone(docs);delete missing.survivors.maximumHealth;negative(controls,'missing-health',BASE+'config/survivors.json','/maximumHealth','MISSING_FIELD',()=>validateSet(missing,schema,refs));
- const ref=structuredClone(docs);ref.run.startingOutfit[0]='it-11';negative(controls,'ordinal-item-id',BASE+'config/run.json','/startingOutfit/0','ITEM_REFERENCE',()=>validateSet(ref,schema,refs));
- const body=structuredClone(docs);body.survivors.appearance.bodyIds[0]='CH-99';negative(controls,'unknown-body',BASE+'config/survivors.json','/appearance/bodyIds/0','BODY_REFERENCE',()=>validateSet(body,schema,refs));
- const map=structuredClone(docs);map.run.defaultMap='EN-99';negative(controls,'unknown-map',BASE+'config/run.json','/defaultMap','CONTENT_REFERENCE',()=>validateSet(map,schema,refs));
- const resource=structuredClone(docs);resource.survivors.appearance.pack='../outside.json';negative(controls,'unsafe-resource',BASE+'config/survivors.json','/appearance/pack','RESOURCE_REFERENCE',()=>validateSet(resource,schema,refs));
+ const ref=structuredClone(docs);ref.run.startingOutfit[0]='it-11';negative(controls,'unlisted-item-id',BASE+'config/run.json','/startingOutfit/0','CHOICE',()=>validateSet(ref,schema,refs));negative(controls,'ordinal-item-id',BASE+'config/run.json','/startingOutfit/0','ITEM_REFERENCE',()=>validateSet(ref,admitting(schema,BASE+'config/run.json','/startingOutfit/0','it-11'),refs));
+ negative(controls,'more-players-than-survivors',BASE+'config/run.json','/startingSurvivors','POPULATION_RELATIONSHIP',()=>validateFoundation(docs,{...refs,participants:docs.run.startingSurvivors+1}));
  for(const [name,edit,domain,p,reason]of [
   ['reversed-load',x=>{x.survivors.load.severeKilograms=10;},'survivors','/load','LOAD_RELATIONSHIP'],
-  ['invalid-cap',x=>{x.run.recruitedSurvivorCap=2;},'run','/startingSurvivors','POPULATION_RELATIONSHIP'],
-  ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=501;},'run','/initialStash/0/stackQuantity','STACK_RELATIONSHIP'],
+  ['invalid-cap',x=>{x.run.recruitedSurvivorCap=2;},'run','/recruitedSurvivorCap','BOUNDS'],
+  ['invalid-stacks',x=>{x.run.initialStash[0].stackQuantity=501;},'run','/initialStash/0/stackQuantity','BOUNDS'],
   ['duplicate-supply',x=>{x.run.initialStash[1].item=x.run.initialStash[0].item;},'run','/initialStash/1/item','DUPLICATE_ID'],
-  ['invalid-first-night',x=>{x.time.firstScheduledNight=4;},'time','/firstScheduledNight','TIME_RELATIONSHIP']]){const copy=structuredClone(docs);edit(copy);negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);validateFoundation(copy,refs);});}
- for(const [domain,keys]of Object.entries(RETIRED_FIELDS))for(const key of keys){const file=BASE+'config/'+domain+'.json',old=structuredClone(docs);old[domain][key]=1;negative(controls,'retired-field:'+key,file,'/'+key,'RETIRED_FIELD',()=>refuseRetiredFields(old,schema));
-  const documented=structuredClone(schema);documented.files.find(x=>x.path===file).fields.push({path:'/'+key,default:1});negative(controls,'retired-documentation:'+key,file,'/'+key,'RETIRED_FIELD',()=>refuseRetiredFields(docs,documented));}
+  ['invalid-first-night',x=>{x.time.firstScheduledNight=4;},'time','/firstScheduledNight','TIME_RELATIONSHIP']]){const copy=structuredClone(docs),subject=BASE+'config/'+domain+'.json';edit(copy);const wide=admitting(schema,subject,p,p.split('/').slice(1).reduce((at,key)=>at[key],copy[domain]));negative(controls,name,subject,p,reason,()=>{validateSet(copy,wide,refs);validateFoundation(copy,refs);});}
+ // The ranges follow from the shipped values, so these two also stand alone against the relationship.
+ for(const [name,edit,p,reason]of [['cap-below-start',x=>{x.run.recruitedSurvivorCap=2;},'/startingSurvivors','POPULATION_RELATIONSHIP'],['stack-above-item',x=>{x.run.initialStash[0].stackQuantity=501;},'/initialStash/0/stackQuantity','STACK_RELATIONSHIP']]){
+  const copy=structuredClone(docs);edit(copy);negative(controls,name,BASE+'config/run.json',p,reason,()=>validateFoundation(copy,refs));}
+ retiredControls(controls,docs,schema.files);
  negative(controls,'duplicate-json-key','fixture.json','/a','DUPLICATE_KEY',()=>strictParse(Buffer.from('{"a":1,"a":2}'),'fixture.json'));
  negative(controls,'overflow-json-number','fixture.json','/n','FINITE',()=>strictParse(Buffer.from('{"n":1e999}'),'fixture.json'));
  const sized=(file,length)=>()=>strictParse(Buffer.from('{}'.padEnd(length)),file);
- assert.deepEqual([sized(LARGE_DOCUMENT,2097152)(),sized(file,1048576)()],[{},{}]);
- for(const [name,subject,length]of [['presentation-over-2mib',LARGE_DOCUMENT,2097153],['other-config-over-1mib',file,1048577],['presentation-other-case',BASE+'config/Presentation.json',1048577]])negative(controls,name,subject,'','SIZE',sized(subject,length));
+ const pictures=BASE+'config/presentation.json';assert.deepEqual([sized(pictures,1048576)(),sized(file,1048576)()],[{},{}]);
+ for(const [name,subject,length]of [['presentation-over-1mib',pictures,1048577],['other-config-over-1mib',file,1048577]])negative(controls,name,subject,'','SIZE',sized(subject,length));
  negative(controls,'invalid-utf8','fixture.json','','ENCODING',()=>strictParse(Buffer.from([0xff]),'fixture.json'));
  const edited=structuredClone(docs);edited.time.daylightSeconds=720;edited.survivors.load.softKilograms=22;validateSet(edited,schema,refs);validateFoundation(edited,refs);
  write(context.directory,'source-crosswalk.json',crosswalk);write(context.directory,'fields.json',describeFields(schema));write(context.directory,'negative-controls.json',controls);write(context.directory,'valid-edit.json',{daylightSeconds:720,softKilograms:22,accepted:true});assert.deepEqual(inputs(FOUNDATION,'fields-foundation'),before);
  return {fields,sourceAssertions:crosswalk.length,negativeControls:controls.length,relationships,validEdits:2,scope:'DT-01/02/03 data only; map obligation declared, resolved map and final hub/appearance pending'};
 }
-function inputs(names,schema){const paths=[...names.map(x=>BASE+'config/'+x+'.json'),BASE+'schema/'+schema+'.json','tools/phase4/cases/data-foundation.cjs','tools/phase4/check.cjs','tools/phase4/content.cjs','tools/phase4/case-discovery.cjs','tools/phase4/expected-obligations.json',...['items-01-10','items-11-24','items-25-30','bodies-a'].map(x=>BASE+'packs/'+x+'.json')];
+function inputs(names,schema){const paths=[...names.map(x=>BASE+'config/'+x+'.json'),BASE+'schema/'+schema+'.json',BASE+'config/session-save.json','tools/phase4/cases/data-foundation.cjs','tools/phase4/check.cjs','tools/phase4/content.cjs','tools/phase4/case-discovery.cjs','tools/phase4/expected-obligations.json',...['items-01-10','items-11-24','items-25-30','bodies-a'].map(x=>BASE+'packs/'+x+'.json')];
  if(names.includes('items'))paths.push(BASE+'animation/fits-a.json',BASE+'config/survivors.json',...['items-01-10','items-11-24','items-25-30'].map(x=>'src/godot-game/'+read(BASE+'packs/'+x+'.json').atlas.path));
  return {node:process.version,files:paths.map(file=>({file,sha256:hash(content.bytes(ROOT,file))}))};}
 const metadata={group:'data',title:'Complete run time survivor baseline and exhaustive source field inventory',importance:'Critical',rationale:'Invalid shared baseline or silent fallback would prevent a coherent run and lose source identity',needsGameWindow:false,runGroup:'G0-data',order:40,requirements:['ASSET-02','ASSET-04'],acceptance:['AC-03','AC-11','AC-13'],setup:'Pinned committed specification, actual item/body packs, authored separate configs and field inventory; no game window',actions:['Read strict bounded UTF-8 documents with exact ordinal paths','Walk every field and its meaning unit default range dependencies and source','Compare complete numerical source rows and prose-derived relationships','Reject independent malformed documents missing fields references bounds and incoherent relationships','Accept independent designer edits without a hidden fallback'],expected:'Exact baseline/source crosswalk and strict validation pass; actual gameplay and final resource inspection remain pending',reset:'Fresh immutable source invocation; isolated in-memory edits only; no process or window',evidence:['inputs.json','source-spec.md','source-crosswalk.json','fields.json','negative-controls.json','valid-edit.json','result.json'],backstops:[{id:'H24',observation:'authored-units-and-exact-source-baselines',renderedCheckpoint:'data-formatting'},{id:'UI-TEXT-STATUS/error',observation:'file-field-value-reason',renderedCheckpoint:'data-errors'}]};
 runner.registerCase('data.foundation',metadata,foundation);
-module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTION,usesCurrentRules,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata};
+module.exports={BASE,SPEC,FOUNDATION,CURRENT_SECTIONS,currentSections,evidenceOf,checkEvidence,fault,check,strictParse,read,source,section,row,numbers,capture,roster,referenceSets,describeFields,purposeOf,rangeOf,textsOf,relatedOf,checkNotes,validateDocument,validateFoundation,foundationSource,loadDomains,validateSet,schemaEvidence,negative,foundation,inputs,metadata,refuseRetiredFields,retiredControls};
 
 const ITEMS_COMBAT=['items','combat','inventory'];
 function legalLoadout(left,right,definitions){
@@ -224,7 +301,7 @@ function legalLoadout(left,right,definitions){
 function itemReferences(item,index,refs,load=(file)=>content.bytes(ROOT,file)){
  const file=BASE+'config/items.json',p='/definitions/'+index,actual=refs.items.get(item.id);
  check(actual,file,p+'/id',item.id,'ITEM_REFERENCE');
- for(const key of ['nameKey','descriptionKey'])check(item[key]===actual[key],file,p+'/'+key,item[key],'TEXT_REFERENCE');
+ check(actual.nameKey==='item.'+item.id+'.name',file,p+'/id',actual.nameKey,'TEXT_REFERENCE');check(item.descriptionKey===actual.descriptionKey,file,p+'/descriptionKey',item.descriptionKey,'TEXT_REFERENCE');
  const pack='content/packs/'+actual.pack.id+'.json';check(item.appearance.pack===pack,file,p+'/appearance/pack',item.appearance.pack,'RESOURCE_REFERENCE');
  check(item.appearance.item===item.id,file,p+'/appearance/item',item.appearance.item,'APPEARANCE_REFERENCE');
  check(item.appearance.canonicalIcon===actual.canonicalIcon&&actual.pack.parts.some(x=>x.key===item.appearance.canonicalIcon),file,p+'/appearance/canonicalIcon',item.appearance.canonicalIcon,'IMAGE_REFERENCE');
@@ -257,9 +334,8 @@ function validateItemsCombat(docs,refs){const {items,combat:c,inventory:i}=docs,
   check(a.reductionFraction>=0&&a.reductionFraction<=1&&a.rawDamageWearFraction>=0&&a.rawDamageWearFraction<=1,combatFile,'/armor/'+n,a,'PROBABILITY_BOUNDS');}
  check(c.maximumReductionFraction>=0&&c.maximumReductionFraction<=1,combatFile,'/maximumReductionFraction',c.maximumReductionFraction,'PROBABILITY_BOUNDS');
  check(defs.find(x=>x.id===c.handRules.bowOtherHand)?.name==='Arrows',combatFile,'/handRules/bowOtherHand',c.handRules.bowOtherHand,'HAND_RELATIONSHIP');
- check(i.hauling.returnSoftLoadFraction>0&&i.hauling.returnSoftLoadFraction<=1,BASE+'config/inventory.json','/hauling/returnSoftLoadFraction',i.hauling.returnSoftLoadFraction,'LOAD_RELATIONSHIP');
  check(i.nesting.maximumLevels>=i.nesting.rootContainerLevel&&i.nesting.maximumLevels<=16,BASE+'config/inventory.json','/nesting/maximumLevels',i.nesting.maximumLevels,'NESTING_RELATIONSHIP');
- return {items:defs.length,attacks:attacks.size,projectiles:projectileIds.size,armor:armorIds.size,stashGrid:i.stash.pageGrid,maximumNesting:i.nesting.maximumLevels,haulKilograms:read(BASE+'config/survivors.json').load.softKilograms*i.hauling.returnSoftLoadFraction};
+ return {items:defs.length,attacks:attacks.size,projectiles:projectileIds.size,armor:armorIds.size,stashGrid:i.stash.pageGrid,maximumNesting:i.nesting.maximumLevels};
 }
 function itemsSource(docs,text){const expectedItems=roster(text),observations=[],{items,combat:c,inventory:i}=docs;
  const exact=(domain,p,value,expected,source)=>{check(equal(value,expected),BASE+'config/'+domain+'.json',p,value,'SOURCE_BASELINE');observations.push({domain,field:p,value,expected,source});};
@@ -286,7 +362,7 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  exact('inventory','/stash/pageGrid',i.stash.pageGrid,numbers(stashRow).slice(0,2),'5.2 stash grid');
  const words=['zero','one','two','three','four','five','six'];exact('inventory','/nesting/maximumLevels',i.nesting.maximumLevels,words.indexOf(nestingRow.split(' ')[0].toLowerCase()),'5.2 nesting');exact('inventory','/nesting/rootContainerLevel',i.nesting.rootContainerLevel,numbers(nestingRow)[0],'5.2 root level');exact('inventory','/quickSlots/count',i.quickSlots.count,words.indexOf(row(text,'5.2','Quick slots')[1].split(' ')[0].toLowerCase()),'5.2 quick references');
  const ranges=numbers(row(text,'4.1','Interaction distance')[1]);for(const key of Object.keys(i.ranges))exact('inventory','/ranges/'+key,i.ranges[key],ranges[key==='mainBuildingUnits'?0:1],'4.1 interaction distances');
- exact('inventory','/hauling/returnSoftLoadFraction',i.hauling.returnSoftLoadFraction,capture(section(text,'5.5'),/weight reaches (\d+)%/)/100,'5.5 hauling');exact('inventory','/cleanup/emptyDelaySeconds',i.cleanup.emptyDelaySeconds,capture(section(text,'5.5'),/expires after (\d+) seconds/),'5.5 physical cleanup');
+exact('inventory','/cleanup/emptyDelaySeconds',i.cleanup.emptyDelaySeconds,capture(section(text,'5.5'),/expires after (\d+) seconds/),'5.5 physical cleanup');
  exact('combat','/maximumReductionFraction',c.maximumReductionFraction,capture(section(text,'4.3'),/capped at (\d+)%/)/100,'4.3 armor cap');
  const contact=/At most (\w+) melee zombies can strike one structure and (\w+) can strike one survivor/.exec(section(text,'4.2'));need(contact,'SOURCE_CONTACT');exact('combat','/contactLimits/structure',c.contactLimits.structure,words.indexOf(contact[1]),'4.2 contact cap');exact('combat','/contactLimits/survivor',c.contactLimits.survivor,words.indexOf(contact[2]),'4.2 contact cap');
  exact('combat','/projectiles/1/targetRangeUnits',c.projectiles[1].targetRangeUnits,numbers(row(text,'4.3','Spitter natural spit')[3])[0],'4.3 spitter targeting range independent of flight lifetime');
@@ -298,26 +374,17 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  ['combat','/armorWearSource',c.armorWearSource,'same-raw-hit-no-extra-damage','4.3','Armor wear is calculated from the same raw hit, without increasing the damage dealt.'],
  ['combat','/armorAppliesPerHit',c.armorAppliesPerHit,true,'4.2','Armor applies to each hit separately.'],
  ['combat','/friendlyDamageMultiplier',c.friendlyDamageMultiplier,0,'4.2','Friendly attacks cause no allied damage.'],
- ['combat','/handRules',c.handRules,{emptyHandsAttack:'survivor.fists',dualOneHanded:true,dualInterval:'maximum-of-both',dualStamina:'sum-of-both',dualTargets:'independent-per-weapon-may-share-target',targetsPerWeaponSwing:1,bowOtherHand:'IT-02',playerAutoRefill:false,npcZombieAutoRefill:true,actualArrowsConsumed:true,fallback:'usable-carried-weapon-or-fists'},'4.2','With two one-handed weapons, one input swings both together.'],
- ['combat','/cosmeticAcid',c.cosmeticAcid,{damagePerSecond:0,durabilityLoss:0,slowdownFraction:0,blocksMovement:false,statusEffect:false},'4.2','It causes no damage, status effect, slowdown, durability loss, or movement obstruction.'],
+ ['combat','/handRules',c.handRules,{emptyHandsAttack:'survivor.fists',dualOneHanded:true,dualInterval:'maximum-of-both',dualStamina:'sum-of-both',dualTargets:'independent-per-weapon-may-share-target',targetsPerWeaponSwing:1,bowOtherHand:'IT-02',playerAutoRefill:false,actualArrowsConsumed:true},'4.2','With two one-handed weapons, one input swings both together.'],
  ['inventory','/stash/pageLimit',i.stash.pageLimit,'unlimited','5.4','unlimited aggregate space through new pages'],
  ['inventory','/stash/tierIndependent',i.stash.tierIndependent,true,'5.4','independent of building tier.'],
  ['inventory','/stash/remoteAccess',i.stash.remoteAccess,false,'5.4','There is no remote stash access.'],
- ['inventory','/stash/automaticPlacement',i.stash.automaticPlacement,['combine-compatible-stacks','fitting-empty-spaces','rotate-if-allowed','create-page'],'5.4','Automatic placement first combines compatible stacks'],
  ['inventory','/quickSlots/referencesOnly',i.quickSlots.referencesOnly,true,'5.2','no duplicate storage or independent supply'],
  ['inventory','/quickSlots/foodOnly',i.quickSlots.foodOnly,true,'5.2','references to food stacks in carried storage'],
  ['inventory','/quickSlots/invalidateWhenRemovedConsumedOrLost',i.quickSlots.invalidateWhenRemovedConsumedOrLost,true,'5.2','Removing it from the character, consuming it, or losing it invalidates the reference.'],
  ['inventory','/quickSlots/substituteSimilarStack',i.quickSlots.substituteSimilarStack,false,'5.2','Another similar stack is not silently substituted.'],
- ['inventory','/hauling/priority',i.hauling.priority,['money','ammunition','usable-combat-gear','food','containers','clothing','broken-gear'],'5.5','Loot priority is money, ammunition, usable combat gear, food, containers, clothing, then broken gear.'],
- ['inventory','/hauling/towerGuardsHaul',i.hauling.towerGuardsHaul,false,'5.5','Built-in tower guards never haul.'],
  ['inventory','/cleanup/nonemptyExpires',i.cleanup.nonemptyExpires,false,'5.5','Nonempty corpses and loot piles never expire because of age.'],
  ['inventory','/cleanup/addingItemCancels',i.cleanup.addingItemCancels,true,'5.5','Adding an item cancels that cleanup countdown.'],
- ['inventory','/cleanup/cosmeticsDeleteLoot',i.cleanup.cosmeticsDeleteLoot,false,'5.5','Visual fading cannot delete loot.'],
- ['inventory','/legacy',i.legacy,{preservePositions:true,preserveOrientation:true,preserveFootprints:true,preserveGridBounds:true,preserveContainment:true,markIncompatible:true,removalAllowed:true,invalidAdditionsAllowed:false,deeperInvalidNestingAllowed:false,destinationUsesCurrentDefinition:true,failedMoveRetainsSource:true,filledUnitExtraction:'legal-outer-placement-and-no-worse-invalid-internal-nesting',emptyAdoptsCurrentGrid:true,oversizeStackExtraction:'legal-substacks-no-truncation',illegalLoadoutCombatAllowed:false,persistThroughSaves:true,missingDefinition:'explicit-error-preserve-original-save'},'5.6','load saved layouts as they are and allow items to be taken out.'],
- ['inventory','/identityPolicy',i.identityPolicy,'one-owner-location-no-cycles','5.1','An item has exactly one owner/location.'],
- ['inventory','/accessSeconds',i.accessSeconds,0,'5.1','Transfers and equipping have no search delay or action timer.'],
- ['inventory','/privateControlledInventories',i.privateControlledInventories,true,'5.1','Other player-controlled inventories are private to their controllers.'],
- ['inventory','/dragPolicy',i.dragPolicy,'preview-until-valid-commit-preserve-on-close','5.1','Dragging previews a move; the actual transfer happens only when a valid destination accepts it.']];
+ ['inventory','/cleanup/cosmeticsDeleteLoot',i.cleanup.cosmeticsDeleteLoot,false,'5.5','Visual fading cannot delete loot.']];
  for(const args of checks)policy(...args);
  for(const item of items.definitions){if(!attackRows.some(x=>x[0]===item.name)&&!armorRows.some(x=>x[0]===item.name))exact('items','/definitions/'+items.definitions.indexOf(item)+'/conditionMaximum',item.conditionMaximum,null,'4.3 ordinary clothes bags belts do not wear;5.3 non-equipment');}
  // H24 compares both exact numeric identities and independent round-trip/display representations.
@@ -326,21 +393,22 @@ function itemsSource(docs,text){const expectedItems=roster(text),observations=[]
  return {observations,precision};
 }
 async function itemsCombat(context){const before=inputs(ITEMS_COMBAT,'fields-items-combat'),{schema,docs}=loadDomains(ITEMS_COMBAT,'fields-items-combat'),refs=referenceSets();refs.fits=read(BASE+'animation/fits-a.json');const text=source();write(context.directory,'inputs.json',before);write(context.directory,'source-spec.md',text);
- const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);const relationships=validateItemsCombat(docs,refs),sourceProof=itemsSource(docs,text),controls=[];
- function invalid(name,domain,p,value,reason,semantic=false){const copy=structuredClone(docs),keys=p.split('/').slice(1);let subject=copy[domain];for(const k of keys.slice(0,-1))subject=subject[k];subject[keys.at(-1)]=value;negative(controls,name,BASE+'config/'+domain+'.json',p,reason,()=>{validateSet(copy,schema,refs);if(semantic)validateItemsCombat(copy,refs);});}
- invalid('zero-weight','items','/definitions/0/weightKilograms',0,'BOUNDS');invalid('nonfinite-weight','items','/definitions/0/weightKilograms',NaN,'FINITE');invalid('fractional-footprint','items','/definitions/0/footprint/0',1.2,'INTEGER');invalid('negative-stack','items','/definitions/0/maxStack',-1,'BOUNDS');invalid('ordinal-item-id','items','/definitions/0/id','it-01','ITEM_REFERENCE');
+ refuseRetiredFields(docs,schema.files);const fields=validateSet(docs,schema,refs);schemaEvidence(schema,docs,text);checkNotes(schema.files);const relationships=validateItemsCombat(docs,refs),sourceProof=itemsSource(docs,text),controls=[];
+ function invalid(name,domain,p,value,reason,semantic=false){const copy=structuredClone(docs),keys=p.split('/').slice(1);let subject=copy[domain];for(const k of keys.slice(0,-1))subject=subject[k];subject[keys.at(-1)]=value;const file=BASE+'config/'+domain+'.json',wide=reason==='CHOICE'?schema:admitting(schema,file,p,value);negative(controls,name,file,p,reason,()=>{validateSet(copy,wide,refs);if(semantic)validateItemsCombat(copy,refs);});}
+ invalid('zero-weight','items','/definitions/0/weightKilograms',0,'BOUNDS');invalid('nonfinite-weight','items','/definitions/0/weightKilograms',NaN,'FINITE');invalid('fractional-footprint','items','/definitions/0/footprint/0',1.2,'INTEGER');invalid('negative-stack','items','/definitions/0/maxStack',-1,'BOUNDS');invalid('unlisted-item-id','items','/definitions/0/id','it-01','CHOICE');invalid('ordinal-item-id','items','/definitions/0/id','it-01','ITEM_REFERENCE');
  invalid('duplicate-item','items','/definitions/1/id','IT-01','DUPLICATE_ID',true);
- invalid('missing-icon','items','/definitions/0/appearance/canonicalIcon','missing','IMAGE_REFERENCE',true);invalid('missing-name-key','items','/definitions/0/nameKey','missing','TEXT_REFERENCE',true);invalid('missing-description-key','items','/definitions/0/descriptionKey','missing','TEXT_REFERENCE',true);
- invalid('missing-sound','items','/definitions/0/handlingSound','AU-99','CONTENT_REFERENCE');invalid('unknown-obligation','inventory','/inspectionLayoutObligations/0','UI-99','CONTENT_REFERENCE');
+ invalid('missing-icon','items','/definitions/0/appearance/canonicalIcon','missing','IMAGE_REFERENCE',true);invalid('missing-description-key','items','/definitions/0/descriptionKey','missing','TEXT_REFERENCE',true);
+
  invalid('missing-fit-item','items','/definitions/1/appearance/fitItem','IT-03','FIT_REFERENCE',true);
  invalid('missing-fit-resource','items','/definitions/1/appearance/fitFile','content/animation/missing.json','RESOURCE_REFERENCE');
- invalid('wrong-text-case','items','/definitions/0/nameKey','Item.IT-01.name','TEXT_REFERENCE',true);
+ invalid('wrong-text-case','items','/definitions/0/descriptionKey','Item.IT-01.description','TEXT_REFERENCE',true);
  invalid('zero-attack-interval','combat','/attacks/0/intervalSeconds',0,'BOUNDS');invalid('nonfinite-projectile','combat','/projectiles/0/lifetimeSeconds',Infinity,'FINITE');invalid('duplicate-attack','combat','/attacks/1/attackId','survivor.fists','DUPLICATE_ID',true);invalid('duplicate-projectile','combat','/projectiles/1/projectileId','arrow','DUPLICATE_ID',true);
  invalid('uppercase-attack','combat','/attacks/0/attackId','Survivor.fists','ORDINAL_ID',true);
  invalid('armor-mismatch','combat','/armor/0/maximumDurability',99,'ARMOR_RELATIONSHIP',true);
- invalid('haul-over-soft-load','inventory','/hauling/returnSoftLoadFraction',1.1,'LOAD_RELATIONSHIP',true);
+
  invalid('excessive-nesting','inventory','/nesting/maximumLevels',17,'NESTING_RELATIONSHIP',true);
  invalid('unknown-field','inventory','/hiddenFallback',true,'UNKNOWN_FIELD');
+ retiredControls(controls,docs,schema.files);
  const missing=structuredClone(docs);delete missing.items.definitions[0].weightKilograms;negative(controls,'missing-item-weight',BASE+'config/items.json','/definitions/0/weightKilograms','MISSING_FIELD',()=>validateSet(missing,schema,refs));
  const grid=structuredClone(docs);grid.inventory.stash.pageGrid=[1,1];negative(controls,'stash-cannot-fit',BASE+'config/items.json','/definitions/1/footprint','STASH_FOOTPRINT',()=>{validateSet(grid,schema,refs);validateItemsCombat(grid,refs);});
  negative(controls,'missing-actual-atlas',BASE+'config/items.json','/definitions/0/appearance/canonicalIcon','IMAGE_MISSING',()=>itemReferences(docs.items.definitions[0],0,refs,()=>{throw Error('ENOENT');}));

@@ -331,6 +331,15 @@ const handoffActivations = Object.freeze(new Map([
     tags: ['asset-handoff', 'inspection', 'asset-rendered'],
     inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
       'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
+      'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})],
+  // 29 rows in one hub session would come close to its limits of 60 minutes and 256 MiB, so the group follows from the
+  // row: the text and data pages, and the sound page with the mixed rows.
+  [9, Object.freeze({group: id => /^UIH\.(?:UI-TEXT-STATUS|DATA-TEXT-INSPECTOR)\./.test(id)
+    ? 'persistence.inspection.data' : 'persistence.inspection.audio',
+    driver: 'src/godot-game/tests/scenarios/persistence-inspection.cjs',
+    tags: ['asset-handoff', 'inspection', 'asset-rendered'],
+    inputs: ['src/godot-game/tests/scenarios/survivors-inspection.cjs', 'src/godot-game/tools/asset-pipeline/evidence.cjs',
+      'src/godot-game/tools/asset-pipeline/content.cjs', 'src/godot-game/tools/gameplay-checks/rendered.cjs',
       'src/godot-game/game/project.godot', 'src/godot-game/game/KingdomZombies.csproj']})]
 ]));
 
@@ -342,6 +351,7 @@ function assetRows(manifest, handoff) {
     requireValue(originalOwner, 'CATALOG_MISSING_ASSET_HANDOFF ' + item.id);
     const smoke = item.id === 'rendered.hub-navigation';
     const activation = handoffActivations.get(originalOwner);
+    const group = typeof activation?.group === 'function' ? activation.group(item.id) : activation?.group;
     const owner = smoke ? 5 : originalOwner === 4 ? 11 : originalOwner;
     return legacy('asset-pipeline', owner, item, {
       status: smoke || activation ? 'required' : 'planned',
@@ -356,7 +366,7 @@ function assetRows(manifest, handoff) {
       expected: smoke ? 'Every category is reachable, has current observed state and supplies a decoded screenshot for P1–P4 review.' : item.expected,
       freshProcessReason: 'The inspection hub or packaged subject needs its own scene, profile and process.',
       ...(activation ? {
-        adapter: 'scenario', group: activation.group, runGroup: activation.group,
+        adapter: 'scenario', group, runGroup: group,
         driver: activation.driver,
         ...(activation.phaseEnd ? {phaseEnd: true} : {}),
         tags: [...activation.tags],

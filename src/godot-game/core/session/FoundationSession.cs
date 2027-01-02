@@ -40,10 +40,12 @@ public sealed class FoundationSession
     public FoundationSnapshot Snapshot => _publication.Snapshot;
     /// <summary>Gets whether the run is lost.</summary>
     public bool Ended => _publication.Campaign.Ended;
+    /// <summary>Gets the configuration files of the run. Everything that shows or saves the run reads these.</summary>
+    public RunDocuments Documents { get; }
 
     /// <summary>
-    /// Gets whether a new participant gets a place now: the run is not lost, and a player number and a living survivor
-    /// without a player are free.
+    /// Gets whether a new participant gets a place now: the run is not lost and a player number is free. When no
+    /// survivor is free, the participant watches and gets the next one.
     /// </summary>
     public bool HasPlace => !Ended && Roster.HasPlace;
 
@@ -123,7 +125,8 @@ public sealed class FoundationSession
     }
 
     /// <summary>
-    /// Reserves a distinct participant without making its actor controllable. Nobody can join a run that has ended.
+    /// Reserves a distinct participant without making its actor controllable. Nobody can join a run that has ended. A
+    /// participant without a free survivor waits for the next one.
     /// </summary>
     public bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
@@ -220,9 +223,10 @@ public sealed class FoundationSession
 
     internal FoundationSession(string sessionId, string playerId, string actorId, string secret, RunWorld world,
             RunDefinitions? definitions = null, string? fixtureMode = null, bool authoredCamp = false,
-            IEnumerable<string>? destroyedPortals = null)
+            IEnumerable<string>? destroyedPortals = null, RunDocuments? documents = null)
     {
         FixtureMode = fixtureMode;
+        Documents = documents ?? RunDocuments.Embedded;
         _publication = SessionOpening.FirstPublication(sessionId: sessionId, playerId: playerId, actorId: actorId,
                 secret: secret, world: world, definitions: definitions, authoredCamp: authoredCamp,
                 destroyedPortals: destroyedPortals);

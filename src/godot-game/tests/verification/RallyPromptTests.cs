@@ -51,68 +51,92 @@ public sealed class RallyPromptTests
     }
 
     /// <summary>
-    /// E145: of a rally and a site the nearer one wins, and at the same distance the smaller ID, whatever the order of
-    /// the rows. At the main building neither wins.
+    /// E145: a rally and the sites beside it are all targets, whichever is nearer and whatever the order of the rows. A
+    /// site at the same place stands by its ID. The main building comes first.
     /// </summary>
     [Fact]
-    public void Phase08_E145_RallyAndSiteAtTheSameDistance_SmallerIdWins()
+    public void Phase08_E145_RallyAndSiteAtTheSameDistance_BothInFixedOrder()
     {
         foreach (bool reversed in new[] { false, true })
         {
-            Winner(readback: Near(rally: -9000, site: -10_000, actor: -9500, reversed: reversed))
-                    .ShouldBe(expected: "left.rally");
-            Winner(readback: Near(rally: -9000, site: -10_000, actor: -9501, reversed: reversed)).ShouldBeNull();
-            Winner(readback: Near(rally: -9000, site: -10_000, actor: -9499, reversed: reversed))
-                    .ShouldBe(expected: "left.rally");
-            Winner(readback: Near(rally: -9000, site: -10_000, actor: -9500, reversed: reversed, tower: "a.tower"))
-                    .ShouldBeNull();
-            Winner(readback: Near(rally: -9000, site: -10_000, actor: -9499, reversed: reversed, tower: "a.tower"))
-                    .ShouldBe(expected: "left.rally");
-            Winner(readback: Near(rally: -9000, site: -10_000, actor: -9000, reversed: reversed, main: true))
-                    .ShouldBeNull();
-        }
-    }
-
-    /// <summary>E146: without a rally in reach, a scope, a survivor or a readable row nobody gets the key.</summary>
-    [Fact]
-    public void Phase08_E146_NothingInReach_GivesNoWinner()
-    {
-        FoundationRunReadback near = Near(rally: -9000, site: -10_000, actor: -9000);
-        Winner(readback: near).ShouldBe(expected: "left.rally");
-        RallyReach.Winner(readback: null, epoch: Epoch, survivor: Owner).ShouldBeNull();
-        RallyReach.Winner(readback: near, epoch: Epoch + 1, survivor: Owner).ShouldBeNull();
-        RallyReach.Winner(readback: near, epoch: 0, survivor: null).ShouldBeNull(customMessage: "spectator");
-        RallyReach.Winner(readback: near, epoch: Epoch, survivor: null).ShouldBeNull(customMessage: "nobody");
-        RallyReach.Winner(readback: near, epoch: Epoch, survivor: "survivor-99").ShouldBeNull(customMessage: "gone");
-        Winner(readback: Near(rally: null, site: -10_000, actor: -9000)).ShouldBeNull(customMessage: "no public row");
-        Winner(readback: Near(rally: -9000, site: -10_000, actor: -9000, offered: false)).ShouldBeNull(
-                customMessage: "out of reach");
-        Winner(readback: new FoundationRunReadback(roster: near.Roster, world: near.World,
-                views: near.Views.Remove(key: Model.CampScope), feedback: null))
-                .ShouldBeNull(customMessage: "no scope");
-        foreach (string rows in new[] { """[{"Id":"left.rally","X":"x"}]""", """[{"X":1}]""", "3" })
-        {
-            Winner(readback: Changed(readback: near, change: world => world["Rallies"] = JsonNode.Parse(json: rows)))
-                    .ShouldBeNull(customMessage: rows);
+            string[] all = ["Rally left.rally", "Site z.tower", "Site left.tower.1"];
+            Found(readback: Near(rally: -9000, site: -10_000, actor: -9500, reversed: reversed))
+                    .ShouldBe(expected: all);
+            Found(readback: Near(rally: -9000, site: -10_000, actor: -9501, reversed: reversed))
+                    .ShouldBe(expected: all);
+            Found(readback: Near(rally: -9000, site: -10_000, actor: -9499, reversed: reversed))
+                    .ShouldBe(expected: all);
+            string[] renamed = ["Rally left.rally", "Site z.tower", "Site a.tower"];
+            Found(readback: Near(rally: -9000, site: -10_000, actor: -9500, reversed: reversed, tower: "a.tower"))
+                    .ShouldBe(expected: renamed);
+            Found(readback: Near(rally: -9000, site: -10_000, actor: -9499, reversed: reversed, tower: "a.tower"))
+                    .ShouldBe(expected: renamed);
+            Found(readback: Near(rally: -9000, site: -10_000, actor: -9000, reversed: reversed, main: true))
+                    .ShouldBe(expected: ["Camp main", .. all]);
         }
     }
 
     /// <summary>
-    /// A rally that wins takes the hint and the key from the site. A nearer site keeps both, and an open site panel
-    /// stays as it is.
+    /// E146: without a rally in reach, a scope, a survivor or a readable row the rally is no target. The sites stay
+    /// when only the rally is missing.
     /// </summary>
     [Fact]
-    public void Signal_RallyWins_SilencesTheSite()
+    public void Phase08_E146_NothingInReach_GivesNoRally()
     {
-        Model rally = Camp(readback: Near(rally: -9000, site: -10_000, actor: -9000));
-        rally.Current.ShouldNotBeNull().Rally.ShouldBe(expected: "left.rally");
-        rally.Sites.ShouldBe(expected: ["left.tower.1", "z.tower"]);
-        rally.ReachId.ShouldBeNull();
-        rally.DecideSite(command: Command.Interact, workspaceOpen: false)
-                .ShouldBe(expected: CampWindowSiteRoute.None);
+        FoundationRunReadback near = Near(rally: -9000, site: -10_000, actor: -9000);
+        InReach(readback: near).ShouldBe(expected: "left.rally");
+        foreach ((FoundationRunReadback? readback, long epoch, string? survivor, string cause) in new[]
+        {
+            (null, Epoch, Owner, "no readback"),
+            (near, Epoch + 1, Owner, "another control"),
+            (near, 0, null, "spectator"),
+            (near, Epoch, null, "nobody"),
+            (new FoundationRunReadback(roster: near.Roster, world: near.World,
+                    views: near.Views.Remove(key: Model.CampScope), feedback: null), Epoch, (string?)Owner, "no scope"),
+        })
+        {
+            RallyReach.InReach(readback: readback, epoch: epoch, survivor: survivor).ShouldBeNull(customMessage: cause);
+            TargetChoice.Find(readback: readback, epoch: epoch, survivor: survivor).ShouldBeEmpty(customMessage: cause);
+        }
 
-        Model site = Camp(readback: Near(rally: -9000, site: -10_000, actor: -9900));
-        site.Current.ShouldNotBeNull().Rally.ShouldBeNull();
+        RallyReach.InReach(readback: near, epoch: Epoch, survivor: "survivor-99").ShouldBeNull(customMessage: "gone");
+        string[] sites = ["Site z.tower", "Site left.tower.1"];
+        FoundationRunReadback hidden = Near(rally: null, site: -10_000, actor: -9000);
+        InReach(readback: hidden).ShouldBeNull(customMessage: "no public row");
+        Found(readback: hidden).ShouldBe(expected: sites);
+        FoundationRunReadback away = Near(rally: -9000, site: -10_000, actor: -9000, offered: false);
+        InReach(readback: away).ShouldBeNull(customMessage: "out of reach");
+        Found(readback: away).ShouldBe(expected: sites);
+        foreach (string rows in new[] { """[{"Id":"left.rally","X":"x"}]""", """[{"X":1}]""", "3" })
+        {
+            FoundationRunReadback malformed = Changed(readback: near, change: world => world["Rallies"] =
+                    JsonNode.Parse(json: rows));
+            InReach(readback: malformed).ShouldBeNull(customMessage: rows);
+            Found(readback: malformed).ShouldBe(expected: sites, customMessage: rows);
+        }
+    }
+
+    /// <summary>
+    /// A rally and a site are both counted, also when the site is nearer. The hint shows the number and neither gets
+    /// the key alone. A site alone has both, and an open site panel stays as it is.
+    /// </summary>
+    [Fact]
+    public void Signal_RallyAndSite_AreBothCounted()
+    {
+        foreach (long actor in new[] { -9000, -9900 })
+        {
+            Model both = Camp(readback: OneTower(readback: Near(rally: -9000, site: -10_000, actor: actor)));
+            both.Current.ShouldNotBeNull().Targets.ShouldBe(expected: 2);
+            both.Sites.ShouldBe(expected: ["left.tower.1"]);
+            both.ReachId.ShouldBe(expected: Model.CountHintCopy);
+            TargetText.Hint(copy: _english.Value, count: 2).ShouldBe(expected: "2 things in reach (E).");
+            both.DecideSite(command: Command.Interact, workspaceOpen: false)
+                    .ShouldBe(expected: CampWindowSiteRoute.None);
+        }
+
+        Model site = Camp(readback: OneTower(readback: Near(rally: -9000, site: -10_000, actor: -9900,
+                offered: false)));
+        site.Current.ShouldNotBeNull().Targets.ShouldBe(expected: 1);
         site.ReachId.ShouldBe(expected: Model.SiteHintCopy);
         site.DecideSite(command: Command.Interact, workspaceOpen: false).ShouldBe(expected: CampWindowSiteRoute.Open);
         site.SiteState.ShowSite(epoch: Epoch).ShouldBeTrue();
@@ -1184,13 +1208,28 @@ public sealed class RallyPromptTests
         FoundationRunReadback readback = coordinator.ReadRunRender().ShouldNotBeNull();
         string? survivor = coordinator.LocalRunControl?.survivorId;
         return RallyOfferView.Read(world: CampaignWorld.Read(readback: readback, binding: coordinator.BindingId),
-                readback: readback, epoch: epoch, survivor: survivor, rally: RallyReach.Winner(readback: readback,
+                readback: readback, epoch: epoch, survivor: survivor, rally: RallyReach.InReach(readback: readback,
                         epoch: epoch, survivor: survivor));
     }
 
-    private static string? Winner(FoundationRunReadback readback)
+    private static string? InReach(FoundationRunReadback readback)
     {
-        return RallyReach.Winner(readback: readback, epoch: Epoch, survivor: Owner);
+        return RallyReach.InReach(readback: readback, epoch: Epoch, survivor: Owner);
+    }
+
+    /// <summary>Gets the exact list of the targets of a readback.</summary>
+    private static string[] Found(FoundationRunReadback readback)
+    {
+        return [.. TargetChoice.Find(readback: readback, epoch: Epoch, survivor: Owner).Select(
+                selector: target => target.kind + " " + target.id)];
+    }
+
+    /// <summary>Takes the second tower out of the world, so one site is left.</summary>
+    private static FoundationRunReadback OneTower(FoundationRunReadback readback)
+    {
+        return Changed(readback: readback, change: world => world["Sites"] = new JsonArray(items: [.. world["Sites"]
+                .ShouldNotBeNull().AsArray().Where(predicate: site => (string?)site?["Id"] is not "z.tower")
+                .Select(selector: site => site?.DeepClone())]));
     }
 
     private static CampWindowSignal? Signal(FoundationRunReadback readback)

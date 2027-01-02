@@ -55,13 +55,24 @@ internal static class SnapshotPopulationValidation
 
         foreach (FoundationParticipantState participant in root.Snapshot.Participants)
         {
-            bool death = root.Loot.Deaths.Values.Any(predicate: entry => entry.Lease is { } retired
-                    && MatchesParticipant(participant: participant, lease: retired));
             Require(valid: population.IssuedBindings.Contains(item: participant.BindingId)
                     && participant.Actor.ElapsedMilliseconds <= root.ElapsedMilliseconds
-                    && (bindings.Contains(item: participant.BindingId) || death),
+                    && (bindings.Contains(item: participant.BindingId)
+                            || MayWatch(root: root, participant: participant)),
                     problem: "PARTICIPATION");
         }
+    }
+
+    /// <summary>
+    /// Checks which survivor each player had last. The survivor can be dead: such an entry gives nobody a survivor.
+    /// </summary>
+    internal static void ValidateLinks(SnapshotLinkData[] links, Dictionary<string, RunSurvivor> survivors)
+    {
+        var players = new HashSet<string>(comparer: StringComparer.Ordinal);
+        Require(valid: links.Length <= SessionLinks.Maximum && links.All(predicate: row => ValidId(id: row.PlayerId)
+                && players.Add(item: row.PlayerId)
+                && survivors.TryGetValue(key: row.SurvivorId, value: out RunSurvivor? survivor)
+                && !survivor.Hostile), problem: "LINKS");
     }
 
     internal static bool MatchesParticipant(FoundationParticipantState participant, ControlLease lease)
@@ -118,7 +129,9 @@ internal static class SnapshotPopulationValidation
     {
         long now = root.ElapsedMilliseconds;
         return ValidSurvivorStats(root: root, survivor: survivor)
-                && ValidSurvivorTimers(root: root, survivor: survivor, now: now);
+                && ValidSurvivorTimers(root: root, survivor: survivor, now: now)
+                && ValidHands(survivor: survivor, now: now, nextItem: root.Inventory.NextItemId)
+                && SnapshotFightRecords.Valid(root: root, survivor: survivor);
     }
 
     /// <summary>
@@ -183,12 +196,61 @@ internal static class SnapshotPopulationValidation
                         && ValidId(id: survivor.StruckId));
     }
 
+    /// <summary>
+    /// Checks that the last strike of each hand is possible and that the hands agree with the last strike of the
+    /// survivor, as <see cref="RunHands.Struck"/> leaves them. Without this a changed save could give the guests a
+    /// striking hand without a strike, which they refuse, or a hand that is ready before its blow is over.
+    /// </summary>
+    private static bool ValidHands(RunSurvivor survivor, long now, long nextItem)
+    {
+        if (!ValidHand(strike: survivor.LeftStrike, now: now, nextItem: nextItem)
+                || !ValidHand(strike: survivor.RightStrike, now: now, nextItem: nextItem))
+        {
+            return false;
+        }
+
+        (decimal at, decimal ready)? last = (survivor.StrikeHand, survivor.LeftStrike, survivor.RightStrike) switch
+        {
+            (CombatHand.Left, { } left, _) => (left.At, left.ReadyAt),
+            (CombatHand.Right, _, { } right) => (right.At, right.ReadyAt),
+            (CombatHand.Both, { } left, { } right) => (Math.Min(val1: left.At, val2: right.At),
+                    Math.Max(val1: left.ReadyAt, val2: right.ReadyAt)),
+            _ => null,
+        };
+        return last is { } strike ? survivor.StrikeAt == strike.at && survivor.AttackAvailableAt == strike.ready
+                : survivor.StrikeHand is null && survivor.LeftStrike is null && survivor.RightStrike is null;
+    }
+
+    /// <summary>
+    /// Is true for a hand that never struck, or for a strike of the past with an interval that a weapon can have. The
+    /// weapon may be gone since then, so only its number is checked: the run must have given it out.
+    /// </summary>
+    private static bool ValidHand(HandStrike? strike, long now, long nextItem)
+    {
+        return strike is null || ValidPast(time: strike.At, now: now) && ValidReady(time: strike.ReadyAt, now: now)
+                && strike.ReadyAt > strike.At && (strike.Item is null || strike.Item > 0 && strike.Item < nextItem);
+    }
+
     private static bool ValidLease(RunPublication root, ControlLease lease)
     {
         return StringComparer.Ordinal.Equals(x: lease.SessionId, y: root.Snapshot.SessionId)
                 && root.Population.IssuedBindings.Contains(item: lease.BindingId) && ValidId(id: lease.PlayerId)
                 && lease.Slot is >= 1 and <= 4 && lease.Generation >= 1
                 && lease.Generation <= root.Population.LastControlGeneration;
+    }
+
+    /// <summary>
+    /// Is true for a player who can be in the run without a survivor: it has lost one, it never had one and waits, or
+    /// nobody waits any more, because the run is lost or nobody lives.
+    /// </summary>
+    private static bool MayWatch(RunPublication root, FoundationParticipantState participant)
+    {
+        return root.Loot.Deaths.Values.Any(predicate: death => death.Lease is { } retired
+                && MatchesParticipant(participant: participant, lease: retired))
+                || root.Succession.Waiting.Any(predicate: ticket => ticket.Epoch == SuccessionWait.NeverControlled
+                        && StringComparer.Ordinal.Equals(x: ticket.BindingId, y: participant.BindingId))
+                || root.Campaign.Ended
+                || !root.Population.Survivors.Any(predicate: survivor => survivor.EligibleForControl);
     }
 
     private static bool HasParticipant(RunPublication root, ControlLease lease)

@@ -45,27 +45,24 @@ internal sealed record RunSurvivor
 
     internal decimal? FlinchAt { get; init; }
 
-    /// <summary>Gets the running bow draw, or null while the string rests.</summary>
+    /// <summary>
+    /// Gets the running bow draw, or null while the string rests. A save does not hold it, because nobody holds the
+    /// button after a load.
+    /// </summary>
     internal BowDraw? Draw { get; init; }
 
-    /// <summary>
-    /// Gets the hand that made the last attack; null when the whole body made it. A run on disk does not hold it.
-    /// </summary>
+    /// <summary>Gets the hand that made the last attack; null when the whole body made it.</summary>
     internal CombatHand? StrikeHand { get; init; }
 
-    /// <summary>
-    /// Gets the last attack that the left hand made on its own, or null. A run on disk does not hold it.
-    /// </summary>
+    /// <summary>Gets the last attack that the left hand made on its own, or null.</summary>
     internal HandStrike? LeftStrike { get; init; }
 
-    /// <summary>
-    /// Gets the last attack that the right hand made on its own, or null. A run on disk does not hold it.
-    /// </summary>
+    /// <summary>Gets the last attack that the right hand made on its own, or null.</summary>
     internal HandStrike? RightStrike { get; init; }
 
     /// <summary>
-    /// Gets the last hit that the body took, or null. This and the three times below it are never saved: in a loaded
-    /// run nobody was hit, staggers or is down.
+    /// Gets the last hit that the body took, or null. It is only for the pictures, so a save does not hold it: in a
+    /// loaded run nobody was hit.
     /// </summary>
     internal BodyHit? LastHit { get; init; }
 
@@ -105,8 +102,8 @@ internal sealed record RunSurvivor
     /// began at <see cref="StrikeAt"/> and lands on <see cref="StruckId"/>, and until then the zombie stands still and
     /// begins no attack. The blow of a player's survivor is a heavy one: it is that of <see cref="HeavyHand"/>, it
     /// began with the last strike of this hand, and the survivor walks and strikes with the other hand meanwhile. A
-    /// stagger, a fall, death and the end of the control cancel a blow. It is never saved: in a loaded run no blow is
-    /// in the air.
+    /// stagger, a fall, death and the end of the control cancel a blow. A save holds the blow of a zombie. It does not
+    /// hold a heavy one, because nobody holds the button any more after a load.
     /// </summary>
     internal decimal? LandsAt { get; init; }
 
@@ -124,8 +121,8 @@ internal sealed record RunSurvivor
     internal CombatHand? HeavyHand { get; init; }
 
     /// <summary>
-    /// Gets when the survivor last shoved, or null. The next shove waits from it (<see cref="RunShove.ReadyAt"/>). A
-    /// run on disk does not hold it.
+    /// Gets when the survivor last shoved, or null. The next shove waits from it (<see cref="RunShove.ReadyAt"/>), also
+    /// after a load.
     /// </summary>
     internal decimal? ShoveAt { get; init; }
 

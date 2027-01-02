@@ -10,7 +10,8 @@ namespace KingdomZombies.Foundation.Campaign.Surfaces;
 
 /// <summary>
 /// Owns the screen of a lost run, the node <c>DefeatScreen</c>. It lies over the whole view and takes all input. Its
-/// buttons start to work half a second after it appears, so a click of the fight cannot press one.
+/// buttons start to work half a second after it appears, so a click of the fight cannot press one, and not before a
+/// save that is still written has ended.
 /// </summary>
 internal sealed class DefeatScreen : IDisposable
 {
@@ -36,7 +37,8 @@ internal sealed class DefeatScreen : IDisposable
     {
         _context.Gateway.RequireThread();
         OutcomeView view = OutcomeState.Of(frame: frame, copy: _context.Copy);
-        _guard = OutcomeState.Guard(before: (_guard.seen, _guard.open), screen: view.Screen, now: frame.Now);
+        _guard = OutcomeState.Guard(before: (_guard.seen, _guard.open), screen: view.Screen, now: frame.Now,
+                held: _context.Workspace.Held);
         if (!view.Screen)
         {
             _screen?.Hide();
@@ -91,6 +93,7 @@ internal sealed class DefeatScreen : IDisposable
 
     private const int Layer = 59;
     private const int TitleSize = 32;
+    private const int ButtonSize = 20;
 
     /// <summary>How much of the steel covers what lies below.</summary>
     private const float Opacity = 0.98f;
@@ -125,6 +128,11 @@ internal sealed class DefeatScreen : IDisposable
     {
         _context.Gateway.RequireThread();
         _rows.Fill(parent: screen, view: view, titleSize: TitleSize);
+        foreach (Button button in _rows.Buttons)
+        {
+            button.AddThemeFontSizeOverride(name: "font_size", fontSize: ButtonSize);
+        }
+
         ImmutableArray<int> lines = _rows.Wrap(width: OutcomeLayout.DefeatInner);
         var places = OutcomeLayout.Defeat(lines: lines, causes: view.Causes.Length, buttons: _rows.ButtonWidths);
         InventoryModelRect at = ViewPlaces.Middle(frame: places.Frame, view: _size);

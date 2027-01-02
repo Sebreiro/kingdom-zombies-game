@@ -67,9 +67,8 @@ internal static class SoundBuses
     internal static SoundVolumes LoadDefaults(MainThreadGateway gateway)
     {
         gateway.RequireThread();
-        byte[] bytes = Godot.FileAccess.GetFileAsBytes(path: "res://" + SoundVolumes.DefaultsPath);
-        return bytes.Length > 0 ? SoundVolumes.ReadDefaults(preferences: bytes)
-                : throw new InvalidDataException(message: "SOUND_DEFAULTS " + SoundVolumes.DefaultsPath);
+        return SoundVolumes.ReadDefaults(preferences: RootClientFiles.Bytes(path: SoundVolumes.DefaultsPath,
+                code: "SOUND_DEFAULTS", gateway: gateway));
     }
 
     /// <summary>Reads the decibels each bus really has, or null for a muted one, for the diagnostics.</summary>

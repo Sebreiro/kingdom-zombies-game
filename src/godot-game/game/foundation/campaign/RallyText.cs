@@ -17,10 +17,12 @@ internal static class RallyText
 
     /// <summary>
     /// Builds the prompt of an offer. The line of a request on its way replaces the offer. A line that waits after a
-    /// change shows its offer without the key and without a reason, and so does an offer whose parts disagree.
+    /// change shows its offer without the key and without a reason, and so does an offer whose parts disagree. With
+    /// <paramref name="several"/> targets in reach the key opens their list, so the line does not name it either.
     /// </summary>
     internal static RallyView View(FoundationCampCopy copy, RallyOfferView offer, bool waits = false,
-            string? sending = null, (string id, string text, bool refused)? message = null)
+            string? sending = null, (string id, string text, bool refused)? message = null,
+            bool several = false)
     {
         RallyRow row = offer.Row;
         bool usable = !waits && sending is null && (offer.CanSend || offer.CanRecall);
@@ -38,7 +40,7 @@ internal static class RallyText
             {
                 RallyReach.SendKind => copy.Text(id: "campaign.rally.sending"),
                 RallyReach.RecallKind => copy.Text(id: "campaign.rally.recalling"),
-                _ => Action(copy: copy, offer: offer, usable: usable),
+                _ => Action(copy: copy, offer: offer, keyed: usable && !several),
             },
             Reason = reason?.text,
             ReasonId = reason?.id,
@@ -149,15 +151,15 @@ internal static class RallyText
                                 or "NotEnoughReady" or "InsufficientMoney"));
     }
 
-    private static string Action(FoundationCampCopy copy, RallyOfferView offer, bool usable)
+    private static string Action(FoundationCampCopy copy, RallyOfferView offer, bool keyed)
     {
         return offer.Row.State switch
         {
-            RallyOfferView.Out => copy.Text(id: usable ? "campaign.rally.recall" : "campaign.rally.recall-wait"),
+            RallyOfferView.Out => copy.Text(id: keyed ? "campaign.rally.recall" : "campaign.rally.recall-wait"),
             RallyOfferView.Returning when offer.Row.OnTheWay == 0 => copy.Text(id: "campaign.rally.blocked.returning"),
             RallyOfferView.Returning => copy.Format(id: "campaign.rally.returning", arguments:
                     [Whole(name: "count", value: offer.Row.OnTheWay)]),
-            _ => copy.Format(id: usable ? "campaign.rally.send" : "campaign.rally.send-blocked", arguments:
+            _ => copy.Format(id: keyed ? "campaign.rally.send" : "campaign.rally.send-blocked", arguments:
                     [Whole(name: "price", value: offer.Price)]),
         };
     }

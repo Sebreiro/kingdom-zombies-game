@@ -47,14 +47,14 @@ internal sealed class SurfaceContext
 
     /// <summary>
     /// Moves a visible surface behind the last panel in the child order. Godot gives the mouse to the last child,
-    /// whatever its z is, and a panel is created later than the surface. The defeat screen and the in-run menu stay
-    /// last.
+    /// whatever its z is, and a panel is created later than the surface. Above every surface come the in-run menu, the
+    /// notices and the defeat screen, in this order.
     /// </summary>
     internal void KeepInFront(Control surface)
     {
         Gateway.RequireThread();
         int last = Root.GetChildCount() - 1;
-        while (last > surface.GetIndex() && (string)Root.GetChild(idx: last).Name is "DefeatScreen" or "RunMenu")
+        while (last > surface.GetIndex() && Rank(node: Root.GetChild(idx: last)) > Rank(node: surface))
         {
             last--;
         }
@@ -63,5 +63,17 @@ internal sealed class SurfaceContext
         {
             Root.MoveChild(childNode: surface, toIndex: last);
         }
+    }
+
+    private int Rank(Node node)
+    {
+        Gateway.RequireThread();
+        return (string)node.Name switch
+        {
+            "RunMenu" => 1,
+            "Notices" => 2,
+            "DefeatScreen" => 3,
+            _ => 0,
+        };
     }
 }

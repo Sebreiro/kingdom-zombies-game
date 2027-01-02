@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Foundation.Style;
@@ -27,24 +28,25 @@ internal sealed class RunMenuPanel : IDisposable
 
     internal RunMenuPanel(Control root, MainThreadGateway gateway, Action<RunMenuEntry, bool> focus,
             Action<RunMenuEntry> use, Action<SoundBus, int> turn, ControlNames names,
-            Action<ControlsPageSpot, bool> focusField, Action<ControlsPageSpot> useField)
+            Action<ControlsPageSpot, bool> focusField, Action<ControlsPageSpot> useField, FoundationCampCopy copy)
     {
         gateway.RequireThread();
         _gateway = gateway;
         _focus = focus;
         _use = use;
         _turn = turn;
-        _theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
-                ?? throw new InvalidDataException(message: "RUN_MENU_THEME_MISSING");
+        Words = new RunMenuCopy(copy: copy, controls: names.Copy);
         _overlay = new Control
         {
             Name = "RunMenu",
-            Theme = _theme,
+            Theme = ResourceLoader.Load<Theme>(path: "res://assets/ui/InspectionTheme.tres")
+                    ?? throw new InvalidDataException(message: "RUN_MENU_THEME_MISSING"),
             ZIndex = LayerZ,
             MouseFilter = Control.MouseFilterEnum.Stop,
             TextureFilter = CanvasItem.TextureFilterEnum.Nearest,
             Visible = false,
         };
+        StyleFonts.Allow(gateway: gateway, theme: _overlay.Theme);
         root.AddChild(node: _overlay);
         _overlay.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
         _card = new PanelContainer { Name = "Card", CustomMinimumSize = new Vector2(x: CardWidth, y: 0) };
@@ -52,15 +54,18 @@ internal sealed class RunMenuPanel : IDisposable
         _title = Line(parent: column, name: "Title", variation: "Heading");
         _note = Line(parent: column, name: "Note", variation: "Body");
         Gap(parent: column);
-        foreach (RunMenuPage page in new[] { RunMenuPage.Main, RunMenuPage.Sound, RunMenuPage.Picture,
-            RunMenuPage.Leave })
+        _mainPane = new RunMenuMainPane(parent: column, gateway: gateway, focus: focus, use: use, words: Words);
+        _groups[RunMenuPage.Main] = _mainPane.Group;
+        foreach (RunMenuPage page in new[] { RunMenuPage.Sound, RunMenuPage.Picture, RunMenuPage.Leave })
         {
             _groups[page] = Group(parent: column, page: page);
         }
 
-        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, focus: focusField,
-                use: useField);
+        _controlsPane = new RunMenuControlsPane(parent: column, gateway: gateway, names: names, words: Words,
+                focus: focusField, use: useField);
         _groups[RunMenuPage.Controls] = _controlsPane.Group;
+        _exitPane = new RunMenuExitPane(parent: column, gateway: gateway, focus: focus, use: use, words: Words);
+        _groups[RunMenuPage.ExitFailed] = _exitPane.Group;
         _keys = Line(parent: column, name: "Keys", variation: "Body");
         _keys.Modulate = new Color(r: 1, g: 1, b: 1, a: 0.75f);
     }
@@ -90,7 +95,8 @@ internal sealed class RunMenuPanel : IDisposable
     /// Shows the page and gives the engine focus to the model's entry when another control has it. The menu stays the
     /// last child of the scene root, because the engine finds the control under the mouse by that order.
     /// </summary>
-    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound)
+    internal void Show(RunMenuModel model, RunMenuRole role, SoundSettings sound, RunMenuFacts facts,
+            long now)
     {
         _gateway.RequireThread();
         if (model.Page is not { } page)
@@ -100,30 +106,46 @@ internal sealed class RunMenuPanel : IDisposable
         }
 
         _overlay.Visible = true;
-        if (_overlay.GetIndex() != _overlay.GetParent().GetChildCount() - 1)
+        Node parent = _overlay.GetParent();
+        int last = parent.GetChildCount() - 1;
+        while (last > _overlay.GetIndex() && (string)parent.GetChild(idx: last).Name is "Notices" or "DefeatScreen")
         {
-            _overlay.MoveToFront();
+            last--;
         }
 
-        _title.Text = RunMenuCopy.Title(page: page, role: role);
-        WriteNote(model: model, page: page, role: role, sound: sound);
-        _keys.Text = RunMenuCopy.Keys(page: page);
+        if (last > _overlay.GetIndex())
+        {
+            parent.MoveChild(childNode: _overlay, toIndex: last);
+        }
+
+        _title.Text = Words.Title(page: page, role: role);
+        WriteNote(model: model, page: page, role: role, sound: sound, facts: facts);
+        _keys.Text = Words.Keys(page: page);
+        _keys.Visible = _keys.Text.Length > 0;
         foreach ((RunMenuPage group, Control rows) in _groups)
         {
             rows.Visible = group == Shared(page: page);
         }
 
+        double tallest = MenuCardPane.Put(overlay: _overlay, gateway: _gateway);
         if (page is RunMenuPage.Controls)
         {
-            _controlsPane.Show(page: model.Controls, card: _card);
+            _controlsPane.Show(page: model.Controls, card: _card, tallest: tallest);
+        }
+        else if (page is RunMenuPage.Main or RunMenuPage.Settings)
+        {
+            _mainPane.Show(model: model, role: role, facts: facts, frame: (_card, tallest), now: now);
+        }
+        else if (page is RunMenuPage.Saving or RunMenuPage.ExitFailed)
+        {
+            _exitPane.Show(model: model, role: role, facts: facts);
         }
         else
         {
             foreach (RunMenuEntry entry in model.Entries)
             {
-                string text = RunMenuCopy.Entry(entry: entry, page: page, role: role, muted: sound.Current.Muted);
-                Write(entry: entry, text: model.Picture.Current.Of(entry: entry) is { } on
-                        ? RunMenuCopy.Switch(text: text, on: on) : text, sound: sound.Current,
+                Write(page: Shared(page: page), entry: entry, text: Words.Entry(entry: entry, page: page, role: role,
+                        on: model.Picture.Current.Of(entry: entry) ?? sound.Current.Muted), sound: sound.Current,
                         focused: entry == model.Focused);
             }
         }
@@ -140,61 +162,93 @@ internal sealed class RunMenuPanel : IDisposable
     private const int ButtonHeight = 48;
     private const int RowHeight = 40;
     private const int PercentWidth = 72;
+    private const string LineSpacing = "line_spacing";
+
+    /// <summary>Between the name of the run and the address of its host.</summary>
+    private const int HostSpacing = 4;
+    private const int TextSpacing = 5;
     private readonly MainThreadGateway _gateway;
     private readonly Action<RunMenuEntry, bool> _focus;
     private readonly Action<RunMenuEntry> _use;
     private readonly Action<SoundBus, int> _turn;
-    private readonly Theme _theme;
     private readonly Control _overlay;
     private readonly PanelContainer _card;
+    private readonly RunMenuMainPane _mainPane;
     private readonly RunMenuControlsPane _controlsPane;
+    private readonly RunMenuExitPane _exitPane;
     private readonly Label _title;
     private readonly Label _note;
     private readonly Label _keys;
     private readonly Dictionary<RunMenuPage, Control> _groups = [];
-    private readonly Dictionary<RunMenuEntry, Control> _controls = [];
+    private readonly Dictionary<(RunMenuPage page, RunMenuEntry entry), Control> _controls = [];
     private readonly Dictionary<RunMenuEntry, (Panel focus, Label name, Label percent)> _rows = [];
 
-    /// <summary>Both confirmations use the same two controls.</summary>
+    /// <summary>Gets the texts of the pages.</summary>
+    private RunMenuCopy Words { get; }
+
+    /// <summary>
+    /// Both confirmations use the same two controls, and the settings page shows some buttons of the main page. The
+    /// two pages of the exit save are one group.
+    /// </summary>
     private static RunMenuPage Shared(RunMenuPage page)
     {
-        return page is RunMenuPage.Quit ? RunMenuPage.Leave : page;
+        return page switch
+        {
+            RunMenuPage.Quit => RunMenuPage.Leave,
+            RunMenuPage.Settings => RunMenuPage.Main,
+            RunMenuPage.Saving => RunMenuPage.ExitFailed,
+            _ => page,
+        };
     }
 
     /// <summary>Gets the control that has the focus of the model.</summary>
     private Control Target(RunMenuModel model)
     {
-        return model.Page is RunMenuPage.Controls ? _controlsPane.Target(spot: model.Controls.Spot)
-                : _controls[model.Focused];
+        return model.Page switch
+        {
+            RunMenuPage.Controls => _controlsPane.Target(spot: model.Controls.Spot),
+            RunMenuPage.Saving or RunMenuPage.ExitFailed => _exitPane.Target(model: model),
+            RunMenuPage.Main or RunMenuPage.Settings when _mainPane.Owns(entry: model.Focused) =>
+                _mainPane.Target(entry: model.Focused),
+            { } page => _controls[(Shared(page: page), model.Focused)],
+            null => _overlay,
+        };
     }
 
     /// <summary>
-    /// Writes the line under the title. A failed save replaces the usual text, and an action without a button is named
-    /// in the warning colour.
+    /// Writes the lines under the title. A failed save replaces the usual text, a host reads the name of the run and
+    /// its address. What failed and an action without a button stand in the warning colour.
     /// </summary>
-    private void WriteNote(RunMenuModel model, RunMenuPage page, RunMenuRole role, SoundSettings sound)
+    private void WriteNote(RunMenuModel model, RunMenuPage page, RunMenuRole role, SoundSettings sound,
+            RunMenuFacts facts)
     {
         _gateway.RequireThread();
         ControlsPageModel controls = model.Controls;
         ImmutableArray<ControlAction> unset = controls.Settings.Current.Unset;
         _note.Text = page switch
         {
-            RunMenuPage.Controls => ControlCopy.Note(listening: controls.Listening ? controls.Spot.Action : null,
+            RunMenuPage.Controls => Words.Controls.Note(listening: controls.Listening ? controls.Spot.Action : null,
                     saveFailed: controls.Settings.SaveFailed, unset: unset),
-            RunMenuPage.Sound when sound.SaveFailed => RunMenuCopy.SaveFailed,
-            RunMenuPage.Picture when model.Picture.SaveFailed => RunMenuCopy.PictureSaveFailed,
-            _ => RunMenuCopy.Note(page: page, role: role),
+            RunMenuPage.Sound when sound.SaveFailed => facts.Copy.Text(id: "menu.sound.save-failed"),
+            RunMenuPage.Picture when model.Picture.SaveFailed => facts.Copy.Text(id: "menu.picture.save-failed"),
+            RunMenuPage.Main when role is RunMenuRole.Host => RunMenuCopy.HostNote(facts: facts),
+            _ => Words.Note(page: page, role: role, facts: facts),
         };
-        const string FontColor = "font_color";
-        bool warns = page is RunMenuPage.Controls && !controls.Listening && !unset.IsEmpty;
-        if (!warns)
+        int spacing = page is RunMenuPage.Main ? HostSpacing : TextSpacing;
+        if (_note.GetThemeConstant(name: LineSpacing) != spacing)
         {
-            _note.RemoveThemeColorOverride(name: FontColor);
+            _note.AddThemeConstantOverride(name: LineSpacing, constant: spacing);
         }
-        else if (!_note.HasThemeColorOverride(name: FontColor))
+
+        bool failed = page is RunMenuPage.ExitFailed;
+        StartLook.Warn(line: _title, wrong: failed, gateway: _gateway);
+        StartLook.Warn(line: _note, wrong: failed || page switch
         {
-            _note.AddThemeColorOverride(name: FontColor, color: StylePalette.WarningTint);
-        }
+            RunMenuPage.Controls => !controls.Listening && (controls.Settings.SaveFailed || !unset.IsEmpty),
+            RunMenuPage.Sound => sound.SaveFailed,
+            RunMenuPage.Picture => model.Picture.SaveFailed,
+            _ => false,
+        }, gateway: _gateway);
     }
 
     private VBoxContainer Column()
@@ -211,7 +265,7 @@ internal sealed class RunMenuPanel : IDisposable
         var center = new CenterContainer { Name = "Center", MouseFilter = Control.MouseFilterEnum.Ignore };
         _overlay.AddChild(node: center);
         center.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.FullRect);
-        if (_theme.GetStylebox(name: "panel", themeType: "PanelContainer").Duplicate() is StyleBox wood)
+        if (_overlay.Theme.GetStylebox(name: "panel", themeType: "PanelContainer").Duplicate() is StyleBox wood)
         {
             wood.SetContentMarginAll(offset: 8);
             _card.AddThemeStyleboxOverride(name: "panel", stylebox: wood);
@@ -243,6 +297,7 @@ internal sealed class RunMenuPanel : IDisposable
             ThemeTypeVariation = variation,
             HorizontalAlignment = HorizontalAlignment.Center,
             AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
@@ -267,39 +322,40 @@ internal sealed class RunMenuPanel : IDisposable
         {
             if (RunMenuModel.BusOf(entry: entry) is { } bus)
             {
-                AddSlider(parent: group, entry: entry, bus: bus);
+                AddSlider(parent: group, page: page, entry: entry, bus: bus);
             }
             else
             {
-                AddButton(parent: group, entry: entry);
+                AddButton(parent: group, page: page, entry: entry);
             }
         }
 
         return group;
     }
 
-    private void AddButton(Control parent, RunMenuEntry entry)
+    private void AddButton(Control parent, RunMenuPage page, RunMenuEntry entry)
     {
         _gateway.RequireThread();
         var button = new Button
         {
             Name = entry.ToString(),
             CustomMinimumSize = new Vector2(x: 0, y: ButtonHeight),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
         };
         button.Pressed += () => _use(obj: entry);
         parent.AddChild(node: button);
-        Follow(control: button, entry: entry);
+        Follow(control: button, page: page, entry: entry);
     }
 
     /// <summary>
     /// Adds one volume row. A slider has no focus style of its own, so the row shows the focus frame of the buttons.
     /// </summary>
-    private void AddSlider(Control parent, RunMenuEntry entry, SoundBus bus)
+    private void AddSlider(Control parent, RunMenuPage page, RunMenuEntry entry, SoundBus bus)
     {
         _gateway.RequireThread();
         var frame = new MarginContainer { Name = entry + "Row" };
         var ring = new Panel { Name = "Focus", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-        ring.AddThemeStyleboxOverride(name: "panel", stylebox: _theme.GetStylebox(name: "focus",
+        ring.AddThemeStyleboxOverride(name: "panel", stylebox: _overlay.Theme.GetStylebox(name: "focus",
                 themeType: "Button"));
         var padding = new MarginContainer { Name = "Padding", MouseFilter = Control.MouseFilterEnum.Pass };
         foreach (string side in new[] { "margin_left", "margin_right" })
@@ -339,7 +395,7 @@ internal sealed class RunMenuPanel : IDisposable
         row.AddChild(node: percent);
         _rows[entry] = (ring, name, percent);
         frame.MouseEntered += () => _focus(arg1: entry, arg2: true);
-        Follow(control: slider, entry: entry);
+        Follow(control: slider, page: page, entry: entry);
     }
 
     /// <summary>Builds one part of a slider's bar: the empty track with its outline or the filled part.</summary>
@@ -366,30 +422,32 @@ internal sealed class RunMenuPanel : IDisposable
             ThemeTypeVariation = "ControlLabel",
             HorizontalAlignment = alignment,
             VerticalAlignment = VerticalAlignment.Center,
+            TextDirection = Control.TextDirection.Ltr,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             TextureFilter = CanvasItem.TextureFilterEnum.Linear,
         };
     }
 
-    private void Follow(Control control, RunMenuEntry entry)
+    /// <summary>Keeps the control of an entry for its page. Two pages can have the same entry.</summary>
+    private void Follow(Control control, RunMenuPage page, RunMenuEntry entry)
     {
         _gateway.RequireThread();
-        _controls[entry] = control;
+        _controls.Add(key: (page, entry), value: control);
         control.MouseEntered += () => _focus(arg1: entry, arg2: true);
         control.FocusEntered += () => _focus(arg1: entry, arg2: false);
     }
 
-    private void Write(RunMenuEntry entry, string text, SoundVolumes sound, bool focused)
+    private void Write(RunMenuPage page, RunMenuEntry entry, string text, SoundVolumes sound, bool focused)
     {
         _gateway.RequireThread();
-        if (_controls[entry] is Button button)
+        if (_controls[(page, entry)] is Button button)
         {
             button.Text = text;
             return;
         }
 
         (Panel ring, Label name, Label percent) = _rows[entry];
-        if (RunMenuModel.BusOf(entry: entry) is not { } bus || _controls[entry] is not HSlider slider)
+        if (RunMenuModel.BusOf(entry: entry) is not { } bus || _controls[(page, entry)] is not HSlider slider)
         {
             return;
         }

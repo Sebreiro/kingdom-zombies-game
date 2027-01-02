@@ -58,7 +58,7 @@ public sealed partial class CampaignHudTests
         FoundationCampCopy copy = English();
         (string Id, string Expected, CampCopyArgument[] Arguments)[] contract = Contract(copy: copy);
         string[] approved = [.. contract.Select(selector: row => row.Id).Order(comparer: StringComparer.Ordinal)];
-        approved.Length.ShouldBe(expected: 62);
+        approved.Length.ShouldBe(expected: 63);
         FoundationCampCopy.RequiredIds.Where(predicate: IsCampaign).Order(comparer: StringComparer.Ordinal)
                 .ShouldBe(expected: approved);
         Rows(file: "en.json").Select(selector: Id).Where(predicate: IsCampaign)
@@ -136,7 +136,7 @@ public sealed partial class CampaignHudTests
     public void CampaignCopy_RetiredIdeas_HaveNoRow()
     {
         JsonElement[] rows = [.. Rows(file: "en.json").Where(predicate: row => IsCampaign(id: Id(row: row)))];
-        rows.Length.ShouldBe(expected: 62);
+        rows.Length.ShouldBe(expected: 63);
         foreach (JsonElement row in rows)
         {
             string text = row.GetProperty(propertyName: "text").GetString() + "\n"
@@ -848,16 +848,18 @@ public sealed partial class CampaignHudTests
         bright.Concat(second: dark).Where(predicate: SkyCycle.Tinted).ShouldBe(expected: dark);
     }
 
-    /// <summary>The frame record has exactly eight parts with their fields, also while nothing is drawn.</summary>
+    /// <summary>The frame record has exactly nine parts with their fields, also while nothing is drawn.</summary>
     [Fact]
     public void CampaignObservation_Record_HasEveryPart()
     {
         JsonElement empty = JsonSerializer.SerializeToElement(value: new CampaignObservation());
-        Names(part: empty).ShouldBe(expected: ["Map", "Rally", "Outcome", "Sky", "Portal", "Effect", "Crowd", "Wire"]);
+        Names(part: empty).ShouldBe(expected: ["Map", "Rally", "Targets", "Outcome", "Sky", "Portal", "Effect", "Crowd",
+            "Wire"]);
         JsonElement full = JsonSerializer.SerializeToElement(value: new CampaignObservation
         {
             Map = new MapReport { Markers = [new MapMarkerReport()] },
             Rally = new RallyReport(),
+            Targets = new TargetReport { Rows = [new TargetRow { Kind = TargetKind.Rally }] },
             Portal = [new PortalReport()],
         });
         (string Part, string[] Fields)[] parts =
@@ -865,6 +867,8 @@ public sealed partial class CampaignHudTests
             ("Map", ["Open", "Explored", "Markers"]),
             ("Rally", ["Id", "Action", "State", "Stationed", "Ready", "Needed", "Melee", "Archers", "Unarmed", "Out",
                 "OnTheWay", "Price", "Next", "Order", "Target", "Reason", "Message"]),
+            ("Targets", ["Open", "Focus", "Rows", "Count", "Still", "Refused", "Steady",
+                "RefusedKeys"]),
             ("Outcome", ["Card", "Screen", "Day", "Causes", "EarlierVictoryDay", "MayContinue"]),
             ("Sky", ["Body", "X", "Y"]),
             ("Effect", ["Spits", "Splashes", "Bursts", "Stains"]),
@@ -878,6 +882,9 @@ public sealed partial class CampaignHudTests
 
         Names(part: full.GetProperty(propertyName: "Map").GetProperty(propertyName: "Markers")[index: 0])
                 .ShouldBe(expected: ["Kind", "Id", "X"]);
+        JsonElement row = full.GetProperty(propertyName: "Targets").GetProperty(propertyName: "Rows")[index: 0];
+        Names(part: row).ShouldBe(expected: ["Kind", "Id", "Text", "Enabled"]);
+        row.GetProperty(propertyName: "Kind").GetString().ShouldBe(expected: "Rally");
         Names(part: full.GetProperty(propertyName: "Portal")[index: 0]).ShouldBe(expected: ["Id", "Stage",
             "Debris", "Rocks"]);
         empty.GetProperty(propertyName: "Rally").ValueKind.ShouldBe(expected: JsonValueKind.Null);
@@ -1090,10 +1097,12 @@ public sealed partial class CampaignHudTests
             ("campaign.defeat.main", "The main building was destroyed.", []),
             ("campaign.defeat.survivors", "No living survivors are left.", []),
             ("campaign.defeat.earlier-victory", "Victory on day 14 stays recorded.", [Whole(name: "day", value: 14)]),
-            ("campaign.defeat.next", "Start a new run or return to the main menu.", []),
-            ("campaign.defeat.host-note", "Both choices end this session for every player.", []),
+            ("campaign.defeat.next", "Load a save, start a new run or return to the main menu.", []),
+            ("campaign.defeat.host-note", "Each choice ends this session for every player.", []),
             ("campaign.defeat.guest-note", "Only the host can start a new run.", []),
             ("campaign.defeat.host-left", "The camp fell on day 21. The host ended the session.",
+                [Whole(name: "day", value: 21)]),
+            ("campaign.defeat.session-over", "The camp fell on day 21. The session is over.",
                 [Whole(name: "day", value: 21)]),
             ("camp.activity.assaulting", "Out with the squad", []),
             ("camp.activity.assault-returning", "Returning from the assault", []),

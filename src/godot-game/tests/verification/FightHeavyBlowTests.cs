@@ -206,7 +206,7 @@ public sealed class FightHeavyBlowTests
 
         session.Step(elapsedMilliseconds: change is "back" ? 300 : 400);
         Body(session: session, id: Enemy).Health.ShouldBe(expected: health);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: change is "broken" ? 0
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: change is "broken" ? 0
                 : club.Condition - (health < 100 ? 1 : 0));
         Body(session: session).LandsAt.ShouldBeNull();
     }
@@ -298,6 +298,22 @@ public sealed class FightHeavyBlowTests
         Strike(session: session, sequence: 1, hand: CombatHand.Left).Status.ShouldBe(expected: CombatStatus.Accepted);
         Heavy(session: session, sequence: 2).Status.ShouldBe(expected: CombatStatus.Accepted);
         Body(session: session).StrikeHand.ShouldBe(expected: CombatHand.Right);
+    }
+
+    /// <summary>
+    /// A run is saved just after the start of a heavy blow. After the load the blow is still known as a heavy one, so a
+    /// strike of the other hand does not join it.
+    /// </summary>
+    [Fact]
+    public void Heavy_SavedAndLoaded_StaysABlowOfItsOwn()
+    {
+        FoundationSession session = Facing();
+        Heavy(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
+        session.TryRestoreRunSnapshot(data: session.CaptureRunSnapshot(), error: out string? error).ShouldBeTrue(
+                customMessage: error);
+        Body(session: session).RightStrike.ShouldNotBeNull().Heavy.ShouldBeTrue();
+        Strike(session: session, sequence: 2, hand: CombatHand.Left).Status.ShouldBe(expected: CombatStatus.Accepted);
+        Body(session: session).StrikeHand.ShouldBe(expected: CombatHand.Left);
     }
 
     /// <summary>
@@ -586,8 +602,9 @@ public sealed class FightHeavyBlowTests
     }
 
     /// <summary>
-    /// The blow in the air is not saved: the file is that of the same run without it, and in the loaded run nobody is
-    /// hit.
+    /// The heavy blow of a player in the air is not saved, because nobody holds the button any more after a load: the
+    /// file is that of the same run without it, and in the loaded run nobody is hit. The paid stamina and the wait
+    /// stay.
     /// </summary>
     [Fact]
     public void Save_BlowInTheAir_IsNotInTheFile()

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Godot;
 using KingdomZombies.Foundation.Style;
@@ -10,37 +9,35 @@ namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
 /// Builds the details of an item for the hover tooltip and for the keyboard focus: the slot name, the full item name
-/// and one row per fact. It reads only the lines of the tooltip text, so both always say the same as that text.
+/// and one row per fact. It reads the facts and not a text, so the words of a language change neither the rows nor
+/// their colours. <see cref="InventoryTexts"/> makes the tooltip text from the same facts.
 /// </summary>
 internal sealed class InventoryPaneDetails
 {
-    internal InventoryPaneDetails(MainThreadGateway gateway, Theme theme)
+    internal InventoryPaneDetails(MainThreadGateway gateway, Theme theme, InventoryTexts texts)
     {
         gateway.RequireThread();
         _gateway = gateway;
+        _texts = texts;
         _regular = theme.DefaultFont;
         _bold = theme.GetFont(name: "font", themeType: "Heading");
     }
 
     /// <summary>
-    /// Builds the content without a box around it. Its size and its minimum size are the space the rows need.
+    /// Builds the content without a box around it: the slot name if the button has one, the name of the item, and its
+    /// facts. Its size and its minimum size are the space the rows need.
     /// </summary>
-    /// <param name="text">
-    /// The name of the item and its facts, one per line, after the slot name if there is one.
-    /// </param>
-    /// <param name="slot">The slot name that is the first line of the text, or nothing.</param>
-    internal Control Build(string text, string slot)
+    internal Control Build(InventoryPaneItemButton button)
     {
         _gateway.RequireThread();
-        string[] lines = text.Split(separator: '\n');
         var rows = new List<Row>();
-        if (slot.Length > 0 && lines.Length > 1 && StringComparer.Ordinal.Equals(x: lines[0], y: slot))
+        if (button.Slot.Length > 0)
         {
-            rows.Add(item: new Row(name: slot, value: "", font: _regular, color: StylePalette.TextQuiet));
+            rows.Add(item: new Row(name: button.Slot, value: "", font: _regular, color: StylePalette.TextQuiet));
         }
 
-        rows.Add(item: new Row(name: lines[rows.Count], value: "", font: _bold, color: StylePalette.Text));
-        rows.AddRange(collection: lines.Skip(count: rows.Count).Select(selector: Fact));
+        rows.Add(item: new Row(name: button.Item, value: "", font: _bold, color: StylePalette.Text));
+        rows.AddRange(collection: button.Facts.Select(selector: Fact));
         float width = Math.Clamp(value: rows.Max(selector: Needed), min: LeastWidth, max: MostWidth);
         var content = new Control { Name = "Details", MouseFilter = Control.MouseFilterEnum.Ignore };
         float top = 0;
@@ -53,7 +50,7 @@ internal sealed class InventoryPaneDetails
             {
                 float start = left + ValueGap;
                 height = Math.Max(val1: height, val2: Write(parent: content, text: row.Value, font: _regular,
-                        color: ValueColor(name: row.Name, value: row.Value),
+                        color: row.ValueColor,
                         at: new Rect2(x: start, y: top, width: width - start, height: 0),
                         alignment: HorizontalAlignment.Right));
             }
@@ -74,19 +71,28 @@ internal sealed class InventoryPaneDetails
     private const int TextSize = 16;
 
     private readonly MainThreadGateway _gateway;
+    private readonly InventoryTexts _texts;
     private readonly Font _regular;
     private readonly Font _bold;
 
     /// <summary>
-    /// Reads a line such as "Weight 0.8 kg" as the name and the value of a fact. A line of one word has no value; the
-    /// only one is "Broken".
+    /// Makes the row of a fact. A durability has the colour of its band, as the bar on the tile, and a broken item has
+    /// a bold red row.
     /// </summary>
-    private Row Fact(string line)
+    private Row Fact(InventoryFact fact)
     {
-        int space = line.IndexOf(value: ' ', comparisonType: StringComparison.Ordinal);
-        return space > 0 ? new Row(name: line[..space], value: line[(space + 1)..], font: _regular,
-                color: StylePalette.TextQuiet)
-                : new Row(name: line, value: "", font: _bold, color: StylePalette.Bad);
+        (string name, string value) = _texts.Row(fact: fact);
+        if (fact.Kind is InventoryFactKind.Broken)
+        {
+            return new Row(name: name, value: value, font: _bold, color: StylePalette.Bad);
+        }
+
+        Color color = fact.Band is { } band ? InventoryPaneTiles.BandColor(band: band) : StylePalette.Text;
+        return new Row(name: name, value: value, font: _regular,
+                color: value.Length == 0 ? color : StylePalette.TextQuiet)
+        {
+            ValueColor = color,
+        };
     }
 
     private float Needed(Row row)
@@ -131,18 +137,6 @@ internal sealed class InventoryPaneDetails
         return height;
     }
 
-    /// <summary>Gets the colour of a value: a durability has the colour of its band, as the bar on the tile.</summary>
-    private static Color ValueColor(string name, string value)
-    {
-        return name is "Durability" && value.Split(separator: " / ") is [{ } left, { } right]
-                && decimal.TryParse(s: left, style: NumberStyles.Number, provider: CultureInfo.InvariantCulture,
-                        result: out decimal condition)
-                && decimal.TryParse(s: right, style: NumberStyles.Number, provider: CultureInfo.InvariantCulture,
-                        result: out decimal maximum) && maximum > 0
-                ? InventoryPaneTiles.BandColor(band: InventoryItemLabels.Band(condition: condition, maximum: maximum))
-                : StylePalette.Text;
-    }
-
     /// <summary>One line of the details: a name, and the value at the right end of a fact.</summary>
     private sealed record Row
     {
@@ -158,5 +152,6 @@ internal sealed class InventoryPaneDetails
         internal string Value { get; }
         internal Font Font { get; }
         internal Color Color { get; }
+        internal Color ValueColor { get; init; }
     }
 }

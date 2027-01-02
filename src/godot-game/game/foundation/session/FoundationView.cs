@@ -1,9 +1,10 @@
 using System;
-using System.Globalization;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Camp.Cues;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
@@ -40,8 +41,8 @@ internal static class FoundationView
     /// figures, which on a guest are a little behind the newest places.
     /// </summary>
     internal static void ProjectRoster(Node2D world, FoundationSnapshot snapshot, string bindingId,
-            MainThreadGateway gateway, double? camera = null, bool ownLiving = true, bool cameraPlaced = false,
-            EquipmentProjectionFrame? drawn = null)
+            FoundationCampCopy copy, MainThreadGateway gateway, double? camera = null, bool ownLiving = true,
+            bool cameraPlaced = false, EquipmentProjectionFrame? drawn = null)
     {
         gateway.RequireThread();
         FoundationParticipantState local = FoundationPresentation.Local(snapshot: snapshot, bindingId: bindingId)
@@ -81,20 +82,9 @@ internal static class FoundationView
                     * (float)FoundationSpectator.PixelsPerUnit / 1000, y: WorldCamera.GroundWorldPixels);
             remote.Visible = !own || ownLiving;
             Turn(actor: remote, facing: participant.Actor.Facing);
-            Color color = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f)
-                    : new Color(r: 0.957f, g: 0.949f, b: 0.91f);
-            Label marker = remote.GetNode<Label>(path: "Marker");
-            marker.Text = "P" + participant.Slot.ToString(provider: CultureInfo.InvariantCulture)
-                    + (own ? " · You" : "");
-            marker.Modulate = color;
-            marker.Scale = new Vector2(x: 1 / Zoom, y: 1 / Zoom);
-            float trail = (float)(FoundationPresentation.Trail(drawn: drawn, participant: participant)
-                    * FoundationSpectator.PixelsPerUnit / 1000) * Zoom;
-            marker.Position = new Vector2(x: trail + FoundationPresentation.MarkerOffset(
-                    actorScreenX: remote.GetGlobalTransformWithCanvas().Origin.X + trail, markerWidth: marker.Size.X,
-                    viewportWidth: world.GetViewportRect().Size.X), y: -MarkerTop - FoundationPresentation.LabelOffset(
-                            snapshot: snapshot, participant: participant)) / Zoom;
         }
+
+        ProjectLabels(world: world, snapshot: snapshot, local: local, copy: copy, drawn: drawn);
     }
 
     /// <summary>
@@ -143,7 +133,8 @@ internal static class FoundationView
         double previous = world.GetMeta(name: "projection_tick", @default: -1).AsDouble();
         double seconds = Math.Clamp(value: (now - previous) / 1000, min: 0, max: 0.25);
         double shown = WorldCamera.At(worldOffsetX: world.Position.X);
-        float camera = previous < 0 ? target : (float)(shown + ((target - shown) * (1 - Math.Exp(d: -seconds / 0.15))));
+        float camera = previous < 0 ? target : (float)WorldCamera.Follow(shown: shown, target: target,
+                seconds: seconds, settings: PresentationSettings.Current);
         camera = float.IsFinite(f: camera) ? camera : target;
         Place(world: world, camera: Math.Clamp(value: camera,
                 min: -(float)FoundationSpectator.CameraLimitPixels,
@@ -151,9 +142,66 @@ internal static class FoundationView
         world.SetMeta(name: "projection_tick", value: now);
     }
 
-    private const float Zoom = (float)WorldCamera.Zoom;
     private const string KickMeta = "place_before_kick";
     private const float MarkerTop = CampCueStyle.ActorTopPixels;
+    private const float LabelHeight = 32;
+
+    private static float Zoom => (float)WorldCamera.Zoom;
+
+    /// <summary>
+    /// Shows the label above each living survivor of a player. All widths are known before the first label gets its
+    /// place, because a label moves up from the ones that it would cover.
+    /// </summary>
+    private static void ProjectLabels(Node2D world, FoundationSnapshot snapshot, FoundationParticipantState local,
+            FoundationCampCopy copy, EquipmentProjectionFrame? drawn)
+    {
+        var labels = new List<(Label label, float offset)>();
+        var boxes = new List<(int slot, float left, float width, float height)>();
+        foreach (FoundationParticipantState participant in snapshot.Participants.Where(predicate: participant =>
+                participant.Ready))
+        {
+            bool own = participant == local;
+            Node2D actor = world.GetNode<Node2D>(path: own ? "Player"
+                    : FoundationActorNode.Name(actorId: participant.Actor.ActorId));
+            Label label = actor.GetNode<Label>(path: "Marker");
+            label.Visible = FoundationPresentation.HasLabel(drawn: drawn, participant: participant);
+            if (!label.Visible) { continue; }
+            Vector2 size = Write(label: label, text: FoundationPresentation.LabelText(copy: copy,
+                    participant: participant, own: own, measure: text => Measure(label: label, text: text)), own: own);
+            float trail = (float)(FoundationPresentation.Trail(drawn: drawn, participant: participant)
+                    * FoundationSpectator.PixelsPerUnit / 1000) * Zoom;
+            float figure = actor.GetGlobalTransformWithCanvas().Origin.X + trail;
+            float offset = FoundationPresentation.MarkerOffset(actorScreenX: figure, markerWidth: size.X,
+                    viewportWidth: world.GetViewportRect().Size.X);
+            labels.Add(item: (label, trail + offset));
+            boxes.Add(item: (participant.Slot, figure + offset, size.X, size.Y));
+        }
+
+        foreach (((Label label, float offset), (int slot, _, _, float height)) in labels.Zip(second: boxes))
+        {
+            label.Position = new Vector2(x: offset, y: LabelHeight - MarkerTop - height
+                    - FoundationPresentation.LabelOffset(boxes: boxes, slot: slot)) / Zoom;
+        }
+    }
+
+    /// <summary>Writes a label and gets its size in pixels of the screen.</summary>
+    private static Vector2 Write(Label label, string text, bool own)
+    {
+        label.Text = text;
+        label.Modulate = own ? new Color(r: 0.941f, g: 0.769f, b: 0.416f) : new Color(r: 0.957f, g: 0.949f, b: 0.91f);
+        label.Scale = new Vector2(x: 1 / Zoom, y: 1 / Zoom);
+        float width = FoundationPresentation.LabelWidth(text: Measure(label: label, text: text));
+        label.Size = new Vector2(x: width, y: LabelHeight);
+        var size = new Vector2(x: width, y: Math.Max(val1: LabelHeight, val2: label.GetMinimumSize().Y));
+        label.Size = size;
+        return size;
+    }
+
+    private static float Measure(Label label, string text)
+    {
+        return label.GetThemeFont(name: "font").GetStringSize(text: text,
+                fontSize: label.GetThemeFontSize(name: "font_size")).X;
+    }
 
     private static void Place(Node2D world, double camera)
     {

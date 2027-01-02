@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Core.World;
 using Shouldly;
 using Xunit;
 using static KingdomZombies.Verification.Tests.CampaignTableLimitsTests;
@@ -47,18 +48,13 @@ public sealed class CampaignTableExtremesTests
                 field.StartsWith(value: part, comparisonType: StringComparison.Ordinal) && !Row(field: field))];
         fields.ShouldNotBeEmpty();
         Dictionary<string, FieldLimit> limits = Documented(path: path);
-        List<string> idle = [];
-        foreach (string field in fields)
+        (string field, decimal value)[] cases = [.. fields.SelectMany(selector: field => new[]
         {
-            foreach (decimal value in new[] { limits[key: field].Lowest, limits[key: field].Highest })
-            {
-                if (!Plays(path: path, field: field, value: value))
-                {
-                    idle.Add(item: FormattableString.Invariant(formattable: $"{field} {value}"));
-                }
-            }
-        }
-
+            (field, limits[key: field].Lowest), (field, limits[key: field].Highest),
+        })];
+        string[] idle = [.. cases.AsParallel().AsOrdered().Where(predicate: row => !Plays(path: path,
+                field: row.field, value: row.value)).Select(selector: row => FormattableString.Invariant(
+                        formattable: $"{row.field} {row.value}"))];
         idle.ShouldBeEmpty();
     }
 
@@ -121,17 +117,20 @@ public sealed class CampaignTableExtremesTests
         }
     }
 
+    /// <summary>
+    /// Plays both starts. The first one is loaded over a camp that the tables themselves have built, and each other
+    /// load goes over a run without that camp, because a load replaces everything of the run before it.
+    /// </summary>
     private static void Play(RunDefinitions tables, string name)
     {
-        foreach (byte[] start in new[] { _starts.Value.dusk, _starts.Value.fight })
+        foreach ((byte[] start, bool camp) in new[] { (_starts.Value.dusk, true), (_starts.Value.fight, false) })
         {
-            FoundationSession run = Played(tables: tables, data: start);
+            FoundationSession run = Played(tables: tables, data: start, camp: camp);
             byte[] saved = run.CaptureRunSnapshot();
             FoundationSession copy = Restored(tables: tables, data: saved, name: name);
             copy.CaptureRunSnapshot().AsSpan().SequenceEqual(other: saved).ShouldBeTrue(customMessage: name);
             foreach (FoundationSession session in new[] { run, copy })
             {
-                FightDriver.Calm(session: session);
                 session.Step(elapsedMilliseconds: 16);
                 session.Step(elapsedMilliseconds: 2000);
             }
@@ -142,9 +141,9 @@ public sealed class CampaignTableExtremesTests
     }
 
     /// <summary>Hits a portal once and goes on for nine seconds.</summary>
-    private static FoundationSession Played(RunDefinitions tables, byte[] data)
+    private static FoundationSession Played(RunDefinitions tables, byte[] data, bool camp = false)
     {
-        FoundationSession run = Restored(tables: tables, data: data);
+        FoundationSession run = Restored(tables: tables, data: data, camp: camp);
         _ = run.DispatchRunAction(identity: (run.Snapshot.SessionId, "local", "host"),
                 key: (SurvivorsMeleeTests.Owner, 1, 1), kind: "fixture-portal-attack",
                 request: JsonSerializer.SerializeToElement(value: new { Target = "left.portal.1", Damage = 1 }));
@@ -156,9 +155,12 @@ public sealed class CampaignTableExtremesTests
         return run;
     }
 
-    private static FoundationSession Restored(RunDefinitions tables, byte[] data, string name = "start")
+    private static FoundationSession Restored(RunDefinitions tables, byte[] data, string name = "start",
+            bool camp = false)
     {
-        FoundationSession run = Siege(tables: tables);
+        FoundationSession run = camp ? Siege(tables: tables) : new FoundationSession(sessionId: "scenario",
+                playerId: "host", actorId: "actor", secret: "camp-siege", world: RunWorld.Foundation,
+                definitions: tables, fixtureMode: "camp-siege", authoredCamp: true);
         run.TryRestoreRunSnapshot(data: data, error: out string? error).ShouldBeTrue(customMessage: name + error);
         return run;
     }
@@ -169,7 +171,11 @@ public sealed class CampaignTableExtremesTests
                 actorId: "actor", definitions: tables);
     }
 
-    /// <summary>Plays one run to the second before the first scheduled dusk and to the fight at the camp.</summary>
+    /// <summary>
+    /// Plays one run to the second before the first scheduled dusk and to the fight at the camp. These starts are
+    /// loaded with other tables, and a blow in the air fits only the wind-up of its own ones, so the fight begins
+    /// without one.
+    /// </summary>
     private static (byte[] dusk, byte[] fight) Prepare()
     {
         FoundationSession run = Siege(tables: _tables.Value);
@@ -177,6 +183,7 @@ public sealed class CampaignTableExtremesTests
         Walk(run: run, to: Dusk - 1000, step: 10_000);
         byte[] dusk = run.CaptureRunSnapshot();
         Walk(run: run, to: Dusk + 90_000, step: 1000);
+        FightDriver.Calm(session: run);
         return (dusk, run.CaptureRunSnapshot());
     }
 

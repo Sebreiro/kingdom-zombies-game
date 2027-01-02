@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -18,6 +19,19 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class SurvivorsLoadTests
 {
+    /// <summary>
+    /// A host sets both limits of the load so close that no number holds their quotient. Every weight still has its
+    /// speed.
+    /// </summary>
+    [Fact]
+    public void Speed_LimitsAlmostTouch_IsCalculated()
+    {
+        var curve = new LocomotionLoadCurve(soft: 0.1m, severe: 0.1000000000000000000000000001m, minimumSpeed: 0.5m,
+                maximumCost: 2);
+        RunLocomotion.Speed(curve: curve, weight: 9).ShouldBe(expected: 0.5m);
+        RunLocomotion.Speed(curve: curve, weight: 0).ShouldBe(expected: 1);
+    }
+
     /// <summary>Two adjacent identical stacks inside a nested pouch each contribute their own quantity.</summary>
     [Fact]
     public void Phase06_E022_AdjacentNestedStacksCountTheirOwnWeights()
@@ -87,7 +101,7 @@ public sealed class SurvivorsLoadTests
         long position = session.Actor.PositionSubunits;
         (position is -6350 or -5000).ShouldBeTrue();
         Load(session: session).Weight.ShouldBe(expected: 1.7m);
-        session.Inventory.PathTo(itemId: bag.Id)?.Root.ShouldBe(expected:
+        session.Inventory.PathTo(itemId: bag.Id).ShouldNotBeNull().Root.ShouldBe(expected:
                 new Ground(pileId: "load-test"));
     }
 
@@ -158,11 +172,20 @@ public sealed class SurvivorsLoadTests
         Load(session: Loaded(quantity: 334)).Level.ShouldBe(expected: LocomotionLoadLevel.Overloaded);
     }
 
+    /// <summary>Gives a new copy of a file that is built into the game. The file itself is read once.</summary>
     internal static byte[] Resource(string path, int limit)
+    {
+        byte[] bytes = _resources.GetOrAdd(key: path, valueFactory: Embedded);
+        bytes.Length.ShouldBeLessThanOrEqualTo(expected: limit);
+        return [.. bytes];
+    }
+
+    private static readonly ConcurrentDictionary<string, byte[]> _resources = new(comparer: StringComparer.Ordinal);
+
+    private static byte[] Embedded(string path)
     {
         using Stream stream = typeof(FoundationSession).Assembly.GetManifestResourceStream(name: path)
                 ?? throw new InvalidOperationException(message: path);
-        stream.Length.ShouldBeLessThanOrEqualTo(expected: limit);
         byte[] bytes = new byte[checked((int)stream.Length)];
         stream.ReadExactly(buffer: bytes);
         return bytes;

@@ -77,12 +77,12 @@ public sealed class PinEdgeTests
         JsonNode first = fixture.Summary();
         fixture.Run().Exit.ShouldBe(expected: 0);
         JsonNode second = fixture.Summary();
-        first["nonce"]?.GetValue<string>().ShouldNotBe(expected: second["nonce"]?.GetValue<string>(),
-                comparer: StringComparer.Ordinal);
-        first["input"]?.GetValue<string>().ShouldBe(expected: second["input"]?.GetValue<string>(),
-                comparer: StringComparer.Ordinal);
-        first["status"]?.GetValue<string>().ShouldBe(expected: "pass");
-        second["status"]?.GetValue<string>().ShouldBe(expected: "pass");
+        first["nonce"].ShouldNotBeNull().GetValue<string>().ShouldNotBe(expected: second["nonce"].ShouldNotBeNull()
+                .GetValue<string>(), comparer: StringComparer.Ordinal);
+        first["input"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: second["input"].ShouldNotBeNull()
+                .GetValue<string>(), comparer: StringComparer.Ordinal);
+        first["status"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "pass");
+        second["status"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "pass");
         RunnerProcessFixture.Hash(file: path).ShouldBe(expected: hash);
         ProofProtocol.Record(id: "edge.rule-01.idempotency", diagnostic: "PINS_FRESH_RERUNS", location: path);
     }
@@ -105,7 +105,7 @@ public sealed class PinEdgeTests
         second.Exit.ShouldBe(expected: 1, customMessage: second.Output);
         second.Output.ShouldContain(expected: "CHECK_LOCKED");
         RunnerProcessFixture.Finish(child: first).Exit.ShouldBe(expected: 0);
-        fixture.Summary()["status"]?.GetValue<string>().ShouldBe(expected: "pass");
+        fixture.Summary()["status"].ShouldNotBeNull().GetValue<string>().ShouldBe(expected: "pass");
         Directory.GetFiles(path: Path.Combine(path1: fixture.Root, path2: WorkspacePaths.VerificationRuns),
                 searchPattern: "summary.json", searchOption: SearchOption.AllDirectories).Length.ShouldBe(expected: 1);
         ProofProtocol.Record(id: "edge.rule-01.concurrency", diagnostic: "PINS_CONCURRENT_ISOLATION",

@@ -53,8 +53,8 @@ function validateBow(d) {
   need(equal(doc.aimRangeRadians, [-limit, limit]) && limit === 1.571, 'BOW_AIM_RANGE');
   const attack = d.combat.attacks.find(row => row.itemRef === 'IT-07');
   const arrow = d.combat.projectiles.find(row => row.projectileId === attack?.projectile);
-  need(attack !== undefined && arrow !== undefined && doc.releaseSound === attack.releaseSound
-    && doc.impactSound === attack.impactSound && doc.recoverable === arrow.recoverable && doc.recoverable === false
+  need(attack !== undefined && arrow !== undefined && doc.releaseSound === 'AU-06'
+    && doc.impactSound === 'AU-07' && doc.recoverable === arrow.recoverable && doc.recoverable === false
     && doc.fallback === 'usable-melee-then-fists', 'BOW_COMBAT');
   need(equal(Object.keys(doc.clips ?? {}).sort(), [...BOW_CLIPS].sort()), 'BOW_CLIPS');
   for (const body of BODIES) {

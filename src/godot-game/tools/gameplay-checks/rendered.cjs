@@ -5,8 +5,10 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 const runMenu = require('./run-menu.cjs');
+const { startRun, privateFolders } = require('../lan-checks/run-start.cjs');
 const MENU_KEYS = process.platform === 'win32' ? runMenu.WINDOWS_KEYS : runMenu.LINUX_KEYS;
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
+const LEAVE_LIMIT_MS = 5000;
 function requireTrue(value, message) { if (!value) throw new Error(message); }
 // The active survivor-barrier faces of the nearest DT-09 portal per side, in subunits: the right portal's minimum
 // face and the left portal's maximum face (+99 000 and -99 000 for DT-09).
@@ -113,13 +115,11 @@ async function prepareRenderedProject(context, prepare = require('../lan-checks/
 function createSession(context, start = spawn) {
   const { root, directory, nonce, engine, env } = context;
   const width = 1280, height = 720;
-  const userData = path.join(directory, 'userdata');
-  fs.mkdirSync(userData);
+  const folders = privateFolders(directory);
+  fs.mkdirSync(folders.APPDATA);
   const launch = context.beforeGame?.('solo',directory,engine);
   const game = start(engine, ['--path', context.project ?? path.join(root, 'src/godot-game/game'), '--rendering-method', 'gl_compatibility', '--resolution', `${width}x${height}`], {
-    cwd: root, env: { ...(launch?.env ?? env), APPDATA:userData, LOCALAPPDATA:userData,
-      XDG_DATA_HOME:userData, XDG_CONFIG_HOME:userData, XDG_CACHE_HOME:userData, KZ_SOLO_NONCE: nonce, KZ_SOLO_OUTPUT: directory,
-      KZ_PROFILE_ROOT:path.join(directory,'profiles'),
+    cwd: root, env: { ...(launch?.env ?? env), ...folders, KZ_SOLO_NONCE: nonce, KZ_SOLO_OUTPUT: directory,
       ...(context.includeMenu?{KZ_SOLO_FAIL_ENTRY_ONCE:nonce}:{}) }, shell: false, windowsHide: false, detached:process.platform !== 'win32',
   });
   context.watchChild?.(game,launch);
@@ -158,25 +158,22 @@ function createSession(context, start = spawn) {
       statePath:requestId+'.json',stateSha256:crypto.createHash('sha256').update(fs.readFileSync(target)).digest('hex'),
       sha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(directory,requestId+'.png'))).digest('hex'),...decodePng(path.join(directory,requestId+'.png'),width,height)}};
   }
-  /** Leaves the run through the in-run menu; confirmAction 'down' keeps the confirming Enter held. */
+  /**
+   * Leaves the run through the in-run menu; confirmAction 'down' keeps the confirming Enter held. The run saves itself
+   * first, so this waits until a picture shows no actor. After the limit the caller judges what it sees.
+   */
   async function leaveRun(confirmAction = 'tap') {
     await runMenu.leaveRun({keys:MENU_KEYS,tap:code => input('tap',0,0,code),
       confirm:code => input(confirmAction,0,0,code)});
+    const deadline = Date.now() + LEAVE_LIMIT_MS;
+    while ((await capture('leaving')).state.actors > 0 && Date.now() < deadline) await delay(50);
   }
   async function reset() {
     requireTrue(!exited,'GAME_PROCESS_LOST');
     await release();
     fs.rmSync(path.join(directory,'observe.request'),{force:true});
-    // A failed scenario can stop with the in-run menu open on any page; three Escapes close every page: a field of
-    // the controls page that waits for its button takes the first one.
-    const running = async () => (await capture('reset-state')).state;
-    let state = await running();
-    for (let closes = 0; closes < 3 && state.actors > 0 && runMenu.CONTROLS.includes(state.focusedControl); closes++) {
-      await input('tap',0,0,MENU_KEYS.escape);
-      state = await running();
-    }
-    if (state.actors > 0) await leaveRun();
-    requireTrue((await capture('reset-menu')).state.actors === 0,'RESET_MENU');
+    await backToMenu({see:async () => (await capture('reset-state')).state,
+      escape:() => input('tap',0,0,MENU_KEYS.escape),leaveRun});
   }
   async function close() {
     try {await release();}
@@ -188,6 +185,56 @@ function createSession(context, start = spawn) {
   }
   return {input,capture,leaveRun,reset,close,game,inputs,get exited(){return exited;},get exitCode(){return exitCode;},get log(){return log;}};
 }
+/**
+ * Goes to the main menu from wherever a failed scenario stopped. The in-run menu can be open on any page, and the settings
+ * of a new run can show. Three Escapes close each of them: a field that waits for a button or a text takes the first one.
+ */
+async function backToMenu({see,escape,leaveRun}) {
+  const inside = state => state.actors > 0 ? runMenu.CONTROLS.includes(state.focusedControl) : state.menuVisible === false;
+  let state = await see();
+  for (let closes = 0; closes < 3 && inside(state); closes++) {
+    await escape();
+    state = await see();
+  }
+  if (state.actors > 0) await leaveRun();
+  state = await see();
+  requireTrue(state.actors === 0 && state.menuVisible === true,'RESET_MENU');
+}
+/**
+ * Starts runs through the shared start step. `start(press, again, answer)`: press gives the input at the button of the
+ * menu, again the one at Start of the settings. answer(state) says that the start has ended, for a run by its actor.
+ * `settled(answer, name)` waits for that alone. The pictures of these waits are no evidence.
+ */
+function starter(context, session) {
+  const ran = state => state.actors > 0;
+  let state;
+  async function until(check, name) {
+    const deadline = Date.now() + (context.budget?.(12000) ?? 12000);
+    while (Date.now() < deadline) {
+      state = (await session.capture('run-or-settings')).state;
+      const found = check();
+      if (found) return found;
+    }
+    throw new Error('RUN_START ' + name);
+  }
+  const settled = (answer = ran, name = 'the end of the start') => until(() => answer(state), name);
+  async function start(press, again, answer = ran) {
+    await startRun({
+      activate: control => (control === 'Setup/Start' ? again() : press()),
+      record: () => ({ready:answer(state), persistence:{Screen:state.actors === 0 && !answer(state)
+        && state.startFocused === false && state.focusedControl === 'Start' ? 'Setup' : null}}),
+      wait: until,
+    });
+    // The run opens a frame after the press, so the end of the start is waited for too.
+    await settled(answer);
+  }
+  return {start,settled};
+}
+/** Whether a failed start stays on the settings of the run, with its error and the focus on Start, and opens no run. */
+function recoverable(state) {
+  return state.actors === 0 && state.errorVisible === true && state.focusedControl === 'Start'
+    && state.startFocused === false && state.menuVisible === false;
+}
 async function tracer(context, scenario, session, logStart = session.log.length) {
   const { input } = session, width = 1280, height = 720;
   const images = [], observations = [];
@@ -196,11 +243,13 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     images.push(captured.image); observations.push(captured.state);
     return captured.state;
   }
+  const {start,settled} = starter(context,session);
   try {
     await input('probe');
     const menu = await observe('launch-menu'); requireTrue(menu.actors === 0 && menu.startFocused, 'LAUNCH_MENU');
     const key = name => process.platform === 'win32' ? { a:65,d:68,Left:37,Right:39,Escape:27,Enter:13,space:32,Tab:9,Shift_L:16,Up:38,Down:40 }[name] : name;
     const send = (action,name) => input(action,0,0,key(name));
+    const enter = () => send('tap','Enter');
     // A survivor looks at the pointer and walks against its look only at the backward speed. So the pointer first goes
     // to the outermost column of the window on the side of the travel, wherever the camera stands.
     const walk = async name => {
@@ -210,11 +259,14 @@ async function tracer(context, scenario, session, logStart = session.log.length)
     if (scenario === 'rendered.menu') {
       await input('move',menu.startX,menu.startY); await observe('start-hover-focus');
       await require('./menu-navigation.cjs').check(send,observe,requireTrue);
-      await input('mouse-down',menu.startX,menu.startY); await observe('start-pressed'); await input('mouse-up',menu.startX,menu.startY);
+      await start(async () => {
+        await input('mouse-down',menu.startX,menu.startY); await observe('start-pressed'); await input('mouse-up',menu.startX,menu.startY);
+      }, enter, state => state.errorVisible);
       const error=await observe('recoverable-error');
-      requireTrue(error.actors===0 && error.errorVisible && error.startFocused && error.menuVisible,'RECOVERABLE_MENU');
-    }
-    if (scenario === 'rendered.menu') await send('tap','Enter'); else await input('click', menu.startX, menu.startY);
+      requireTrue(recoverable(error),'RECOVERABLE_MENU');
+      // The settings are still open, so the retry is one press there.
+      await enter(); await settled();
+    } else await start(() => input('click', menu.startX, menu.startY), enter);
     const initial = await observe('initial-scene'); requireTrue(initial.actors === 1 && initial.actor.PositionSubunits === -8000, 'START_ONE_ACTOR');
     requireTrue(!initial.errorVisible,'RETRY_ERROR_CLEARED');
     const intervals = [];
@@ -245,7 +297,9 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       await session.leaveRun('down');
       const returned=await observe('held-return'); requireTrue(returned.actors===0,'HELD_ENTER_RETURN');
       await send('down','Enter'); requireTrue((await observe('repeat-enter-menu')).actors===0,'REPEATED_ENTER');
-      await send('up','Enter'); await send('down','Enter'); const restart=await observe('restart');
+      await send('up','Enter');
+      await start(() => send('down','Enter'), async () => { await send('up','Enter'); await send('down','Enter'); });
+      const restart=await observe('restart');
       requireTrue(restart.actors===1 && restart.actor.PositionSubunits===-8000 && restart.direction===0
         && restart.actor.ActorId!==initial.actor.ActorId && restart.actor.SessionId!==initial.actor.SessionId
         && restart.actor.PlayerId===initial.actor.PlayerId,'FRESH_RESTART');
@@ -254,12 +308,13 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       await send('up','Enter'); await session.leaveRun('down');
       const again=await observe('return-with-held-enter'); requireTrue(again.actors===0,'RETURN_AGAIN');
       await send('down','Enter'); requireTrue((await observe('held-enter-menu')).actors===0,'HELD_ENTER_NO_START');
-      await send('up','Enter'); await send('tap','space'); const fresh=await observe('space-restart');
+      await send('up','Enter');
+      await start(() => send('tap','space'), () => send('tap','space')); const fresh=await observe('space-restart');
       requireTrue(fresh.actors===1 && fresh.direction===0 && fresh.actor.PositionSubunits===-8000,'SPACE_FRESH_RESTART');
       await send('up','d'); await send('up','Right');
       for(let index=0;index<3;index++) {
         await session.leaveRun(); requireTrue((await observe('rapid-return-'+index)).actors===0,'RAPID_ZERO');
-        await send('tap','Enter'); requireTrue((await observe('rapid-start-'+index)).actors===1,'RAPID_ONE');
+        await start(enter, enter); requireTrue((await observe('rapid-start-'+index)).actors===1,'RAPID_ONE');
       }
     }
     if (['rendered.directions','rendered.distance','rendered.world'].includes(scenario)) {
@@ -342,7 +397,7 @@ async function tracer(context, scenario, session, logStart = session.log.length)
       return {...validateResources(context),contentIds:[ids.FixtureId,ids.GroundId,ids.BuildingId,ids.PlayerContentId],observations,images,intervals,pid:session.game.pid,width,height};
     }
     if (scenario === 'rendered.quit') {
-      for(const control of ['Host','Join','Quit']){
+      for(const control of ['Host','Load','Join','Settings','Quit']){
         await send('tap','Tab');requireTrue((await observe('quit-keyboard-'+control.toLowerCase())).focusedControl===control,'QUIT_KEYBOARD_FOCUS '+control);
       }
       await send('tap','space');
@@ -390,7 +445,9 @@ function validateResources(context) {
     'assets/ui/InspectionTheme.tres','assets/common/donor-kit.png','assets/ui/Fallback.ttf',
     'assets/ui/LiberationSans.ttf','assets/ui/PerfectDOSVGA437.ttf','assets/characters/rig/icons.svg',
     'assets/characters/rig/arrow-stuck.svg','assets/ui/camp/last-camp.svg']:[];
-  const inputs=[project,...new Set([...Object.values(roles),...foundation,...inspection].map(file=>game+file)),
+  // The one content file that Foundation names in full. The game makes the identity of its pictures and sounds from it.
+  const content=['content/pack-index.json'];
+  const inputs=[project,...new Set([...Object.values(roles),...foundation,...content,...inspection].map(file=>game+file)),
     'src/godot-game/tools/gameplay-checks/windows-input.ps1',
     'src/godot-game/tools/gameplay-checks/linux-input.sh'];
   const resources=[];
@@ -412,10 +469,10 @@ function validateResources(context) {
       }
     }
   }
-  // Foundation may name only its own files and, in the current project, the declared inspection resources copied
-  // above, such as the shared inventory theme and icon sheet. Without the inspection roles those resources are
-  // neither declared nor copied, so a Foundation reference to them is rejected.
-  validateReferences(foundation,current?[...foundation,...inspection]:foundation);
+  // Foundation may name only its own files, the declared content file and, in the current project, the declared
+  // inspection resources copied above, such as the shared inventory theme and icon sheet. Without the inspection roles
+  // those resources are neither declared nor copied, so a Foundation reference to them is rejected.
+  validateReferences(foundation,[...foundation,...content,...(current?inspection:[])]);
   // The inspection scene and theme declare their static dependencies. InspectionRoot owns its dynamic pack separately.
   if(current)validateReferences(['inspection/Inspection.tscn','assets/ui/InspectionTheme.tres'],inspection);
   for(const resource of resources) {
@@ -469,4 +526,4 @@ async function runScenarios(context,items,session) {
   return results;
 }
 module.exports = { tracer, rendered, runScenarios, portalFaces, closeSession, ownedInput, decodePng, command, killTree, validateResources,
-  createSession, prepareRenderedProject };
+  createSession, prepareRenderedProject, starter, recoverable, backToMenu };

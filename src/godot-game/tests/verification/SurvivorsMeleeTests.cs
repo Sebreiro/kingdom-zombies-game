@@ -35,8 +35,8 @@ public sealed class SurvivorsMeleeTests
         Survivor(session: session, id: "adjacent").Health.ShouldBe(expected: 100);
         Survivor(session: session).Stamina.ShouldBe(expected: 89);
         Survivor(session: session).AttackAvailableAt.ShouldBe(expected: 900);
-        session.Inventory.Find(itemId: knife.Id)?.Condition.ShouldBe(expected: 119);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 149);
+        session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 119);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 149);
     }
 
     /// <summary>Fists include exact reach and cost boundaries and observe the committed facing.</summary>
@@ -77,7 +77,7 @@ public sealed class SurvivorsMeleeTests
         session.Snapshot.Revision.ShouldBe(expected: revision + 1);
         Survivor(session: session, id: "enemy").Health.ShouldBe(expected: 90);
         Survivor(session: session).Stamina.ShouldBe(expected: 96);
-        session.Inventory.Find(itemId: knife.Id)?.Condition.ShouldBe(expected: 119);
+        session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 119);
     }
 
     /// <summary>A miss spends once, while two unusable held items require a hand to be freed.</summary>
@@ -96,7 +96,7 @@ public sealed class SurvivorsMeleeTests
         Enemy(session: broken, id: "enemy", x: -7500);
         Attack(session: broken, sequence: 2).Hits.Single().Raw.ShouldBe(expected: 8);
         broken.Inventory.Find(itemId: knife.Id).ShouldBeSameAs(expected: knife);
-        broken.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: 0);
+        broken.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 0);
     }
 
     /// <summary>Rejected cooldown presses never turn into an attack at the later deadline.</summary>
@@ -158,8 +158,8 @@ public sealed class SurvivorsMeleeTests
         BatEnemy(session: session, id: "enemy");
         DamageHit hit = session.AttackUncontrolled(survivorId: "enemy", sequence: 1).Hits.Single();
         (hit.Raw, hit.Damage, hit.HealthAfter).ShouldBe(expected: (32m, 17.28m, 82.72m));
-        session.Inventory.Find(itemId: body.Id)?.Condition.ShouldBe(expected: 193.6m);
-        session.Inventory.Find(itemId: helmet.Id)?.Condition.ShouldBe(expected: 96.8m);
+        session.Inventory.Find(itemId: body.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 193.6m);
+        session.Inventory.Find(itemId: helmet.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 96.8m);
     }
 
     /// <summary>Competing hits serialize behind the same living armor and each sees current condition.</summary>
@@ -193,7 +193,7 @@ public sealed class SurvivorsMeleeTests
         Attack(session: session).Replayed.ShouldBeTrue();
         session.UnderInventoryAuthority(action: current => current?.Combat.FatalHits.Single())
                 .ShouldBeSameAs(expected: hit);
-        session.Inventory.Find(itemId: knife.Id)?.Condition.ShouldBe(expected: 119);
+        session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 119);
         Survivor(session: session, id: "enemy").Health.ShouldBe(expected: 0);
     }
 
@@ -207,9 +207,10 @@ public sealed class SurvivorsMeleeTests
         _ = Equip(session: session, id: "IT-06", slot: "right-hand", owner: "enemy");
         CombatOutcome attack = session.AttackUncontrolled(survivorId: "enemy", sequence: 1);
         attack.Hits.Select(selector: hit => hit.Damage).ShouldBe(expected: [17.28m, 32m]);
-        session.Inventory.Find(itemId: body.Id)?.Condition.ShouldBe(expected: 0);
-        session.Inventory.Find(itemId: helmet.Id)?.Condition.ShouldBe(expected: 0);
-        session.Inventory.Equipped(survivorId: Owner, slot: "headwear")?.Id.ShouldBe(expected: helmet.Id);
+        session.Inventory.Find(itemId: body.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 0);
+        session.Inventory.Find(itemId: helmet.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 0);
+        session.Inventory.Equipped(survivorId: Owner, slot: "headwear").ShouldNotBeNull()
+                .Id.ShouldBe(expected: helmet.Id);
         Survivor(session: session, id: "enemy").Stamina.ShouldBe(expected: 80);
     }
 
@@ -230,8 +231,8 @@ public sealed class SurvivorsMeleeTests
                 RunDamage.Apply(inventory: original, definitions: session.Definitions.Combat,
                         survivor: survivor, sourceId: "enemy", sourceHostile: true, raw: 0.125m, at: 0);
         next.receipt.ShouldNotBeNull().Damage.ShouldBe(expected: 0.0675m);
-        next.inventory.Find(itemId: body.Id)?.Condition.ShouldBe(expected: 0.005m);
-        next.inventory.Find(itemId: helmet.Id)?.Condition.ShouldBe(expected: 0.0075m);
+        next.inventory.Find(itemId: body.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 0.005m);
+        next.inventory.Find(itemId: helmet.Id).ShouldNotBeNull().Condition.ShouldBe(expected: 0.0075m);
         CheckArmorCap();
     }
 
@@ -243,7 +244,7 @@ public sealed class SurvivorsMeleeTests
         FoundationSession ordinary = Start();
         Enemy(session: controlled, id: "enemy", x: -7500);
         Enemy(session: ordinary, id: "enemy", x: -7500);
-        controlled.Population.FindLease(bindingId: "local")?.SurvivorId.ShouldBe(expected: Owner);
+        controlled.Population.FindLease(bindingId: "local").ShouldNotBeNull().SurvivorId.ShouldBe(expected: Owner);
         ordinary.Population.Leases.Any(predicate: lease => lease.SurvivorId is "survivor-02").ShouldBeFalse();
         const string AllyId = "survivor-03";
         Survivor(session: controlled, id: AllyId).PositionSubunits.ShouldBe(expected:

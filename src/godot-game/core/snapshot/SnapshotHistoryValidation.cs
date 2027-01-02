@@ -17,7 +17,8 @@ namespace KingdomZombies.Core.Snapshot;
 
 /// <summary>
 /// Checks the restored history of a run against its population and world: deaths and loot targets with their
-/// serial IDs and ownership, arrows, impacts and fatal hits, successor waits, and request receipts.
+/// serial IDs and ownership, arrows, impacts and fatal hits, successor waits, and request receipts. A long run has
+/// many of these rows, so no check compares each row of one list with each row of another.
 /// </summary>
 internal static class SnapshotHistoryValidation
 {
@@ -26,7 +27,8 @@ internal static class SnapshotHistoryValidation
     /// such a counter each step fails, and no run that plays comes near the half. Of the movements only the number of
     /// the host's own player counts: a guest chooses its number itself, and no step counts it on. The other counters
     /// need no rule here: at the end of the items, arrows, pages, recruits and controls the action is refused and the
-    /// run goes on, and the campaign checks its own counters.
+    /// run goes on, at the end of the draws for a survivor the first one is taken, and the campaign checks its own
+    /// counters.
     /// </summary>
     internal static void ValidateCounters(RunSnapshotDocument document)
     {
@@ -35,7 +37,6 @@ internal static class SnapshotHistoryValidation
             ("REVISION", document.Revision, long.MaxValue), ("ELAPSED", document.Elapsed, long.MaxValue),
             ("CAMP_EVENT", document.Camp.NextEventSequence, long.MaxValue),
             ("LOOT_TARGET", document.Loot.LastTargetId, long.MaxValue),
-            ("SUCCESSION_DRAW", document.Succession.DrawPosition, ReplayRandom.MaxDrawPosition),
             ("INTENT", document.Intents.Where(predicate: intent => intent.BindingId is "local").Select(
                     selector: intent => intent.Sequence).DefaultIfEmpty().Max(), long.MaxValue),
         })
@@ -68,11 +69,14 @@ internal static class SnapshotHistoryValidation
             }
         }
 
+        HashSet<WorldAnchor> placed = [.. root.World.Anchors];
         foreach (LootTarget target in loot.Targets.Values)
         {
-            ValidateTarget(root: root, target: target, corpses: corpses, serials: serials);
+            ValidateTarget(root: root, target: target, placed: placed, corpses: corpses, serials: serials);
         }
 
+        var animals = root.Camp.Resources.Animals.Select(selector: animal => animal.Id)
+                .ToHashSet(comparer: StringComparer.Ordinal);
         foreach (InventoryItem item in root.Inventory.Items)
         {
             Require(valid: item.Location switch
@@ -82,9 +86,8 @@ internal static class SnapshotHistoryValidation
                         kind: WorldAccess.Corpse),
                 _ => true,
             }, problem: "LOOT_OWNERSHIP");
-            Require(valid: item.Location is not AnimalBody body
-                    || root.Camp.Resources.Animals.Any(predicate: animal => StringComparer.Ordinal.Equals(
-                            x: animal.Id, y: body.AnimalId)), problem: "ANIMAL_OWNERSHIP");
+            Require(valid: item.Location is not AnimalBody body || animals.Contains(item: body.AnimalId),
+                    problem: "ANIMAL_OWNERSHIP");
         }
 
         Require(valid: root.World.Anchors.All(predicate: anchor => anchor.Kind is not
@@ -106,12 +109,15 @@ internal static class SnapshotHistoryValidation
                     && ValidFlight(arrow: arrow, now: root.ElapsedMilliseconds), problem: "ARROW");
         }
 
+        HashSet<DamageHit> fatal = [.. combat.FatalHits];
         foreach (ProjectileImpact impact in combat.Impacts)
         {
             Require(valid: impact.ArrowId > 0 && impact.ArrowId <= combat.LastArrowId && ids.Add(item: impact.ArrowId)
                     && ValidId(id: impact.TargetId) && Enum.IsDefined(value: impact.Kind)
                     && ValidPast(time: impact.At, now: root.ElapsedMilliseconds)
-                    && ValidImpact(impact: impact, root: root, survivors: survivors), problem: "ARROW_IMPACT");
+                    && ValidImpact(impact: impact, root: root, survivors: survivors)
+                    && (impact.Hit is not { Lethal: true } hit || fatal.Contains(item: hit)),
+                    problem: "ARROW_IMPACT");
         }
 
         var fatalities = new HashSet<string>(comparer: StringComparer.Ordinal);
@@ -138,15 +144,12 @@ internal static class SnapshotHistoryValidation
             LootDeath? death = root.Loot.Deaths.Values.Where(predicate: previous =>
                     previous.Lease is { } lease && StringComparer.Ordinal.Equals(x: lease.BindingId,
                             y: ticket.BindingId)).MaxBy(keySelector: previous => previous.Lease?.Generation);
-            Require(valid: waiting.Add(item: ticket.BindingId) && death?.Lease is { } retired
-                    && retired.Generation == ticket.Epoch && retired.Slot == ticket.Slot
-                    && ticket.At >= death.At + root.Definitions.RespawnDelay && ticket.At <= root.ElapsedMilliseconds
+            Require(valid: waiting.Add(item: ticket.BindingId) && ticket.At <= root.ElapsedMilliseconds
                     && root.Population.FindLease(bindingId: ticket.BindingId) is null
-                    && root.Snapshot.Participants.Any(predicate: participant => participant.Ready
-                            && MatchesParticipant(participant: participant, lease: retired))
-                    && document.RespawnReceipts.Any(predicate: receipt => receipt.Epoch == ticket.Epoch
-                            && receipt.Status == SuccessionStatus.Waiting
-                            && StringComparer.Ordinal.Equals(x: receipt.BindingId, y: ticket.BindingId)),
+                    && (ticket.Epoch == SuccessionWait.NeverControlled
+                            ? death is null && ValidWatcher(root: root, ticket: ticket)
+                            : death is not null && ValidSuccessor(root: root, document: document, ticket: ticket,
+                                    death: death)),
                     problem: "WAITING_SUCCESSOR");
         }
     }
@@ -166,10 +169,10 @@ internal static class SnapshotHistoryValidation
                 id: row.Id) is not null
                 && row.Generation >= 0 && row.Generation <= population.LastControlGeneration && row.Sequence > 0
                 && Enum.IsDefined(value: row.Status)), problem: "ATTACK_RECEIPT");
+        HashSet<(string, long)> ended = [.. root.Loot.Deaths.Values.Select(selector: death => death.Lease)
+                .OfType<ControlLease>().Select(selector: lease => (lease.BindingId, lease.Generation))];
         Require(valid: document.RespawnReceipts.All(predicate: row => row.Sequence > 0
-                && Enum.IsDefined(value: row.Status) && root.Loot.Deaths.Values.Any(predicate: death =>
-                        death.Lease is { } lease && lease.Generation == row.Epoch
-                                && StringComparer.Ordinal.Equals(x: lease.BindingId, y: row.BindingId))),
+                && Enum.IsDefined(value: row.Status) && ended.Contains(item: (row.BindingId, row.Epoch))),
                 problem: "RESPAWN_RECEIPT");
         Require(valid: document.ItemReceipts.All(predicate: row => ValidItemReceipt(root: root, row: row)),
                 problem: "ITEM_RECEIPT");
@@ -182,7 +185,31 @@ internal static class SnapshotHistoryValidation
                 problem: "CAMP_RECEIPT");
     }
 
-    private static void ValidateTarget(RunPublication root, LootTarget target,
+    /// <summary>
+    /// Checks the place in the queue of a player who never had a survivor. It took it when it joined, so it can still
+    /// load the world, and it asked for nothing.
+    /// </summary>
+    private static bool ValidWatcher(RunPublication root, SuccessionWait ticket)
+    {
+        return ticket.At >= 0 && root.Snapshot.Participants.Any(predicate: participant =>
+                participant.Slot == ticket.Slot
+                        && StringComparer.Ordinal.Equals(x: participant.BindingId, y: ticket.BindingId));
+    }
+
+    /// <summary>Checks the place in the queue that a player asked for after the death of its survivor.</summary>
+    private static bool ValidSuccessor(RunPublication root, RunSnapshotDocument document, SuccessionWait ticket,
+            LootDeath death)
+    {
+        return death.Lease is { } retired && retired.Generation == ticket.Epoch && retired.Slot == ticket.Slot
+                && ticket.At >= death.At + root.Definitions.RespawnDelay
+                && root.Snapshot.Participants.Any(predicate: participant => participant.Ready
+                        && MatchesParticipant(participant: participant, lease: retired))
+                && document.RespawnReceipts.Any(predicate: receipt => receipt.Epoch == ticket.Epoch
+                        && receipt.Status == SuccessionStatus.Waiting
+                        && StringComparer.Ordinal.Equals(x: receipt.BindingId, y: ticket.BindingId));
+    }
+
+    private static void ValidateTarget(RunPublication root, LootTarget target, HashSet<WorldAnchor> placed,
             HashSet<string> corpses, Dictionary<long, string> serials)
     {
         WorldAnchor anchor = target.Anchor;
@@ -194,7 +221,7 @@ internal static class SnapshotHistoryValidation
                         < root.Definitions.LootEmptyDelay), problem: "LOOT_TIMER");
         if (target.Generated)
         {
-            Require(valid: root.World.Anchors.Contains(item: anchor)
+            Require(valid: placed.Contains(item: anchor)
                     && (anchor.Kind != WorldAccess.Corpse || corpses.Contains(item: anchor.Id)),
                     problem: "GENERATED_LOOT");
             CheckTargetSerial(id: anchor.Id, kind: anchor.Kind, last: root.Loot.LastTargetId, serials: serials);
@@ -284,8 +311,7 @@ internal static class SnapshotHistoryValidation
             ProjectileKind.Survivor => impact.Hit is { } hit && hit.At == impact.At
                     && hit.Damage == impact.Damage && StringComparer.Ordinal.Equals(x: hit.TargetId, y: impact.TargetId)
                     && StringComparer.Ordinal.Equals(x: hit.SourceId, y: impact.SourceId)
-                    && hit.SourceKind == impact.SourceKind && ValidHit(hit: hit, root: root, survivors: survivors)
-                    && (!hit.Lethal || root.Combat.FatalHits.Contains(item: hit)),
+                    && hit.SourceKind == impact.SourceKind && ValidHit(hit: hit, root: root, survivors: survivors),
             ProjectileKind.Terrain => impact.Hit is null && impact.Damage == 0 && (survivor
                     ? hostile is not null : RunCampGuards.ValidSource(root: root, sourceId: impact.SourceId)),
             ProjectileKind.Defense => impact.Hit is null && impact.Damage is >= 0
@@ -325,9 +351,12 @@ internal static class SnapshotHistoryValidation
                 && ValidPast(time: hit.At, now: root.ElapsedMilliseconds);
     }
 
+    /// <summary>
+    /// Checks an old answer. Its cells may lie outside of a stash grid that got smaller since, so they are compared
+    /// with the largest grid that there is.
+    /// </summary>
     private static bool ValidItemReceipt(RunPublication root, SnapshotItemReceiptData row)
     {
-        GridSize stash = root.Inventory.StashGrid;
         return ValidFence(population: root.Population, binding: row.BindingId, generation: row.Generation)
                 && row.Sequence >= 0 && Enum.IsDefined(value: row.Status)
                 && (row.Selection is not { } selection || !row.SelectionLost && ValidId(id: selection.Id)
@@ -339,7 +368,7 @@ internal static class SnapshotHistoryValidation
                         && effect.PageNumber <= root.Inventory.StashPageCount && effect.MorePages >= 0
                         && effect.ChangedCells.Select(selector: cell => (cell.X, cell.Y)).Distinct().Count()
                                 == effect.ChangedCells.Length
-                        && effect.ChangedCells.All(predicate: cell => cell.X >= 0 && cell.X < stash.Width
-                                && cell.Y >= 0 && cell.Y < stash.Height));
+                        && effect.ChangedCells.All(predicate: cell => cell.X >= 0
+                                && cell.X < GridSize.Longest && cell.Y >= 0 && cell.Y < GridSize.Longest));
     }
 }

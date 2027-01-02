@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Immutable;
+using System.Linq;
+using KingdomZombies.Foundation.Campaign;
 
 namespace KingdomZombies.Foundation.Camp;
 
@@ -57,15 +59,20 @@ internal sealed class CampWindowSiteState
                 ? CampWindowClosing.None : CampWindowClosing.AccessLost;
     }
 
-    /// <summary>Opens the site panel on the nearest site in reach; false without one or with the window open.</summary>
+    /// <summary>
+    /// Opens the site panel on the chosen site, or on the nearest one in reach without a choice; false when it is out
+    /// of reach or the window is open.
+    /// </summary>
     internal bool ShowSite(long epoch)
     {
-        if (Sites.IsEmpty || _owner.Open || epoch <= 0)
+        string? site = _owner.Aim is { Kind: TargetKind.Site } aim ? aim.Id : Sites.FirstOrDefault();
+        if (site is null || !Sites.Contains(item: site, equalityComparer: StringComparer.Ordinal) || _owner.Open
+                || epoch <= 0)
         {
             return false;
         }
 
-        Site = Sites[0];
+        Site = site;
         SiteList = false;
         SitePending = false;
         _siteEpoch = epoch;

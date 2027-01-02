@@ -12,8 +12,9 @@ const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
 const solo = require('./campaign-headless.cjs');
 
-const {key, wait, launch, inject, receipt} = native.helpers;
-const {join, sample, tracked, hold, tap, activate, money, standAt, shoot, volley, toMain, withdraw, openCamp, closeCamp, campAction,
+const {key, wait, inject, receipt, endRun} = native.helpers;
+const {join, sample, tracked, hold, tap, aimTarget, closeTargets, activate, money, standAt, shoot, volley, toMain,
+  withdraw, openCamp, closeCamp, campAction,
   stash, stashIds} = camp.helpers;
 const {newest, reading, stream, framesAfter, gather, seen, freshAudit, auditRows, campaignContent, clockEdges,
   enterCampaign, walk, fightTo,
@@ -37,7 +38,7 @@ const resetAllowanceMs = 40_000;
 const caseAllowanceMs = {
   'campaign.headless.lan.start': 160_000,
   'campaign.headless.lan.waves': 100_000,
-  'campaign.headless.lan.orders': 60_000,
+  'campaign.headless.lan.orders': 110_000,
   'campaign.headless.lan.outcomes': 80_000,
   'campaign.headless.lan.exploration': 130_000,
 };
@@ -370,9 +371,9 @@ async function startOf(state, peers) {
     portals: audit.Portals.map(({Id, Health, Maximum}) => ({Id, Health, Maximum}))};
 }
 
-function expectedStart({run}) {
+function expectedStart({run, map}) {
   const worn = Array(run.startingSurvivors).fill(run.startingOutfit).flat();
-  return {survivors: run.startingSurvivors, portals: run.livingPortals, kit: totals([
+  return {survivors: run.startingSurvivors, portals: map.portals.length, kit: totals([
     ...run.initialStash.map(({item, quantity}) => ({definition: item, quantity})),
     ...worn.map(definition => ({definition, quantity: 1}))])};
 }
@@ -541,9 +542,10 @@ async function purses(state, peers) {
   return {carried: Object.fromEntries(peers.map(peer => [peer.role, money(newest(peer))])), stash: StashFunds};
 }
 
-// Two players press E at one rally in the same moment. Each sees the offer of the other's squad only after its own
-// request is on the way. If the offer changed before the second press, the game sends nothing for it. Then the first
-// one calls his squad back and both begin again.
+// Two players send a squad from one rally in the same moment. A tower is in reach too, so both open the list first and
+// press the last key together. Each sees the offer of the other's squad only after its own request is on the way. If the
+// offer changed before the second press, the game sends nothing for it. Then the first one calls his squad back and both
+// begin again.
 const AnswerMs = 2000;
 async function raceToSend(state, peers, pair, rally, orders) {
   const host = peers[0];
@@ -552,7 +554,8 @@ async function raceToSend(state, peers, pair, rally, orders) {
     const ready = await concurrently(pair.map(peer => () => readyPrompt(state, peer, kind, rally)));
     const before = await purses(state, peers);
     const last = ready.map(row => row.runAction?.sequence ?? 0);
-    await concurrently(pair.map(peer => () => tap(state, peer, key.interact)));
+    const keys = await concurrently(pair.map(peer => () => aimTarget(state, peer, 'Rally', rally)));
+    await concurrently(pair.map((peer, index) => () => tap(state, peer, keys[index])));
     const pressed = Date.now();
     const answers = await wait(state, () => {
       const rows = pair.map((peer, index) => {
@@ -561,6 +564,7 @@ async function raceToSend(state, peers, pair, rally, orders) {
       });
       return rows.every(Boolean) || rows.some(Boolean) && Date.now() - pressed > AnswerMs ? rows : null;
     }, 'the answers to two sends');
+    for (const peer of pair) await closeTargets(state, peer);
     const at = reading(host).now;
     await pass(state, host, 250, 'the money of both');
     const after = await purses(state, peers);
@@ -596,11 +600,18 @@ const RallyPrice = 25;
 const MeleeRole = 'melee-warrior';
 const things = person => person.Items.map(({Id, Definition}) => Definition + ' ' + Id);
 async function orders(state) {
-  const {peers, host, byRole, identity} = await session(state, 'camp-siege', guestRoles.slice(0, 2));
-  const late = await launch(state, 'guest-3');
-  const pair = [byRole['guest-1'], byRole['guest-2']];
-  const taken = 'survivor-04';
-  const {Side: side} = (await freshAudit(state, host)).Warriors.find(({SurvivorId}) => SurvivorId === taken);
+  const {peers: all, host, byRole, identity} = await session(state, 'camp-siege');
+  // Each guest gets any of the free survivors, and only one of them is no warrior. The last guest with a warrior leaves
+  // again. The run remembers its survivor, so that one comes back exactly for it.
+  const {Warriors} = await freshAudit(state, host);
+  const sideOf = role => Warriors.find(row => row.SurvivorId === identity.find(entry => entry.role === role).survivor)?.Side;
+  const late = byRole[guestRoles.findLast(sideOf)];
+  const side = sideOf(late.role);
+  const taken = identity.find(({role}) => role === late.role).survivor;
+  const peers = all.filter(peer => peer !== late);
+  const pair = peers.slice(1);
+  await endRun(state, late);
+  await seen(state, host, row => row.snapshot?.Participants.length === peers.length, late.role + ' has left');
   const outward = side === 'Left' ? -1 : 1;
   const [rally, portal] = side === 'Left' ? ['left.rally', 'left.portal.1'] : ['right.rally', 'right.portal.1'];
   await walk(state, pair[0], outward * 76_500, 'the next portal', null, {host});
@@ -645,7 +656,7 @@ async function orders(state) {
   const four = [...peers, await join(state, late.role)];
   const joinedAt = reading(host).now;
   const everybody = await identities(state, four);
-  assert.equal(everybody.at(-1).survivor, taken, 'the new player gets the first free survivor');
+  assert.equal(everybody.at(-1).survivor, taken, 'the player comes back to the survivor it had');
   const joined = await freshAudit(state, host);
   assert.equal(joined.Orders[0]?.Phase, 'Outbound', 'CAMPAIGN_TIME the squad is still on its way');
   const spare = reading(host).world.Rallies.map(({Id, Ready}) => ({Id, Ready}));
@@ -825,7 +836,7 @@ async function outcomes(state) {
   await identities(state, three);
   await askToJoin(state, leaver);
   const rejected = await seen(state, leaver, row => row.error, 'the answer to the join');
-  assert.match(rejected.error, /^Ended/, 'the host refuses the join');
+  assert.equal(rejected.error, 'Ended', 'the host refuses the join');
   await seen(state, leaver, row => row.frame > rejected.frame + 30, 'the menu stays');
   assert.equal(surfaceOf(newest(leaver)), 'menu', 'the refused player stays in the menu');
   await identities(state, three);

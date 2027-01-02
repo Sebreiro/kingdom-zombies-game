@@ -416,7 +416,7 @@ public sealed class CampDefeatTests
 
             session.RemoveParticipant(bindingId: "guest").ShouldBeTrue();
             Root(session: session).Succession.Waiting.ShouldBeEmpty();
-            session.Population.FindLivingControl(bindingId: "third")?.SurvivorId.ShouldBe(
+            (session.Population.FindLivingControl(bindingId: "third")?.SurvivorId).ShouldBe(
                     expected: lost ? null : freed);
             session.Population.Leases.Any(predicate: lease => StringComparer.Ordinal.Equals(x: lease.SurvivorId,
                     y: freed)).ShouldBe(expected: !lost);
@@ -473,21 +473,21 @@ public sealed class CampDefeatTests
             guest.Update(elapsedMilliseconds: 250);
         }
 
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.Ready.ShouldBeTrue();
         host.Snapshot.Participants.Length.ShouldBe(expected: 2);
         room.Time += 9_999;
         guest.Update(elapsedMilliseconds: 0);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         foreach ((_, byte[] old, _) in room.History)
         {
             room.ReceivePart(sender: 2, guest: guest, data: old);
         }
 
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         room.Time++;
         guest.Update(elapsedMilliseconds: 0);
-        guest.Error.ShouldContain(expected: "the host stopped responding");
+        guest.End.Reason.ShouldBe(expected: SessionReason.HostLost);
     }
 
     /// <summary>
@@ -506,14 +506,14 @@ public sealed class CampDefeatTests
         while (room.Time - last < 9_900)
         {
             views += OnlyViews(room: room, guest: guest);
-            guest.Error.ShouldBeEmpty();
+            guest.End.Reason.ShouldBe(expected: SessionReason.None);
         }
 
         views.ShouldBeGreaterThan(expected: 10);
         guest.Snapshot.ShouldNotBeNull().Revision.ShouldBe(expected: revision);
         guest.RejectedPackets.ShouldBe(expected: refused);
         _ = OnlyViews(room: room, guest: guest);
-        guest.Error.ShouldContain(expected: "the host stopped responding");
+        guest.End.Reason.ShouldBe(expected: SessionReason.HostLost);
     }
 
     /// <summary>Gives the record of a defeat without an earlier victory.</summary>

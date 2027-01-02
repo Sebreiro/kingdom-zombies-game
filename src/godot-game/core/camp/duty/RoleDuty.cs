@@ -132,7 +132,7 @@ internal static class RoleDuty
     /// <summary>
     /// Applies the role effects in the post-tick action phase: every unleased ordinary survivor with a pending
     /// job change that is Depositing within stash reach deposits its cargo through
-    /// <see cref="RunCampPolicy.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
+    /// <see cref="CampDeposit.Deposit"/> and then its obsolete role gear through <see cref="RunStash.Deposit"/>,
     /// both in ascending item ID; a change that owes nothing more is cleared. Then every unleased Defending
     /// warrior gets its approach intent toward the nearest local hostile, and while the alarm of the bell is active
     /// every unleased Defending survivor does, whatever its job is. The same instances come back when nothing
@@ -232,7 +232,7 @@ internal static class RoleDuty
     /// Sends a warrior with its essentials to the post of its side (AC-16, R14): Guarding with TargetId the wall site
     /// ID or null for the refuge, walking there through ordinary movement within the local reach. Apply never
     /// Permit-gates Guarding, so walls are followed day and night; at its post with no intent the warrior is left free
-    /// for later hooks (DT-07 <c>warriorPriority</c>).
+    /// for later hooks.
     /// </summary>
     private static CampPolicyOutcome? Guard(CampPolicyContext context, RunSurvivor survivor,
             CampActivity activity)
@@ -304,7 +304,7 @@ internal static class RoleDuty
         if (activity.Kind == CampActivityKind.Depositing
                 && RunCampSupplies.AtStash(world: bundle.World, survivor: survivor))
         {
-            (bundle, activity) = RunCampPolicy.Deposit(candidate: bundle, definitions: definitions,
+            (bundle, activity) = CampDeposit.Deposit(candidate: bundle, definitions: definitions,
                     activity: activity);
             bundle = DepositGear(bundle: bundle, definitions: definitions, survivor: survivor,
                     activity: activity);

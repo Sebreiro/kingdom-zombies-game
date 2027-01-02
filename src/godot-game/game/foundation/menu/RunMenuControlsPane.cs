@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Menu;
@@ -12,7 +13,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// </summary>
 internal sealed class RunMenuControlsPane
 {
-    internal RunMenuControlsPane(Control parent, MainThreadGateway gateway, ControlNames names,
+    internal RunMenuControlsPane(Control parent, MainThreadGateway gateway, ControlNames names, RunMenuCopy words,
             Action<ControlsPageSpot, bool> focus, Action<ControlsPageSpot> use)
     {
         gateway.RequireThread();
@@ -38,8 +39,8 @@ internal sealed class RunMenuControlsPane
         foreach (RunMenuEntry entry in new[] { RunMenuEntry.Reset, RunMenuEntry.Back })
         {
             AddButton(parent: Group, spot: new ControlsPageSpot(entry: entry), size: new Vector2(x: 0, y: ButtonHeight))
-                    .Text = RunMenuCopy.Entry(entry: entry, page: RunMenuPage.Controls, role: RunMenuRole.Solo,
-                            muted: false);
+                    .Text = words.Entry(entry: entry, page: RunMenuPage.Controls, role: RunMenuRole.Solo,
+                            on: false);
         }
 
         Group.VisibilityChanged += () => _shown = null;
@@ -56,9 +57,9 @@ internal sealed class RunMenuControlsPane
 
     /// <summary>
     /// Writes the buttons in use and fits the rows into the window. <paramref name="card"/> is the frame that holds the
-    /// whole page, so what it needs beside the rows is known.
+    /// whole page, so what it needs beside the rows is known, and <paramref name="tallest"/> is how high it may be.
     /// </summary>
-    internal void Show(ControlsPageModel page, Control card)
+    internal void Show(ControlsPageModel page, Control card, double tallest)
     {
         _gateway.RequireThread();
         foreach ((ControlsPageSpot spot, Button button) in _controls)
@@ -71,11 +72,11 @@ internal sealed class RunMenuControlsPane
             int? code = page.Settings.Current.Of(action: action).At(field: spot.Field);
             string? name = code is { } bound ? _names.Name(code: bound) : null;
             button.Text = page.Listening && spot == page.Spot ? Waiting : name ?? ControlCopy.Empty;
-            button.AccessibilityName = ControlCopy.Field(action: action, field: spot.Field, button: name);
+            button.AccessibilityName = _names.Copy.Field(action: action, field: spot.Field, button: name);
         }
 
         float beside = card.GetCombinedMinimumSize().Y - _scroll.CustomMinimumSize.Y;
-        float room = card.GetViewportRect().Size.Y - 2 * WindowMargin - beside;
+        float room = (float)tallest - beside;
         _scroll.CustomMinimumSize = new Vector2(x: 0, y: Mathf.Floor(s: Math.Max(val1: RowHeight * LeastRows,
                 val2: Math.Min(val1: room, val2: _rows.GetCombinedMinimumSize().Y))));
         Follow(spot: page.Spot);
@@ -89,7 +90,6 @@ internal sealed class RunMenuControlsPane
     private const int FrameRoom = 5;
     private const int RowHeight = FieldHeight + 2 * FrameRoom;
     private const int LeastRows = 3;
-    private const int WindowMargin = 16;
     private const string Waiting = "…";
     private readonly MainThreadGateway _gateway;
     private readonly ControlNames _names;
@@ -98,7 +98,7 @@ internal sealed class RunMenuControlsPane
     private readonly ScrollContainer _scroll;
     private readonly VBoxContainer _rows;
     private readonly Dictionary<ControlsPageSpot, Button> _controls = [];
-    private (ControlsPageSpot spot, float height)? _shown;
+    private (ControlsPageSpot spot, float height, float rows)? _shown;
 
     private ScrollContainer Scroll(Control parent)
     {
@@ -109,6 +109,7 @@ internal sealed class RunMenuControlsPane
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
             FocusMode = Control.FocusModeEnum.None,
         };
+        StyleScroll.Slim(scroll: scroll, gateway: _gateway);
         parent.AddChild(node: scroll);
         return scroll;
     }
@@ -136,7 +137,8 @@ internal sealed class RunMenuControlsPane
         row.AddChild(node: new Label
         {
             Name = "Name",
-            Text = ControlCopy.Action(action: action),
+            Text = _names.Copy.Action(action: action),
+            AutowrapMode = TextServer.AutowrapMode.WordSmart,
             ThemeTypeVariation = "ControlLabel",
             VerticalAlignment = VerticalAlignment.Center,
             SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
@@ -150,8 +152,7 @@ internal sealed class RunMenuControlsPane
         {
             Button button = AddButton(parent: row, spot: new ControlsPageSpot(action: action, field: field),
                     size: new Vector2(x: FieldWidth, y: FieldHeight));
-            button.ClipText = true;
-            button.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         }
     }
 
@@ -168,13 +169,13 @@ internal sealed class RunMenuControlsPane
     }
 
     /// <summary>
-    /// Scrolls to the row of the focus when the focus or the height of the scroll area has changed. In between the
-    /// mouse wheel can move the rows freely.
+    /// Scrolls to the row of the focus when the focus, the height of the scroll area or the height of the rows has
+    /// changed. In between the mouse wheel can move the rows freely.
     /// </summary>
     private void Follow(ControlsPageSpot spot)
     {
         _gateway.RequireThread();
-        (ControlsPageSpot spot, float height) shown = (spot, _scroll.Size.Y);
+        (ControlsPageSpot spot, float height, float rows) shown = (spot, _scroll.Size.Y, _rows.Size.Y);
         if (_shown == shown)
         {
             return;

@@ -29,6 +29,8 @@ Discovery reads one unfiltered listing of the assembly and fails before any case
 
 The seven floors, one for each of the six groups and one for `control`, are the constant `FLOORS` in the runner. Lower a floor only in the change that removes cases, and raise it when cases are added. A test with neither trait is not a runner case, and only the floor of its group notices a case that lost both traits. The runner compares group names with the keys of `FLOORS`. The shared [catalog](../../src/godot-game/tools/game-tests/catalog.cjs) fails to load with `CATALOG_VERIFICATION_GROUPS` when its six `verification.<group>` rows, those keys and the `Group` traits in the test sources name different groups.
 
+`basic.repository` fails with `TEST_WITHOUT_ROW` and names each test method that no active catalog row runs. Give a test without sockets and processes `Trait("Tier", "1")`, so `basic.pure` runs it. Give any other test a verification `Group` and `Case`, or name it in a row.
+
 | Need | Command |
 | --- | --- |
 | List the cases found in the built test assembly with their groups | `node src/godot-game/tools/verification/check.cjs --list` |

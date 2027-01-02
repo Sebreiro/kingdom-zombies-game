@@ -16,6 +16,7 @@ internal sealed class FoundationTestConnection : IConnectionService
     public bool Connected { get; private set; }
 
     public string PeerGeneration(int peer) { return Generation; }
+    public int RoundTrip(int peer) { return 0; }
 
     public void Host(int port)
     {

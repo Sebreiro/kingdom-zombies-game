@@ -89,7 +89,8 @@ test('MapNumbers_Judge_AreThoseOfTheView', () => {
   const palette = sourceFile('StylePalette.cs');
   assert.match(palette, /Color Text = new\(code: "#e6dcc8"\)/);
   assert.match(palette, /Color Panel = new\(code: "#191613"\)/);
-  assert.match(sourceFile('HudPaneCover.cs'), /const int HudLayer = 15;/);
+  assert.match(sourceFile('HudLayers.cs'), /const int Hud = 15;/);
+  assert.match(sourceFile('HudPaneCover.cs'), /const int HudLayer = HudLayers\.Hud;/);
   for (const name of ['hint', 'roster']) {
     assert(sourceFile('HudRunScene.cs').includes('\n        ' + name + '.ZIndex = HudPaneCover.HudLayer;'), name);
   }
@@ -185,7 +186,7 @@ const cueAtPrompt = z => changed('prompt', (draw, at) => {
 
 test('DrawLayers_PromptAndCues_LieBetweenTheWorldAndTheHud', () => {
   const [prompt, cues] = [layerNumber('RallyLayout.cs', 'PanelLayer'), layerNumber('CampCueStyle.cs', 'Layer')];
-  const above = [layerNumber('FoundationArrowPreview.cs', 'LayerZ'), layerNumber('HudPaneCover.cs', 'HudLayer'),
+  const above = [layerNumber('FoundationArrowPreview.cs', 'LayerZ'), layerNumber('HudLayers.cs', 'Hud'),
     Number(sourceFile('FoundationSpectatorPanel.cs').match(/ZIndex = (\d+),/)[1]),
     layerNumber('InventoryLayers.cs', 'Workspace'), Number(sourceFile('MapWindow.cs').match(/ZIndex = (\d+);/)[1]),
     Number(sourceFile('CampNotice.cs').match(/ZIndex = (\d+);/)[1]), layerNumber('OutcomeLayout.cs', 'CardLayer'),
@@ -215,6 +216,8 @@ test('Uncovered_CoveredControl_IsAViolation', async t => {
     'the map over the clock': [changed('map', (draw, at) => move(at(paths.map), 0, -70)), /CampaignMap covers RunHud/],
     'the map over the second row of four players': [changed('lanFourMap', (draw, at) => move(at(paths.map), 0, -70)),
       /CampaignMap covers Roster\/Player/],
+    'the map over the lowest row of four players': [changed('lanFourMap', (draw, at) => move(at('Roster/Player4'), 0, 16)),
+      /CampaignMap covers Roster\/Player4/],
     'the victory card over the roster': [changed('lanGuestCard', (draw, at) => move(at(paths.card), 200, -120)),
       /OutcomeCard covers Roster/],
     'the map over the strip': [changed('map', (draw, at) => move(at(paths.map), 0, 65)), /covers/],
@@ -479,6 +482,23 @@ test('PromptState_LineThatTheRecordDoesNotSay_IsAViolation', async t => {
     at(paths.rallyOffer).text = 'E: ' + at(paths.rallyOffer).text;
   });
   assert.deepEqual([judge(free), window.takesKey(free)], [null, true]);
+  // Beside another target E opens the list. Then the line must not name the key, and alone it must.
+  const beside = (draw, Count) => {
+    const copy = structuredClone(draw);
+    copy.input.campaign.Targets = {Open: false, Focus: 0, Rows: [], Count};
+    return copy;
+  };
+  const keyless = changed('prompt', draw => {
+    draw.input.campaign.Rally.Reason = null;
+    draw.controls = draw.controls.filter(entry => entry.path !== paths.rallyReason);
+  });
+  assert.deepEqual([1, 2, 3].map(count => window.takesKey(beside(keyless, count))), [false, true, true],
+    'without the key: wrong with one target, right with two');
+  assert.deepEqual([1, 2, 3].map(count => window.takesKey(beside(free, count))), [true, false, false],
+    'with the key: right with one target, wrong with two');
+  assert.deepEqual([judge(beside(keyless, 2)), judge(beside(free, 1))], [null, null]);
+  assert.match(judge(beside(free, 2)), /"E: Send squad .*" does not fit the state None beside another target/);
+  assert.equal(window.takesKey(beside(recorded.prompt, 2)), false, 'a blocked offer cannot be used in the list either');
   const two = changed('prompt', draw => { draw.input.campaign.Rally.Archers = 2; });
   assert.match(judge(two), /RallySquad says "Squad: 2 melee · 1 archer" and not "Squad: 2 melee · 2 archers"/);
 });
@@ -1199,11 +1219,21 @@ function contestWorld({leaks = false, hostStatus = 'Accepted', guestStatus = 'Sq
   };
   const stub = {...rendered, last: draw,
     async focus(state, peer) { world.front = peer.role; world.calls.push('focus ' + peer.role); return draw(peer); },
-    async tap(state, peer) {
+    async useTarget(state, peer, kind, id) {
+      assert.deepEqual([kind, id], ['Rally', 'left.rally'], 'the rally is chosen by its name');
       assert.equal(world.front, peer.role, 'only the window in front takes a key');
       world.calls.push('press ' + peer.role + ' at ' + shows(peer.role) + ', host ' + shows('host'));
       world.pressed[peer.role] = true;
       if (peer.role === 'host' && hostStatus === 'Accepted') world.orderedAt = world.frame;
+    },
+    async openTargets(state, peer) {
+      assert.equal(world.front, peer.role, 'only the window in front takes a key');
+      world.calls.push('list of ' + peer.role);
+      world.listed = peer.role;
+    },
+    async takeTarget(state, peer, kind, id) {
+      assert.equal(world.listed, peer.role, 'only an open list has a row');
+      return stub.useTarget(state, peer, kind, id);
     }};
   const headless = require('./survivors-headless.cjs');
   const receipt = async (state, {role}) => {
@@ -1232,7 +1262,7 @@ test('ContestedSend_TwoPlayers_PressInAFixedOrder', async t => {
   await t.test('the guest presses after the draws of the host show the squad, at his own old offer', async () => {
     const {world, contest} = contestWorld();
     const {won, lost} = await contest();
-    assert.deepEqual(world.calls.filter(call => !call.startsWith('focus')), ['hold', 'press host at None, host None',
+    assert.deepEqual(world.calls.filter(call => !call.startsWith('focus')), ['list of guest-1', 'hold', 'press host at None, host None',
       'press guest-1 at None, host Out', 'release', 'release']);
     assert.deepEqual([won.status, lost.status, won.heldMs], ['Accepted', 'SquadOut', 400]);
     assert(won.shown > won.drawFrame && lost.drawFrame > won.shown, 'the draws are in this order too');
@@ -1258,7 +1288,8 @@ test('ContestedSend_TwoPlayers_PressInAFixedOrder', async t => {
 // A guest who walks away from the rally. His window shows nothing new while the road is held. `status` is the answer of
 // the host, and `stays` keeps the guest at his place.
 test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
-  const visit = async ({status = 'OutOfReach', stays = false, blind = false} = {}) => {
+  const late = 'campaign-lan-rally-notice changed before its image';
+  const visit = async ({status = 'OutOfReach', stays = false, blind = false, pictures = []} = {}) => {
     const world = {held: false, x: -17_500, walks: false, asked: false, calls: []};
     const sees = role => role === 'host' || !world.held;
     const draw = ({role}) => {
@@ -1273,7 +1304,8 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
     };
     const stub = {...rendered, last: draw, focus: async (state, peer) => draw(peer), look: async () => {},
       press: async (state, peer, code, down) => { world.walks = down; world.calls.push(down ? 'walk' : 'stand'); },
-      tap: async () => { world.asked = true; world.calls.push('E at ' + world.x); }};
+      useTarget: async (state, peer, kind) => { world.asked = true; world.calls.push('E at ' + world.x);
+        assert.equal(kind, 'Rally'); }};
     const until = async (peer, rule, label) => {
       for (let count = 0; count < 50; count++) {
         const now = draw(peer);
@@ -1290,6 +1322,8 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
       './campaign-solo.cjs': {helpers: {...driver.helpers, after: until, takesKey: now => now.controls.length > 0,
         refusedInSlot: () => null, shot: async (state, peer) => {
           world.calls.push('picture');
+          const fault = pictures.shift();
+          if (fault) throw new Error(fault);
           return {draw: draw(peer)};
         }}}});
     const road = {hold() { world.held = true; world.calls.push('hold'); }, release() {
@@ -1309,9 +1343,26 @@ test('RefusedAway_HeldRoad_AnswersAfterTheWay', async t => {
     assert(place > -16_500 && Number(world.calls[3].slice(5)) > -16_500);
     assert.deepEqual([heldMs, status], [700, 'OutOfReach']);
   });
+  await t.test('a figure that comes one draw too late costs one more picture, and no more', async () => {
+    const {world, status} = await visit({pictures: [late]});
+    assert.deepEqual([world.calls.filter(call => call === 'picture').length, status], [2, 'OutOfReach']);
+    await assert.rejects(visit({pictures: [late, late]}), /changed before its image/);
+    const [gone, second] = ['RENDERED_DEADLINE the notice', 'a second picture'];
+    await assert.rejects(visit({pictures: [gone, second]}), /RENDERED_DEADLINE the notice/);
+    const empty = late + ' (campaign-lan-rally-notice: the notice slot is empty)';
+    await assert.rejects(visit({pictures: [empty, second]}), /the notice slot is empty/);
+  });
   await t.test('a guest who does not move', () => assert.rejects(visit({stays: true}), /the guest leaves the rally/));
   await t.test('a request that does not go', () => assert.rejects(visit({blind: true}), /is on its way/));
   await t.test('an accepted recall', () => assert.rejects(visit({status: 'Accepted'}), /CAMPAIGN_CONTEST guest Accepted/));
+});
+
+// A guest that hears nothing for this time counts as cut off. The hold must end before.
+test('HoldMs_IsShorterThanTheSilence', () => {
+  const source = fs.readFileSync(path.join(repository, 'src/godot-game/game/foundation/session',
+    'FoundationConnectionLifetime.cs'), 'utf8');
+  const silent = Number(/SilentMilliseconds\s*=\s*([\d_]+)/.exec(source)[1].replaceAll('_', ''));
+  assert(lan.helpers.HoldMs < silent, lan.helpers.HoldMs + ' ms against ' + silent);
 });
 
 test('OpenRoad_WhileHeld_KeepsTheOrder', async t => {
@@ -1388,7 +1439,10 @@ function stuckGame(shows = {}) {
   const real = require('./campaign-headless.cjs').helpers;
   const base = {...real, reading, pass, requireRule: () => {}, waitWorks: async () => {}, portalHit: async () => {},
     freshAudit: async () => ({Orders: [{Members: ['survivor-02']}], Zombies: [], Warriors: [], ...shows.audit})};
-  const stub = {...rendered, last: () => draw, tap: async () => {}, choose: async () => {}, focus: async () => draw,
+  const listed = {...draw, input: {...draw.input, campaign: {...draw.input.campaign, Targets: {Open: true, Focus: 0,
+    Rows: [{Kind: 'Rally', Id: 'left.rally', Text: rendered.copy('campaign.rally.recall-wait'), Enabled: false}]}}}};
+  const stub = {...rendered, last: () => draw, tap: async () => {}, useTarget: async () => [], openTargets: async () =>
+    listed, choose: async () => {}, focus: async () => draw,
     committed: async () => draw, control: async () => ({x: 0, y: 0}), press: async () => {}, look: async () => {}};
   const camp = require('./camp-solo.cjs').helpers;
   const quiet = Object.fromEntries(Object.entries(camp).map(([name, value]) => [name,
@@ -1772,10 +1826,11 @@ test('OffersOf_EachState_HasTheWordsOfTheView', () => {
   for (const part of [
     'RallyReach.SendKind => copy.Text(id: "campaign.rally.sending")',
     'RallyReach.RecallKind => copy.Text(id: "campaign.rally.recalling")',
-    'RallyOfferView.Out => copy.Text(id: usable ? "campaign.rally.recall" : "campaign.rally.recall-wait")',
+    'RallyOfferView.Out => copy.Text(id: keyed ? "campaign.rally.recall" : "campaign.rally.recall-wait")',
     'RallyOfferView.Returning when offer.Row.OnTheWay == 0 => copy.Text(id: "campaign.rally.blocked.returning")',
     'RallyOfferView.Returning => copy.Format(id: "campaign.rally.returning"',
-    '_ => copy.Format(id: usable ? "campaign.rally.send" : "campaign.rally.send-blocked"',
+    '_ => copy.Format(id: keyed ? "campaign.rally.send" : "campaign.rally.send-blocked"',
+    'keyed: usable && !several',
   ]) assert(text.includes(part), part);
   const judge = draw => window.promptState(draw, draw.input.campaign.Rally);
   const draws = [recorded.lanOffer, recorded.lanRecall, recorded.lanReturning];
@@ -2001,8 +2056,12 @@ function controlsDraw(scroll = 0, height = 400, input = {}) {
 test('ControlsShown_MissingCutOrEmptyRow_IsAViolation', async t => {
   const enumeration = sourceFile('ControlAction.cs').match(/enum ControlAction\s*\{([^}]*)\}/)[1];
   assert.deepEqual(window.controlNames, [...enumeration.matchAll(/^\s*(\w+),/gm)].map(match => match[1]));
+  // The row of an action has its name in small letters, with a dash before each further capital.
+  const texts = new Map(JSON.parse(fs.readFileSync(path.join(__dirname, '../../game/content/text/en.json'), 'utf8'))
+    .rows.map(({id, text}) => [id, text]));
+  assert(sourceFile('ControlCopy.cs').includes('_copy.Text(id: "controls.action." + '), 'the key of an action');
   for (const [action, words] of Object.entries(window.controlWords)) {
-    assert(sourceFile('ControlCopy.cs').includes('ControlAction.' + action + ' => "' + words + '",'), action);
+    assert.equal(texts.get('controls.action.' + action.replace(/(?<!^)[A-Z]/g, '-$&').toLowerCase()), words, action);
   }
   const pane = sourceFile('RunMenuControlsPane.cs');
   for (const part of ['Name = action + "Row"', 'Name = "Row"', 'Name = "Name"', 'Name = spot.Name']) {

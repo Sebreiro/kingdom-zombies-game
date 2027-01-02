@@ -2,20 +2,26 @@ using System.Collections.Immutable;
 
 namespace KingdomZombies.Foundation.Controls;
 
-/// <summary>Owns the buttons in use on this computer. Every change is in use and saved at once.</summary>
+/// <summary>Owns the buttons in use. Every change is in use and saved at once.</summary>
 internal sealed class ControlSettings
 {
     internal ControlBindings Current { get; private set; } = ControlBindings.Defaults;
 
+    /// <summary>Gets the shipped buttons, which a reset gives back.</summary>
+    internal ControlBindings Defaults { get; private set; } = ControlBindings.Defaults;
+
     /// <summary>Gets whether the last save failed; the buttons stay in use until the game closes.</summary>
     internal bool SaveFailed { get; private set; }
 
-    /// <summary>Restores the saved buttons and keeps the file for later saves.</summary>
-    internal void Restore(ControlBindingFile file)
+    /// <summary>
+    /// Restores the saved buttons and keeps the file for later saves. The defaults are those of the packaged file.
+    /// </summary>
+    internal void Restore(ControlBindingFile file, ControlBindings? defaults = null)
     {
+        Defaults = defaults ?? ControlBindings.Defaults;
         _file = file;
         SaveFailed = false;
-        Current = file.Read();
+        Current = file.Read(defaults: Defaults);
     }
 
     /// <summary>Gives a field a button and returns the other actions that lost it.</summary>
@@ -34,7 +40,7 @@ internal sealed class ControlSettings
 
     internal void Reset()
     {
-        Change(bindings: ControlBindings.Defaults);
+        Change(bindings: Defaults);
     }
 
     private ControlBindingFile? _file;

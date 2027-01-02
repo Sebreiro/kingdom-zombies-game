@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
@@ -32,9 +33,9 @@ internal sealed class HudRunScene : IDisposable
         _root = root;
         _gateway = gateway;
         _copy = copy;
-        PaneVitals = new HudPaneVitals(owner: this, gateway: gateway);
-        PaneActions = new HudPaneActions(owner: this, gateway: gateway, names: names, open: open);
-        PaneCover = new HudPaneCover(owner: this, gateway: gateway, root: root);
+        PaneVitals = new HudPaneVitals(owner: this, gateway: gateway, copy: copy);
+        PaneActions = new HudPaneActions(owner: this, gateway: gateway, copy: copy, names: names, open: open);
+        PaneCover = new HudPaneCover(owner: this, gateway: gateway, copy: copy, root: root);
     }
 
     internal HudState? Current { get; private set; }
@@ -80,27 +81,25 @@ internal sealed class HudRunScene : IDisposable
         }
 
         Build();
-        if (HudState.ShowsDamage(previous: Current, next: next))
-        {
-            _pulseUntil = now + 250;
-        }
-
+        _flash.Observe(previous: Current, next: next, now: now);
         Current = next;
         Clock = clock;
         PaneVitals.ShowParts(living: true);
         PaneCover.Follow();
-        string? moving = coordinator.VitalsHudFeedback is { } vitals
-                && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now) ? vitals.text : null;
-        PaneVitals.UpdateVitals(state: next, note: moving,
-                pulse: Math.Clamp(value: (float)(_pulseUntil - now) / 250, min: 0, max: 1));
-        Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
+        (string key, HudNoticePart part)? moving = coordinator.VitalsHudFeedback is { } vitals
+                && Active(epoch: vitals.epoch, at: vitals.at, state: next, now: now)
+                ? HudNotices.For(kind: vitals.kind, status: vitals.status) : null;
+        PaneVitals.UpdateVitals(state: next, note: moving, pulse: _flash.Strength(now: now));
+        HudPaneHint.Put(hint: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock(), gateway: _gateway);
         PaneCover.UpdateCover(state: next);
-        (long epoch, long at, string kind, string text, string? hand)? action = coordinator.ActionHudFeedback
+        (long epoch, long at, string kind, string status, string? hand)? action = coordinator.ActionHudFeedback
                 is { } refused && Active(epoch: refused.epoch, at: refused.at, state: next, now: now) ? refused : null;
-        string? note = action is { } told
-                ? _notice.Read(state: next, refused: (told.at, told.kind, told.text, told.hand)) : null;
-        PaneActions.UpdateActions(state: next, note: note, refused: note is null ? (false, false, false)
-                : next.RefusedTiles(kind: action?.kind, hand: action?.hand), browsing: browsing);
+        (string key, HudNoticePart part)? told = action is { } blocked
+                ? _notice.Read(fight: next.Fight, refused: (blocked.at, blocked.kind, blocked.status,
+                        blocked.hand)) : null;
+        PaneActions.UpdateActions(state: next, note: told is { } notice ? _copy.Text(id: notice.key) : null,
+                refused: next.RefusedTiles(part: told?.part ?? HudNoticePart.None, hand: action?.hand),
+                browsing: browsing);
     }
 
     internal void Hide()
@@ -108,7 +107,7 @@ internal sealed class HudRunScene : IDisposable
         _gateway.RequireThread();
         Current = null;
         Clock = null;
-        _pulseUntil = 0;
+        _flash.Clear();
         _sprintUntil = 0;
         _previousSprint = "";
         PaneCover.Restore();
@@ -153,7 +152,8 @@ internal sealed class HudRunScene : IDisposable
         DressRoster(theme: _art.Theme);
     }
 
-    internal string SprintNotice(HudState state)
+    /// <summary>Gets the notice about a sprint that is refused, for two seconds after the refusal begins.</summary>
+    internal (string key, HudNoticePart part)? SprintNotice(HudState state)
     {
         if (!StringComparer.Ordinal.Equals(x: _previousSprint, y: state.SprintBlock))
         {
@@ -161,8 +161,7 @@ internal sealed class HudRunScene : IDisposable
             _sprintUntil = state.RunTime + 2000;
         }
 
-        return state.RunTime < _sprintUntil
-                ? HudState.BlockedNotice(kind: "sprint", status: state.SprintBlock) ?? "" : "";
+        return state.RunTime < _sprintUntil ? HudNotices.For(kind: "sprint", status: state.SprintBlock) : null;
     }
 
     /// <summary>Gives a text the warning colour, or takes it away again.</summary>
@@ -243,19 +242,17 @@ internal sealed class HudRunScene : IDisposable
         control.Size = at.Size;
     }
 
-    /// <summary>How far the box behind the player list passes its texts.</summary>
-    private const float RosterMargin = 4;
     private static readonly Color _boxFill = StylePalette.Panel with { A = 0.92f };
 
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampCopy _copy;
     private readonly HudNotice _notice = new();
+    private readonly HudDamageFlash _flash = new();
     private FoundationInventoryArt? _art;
     private Control? _panel;
     private Control? _damage;
     private string? _capture;
-    private long _pulseUntil;
     private long _sprintUntil;
     private string _previousSprint = "";
 
@@ -276,11 +273,11 @@ internal sealed class HudRunScene : IDisposable
         Build();
         Current = null;
         Clock = clock;
-        _pulseUntil = 0;
+        _flash.Clear();
         _sprintUntil = 0;
         _previousSprint = "";
         PaneVitals.ShowParts(living: false);
-        Place(control: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock());
+        HudPaneHint.Put(hint: _root.GetNode<Label>(path: "Hint"), at: PaneVitals.UpdateClock(), gateway: _gateway);
         if (_panel is not null)
         {
             _panel.Visible = true;
@@ -306,8 +303,8 @@ internal sealed class HudRunScene : IDisposable
             BgColor = _boxFill,
             BorderColor = StylePalette.PanelLine,
             AntiAliasing = false,
-            ContentMarginLeft = 4,
-            ContentMarginRight = 4,
+            ContentMarginLeft = 8,
+            ContentMarginRight = 8,
             ContentMarginTop = 3,
             ContentMarginBottom = 3
         };
@@ -326,7 +323,6 @@ internal sealed class HudRunScene : IDisposable
         VBoxContainer roster = _root.GetNode<VBoxContainer>(path: "Roster");
         roster.Theme = theme;
         roster.ZIndex = HudPaneCover.HudLayer;
-        roster.Position = new Vector2(x: 936, y: 4);
         roster.Draw += () => BackRoster(roster: roster);
         roster.SortChildren += roster.QueueRedraw;
     }
@@ -334,7 +330,9 @@ internal sealed class HudRunScene : IDisposable
     private void BackRoster(VBoxContainer roster)
     {
         _gateway.RequireThread();
-        Rect2 rows = new Rect2(position: Vector2.Zero, size: roster.GetCombinedMinimumSize()).Grow(by: RosterMargin);
+        Rect2 rows = new Rect2(position: Vector2.Zero, size: roster.GetCombinedMinimumSize())
+                .GrowIndividual(left: ViewPlaces.RosterAcross, top: ViewPlaces.RosterDown,
+                        right: ViewPlaces.RosterAcross, bottom: ViewPlaces.RosterDown);
         roster.DrawRect(rect: rows, color: _boxFill);
         Outline(target: roster, rect: rows);
     }
@@ -365,6 +363,13 @@ internal sealed class HudRunScene : IDisposable
         Fill(parent: _damage, name: "Left", at: new Rect2(x: 0, y: 14, width: 14, height: size.Y - 28), color: tint);
         Fill(parent: _damage, name: "Right",
                 at: new Rect2(x: size.X - 14, y: 14, width: 14, height: size.Y - 28), color: tint);
+        foreach ((string edge, Control.LayoutPreset side) in new[] { ("Top", Control.LayoutPreset.TopWide),
+            ("Bottom", Control.LayoutPreset.BottomWide), ("Left", Control.LayoutPreset.LeftWide),
+            ("Right", Control.LayoutPreset.RightWide) })
+        {
+            _damage.GetNode<Control>(path: edge).SetAnchorsPreset(preset: side);
+        }
+
         Fill(parent: _damage, name: "HealthPulse", at: new Rect2(x: 22, y: 22, width: 268, height: 30),
                 color: new Color(r: 1, g: 0.56f, b: 0.51f, a: 0.18f));
     }

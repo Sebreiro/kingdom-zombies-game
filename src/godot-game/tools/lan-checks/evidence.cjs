@@ -22,6 +22,19 @@ function exact(expected,actual,label){
   requireTrue(new Set(expected).size===expected.length&&new Set(actual).size===actual.length,'EXACT_DUPLICATE '+label);
   requireTrue(expected.length===actual.length&&actual.every(id=>expected.includes(id)),'EXACT_MEMBERSHIP '+label);
 }
+// One process after another: each one had ended before the next began. Windows may give a process the number of one that
+// ended, so a new number proves nothing here. All times come from the one clock of the runner. The last one may still run.
+function inTurn(launches){
+  const time=value=>/^\d+$/.test(value??'')?BigInt(value):null;
+  return launches.length>1&&launches.every((row,index)=>{
+    const began=time(row.launchedAt),ended=time(row.endedAt),before=index?time(launches[index-1].endedAt):0n;
+    return began!==null&&before!==null&&before<=began&&(ended===null||began<=ended);
+  });
+}
+// Processes are different when their numbers differ, or when one had ended before the other began.
+function apart(launches){
+  return launches.every((row,index)=>launches.slice(0,index).every(other=>row.pid!==other.pid||inTurn([other,row])||inTurn([row,other])));
+}
 function timing(row){
   requireTrue(row.clock==='coordinator-hrtime','TIMING_CLOCK');
   requireTrue(row.actor===row.expectedActor&&row.session===row.expectedSession&&Number.isSafeInteger(row.revision)&&row.revision>=row.minimumRevision,'TIMING_SUBJECT');
@@ -58,13 +71,20 @@ function artifact(context,row){
   requireTrue(typeof row.path==='string'&&/^[a-f0-9]{64}$/.test(row.sha256),'ARTIFACT_DECLARATION');
   const file=inside(context.directory,row.path);requireTrue(hash(fs.readFileSync(file))===row.sha256,'ARTIFACT_HASH '+row.path);return file;
 }
+// What a picture without a run may show. An attempt that ended can lead to the LAN screen or to the main menu.
+const outside=Object.freeze({menu:['Menu'],browser:['Browser','Menu']});
+function withoutRun(screen,state){
+  requireTrue(state.snapshot===null,'IMAGE_SCREEN_LIFETIME');
+  requireTrue(outside[screen].includes(state.input?.persistence?.Screen),'IMAGE_SCREEN_OUTSIDE');
+}
 function image(context,row,peer){
   const file=artifact(context,row);decodePng(file,1280,720);
   const state=read(artifact(context,{path:row.statePath,sha256:row.stateSha256}));
   requireTrue(state.nonce===context.nonce&&state.pid===peer.pid&&state.role===peer.role&&state.profile===peer.profile,'IMAGE_SUBJECT');
   requireTrue(state.drawn===true&&state.drawFrame>0&&state.checkpoint===row.captureId&&state.width===1280&&state.height===720,'IMAGE_DRAW');
-  if(row.screen==='menu'||row.screen==='browser'){
-    requireTrue(state.snapshot===null,'IMAGE_SCREEN_LIFETIME');return state;
+  if(outside[row.screen]){withoutRun(row.screen,state);return state;}
+  if(row.screen==='joining'){
+    requireTrue(state.snapshot===null&&state.input?.persistence?.Screen==='Joining','IMAGE_SCREEN_JOINING');return state;
   }
   const subject=row.subject??peer;
   requireTrue(state.snapshot?.SessionId===subject.session&&state.bindingId===subject.binding&&state.playerId===peer.profile,'IMAGE_BINDING');
@@ -81,13 +101,16 @@ function image(context,row,peer){
 }
 function peers(context,item,result){
   exact(item.roles,result.peers?.map(peer=>peer.role),'peers '+item.id);
-  const pids=new Set(),profiles=new Set(),actors=new Set(),bindings=new Set();
+  const owned=[],profiles=new Set(),actors=new Set(),bindings=new Set();
   for(const peer of result.peers){
-    requireTrue(Number.isSafeInteger(peer.pid)&&peer.pid>0&&!pids.has(peer.pid),'PEER_PID');pids.add(peer.pid);
+    requireTrue(Number.isSafeInteger(peer.pid)&&peer.pid>0,'PEER_PID');
     requireTrue(typeof peer.profile==='string'&&peer.profile.length>0,'PEER_PROFILE');
     if(!item.profileRestart)requireTrue(!profiles.has(peer.profile),'PEER_PROFILE_DUPLICATE');profiles.add(peer.profile);
     const launch=read(artifact(context,peer.launch));
     requireTrue(launch.pid===peer.pid&&launch.profile===peer.profile&&launch.role===peer.role&&launch.nonce===context.nonce,'PEER_LAUNCH');
+    const end=peer.terminal?read(artifact(context,peer.terminal)):null;
+    requireTrue(!end||end.pid===peer.pid&&end.role===peer.role&&end.nonce===context.nonce,'PEER_TERMINAL_IDENTITY');
+    owned.push({pid:peer.pid,launchedAt:launch.launchedAt,endedAt:end?.exit?.observedAt});requireTrue(apart(owned),'PEER_PID');
     requireTrue(launch.headless===!item.needsGameWindow,'PEER_RENDER_MODE');
     artifact(context,peer.log);
     const logs=fs.readFileSync(inside(context.directory,peer.log.path),'utf8');
@@ -126,7 +149,7 @@ function reconcile(selected,results,context){
     }
     if(item.group==='rendered'){
       requireTrue(result.ownedProcesses?.length>=result.peers.length,'OWNED_TERMINALS_REQUIRED');
-      exact(result.ownedProcesses.map(peer=>peer.pid),result.ownedProcesses.map(peer=>peer.pid),'owned process PIDs');
+      requireTrue(apart(result.ownedProcesses.map(owned=>({pid:owned.pid,launchedAt:owned.launchedAt,endedAt:read(artifact(context,owned.terminal)).exit?.observedAt}))),'OWNED_PROCESS_PIDS');
       for(const peer of [...result.peers,...result.additionalPeers??[]])requireTrue(result.ownedProcesses.some(owned=>owned.pid===peer.pid&&owned.terminal.sha256===peer.terminal.sha256),'OWNED_TERMINAL_MEMBERSHIP');
       for(const owned of result.ownedProcesses){const terminal=read(artifact(context,owned.terminal));
         requireTrue(terminal.nonce===context.nonce&&terminal.pid===owned.pid&&terminal.role===owned.role,'OWNED_TERMINAL_IDENTITY');require('./terminal.cjs').validate(terminal,true);}
@@ -183,4 +206,4 @@ function reconcile(selected,results,context){
     }
   }return results;
 }
-module.exports={hash,read,inside,requireTrue,exact,timing,stopped,identity,artifact,image,peers,reconcile};
+module.exports={hash,read,inside,requireTrue,exact,inTurn,apart,timing,stopped,identity,artifact,image,outside,withoutRun,peers,reconcile};

@@ -209,7 +209,7 @@ public sealed class InventoryScreenFramesTests
     public void BagWindow_FiveBySixCells_FitsItsCellsInsideTheLimit()
     {
         Rect limit = new Frames(width: 1280, height: 720, external: true).WindowLimit;
-        var bag = new InventoryModelItem(id: 24, stamp: "s24", definition: "IT-24", name: "Bag", icon: "bag",
+        var bag = new InventoryModelItem(id: 24, stamp: "s24", definition: "IT-24",
                 quantity: 1, maxStack: 1, weight: 1, condition: null, maximumCondition: null, width: 3, height: 4,
                 storageWidth: 5, storageHeight: 6, equipmentSlot: "backpack", food: false, rotatable: false,
                 location: new InventoryModelLocation(kind: "equipment", targetId: "survivor-01", slot: "backpack"));

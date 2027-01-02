@@ -4,6 +4,7 @@ using Godot;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
 using KingdomZombies.Proofs;
 
@@ -13,7 +14,8 @@ namespace KingdomZombies.Foundation.Fight.Drawing;
 /// Brings the hits of the drawn state onto the figures. A hit that shakes or kills holds its actors as soon as it is
 /// known, from the moment of the contact on, so their pose stops exactly there. The rest starts in the frame of the
 /// contact, when the figures have taken their pose and can tell where the blow met. A hit on a character without a
-/// figure is too far away to be seen. Main thread only.
+/// figure is too far away to be seen. The damage comes from the rules of the present run, on a guest from those of its
+/// host. Main thread only.
 /// </summary>
 internal sealed class FightStage
 {
@@ -24,9 +26,8 @@ internal sealed class FightStage
         _gateway = gateway;
         _effects = effects;
         _root = root;
-        byte[] combat = FightEffects.Read(path: FightHarm.CombatPath, most: FightHarm.MaximumBytes, gateway: gateway);
-        byte[] zombies = FightEffects.Read(path: FightHarm.ZombiesPath, most: FightHarm.MaximumBytes, gateway: gateway);
-        _harm = FightHarm.Parse(combat: combat, zombies: zombies);
+        _harm = new RuleCache<FightHarm>(source: RootResources.Rules, build: () =>
+                FightHarm.Read(rules: RootResources.Rules));
     }
 
     /// <summary>Finds the new hits. Call it before the figures take their poses.</summary>
@@ -66,8 +67,8 @@ internal sealed class FightStage
             _effects.Impact(impact: FightImpacts.Make(hit: hit, victim: victim, at: Place(hit: hit, body: body,
                     striker: striker, helmet: FightPlaces.Wear(actor: victim, place: hit.Place) is FightWear.Helmet),
                     ground: WorldCamera.GroundWorldPixels,
-                    distance: Math.Abs(value: victim.At.x - viewer) / 1000, damage: _harm.Of(hit: hit, victim: victim),
-                    elapsed: frame.Elapsed));
+                    distance: Math.Abs(value: victim.At.x - viewer) / 1000, damage: _harm.Value.Of(hit: hit,
+                            victim: victim), elapsed: frame.Elapsed));
         }
     }
 
@@ -75,7 +76,7 @@ internal sealed class FightStage
     private readonly FightEffects _effects;
     private readonly Node2D _root;
     private readonly FightHits _hits = new();
-    private readonly FightHarm _harm;
+    private readonly RuleCache<FightHarm> _harm;
     private EquipmentProjectionFrame? _frame;
 
     private static EquipmentProjectionSubject? Find(string id, EquipmentProjectionFrame frame)

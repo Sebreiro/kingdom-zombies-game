@@ -76,7 +76,7 @@ public sealed class SurvivorsUiStateTests
         FoundationHudState hit = Live(session: session);
         FoundationHudState.ShowsDamage(previous: before, next: hit).ShouldBeTrue();
         FoundationHudState.ShowsDamage(previous: hit, next: Live(session: session)).ShouldBeFalse();
-        workspace.Drag?.Item.ShouldBe(expected: item);
+        workspace.Drag.ShouldNotBeNull().Item.ShouldBe(expected: item);
         workspace.Open.ShouldBeTrue();
         workspace.Cancel();
         workspace.Cancel();
@@ -99,7 +99,7 @@ public sealed class SurvivorsUiStateTests
         unloaded.Ammo.ShouldBe(expected: 0);
         unloaded.QuietEmptyHand(left: false).ShouldBeTrue();
         unloaded.QuietEmptyHand(left: true).ShouldBeFalse();
-        FoundationHudState.BlockedNotice(kind: "attack", status: "EmptyAmmo").ShouldBeNull();
+        HudNotices.For(kind: "attack", status: "EmptyAmmo").ShouldBeNull();
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-02", slot: "right-hand", quantity: 3);
         AssignFood(session: session, item: berries);
         ItemPath path = session.Inventory.PathTo(itemId: berries.Id).ShouldNotBeNull();
@@ -109,10 +109,10 @@ public sealed class SurvivorsUiStateTests
         FoundationHudState row = Live(session: session);
         row.Ammo.ShouldBe(expected: 3);
         row.Money.ShouldBe(expected: 7);
-        row.Left?.Definition.ShouldBe(expected: "IT-07");
-        row.Right?.Definition.ShouldBe(expected: "IT-02");
+        row.Left.ShouldNotBeNull().Definition.ShouldBe(expected: "IT-07");
+        row.Right.ShouldNotBeNull().Definition.ShouldBe(expected: "IT-02");
         row.Food.Select(selector: slot => slot?.Id).ShouldBe(expected: [berries.Id, null, berries.Id, null]);
-        row.Food[0]?.Quantity.ShouldBe(expected: 3);
+        row.Food[0].ShouldNotBeNull().Quantity.ShouldBe(expected: 3);
         row.FoodShade.ShouldBe(expected: 1);
         session.Step(elapsedMilliseconds: 1000);
         decimal shade = Live(session: session).FoodShade;
@@ -154,9 +154,8 @@ public sealed class SurvivorsUiStateTests
         (whole.LeftAttack, whole.RightAttack, whole.LeftShade, whole.RightShade).ShouldBe(
                 expected: (false, true, 0, 1));
         (whole.LeftStrike, whole.RightStrike).ShouldBe(expected: (null, null));
-        FoundationHudState.BlockedNotice(kind: "attack", status: "HandsBusy").ShouldBe(
-                expected: "That hand holds no weapon.");
-        FoundationHudState.BlockedNotice(kind: "attack", status: "BrokenWeapon").ShouldBe(
+        Told(kind: "attack", status: "HandsBusy").ShouldBe(expected: "That hand holds no weapon.");
+        Told(kind: "attack", status: "BrokenWeapon").ShouldBe(
                 expected: "Weapon broken. Free that hand or change weapons.");
     }
 
@@ -172,17 +171,20 @@ public sealed class SurvivorsUiStateTests
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-04", slot: "right-hand");
         FoundationHudState club = Live(session: session);
         (club.LeftAttack, club.RightAttack).ShouldBe(expected: (false, true));
-        club.RefusedHands(kind: "attack", hand: "left").ShouldBe(expected: (true, false));
-        club.RefusedHands(kind: "attack", hand: "right").ShouldBe(expected: (false, true));
-        club.RefusedHands(kind: "attack", hand: null).ShouldBe(expected: (false, true));
-        club.RefusedHands(kind: "food", hand: null).ShouldBe(expected: (false, false));
-        club.RefusedHands(kind: "food", hand: "left").ShouldBe(expected: (false, false));
-        club.RefusedHands(kind: null, hand: "left").ShouldBe(expected: (false, false));
+        club.RefusedHands(part: HudNoticePart.Hands, hand: "left").ShouldBe(expected: (true, false));
+        club.RefusedHands(part: HudNoticePart.Hands, hand: "right").ShouldBe(expected: (false, true));
+        club.RefusedHands(part: HudNoticePart.Hands, hand: null).ShouldBe(expected: (false, true));
+        club.RefusedHands(part: HudNoticePart.None, hand: null).ShouldBe(expected: (false, false));
+        club.RefusedHands(part: HudNoticePart.None, hand: "left").ShouldBe(expected: (false, false));
+        HudNotices.For(kind: "food", status: "Cooldown").ShouldNotBeNull().part.ShouldBe(
+                expected: HudNoticePart.None);
+        club.RefusedHands(part: HudNoticePart.Load, hand: "left").ShouldBe(expected: (false, false));
+        club.RefusedHands(part: HudNoticePart.Stamina, hand: "left").ShouldBe(expected: (false, false));
         _ = SurvivorsMeleeTests.Equip(session: session, id: "IT-03", slot: "left-hand");
         FoundationHudState two = Live(session: session);
-        two.RefusedHands(kind: "attack", hand: null).ShouldBe(expected: (true, true));
-        two.RefusedHands(kind: "attack", hand: "left").ShouldBe(expected: (true, false));
-        two.RefusedHands(kind: "attack", hand: "right").ShouldBe(expected: (false, true));
+        two.RefusedHands(part: HudNoticePart.Hands, hand: null).ShouldBe(expected: (true, true));
+        two.RefusedHands(part: HudNoticePart.Hands, hand: "left").ShouldBe(expected: (true, false));
+        two.RefusedHands(part: HudNoticePart.Hands, hand: "right").ShouldBe(expected: (false, true));
     }
 
     /// <summary>
@@ -225,6 +227,26 @@ public sealed class SurvivorsUiStateTests
     }
 
     /// <summary>
+    /// Health and stamina are whole numbers, cut down and never up. Only somebody without a rest of a point reads 0.
+    /// </summary>
+    [Theory]
+    [InlineData("0", "0 / 100")]
+    [InlineData("-1", "0 / 100")]
+    [InlineData("0.01", "1 / 100")]
+    [InlineData("0.99", "1 / 100")]
+    [InlineData("1", "1 / 100")]
+    [InlineData("1.99", "1 / 100")]
+    [InlineData("92.5", "92 / 100")]
+    [InlineData("99.6", "99 / 100")]
+    [InlineData("100", "100 / 100")]
+    public void HudPoints_AnyValue_IsAWholeNumber(string value, string text)
+    {
+        FoundationHudState.PointsText(value: Exact(value: value), maximum: 100).ShouldBe(expected: text);
+        FoundationHudState.PointsText(value: 100, maximum: Exact(value: value)).ShouldBe(expected: "100 / "
+                + text.Split(separator: ' ')[0]);
+    }
+
+    /// <summary>
     /// The load counts toward the soft limit while normal and toward the severe one while heavy; overloaded shows a
     /// full bar. Text and fraction use the same limit, and both limits come from the readback.
     /// </summary>
@@ -250,8 +272,8 @@ public sealed class SurvivorsUiStateTests
         FoundationHudState state = FoundationHudState.Read(view: new FoundationRunView(revision: view.Revision,
                 epoch: view.Epoch, token: view.Token, header: JsonSerializer.SerializeToElement(value: header),
                 rows: view.Rows), survivor: SurvivorsMeleeTests.Owner, generation: 1).ShouldNotBeNull();
-        (state.LoadLimit, state.LoadText, state.LoadFraction).ShouldBe(expected: (Exact(value: limit), text,
-                Exact(value: fraction)));
+        HudCopy.LoadLimit(state: state, copy: CampClockTests.Copy()).ShouldBe(expected: text);
+        (state.LoadLimit, state.LoadFraction).ShouldBe(expected: (Exact(value: limit), Exact(value: fraction)));
     }
 
     /// <summary>Zero, one and several authorized peers preserve an explicit, stable follow choice.</summary>
@@ -259,7 +281,7 @@ public sealed class SurvivorsUiStateTests
     public void Phase06_E126_SpectatorFollowsOnlyExplicitLivingTeammates()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         KillPlayer(session: session);
         state.Observe(readback: Readback(session: session), binding: "local", now: 1, center: -128, span: 1280);
@@ -267,18 +289,20 @@ public sealed class SurvivorsUiStateTests
         state.CanDrive.ShouldBeFalse();
         state.Camera.ShouldBe(expected: -128);
         state.Teammates.ShouldBeEmpty();
+        (state.Waiting, state.FirstChoice).ShouldBe(expected: (false, SpectatorChoice.Card));
         state.Cycle(previous: false).ShouldBeFalse();
         Join(session: session, ordinal: 2);
         state.Observe(readback: Readback(session: session), binding: "local", now: 2, center: -128, span: 1280);
         state.Followed.ShouldBeNull();
+        state.FirstChoice.ShouldBe(expected: SpectatorChoice.Next);
         state.Cycle(previous: false).ShouldBeTrue();
         state.Cycle(previous: false).ShouldBeTrue();
-        state.Followed?.Slot.ShouldBe(expected: 2);
+        state.Followed.ShouldNotBeNull().Slot.ShouldBe(expected: 2);
         Join(session: session, ordinal: 3);
         state.Observe(readback: Readback(session: session), binding: "local", now: 3, center: -128, span: 1280);
         state.Teammates.Select(selector: option => option.Slot).ShouldBe(expected: [2, 3]);
         state.Cycle(previous: false).ShouldBeTrue();
-        state.Followed?.Slot.ShouldBe(expected: 3);
+        state.Followed.ShouldNotBeNull().Slot.ShouldBe(expected: 3);
         SpectatorTeammate departed = state.Followed.ShouldNotBeNull();
         session.RemoveParticipant(bindingId: departed.Binding).ShouldBeTrue();
         state.Observe(readback: Readback(session: session), binding: "local", now: 4, center: -128, span: 1280);
@@ -287,7 +311,7 @@ public sealed class SurvivorsUiStateTests
         state.FollowNotice.ShouldContain(expected: "no longer available");
         state.Follow(choice: departed).ShouldBeFalse();
         state.Cycle(previous: true).ShouldBeTrue();
-        state.Followed?.Slot.ShouldBe(expected: 2);
+        state.Followed.ShouldNotBeNull().Slot.ShouldBe(expected: 2);
     }
 
     /// <summary>The exact Respawn interval and pending receipt gate order one current transfer.</summary>
@@ -295,7 +319,7 @@ public sealed class SurvivorsUiStateTests
     public void Phase06_E128_SpectatorWaitsForExplicitCurrentTransfer()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         FoundationRunReadback old = Readback(session: session);
         state.Observe(readback: old, binding: "local", now: 0, center: -128, span: 1280);
         KillPlayer(session: session);
@@ -323,8 +347,11 @@ public sealed class SurvivorsUiStateTests
         state.CanDrive.ShouldBeTrue();
         state.Visible.ShouldBeFalse();
         state.Pending.ShouldBeFalse();
-        state.TransferNotice.ShouldContain(expected: assigned.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull());
-        state.Observe(readback: Readback(session: session), binding: "local", now: 3003, center: -128, span: 1280);
+        string sentence = Control(survivor: assigned.View.ShouldNotBeNull().SurvivorId.ShouldNotBeNull());
+        state.TransferNotice.ShouldBe(expected: sentence);
+        state.Observe(readback: Readback(session: session), binding: "local", now: 5002, center: -128, span: 1280);
+        state.TransferNotice.ShouldBe(expected: sentence);
+        state.Observe(readback: Readback(session: session), binding: "local", now: 5003, center: -128, span: 1280);
         state.TransferNotice.ShouldBeEmpty();
     }
 
@@ -334,7 +361,7 @@ public sealed class SurvivorsUiStateTests
     {
         FoundationSession session = SurvivorsSuccessionTests.Start(count: 2);
         Join(session: session, ordinal: 2);
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy());
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         KillPlayer(session: session);
         session.Step(elapsedMilliseconds: 1000);
@@ -352,22 +379,28 @@ public sealed class SurvivorsUiStateTests
         state.Observe(readback: Readback(session: session), binding: "local", now: 1002, center: -128, span: 1280);
         state.CanDrive.ShouldBeTrue();
         state.Visible.ShouldBeFalse();
-        state.TransferNotice.ShouldContain(expected: teammate.Survivor);
+        state.TransferNotice.ShouldBe(expected: Control(survivor: teammate.Survivor));
     }
 
-    /// <summary>Only a nearby handover through previously shown bounds uses the quarter-second tween.</summary>
+    /// <summary>
+    /// Only a nearby handover through previously shown bounds uses the quarter-second tween. In a view wider than 16:9
+    /// the middle of the screen lies right of the camera position (<paramref name="aside"/>), and what was shown lies
+    /// around it. The same rule holds there.
+    /// </summary>
     [Theory]
-    [InlineData(2000, true, true)]
-    [InlineData(2000, false, false)]
-    [InlineData(20000, true, false)]
-    public void SpectatorCamera_UnknownOrDistantView_Cuts(int elapsed, bool known, bool smooth)
+    [InlineData(2000, true, true, 0)]
+    [InlineData(2000, false, false, 0)]
+    [InlineData(20000, true, false, 0)]
+    [InlineData(2000, true, true, 300)]
+    [InlineData(2000, false, false, 300)]
+    public void SpectatorCamera_UnknownOrDistantView_Cuts(int elapsed, bool known, bool smooth, int aside)
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        var state = new FoundationSpectator();
+        var state = new FoundationSpectator(copy: CampClockTests.Copy()) { Aside = aside };
         state.Observe(readback: Readback(session: session), binding: "local", now: 0, center: -128, span: 1280);
         if (known)
         {
-            state.RememberVisible(center: -128, span: 1280);
+            state.RememberVisible(center: -128 + aside, span: 1280);
         }
 
         (bool accepted, _) = session.TryAcceptMotion(controller: SurvivorsMeleeTests.Control(), sequence: 1,
@@ -377,7 +410,7 @@ public sealed class SurvivorsUiStateTests
         KillPlayer(session: session);
         state.Observe(readback: Readback(session: session), binding: "local", now: 1, center: -128, span: 1280);
         double from = state.Camera.ShouldNotBeNull();
-        state.RememberVisible(center: from, span: 1280);
+        state.RememberVisible(center: from + aside, span: 1280);
         session.Step(elapsedMilliseconds: 1000);
         state.Observe(readback: Readback(session: session), binding: "local", now: 2, center: from, span: 1280);
         state.BeginRequest(epoch: 1, sequence: 1).ShouldBeTrue();
@@ -409,13 +442,20 @@ public sealed class SurvivorsUiStateTests
         SpectatorFocus.Takes(shown: shown, held: held).ShouldBe(expected: takes);
     }
 
-    private static FoundationRunReadback Readback(FoundationSession session,
+    /// <summary>Reads what the game of the host has on its screen.</summary>
+    internal static FoundationRunReadback Readback(FoundationSession session,
             (long sequence, string status, bool replayed)? receipt = null)
     {
         (FoundationSnapshot roster, JsonElement world) = session.ReadRunPublic().ShouldNotBeNull();
         return new FoundationRunReadback(roster: roster, world: world,
                 views: ImmutableDictionary<string, FoundationRunView>.Empty.Add(key: "status",
                         value: Scope(session: session, scope: "status")), feedback: receipt);
+    }
+
+    /// <summary>Gets the sentence after a respawn, with the shown name of a survivor.</summary>
+    private static string Control(string survivor)
+    {
+        return "You now control Survivor " + RunPopulation.Ordinal(id: survivor) + ".";
     }
 
     private static SuccessionOutcome Respawn(FoundationSession session, long sequence)
@@ -457,8 +497,14 @@ public sealed class SurvivorsUiStateTests
     /// <summary>Gets the kind, the text and the hand of the notice that the HUD of the player shows.</summary>
     private static (string kind, string text, string? hand) Refused(FoundationCoordinator coordinator)
     {
-        (_, _, string kind, string text, string? hand) = coordinator.ActionHudFeedback.ShouldNotBeNull();
-        return (kind, text, hand);
+        (_, _, string kind, string status, string? hand) = coordinator.ActionHudFeedback.ShouldNotBeNull();
+        return (kind, Told(kind: kind, status: status), hand);
+    }
+
+    /// <summary>Gets what the player reads about a refused action.</summary>
+    private static string Told(string kind, string status)
+    {
+        return CampClockTests.Copy().Text(id: HudNotices.For(kind: kind, status: status).ShouldNotBeNull().key);
     }
 
     private static FoundationHudState Live(FoundationSession session)

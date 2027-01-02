@@ -166,10 +166,13 @@ internal sealed class FoundationCampLayout
         return flow;
     }
 
+    /// <summary>
+    /// Adds a button. It has no tooltip: a caller sets one when it says more than the text or when the text can be cut.
+    /// </summary>
     internal Button ButtonAt(Control parent, string name, string text, InventoryModelRect at, Action action)
     {
         _gateway.RequireThread();
-        var button = new Button { Name = name, Text = text, TooltipText = text };
+        var button = new Button { Name = name, Text = text };
         Put(control: button, frame: at);
         parent.AddChild(node: button);
         button.Pressed += action;
@@ -208,12 +211,17 @@ internal sealed class FoundationCampLayout
         return label;
     }
 
-    /// <summary>Places an empty label named for the caller at a frame; the camp tabs set its text later.</summary>
+    /// <summary>
+    /// Places an empty label named for the caller at a frame; the camp tabs set its text later. The frames of a tab
+    /// stand close together, so a text with more lines than its frame has room for ends with an ellipsis.
+    /// </summary>
     internal Label TextAt(Control content, string name, InventoryModelRect at, bool heading)
     {
         _gateway.RequireThread();
         Label label = LabelAt(parent: content, text: "", at: at, heading: heading);
         label.Name = name;
+        label.MaxLinesVisible = Math.Max(val1: 1, val2: at.Height / LeastLine);
+        label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         return label;
     }
 
@@ -240,7 +248,10 @@ internal sealed class FoundationCampLayout
         }
     }
 
+    /// <summary>The least height that a frame gives to a line of text.</summary>
+    private const int LeastLine = 22;
     private const int CompactPadding = 8;
+
     /// <summary>The narrowest panel with a blood splash. Bag windows and the item menu are narrower.</summary>
     private const int BloodWidth = 400;
 

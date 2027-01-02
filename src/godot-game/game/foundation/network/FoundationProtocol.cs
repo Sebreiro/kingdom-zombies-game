@@ -16,10 +16,8 @@ namespace KingdomZombies.Foundation.Network;
 /// <summary>Maps bounded JSON to explicit detached constructors before any authority mutation.</summary>
 internal static class FoundationProtocol
 {
-    internal const string Content =
-            "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     internal const int MaximumBytes = 32768;
-    internal const int Version = 10;
+    internal const int Version = 11;
     internal const int NativeHeaderBytes = 8;
     internal const int MaximumWindowSelectors = 16;
     internal const int MaximumViewRows = 4096;
@@ -28,9 +26,10 @@ internal static class FoundationProtocol
     /// <summary>The most items of one pile that the host names; the rest shows only in the inventory.</summary>
     internal const int MaximumLyingItems = 24;
 
-    internal static byte[] Encode(FoundationEnvelope envelope)
+    /// <summary>Encodes a message with the version of its sender, which only a test leaves out.</summary>
+    internal static byte[] Encode(FoundationEnvelope envelope, PeerVersion? own = null)
     {
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(value: envelope);
+        byte[] bytes = ProtocolHead.Write(own: own ?? PeerVersion.Unknown, envelope: envelope);
         if (bytes.Length > MaximumBytes - NativeHeaderBytes)
         {
             throw new InvalidDataException(message: "WIRE_SIZE");
@@ -73,13 +72,19 @@ internal static class FoundationProtocol
             throw new InvalidDataException(message: "WIRE_SIZE");
         }
 
+        var head = ProtocolHead.Read(bytes: bytes.Span);
+        if (head.Version.Protocol != Version)
+        {
+            throw new InvalidDataException(message: "WIRE_INCOMPATIBLE");
+        }
+
         using var document = JsonDocument.Parse(utf8Json: bytes, options:
                 new JsonDocumentOptions { MaxDepth = 16 });
         JsonElement root = document.RootElement;
-        Compatible(value: root, version: "ProtocolVersion", expected: Version);
-        Shape(value: root, names: ["Kind", "SessionId", "PlayerId", "ActorId", "BindingId", "Label", "Sequence",
-            "Direction", "Revision", "Snapshot", "ProtocolVersion", "ContentId", "AttemptId", "Game"]);
-        var envelope = new FoundationEnvelope(kind: Text(value: root, name: "Kind"),
+        Shape(value: root, names: ["ProtocolVersion", "Release", "ContentId", "Kind", "SessionId", "PlayerId",
+            "ActorId", "BindingId", "Label", "Sequence", "Direction", "Revision", "Snapshot", "AttemptId", "Reason",
+            "Game", "SessionName", "Entry"]);
+        var envelope = new FoundationEnvelope(kind: head.Kind,
                 sessionId: Text(value: root, name: "SessionId"), playerId: Text(value: root, name: "PlayerId"),
                 actorId: Text(value: root, name: "ActorId"), bindingId: Text(value: root, name: "BindingId"),
                 label: Text(value: root, name: "Label"), sequence:
@@ -88,15 +93,16 @@ internal static class FoundationProtocol
                 revision: root.GetProperty(propertyName: "Revision").GetInt64(),
                 snapshot: root.GetProperty(propertyName: "Snapshot").ValueKind == JsonValueKind.Null ? null
                         : ReadSnapshot(value: root.GetProperty(propertyName: "Snapshot")),
-                attemptId: Text(value: root, name: "AttemptId"),
-                game: root.GetProperty(propertyName: "Game").Deserialize<FoundationRunFrame>(options: _gameOptions));
+                attemptId: Text(value: root, name: "AttemptId"), reason: Text(value: root, name: "Reason"),
+                game: root.GetProperty(propertyName: "Game").Deserialize<FoundationRunFrame>(options: _gameOptions),
+                sessionName: Text(value: root, name: "SessionName"), entry: Text(value: root, name: "Entry"));
         Validate(envelope: envelope);
         return envelope;
     }
 
     internal static ImmutableArray<byte[]> EncodeView(ImmutableArray<JsonElement> rows,
             Func<FoundationRunFrame, FoundationEnvelope> envelope, FoundationRunFrame template,
-            int maximumParts = MaximumViewParts, int maximumRows = MaximumViewRows)
+            int maximumParts = MaximumViewParts, int maximumRows = MaximumViewRows, PeerVersion? own = null)
     {
         if (rows.IsDefault || rows.Length > maximumRows)
         {
@@ -105,12 +111,12 @@ internal static class FoundationProtocol
 
         if (rows.IsEmpty)
         {
-            return [Encode(envelope: envelope(arg: template with { Parts = 1 }))];
+            return [Encode(envelope: envelope(arg: template with { Parts = 1 }), own: own)];
         }
 
         ImmutableArray<ImmutableArray<JsonElement>>.Builder chunks =
                 ImmutableArray.CreateBuilder<ImmutableArray<JsonElement>>();
-        int overhead = JsonSerializer.SerializeToUtf8Bytes(value: envelope(arg: template with
+        int overhead = ProtocolHead.Write(own: own ?? PeerVersion.Unknown, envelope: envelope(arg: template with
         {
             Part = maximumParts - 1,
             Parts = maximumParts,
@@ -123,7 +129,7 @@ internal static class FoundationProtocol
             Part = index,
             Parts = chunks.Count,
             Rows = chunk,
-        })))];
+        }), own: own))];
     }
 
     internal static int? ExternalLoosePageLength(JsonElement body)
@@ -246,6 +252,8 @@ internal static class FoundationProtocol
     /// <summary>The longest ID of an item definition on the wire.</summary>
     private const int MostKindLetters = 32;
 
+    private const string Content =
+            "foundation.fixture.v1|foundation.ground.v1|foundation.building.v1|foundation.player.v1";
     private static readonly string[] _contentFields = ["FixtureId", "GroundId", "BuildingId", "PlayerContentId"];
     private static readonly string[] _publicCollections =
     [
@@ -305,11 +313,15 @@ internal static class FoundationProtocol
     {
         if (envelope.Kind is not ("hello" or "baseline" or "ack" or "state" or "ping" or "bye"
                 or "end" or "end-ack" or "cancel" or "reject" or "action" or "action-result" or "view-part"
-                or "view-revoke" or "world-part") || envelope.Sequence < 0 || envelope.Revision < 0
+                or "view-revoke" or "world-part" or "notice" or "document-part")
+                || envelope.Sequence < 0 || envelope.Revision < 0
                 || envelope.Direction is < -1 or > 1 || envelope.Label.EnumerateRunes().Count() > 256
                 || new[] { envelope.SessionId, envelope.PlayerId, envelope.ActorId, envelope.BindingId,
                     envelope.AttemptId }
-                        .Any(predicate: value => value.Length > 128))
+                        .Any(predicate: value => value.Length > 128)
+                || (envelope.Kind is "reject" ? envelope.Label.Length > 0
+                        || SessionRefusal.Read(word: envelope.Reason) is SessionReason.None
+                        : envelope.Reason.Length > 0) || !ProtocolFrame.ValidJoin(envelope: envelope))
         {
             throw new InvalidDataException(message: "WIRE_VALUE");
         }
@@ -321,7 +333,8 @@ internal static class FoundationProtocol
                         || !StringComparer.Ordinal.Equals(x: envelope.SessionId, y: envelope.Snapshot.SessionId)
                         || envelope.Revision != envelope.Snapshot.Revision);
         if (envelope.Kind is "hello" && (string.IsNullOrWhiteSpace(value: envelope.PlayerId)
-                || string.IsNullOrWhiteSpace(value: envelope.Label)) || envelope.Kind is "ack" && !identity
+                || string.IsNullOrWhiteSpace(value: FoundationDisplay.Line(value: envelope.Label)))
+                || envelope.Kind is "ack" && !identity
                 || missingRoster)
         {
             throw new InvalidDataException(message: "WIRE_REQUIRED");

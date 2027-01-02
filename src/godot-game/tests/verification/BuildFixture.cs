@@ -6,6 +6,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using KingdomZombies.Core.Session;
+using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Hud;
 using Shouldly;
 
 namespace KingdomZombies.Verification.Tests;
@@ -45,6 +47,11 @@ internal sealed class BuildFixture
         {
             CopyTree(relative: "src/godot-game/tests/verification");
             CopyFile(relative: "src/godot-game/game/.editorconfig");
+            foreach (string path in new[] { ControlDefaults.Path, PresentationSettings.Path })
+            {
+                CopyFile(relative: "src/godot-game/game/" + path);
+            }
+
             CopyTree(relative: "src/godot-game/game/foundation");
             CopyTree(relative: "src/godot-game/multiplayer-abstractions");
         }

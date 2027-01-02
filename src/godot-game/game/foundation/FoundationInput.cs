@@ -16,7 +16,7 @@ internal sealed class FoundationInput
         Controls = controls ?? new ControlSettings();
     }
 
-    /// <summary>Gets the buttons of this computer, which every reader of a gameplay button asks.</summary>
+    /// <summary>Gets the buttons of the chosen profile, which every reader of a gameplay button asks.</summary>
     internal ControlSettings Controls { get; }
 
     /// <summary>Gets the normalized direction, treating both buttons of a direction as one.</summary>

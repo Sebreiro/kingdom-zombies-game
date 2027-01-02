@@ -126,8 +126,9 @@ internal static class RunItemTransfer
         GridSize? bounds = cell switch
         {
             StashCell stash when stash.Page >= 0 && stash.Page < inventory.StashPageCount =>
-                    inventory.StashGrid,
-            ContainerCell container => inventory.Find(itemId: container.ContainerId)?.StorageGrid,
+                    InventoryCellSearch.StashRoom(inventory: inventory),
+            ContainerCell nested when inventory.Find(itemId: nested.ContainerId) is { } container =>
+                    InventoryCellSearch.RoomIn(inventory: inventory, container: container, definition: definition),
             _ => null,
         };
         if (bounds is not { } grid)

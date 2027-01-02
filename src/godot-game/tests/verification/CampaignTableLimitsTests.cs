@@ -35,7 +35,8 @@ public sealed partial class CampaignTableLimitsTests
         limits.Keys.ShouldBe(expected: Numbers(node: Table(path: path)).Where(predicate: field => Campaign(path: path,
                 field: field)));
         _ = limits.Remove(key: "/version");
-        limits.SelectMany(selector: pair => Faults(path: path, field: pair.Key, limit: pair.Value)).ShouldBeEmpty();
+        limits.ToArray().AsParallel().AsOrdered().SelectMany(selector: pair => Faults(path: path, field: pair.Key,
+                limit: pair.Value)).ToArray().ShouldBeEmpty();
     }
 
     /// <summary>Every value that a text about a limit names stands in the table that it names.</summary>

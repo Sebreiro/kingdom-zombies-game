@@ -350,13 +350,31 @@ test('SettledView_PendingOrClipped_Rejected', async t => {
       control('SpectatorCard/Heading', 'Spectating', {y: 100}),
       control('SpectatorCard/FollowStatus', 'Following P2 · Guest 1', {y: 200}),
       control('SpectatorCard/Respawn', 'Respawn', {y: 300}),
-      control('ControlTransferred', 'Control transferred · survivor.4', {y: 400})]});
+      control('ControlTransferred', 'You now control Survivor 4.', {y: 400})]});
     assert.equal(run.settledView(layered()), true);
     for (const target of ['Hint', 'Roster/Header', 'Roster/Player1', 'SpectatorCard/FollowStatus',
       'SpectatorCard/Respawn', 'ControlTransferred']) {
       const draw = layered();
       draw.controls.find(entry => entry.path === target).clipped = true;
       assert.equal(run.settledView(draw), false, target);
+    }
+  });
+
+  await t.test('only a long text of a place that the decisions name may end with an ellipsis', () => {
+    const long = 'Health — Extended inspection label: Health';
+    const cut = (name, more) => ({input: {inventoryOpen: false}, controls: [...hud(),
+      control(name, long, {x: 900, y: 400, clipped: true, shortened: true, ...more})]});
+    for (const name of ['RunHud/More/Title', 'InventoryWorkspace/Header', 'CampWindow/Panel/Title', 'SitePanel/Title']) {
+      assert.equal(run.settledView(cut(name)), true, name);
+      assert.equal(run.settledView(cut(name, {text: long.toUpperCase()})), true, name + ' in capitals');
+      assert.equal(run.settledView(cut(name, {shortened: false})), false, name + ' without an ellipsis');
+      assert.equal(run.settledView(cut(name, {shortened: undefined})), false, name + ' that says nothing');
+      for (const text of ['Health', 'HEALTH']) {
+        assert.equal(run.settledView(cut(name, {text})), false, name + ' with the delivered text ' + text);
+      }
+    }
+    for (const name of ['Hint', 'RunMenu/Title', 'OutcomeCard/Title', 'ControlTransferred', 'CampaignMap/Title']) {
+      assert.equal(run.settledView(cut(name)), false, name);
     }
   });
 
@@ -408,7 +426,7 @@ test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
     status: {Header: {MaximumHealth: 100, MaximumStamina: 100}}}}}, controls: [
     text('RunHud/Health/Title', 'Health', 516, 16, 563, 38), text('RunHud/Health/Value', '100 / 100', 593, 16, 660, 38),
     text('RunHud/Stamina/Title', 'Stamina', 678, 16, 737, 38),
-    text('RunHud/Stamina/Value', '84.2 / 100', 764, 16, 836, 38),
+    text('RunHud/Stamina/Value', '84 / 100', 764, 16, 836, 38),
     text('RunHud/Load/Title', 'Load · Normal', 854, 16, 956, 38),
     text('RunHud/Load/Value', '8.02 / 20 kg', 1018, 16, 1102, 38)]});
   const spoiled = (name, change) => {
@@ -425,9 +443,23 @@ test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
       assert.equal(kept(missing), false, name + ' missing');
       assert.equal(kept(spoiled(name, {clipped: true})), false, name + ' clipped');
       assert.equal(kept(spoiled(name, {y: 45})), false, name + ' below the top row');
-      for (const old of ['70 / 100', '84.2 / 120', '100', '', '84.2 / 100 / 100']) {
+      for (const old of ['70 / 100', '84 / 120', '100', '', '84 / 100 / 100', '84.2 / 100', '85 / 100']) {
         assert.equal(kept(spoiled(name, {text: old})), false, name + ' shows ' + old);
       }
+    }
+  });
+  await t.test('health and stamina are whole numbers, cut down, and 1 is the least of the living', () => {
+    const shows = (value, label) => {
+      const draw = spoiled('RunHud/Health/Value', {text: label});
+      draw.input.hud.Health = value;
+      return kept(draw);
+    };
+    for (const [value, label] of [[92.5, '92 / 100'], [0, '0 / 100'], [-1, '0 / 100'], [0.01, '1 / 100'],
+      [0.99, '1 / 100'], [1.99, '1 / 100'], [99.6, '99 / 100'], [100, '100 / 100']]) {
+      assert.equal(shows(value, label), true, value + ' shows ' + label);
+    }
+    for (const [value, label] of [[92.5, '93 / 100'], [92.5, '92.5 / 100'], [0.01, '0 / 100'], [92.5, '92 / 100.0']]) {
+      assert.equal(shows(value, label), false, value + ' shows ' + label);
     }
   });
   await t.test('a title that crosses its numbers is rejected for health, stamina and load', () => {
@@ -449,7 +481,7 @@ test('SoloScreen_InventoryOpen_KeepsVitals', async t => {
   await t.test('the closed inventory shows Open inventory and the vitals at their old place', () => {
     const world = () => ({controls: [text('RunHud/Actions/OpenInventory', 'Open inventory', 660, 648, 830, 696),
       text('RunHud/Health/Value', 'Health 100 / 100', 26, 26, 286, 48),
-      text('RunHud/Stamina/Value', 'Stamina 84.2 / 100', 26, 58, 286, 80)]});
+      text('RunHud/Stamina/Value', 'Stamina 84 / 100', 26, 58, 286, 80)]});
     assert.equal(hudBack(world()), true);
     const changes = [[0, {visible: false}], [0, {clipped: true}], [1, {x: 600, y: 27}], [2, {y: 27}],
       [1, {text: '100 / 100'}], [2, {clipped: true}]];
@@ -624,7 +656,7 @@ const status = bottom => lettered('SpectatorCard/RespawnStatus', 'Respawn availa
   {left: 228, top: 446, right: 408, bottom});
 const worldHelp = bottom => lettered('Hint', 'Move: A / D or Left / Right arrows.', 636, 36, 926, bottom,
   {left: 640, top: 39, right: 922, bottom: bottom - 3});
-const transferred = top => lettered('ControlTransferred', 'Control transferred · survivor-04', 424, top, 856, top + 42,
+const transferred = top => lettered('ControlTransferred', 'You now control Survivor 4.', 424, top, 856, top + 42,
   {left: 424, top: top + 12, right: 856, bottom: top + 30});
 
 test('SettledView_CoveredNotice_Rejected', async t => {
@@ -724,7 +756,8 @@ test('SettledView_OutsidePanel_Rejected', async t => {
     const enclosure = source.slice(source.indexOf('private Rect2? Enclosure('), source.indexOf('/// <summary>',
       source.indexOf('private Rect2? Enclosure(')));
     const pattern = (...parts) => new RegExp(parts.join(String.raw`\s+`));
-    assert.match(source, /\|\| Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
+    assert.match(source, /bool covered = Obstructed\(control: control, rect: rect, enclosure: enclosure\);/);
+    assert.match(source, /clipped = cut \|\| covered,/);
     assert.match(source, pattern(String.raw`bounds = Edges\(edges: enclosure is \{ \} box`,
       String.raw`\? \(box\.Position\.X, box\.Position\.Y, box\.End\.X, box\.End\.Y\) : null\),`));
     assert.match(source, pattern(String.raw`private static object\? Edges\(\(float Left, float Top, float Right, float Bottom\)\? edges\)`,
@@ -939,7 +972,343 @@ test('CampStash_MainBuildingReach_OpensCampOnStash', async t => {
   assert.equal(opened.input.nearby.kind, 'Stash');
 });
 
-// The tooltip of a hovered menu option repeats its text, in the coordinates of its own popup window. Only the option
+// R21: with two or more targets in reach E opens a list. The driver clicks the row of the target that it names. The row of
+// a rally waits for a second after a change, and the driver waits with it.
+test('UseTarget_OpenList_ClicksTheNamedRow', async t => {
+  const rowsOf = usable => [{Kind: 'Rally', Id: 'left.rally', Text: 'Send squad · 25 money', Enabled: usable},
+    {Kind: 'Site', Id: 'left.tower.1', Text: 'Tower 1 (left)', Enabled: true}];
+  const world = (t, {found = 2, usable = true} = {}) => {
+    const directory = scratch(t);
+    const peer = fakePeer(directory, 'solo', 4303);
+    let events = 0;
+    const show = (open, lastInput, ready = usable) => writeDraw(peer, {inputEvents: events, lastInput, campaign: {Targets:
+      {Open: open, Focus: 0, Count: found, Still: open, Refused: 0, Rows: open ? rowsOf(ready) : []}}}, open ? [0, 1].map(index =>
+      control('TargetSelector/Rows/' + index + '/Text', rowsOf(ready)[index].Text, {x: 360, y: 500 + 44 * index})) : []);
+    show(false, null);
+    let open = false;
+    const input = fakeInput(directory, (target, request) => {
+      if (request.action === 'click') show(open = false, null);
+      if (request.action !== 'key') return;
+      open ||= request.pressed && found > 1;
+      events += 1;
+      show(open, {key: request.key, pressed: request.pressed, echo: false});
+      if (!usable && !request.pressed) setTimeout(() => show(true, null, true), 60);
+    });
+    return {peer, state: {directory, nonce, peers: [peer], input}, clicks: () => input.records.filter(row =>
+      row.action === 'click').map(({x, y}) => [x, y])};
+  };
+  await t.test('each row has its own place', async t => {
+    for (const [kind, id, y] of [['Rally', 'left.rally', 500], ['Site', 'left.tower.1', 544]]) {
+      const {state, peer, clicks} = world(t);
+      assert.deepEqual(await run.useTarget(state, peer, kind, id), rowsOf(true));
+      assert.deepEqual(clicks(), [[360, y]]);
+    }
+  });
+  await t.test('one target needs no click', async t => {
+    const {state, peer, clicks} = world(t, {found: 1});
+    assert.deepEqual(await run.useTarget(state, peer, 'Site', 'left.tower.1'), []);
+    assert.deepEqual(clicks(), []);
+    await assert.rejects(run.openTargets(state, peer), /TARGET_LIST_CLOSED solo/);
+  });
+  await t.test('a row that waits is clicked when it is ready', async t => {
+    const {state, peer, clicks} = world(t, {usable: false});
+    await run.useTarget(state, peer, 'Rally', 'left.rally');
+    assert.deepEqual(clicks(), [[360, 500]]);
+  });
+  await t.test('a target that is not in the list is an error and gets no click', async t => {
+    const {state, peer, clicks} = world(t);
+    await assert.rejects(run.useTarget(state, peer, 'Camp', 'main'), /TARGET_MISSING Camp main among Rally left\.rally/);
+    assert.deepEqual(clicks(), []);
+  });
+  await t.test('the hint counts two targets and names one', () => {
+    const hint = Count => run.reachHint({input: {campaign: {Targets: {Count}}}}, 'one line');
+    assert.deepEqual([hint(1), hint(2), hint(3)], ['one line', '2 things in reach (E).', '3 things in reach (E).']);
+  });
+});
+
+// The nodes of the open list as the game draws them: its frame ends at 596, and each row is 44 px high.
+const listControls = rows => rows.length ? [control('TargetSelector', '', {x: 360, y: 562 - 22 * rows.length, width: 320,
+  height: 68 + 44 * rows.length}), ...rows.map((row, index) => control('TargetSelector/Rows/' + index + '/Text', row.Text,
+  {x: 360, y: 558 - 44 * (rows.length - 1 - index), width: 264, height: 44}))] : [];
+
+// The list keeps its lower edge, so a row that goes moves the others. In run 65a68009 somebody left the reach between
+// the draw that the driver had read and its click, and the click met the frame of the list, which does nothing.
+test('TakeTarget_RowMovedBeforeTheClick_ClicksItsNewPlace', async t => {
+  const main = {Kind: 'Camp', Id: 'main', Text: 'Main building', Enabled: true};
+  const ignored = /RENDERED_DEADLINE solo the row of Camp main is taken/;
+  const near = {Kind: 'Nearby', Id: 'nearby', Text: 'People and items nearby (1)', Enabled: true};
+  const unusable = {...near, Enabled: false};
+  // A game that loses its last row before the first `moves` clicks, and then takes a click only on the row itself. That
+  // row cannot be used, so a click on it does nothing. The clicks come late: when the game works one off, the row has been away for `late` milliseconds.
+  const world = (t, {moves = 1, deaf = false, late = 500} = {}) => {
+    const directory = scratch(t);
+    const peer = fakePeer(directory, 'solo', 4304);
+    let rows = [main, near], clicks = 0, now = 0;
+    const top = index => 558 - 44 * (rows.length - 1 - index);
+    const show = () => writeDraw(peer, {inputEvents: 0, lastInput: null, nowMilliseconds: now, campaign: {Targets: {
+      Open: rows.length > 0, Focus: 0, Count: 2, Still: rows.length > 0, Refused: 0, Rows: rows}}},
+    listControls(rows));
+    show();
+    const timers = [];
+    t.after(() => timers.forEach(clearTimeout));
+    const input = fakeInput(directory, (target, request) => {
+      if (request.action !== 'click') return;
+      clicks += 1;
+      if (clicks <= moves) {
+        rows = rows.length === 2 ? [main] : [main, unusable];
+        show();
+        now += late;
+      }
+      const hit = rows.findIndex((row, index) => Math.abs(request.y - top(index)) < 22);
+      if (hit >= 0 && !deaf) rows = [];
+      for (let draw = 0; draw < 4; draw++) timers.push(setTimeout(show, 15 * draw));
+    });
+    return {peer, state: {directory, nonce, peers: [peer], input}, clicks: () => input.records.filter(row =>
+      row.action === 'click').map(({x, y}) => [x, y])};
+  };
+  await t.test('a click that missed is made again where the row is now', async t => {
+    const {state, peer, clicks} = world(t);
+    assert.deepEqual(await run.takeTarget(state, peer, 'Camp', 'main'), [main]);
+    assert.deepEqual(clicks(), [[360, 514], [360, 558]]);
+  });
+  await t.test('a row that stays gets one click, and a click that the game ignores is a fault', async t => {
+    const {state, peer, clicks} = world(t, {moves: 0, deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514]]);
+  });
+  await t.test('a click that the game ignores is a fault on the new place too', async t => {
+    const {state, peer, clicks} = world(t, {deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514], [360, 558]]);
+  });
+  // Half a second after a move the game refuses a click. So a click that it neither took nor refused was ignored.
+  await t.test('a click that the game does not refuse just after a move is a fault', async t => {
+    const {state, peer, clicks} = world(t, {deaf: true, late: 484});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514]]);
+  });
+  await t.test('a row that never comes to rest gets three clicks', async t => {
+    const {state, peer, clicks} = world(t, {moves: 9, deaf: true});
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'), ignored);
+    assert.deepEqual(clicks(), [[360, 514], [360, 558], [360, 514]]);
+  });
+});
+
+// The game takes no press where something has just moved and counts it in `Refused`. So a press can do nothing although
+// the row stands where the driver clicked it: the row went away and came back in between.
+test('TakeTarget_PressThatTheGameRefuses_WaitsUntilTheRowsStand', async t => {
+  const main = {Kind: 'Camp', Id: 'main', Text: 'Main building', Enabled: true};
+  const near = {Kind: 'Nearby', Id: 'nearby', Text: 'People and items nearby (1)', Enabled: true};
+  // A game that shows its steps one after the other, those of `start` at once, those of `during` before the first click
+  // is over and the others after it. The second click takes the row.
+  const world = (t, start, steps, during = []) => {
+    const directory = scratch(t);
+    const peer = fakePeer(directory, 'solo', 4305);
+    const clicks = [], timers = [];
+    let now, time = 0;
+    const show = step => {
+      const {Ms = 16, bare = false, ...shown} = step;
+      now = {Still: true, Refused: 0, Rows: [main], ...shown};
+      time += Ms;
+      writeDraw(peer, {inputEvents: 0, lastInput: null, nowMilliseconds: time, campaign: {Targets: {
+        Open: now.Rows.length > 0, Focus: 0, Count: 2, ...now}}}, bare ? [] : listControls(now.Rows));
+    };
+    // A list of steps among the steps is drawn at once. A bare step draws no row yet.
+    const play = list => list.forEach((step, index) => timers.push(setTimeout(() => [step].flat().forEach(show),
+      20 * (index + 1))));
+    t.after(() => timers.forEach(clearTimeout));
+    show(start[0]);
+    play(start.slice(1));
+    const input = fakeInput(directory, (target, request) => {
+      if (request.action !== 'click') return;
+      clicks.push([request.x, request.y, now.Still]);
+      if (clicks.length === 1) during.forEach(show);
+      play(clicks.length === 1 ? steps : [{Rows: []}]);
+    });
+    return {peer, state: {directory, nonce, peers: [peer], input}, clicks};
+  };
+  const taken = [{Rows: []}];
+  await t.test('rows that have just moved are not clicked yet', async t => {
+    const {state, peer, clicks} = world(t, [{Still: false}, {Still: false}, {Still: false}, {}], taken);
+    await run.takeTarget(state, peer, 'Camp', 'main');
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  await t.test('the number of the row and its place come from one draw', async t => {
+    const {state, peer, clicks} = world(t, [{Rows: [main, near], bare: true}, {Rows: [near, main]}], taken);
+    await run.takeTarget(state, peer, 'Camp', 'main');
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  await t.test('a refused press on a row that is back in its place is made again', async t => {
+    const Refused = 1;
+    const {state, peer, clicks} = world(t, [{}], [{Still: false, Rows: [main, near]}, {Still: false, Refused},
+      {Still: false, Refused}, {Still: false, Refused}, {Refused}]);
+    await run.takeTarget(state, peer, 'Camp', 'main');
+    assert.deepEqual(clicks, [[360, 558, true], [360, 558, true]]);
+  });
+  await t.test('a target that went is an error and gets no second click', async t => {
+    const Refused = 1;
+    const {state, peer, clicks} = world(t, [{Rows: [main, near]}], [{Still: false}, {Still: false, Refused},
+      {Still: false, Refused}, {Refused}]);
+    await assert.rejects(run.takeTarget(state, peer, 'Nearby', 'nearby'), /TARGET_MISSING Nearby nearby among Camp/);
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  await t.test('a refused press on rows that never moved is a fault', async t => {
+    const Refused = 1;
+    const {state, peer, clicks} = world(t, [{}], [{Refused}, {Refused}, {Refused}, {Refused}]);
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
+      /RENDERED_DEADLINE solo the row of Camp main is taken/);
+    assert.deepEqual(clicks, [[360, 558, true]]);
+  });
+  // Each of these games has a fault, and something moves near it. The move excuses nothing, so no second click follows.
+  const Refused = 1, moved = {Still: false, Rows: [main, near]};
+  for (const [name, steps] of Object.entries({
+    'a press that the game ignores while the rows move': [moved, {Still: false}, {}, {}],
+    'a press that the game ignores on a row that moves later': [{}, {}, {}, moved, moved, {...moved, Still: true}],
+    'a press that the game refuses before anything moves': [{Refused}, {...moved, Refused}, {...moved, Refused},
+      {...moved, Refused, Still: true}],
+    'a press that the game refuses for a move that only its own word knows': [{Still: false}, {Still: false, Refused},
+      {Still: false, Refused}, {Refused}],
+    'a press that the game refuses for a move that comes later': [{Still: false, Refused}, {Still: false, Refused},
+      {Still: false, Refused}, {...moved, Refused}, {...moved, Still: true, Refused}],
+    'a press that the game refuses in the frame that shows the move': [{...moved, Refused}, {...moved, Refused},
+      {...moved, Refused}, {...moved, Still: true, Refused}],
+    'a press that the game ignores between two moves': [moved, {Still: false, Rows: [main, near, near], Ms: 600},
+      {Rows: [main, near, near]}, {Rows: [main, near, near]}],
+    'a press that the game refuses because a row came above': [{Still: false, Rows: [near, main]},
+      {Still: false, Rows: [near, main], Refused}, {Still: false, Rows: [near, main], Refused},
+      {Rows: [near, main], Refused}],
+    'a press that the game ignores on the row that came to the place': [moved, {...moved, Ms: 500},
+      {...moved, Still: true}, {...moved, Still: true}],
+  })) {
+    await t.test(name + ' is a fault', async t => {
+      const {state, peer, clicks} = world(t, [{}], steps);
+      await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
+        /RENDERED_DEADLINE solo the row of Camp main is taken/);
+      assert.deepEqual(clicks, [[360, 558, true]]);
+    });
+  }
+  // The reader of the draws keeps only the newest 256. When the move has left them, a later answer would see the first
+  // draw that is left as the move.
+  await t.test('a click is judged once, and not again when the draws of the move are gone', async t => {
+    const still = {...moved, Still: true};
+    const {state, peer, clicks} = world(t, [{}], [{...still, Refused}, {...still, Refused},
+      Array(235).fill({...still, Refused})], [moved, ...Array(40).fill(still)]);
+    await assert.rejects(run.takeTarget(state, peer, 'Camp', 'main'),
+      /RENDERED_DEADLINE solo the row of Camp main is taken/);
+    assert.equal(clicks.length, 1);
+  });
+  await t.test('a press is refused for half a second after a move and not longer', async t => {
+    for (const [Ms, count] of [[499, 2], [500, 1]]) {
+      const {state, peer, clicks} = world(t, [{}], [{...moved, Refused}, {...moved, Refused},
+        {...moved, Still: true, Refused}], [moved, {...moved, Ms}]);
+      const taking = run.takeTarget(state, peer, 'Camp', 'main');
+      if (count === 2) await taking;
+      else await assert.rejects(taking, /RENDERED_DEADLINE solo the row of Camp main is taken/);
+      assert.equal(clicks.length, count, Ms + ' ms');
+    }
+  });
+});
+
+// Without a window the keys lead the focus to the row. When the focus moves just after the targets changed, by itself or
+// with an arrow, no key chooses for the rest of half a second. The record says so in `Steady` and counts such keys.
+test('UseTarget_ByKeys_WaitsForTheFocusAndBlamesAnIgnoredKey', async t => {
+  const rowOf = Id => ({Kind: 'Site', Id, Text: Id, Enabled: true});
+  // A game without a window that answers the keys of the list. `before` is what happens when Enter goes down, and
+  // `slips` when the list has opened. `wait` counts the frames after a change in which a moved focus takes no key.
+  const world = (t, {slips = null, before = () => {}, wait = 4} = {}) => {
+    const directory = scratch(t);
+    const peer = {role: 'solo', directory, pid: 4306, sequence: 0, output: '', exit: null, error: null};
+    fs.writeFileSync(path.join(directory, 'launch.json'), JSON.stringify({role: 'solo', pid: peer.pid}));
+    const file = path.join(directory, 'input.request');
+    const list = {Open: false, Focus: 0, Rows: [], Count: 2, Steady: false, RefusedKeys: 0};
+    const keys = [];
+    let frame = 0, inputEvents = 0, lastInput = null, held = 0;
+    // The focus stays on its target. When this one goes, the next row takes the focus, or the last one.
+    list.go = id => {
+      const focused = list.Rows[list.Focus].Id;
+      list.Rows = list.Rows.filter(row => row.Id !== id);
+      held = wait;
+      if (focused === id) Object.assign(list, {Focus: Math.min(list.Focus, list.Rows.length - 1), Steady: false});
+      else list.Focus = list.Rows.findIndex(row => row.Id === focused);
+    };
+    const act = code => {
+      if (code === native.key.interact && !list.Open) {
+        Object.assign(list, {Open: true, Rows: ['a', 'b', 'c'].map(rowOf), Steady: true});
+      } else if (code === native.key.down) {
+        Object.assign(list, {Focus: (list.Focus + 1) % list.Rows.length, Steady: held === 0});
+      } else if (code === native.key.enter) {
+        keys.push([list.Rows[list.Focus].Id, list.Steady]);
+        before(list);
+        if (list.Steady && !list.deaf) Object.assign(list, {Open: false, Rows: [], Focus: 0, Steady: false});
+        else if (!list.Steady) list.RefusedKeys += 1;
+      }
+    };
+    const write = () => {
+      const {go, deaf, ...Targets} = list;
+      fs.appendFileSync(path.join(directory, 'frames.ndjson'), JSON.stringify({pid: peer.pid, nonce,
+        provenance: 'read-only-state-observation', frame: ++frame, ready: true, inputEvents, lastInput,
+        survivors: {World: {Elapsed: frame}}, campaign: {Targets}}) + '\n');
+    };
+    write();
+    const timer = setInterval(() => {
+      if (fs.existsSync(file)) {
+        const request = JSON.parse(fs.readFileSync(file, 'utf8'));
+        fs.rmSync(file);
+        inputEvents += 1;
+        lastInput = {key: request.key, pressed: request.pressed};
+        if (request.pressed) act(request.key);
+        if (request.pressed && request.key === native.key.interact) slips?.(list);
+        fs.writeFileSync(path.join(directory, 'input.ack'), request.sequence + '\n');
+      } else if (list.Open && held > 0 && --held === 0) list.Steady = true;
+      write();
+    }, 2);
+    t.after(() => clearInterval(timer));
+    return {peer, state: {peers: [peer], nonce}, keys, list};
+  };
+  const use = ({state, peer}, id) => native.useTarget(state, peer, 'Site', id);
+  await t.test('Down leads to the row and Enter takes it at once', async t => {
+    const game = world(t);
+    assert.deepEqual((await use(game, 'b')).map(row => row.Id), ['a', 'b', 'c']);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a focus that has just come to the row by itself gets no key yet', async t => {
+    for (const aim of [use, ({state, peer}, id) => native.aimTarget(state, peer, 'Site', id)]) {
+      const game = world(t, {slips: list => list.go('a')});
+      await aim(game, 'b');
+      assert.deepEqual(game.keys, aim === use ? [['b', true]] : []);
+      assert.equal(game.list.Steady, aim !== use, 'the key that is left to the caller counts');
+    }
+  });
+  await t.test('an arrow just after the targets changed gets no key yet', async t => {
+    const game = world(t, {slips: list => list.go('c'), wait: 60});
+    await use(game, 'b');
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a key that the game ignores on a focus that stands is a fault', async t => {
+    const game = world(t, {before: list => { list.deaf = true; }});
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game ignored the key/);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a key that the game refuses without a reason is a fault', async t => {
+    const game = world(t, {before: list => { list.Steady = false; }});
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game refused the key with the focus on Site b/);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+  await t.test('a target that goes just before the key is not taken, and nothing else is', async t => {
+    const game = world(t, {before: list => list.go('b')});
+    await assert.rejects(use(game, 'b'), /TARGET_NOT_TAKEN Site b: the game refused the key with the focus on Site c/);
+    assert.deepEqual(game.keys, [['b', true]]);
+  });
+});
+
+test('Menu_OpenTargetList_ClosesFirst', async t => {
+  const listed = inRun([control('TargetSelector/Rows/0/Text', 'Main building')], false);
+  listed.input.campaign = {Targets: {Open: true, Focus: 0, Count: 2, Rows: []}};
+  const {state, peer} = scriptedEscapes(t, [listed, inRun([], false), ...leaveScenes()]);
+  assert.deepEqual(await run.menu(state, peer), ['close target list', 'leave through the in-run menu']);
+});
+
+// The tooltip of a hovered choice can repeat its text, in the coordinates of its own popup window. Only the option
 // itself is pressed.
 test('Control_HoveredOptionTooltip_IsNoCandidate', async t => {
   const peer = fakePeer(scratch(t), 'solo', 4302);
@@ -1000,11 +1369,15 @@ test('SpectatorCenter_CameraLimit_MatchesFoundationSpectator', () => {
   const constant = name => Number(spectator.match(new RegExp('const \\w+ ' + name + ' = ([\\d_]+);'))[1]
     .replaceAll('_', ''));
   // The world is drawn enlarged (WorldCamera.Zoom), so the half viewport covers fewer world pixels.
-  const zoom = Number(sourceFile('WorldCamera.cs').match(/const double Zoom = ([\d.]+);/)[1]);
+  // The zoom shows the units of presentation.json on a screen of 1280 px.
+  const view = JSON.parse(fs.readFileSync(path.join(gameProject, 'content/config/presentation.json'), 'utf8'));
+  assert(sourceFile('WorldCamera.cs').replace(/\s+/g, ' ').includes('return 2 * FoundationSpectator.HalfViewportPixels'
+    + ' / (settings.HorizontalUnits * FoundationSpectator.PixelsPerUnit);'), 'the zoom follows from the width');
+  const zoom = 2 * constant('HalfViewportPixels') / (view.camera.horizontalUnits * constant('PixelsPerUnit'));
   assert.equal(zoom, 2.5);
   const limit = constant('TravelLimitSubunits') * constant('PixelsPerUnit') / 1000
     - constant('HalfViewportPixels') / zoom;
-  assert(spectator.replace(/\s+/g, ' ').includes('CameraLimitPixels = (TravelLimitSubunits * PixelsPerUnit / 1000)'
+  assert(spectator.replace(/\s+/g, ' ').includes('CameraLimitPixels => (TravelLimitSubunits * PixelsPerUnit / 1000)'
     + ' - (HalfViewportPixels / WorldCamera.Zoom);'), 'the limit is the travel limit minus the zoomed half viewport');
   const source = fs.readFileSync(lanFile, 'utf8');
   const clamp = Number(source.match(/const cameraLimitPixels = (\d+);/)?.[1]);
@@ -1664,7 +2037,8 @@ test('Succession_CameraHold_AllowsOnlyTheKickOfTheKillingBlow', async t => {
   });
 });
 
-// The check of the death hold copies three numbers of the game's code, and only that hold gets the blow.
+// The check of the death hold copies two numbers of the game's code and the zoom, which follows from the presentation
+// file by the rule of WorldCamera.ZoomOf. Only that hold gets the blow.
 test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
   const source = fs.readFileSync(lanFile, 'utf8');
   // A number that is not found would be equal to another one that is not found.
@@ -1677,8 +2051,12 @@ test('Succession_DeathHold_UsesTheNumbersOfTheGameAndTheKillingBlow', () => {
     number(sourceFile('SoundHands.cs'), /const double LeadMilliseconds = (\d+);/));
   assert.equal(number(source, /const kickFrameMilliseconds = (\d+);/),
     number(sourceFile('CameraKick.cs'), /const double FrameMilliseconds = (\d+);/));
-  assert.equal(number(source, /const kickPixels = cameraKick\.pixels \/ ([\d.]+);/),
-    number(sourceFile('WorldCamera.cs'), /const double Zoom = ([\d.]+);/));
+  const view = JSON.parse(fs.readFileSync(path.join(gameProject, 'content/config/presentation.json'), 'utf8'));
+  const zoom = 2 * number(sourceFile('FoundationSpectator.cs'), /const int HalfViewportPixels = (\d+);/)
+    / (view.camera.horizontalUnits * number(sourceFile('FoundationSpectator.cs'), /const int PixelsPerUnit = (\d+);/));
+  assert(sourceFile('WorldCamera.cs').replace(/\s+/g, ' ').includes('return 2 * FoundationSpectator.HalfViewportPixels '
+    + '/ (settings.HorizontalUnits * FoundationSpectator.PixelsPerUnit);'));
+  assert.equal(number(source, /const kickPixels = cameraKick\.pixels \/ ([\d.]+);/), zoom);
   const calls = [...source.replace(/\s+/g, ' ').matchAll(/cameraHold\(([^{};]*?)\), '/g)].map(match => match[1]);
   assert.deepEqual(calls, ['afterDeath(draw), identities[1].actor, 1150, killing',
     'afterLoss(draw), identities[3].actor, 300', 'afterLoss(draw), null, 0']);
@@ -1785,7 +2163,7 @@ test('Succession_RespawnGateAndHandover_FollowTheirRules', async t => {
       null);
     assert.equal(lan.respawnGate([deadFrame(1, 1200, true)], 'survivor-01'), null, 'no disabled frame observed');
   });
-  const notice = (frame, Camera, Smoothing) => ({frame, spectator: {TransferNotice: 'Control transferred · s-05',
+  const notice = (frame, Camera, Smoothing) => ({frame, spectator: {TransferNotice: 'You now control Survivor 5.',
     Camera, Smoothing}});
   await t.test('a successor within a quarter span hands over smoothly', () => {
     assert.deepEqual(lan.handover([notice(1, -110, true), notice(2, -119, true), notice(3, null, false)], -110, -128),
@@ -1952,6 +2330,8 @@ test('InspectionReset_AfterFailedStep_RestoresFixtureAndBaseline', async t => {
       const fake = fakeDebugger(Number(observer.endpoint.split(':').at(-1)));
       try {
         fake.socket.write(fake.frame(['set_pid', 7, [4242]]));
+        // The short limit starts only when the stand-in is known. Before that no request would go out.
+        await until(() => observer.pidPacket);
         // The settle deadline expires with the scene-tree request in flight, as it did after H16 step-held-jump.
         await assert.rejects(observer.snapshot(4242, [], Date.now() + 150), /RENDERED_NATIVE_DEADLINE/);
         const reset = observer.snapshot(4242, [], Date.now() + 5000);
@@ -2597,4 +2977,217 @@ test('SurvivorsRendered_CopyHundredths_TruncateLikeFoundationCampCopy', () => {
   assert.equal(run.copy('camp.site.health', {current: 0.999999999, maximum: 249.999999996}), 'Health 0.99 / 249.99');
   assert.equal(run.copy('camp.site.health', {current: 62.5, maximum: 250}), 'Health 62.5 / 250');
   assert.equal(run.copy('camp.site.health', {current: 0.0000001, maximum: 1.009}), 'Health 0 / 1');
+});
+
+// Every driver starts a run through run-start.cjs. The window driver clicks what the draw observer lists, so its run
+// starts with one click as long as a run opens at once, and with a second one on the settings of the run.
+test('Enter_SettingsOfTheRun_AreChangedBetweenTwoClicks', async t => {
+  const group = renderedGroup(t);
+  const [peer] = group.peers;
+  const steps = [];
+  const draw = (screen, ready, controls) => {
+    const row = writeDraw(peer, {ready, persistence: {Screen: screen},
+      survivors: ready ? {World: {}, FixtureName: null} : null}, controls);
+    // The same record once more, now with the session that the driver compares.
+    peer.frame += 1;
+    fs.appendFileSync(path.join(peer.directory, 'draws.ndjson'),
+      JSON.stringify({...row, drawFrame: peer.frame, snapshot: ready ? {SessionId: 'first'} : null}) + '\n');
+  };
+  const setup = control('Setup/Start', 'Start', {x: 900});
+  const input = fakeInput(group.directory, (_, request) => {
+    if (request.action !== 'click') return;
+    steps.push('click ' + request.x);
+    if (request.x === 900) draw('World', true, []);
+    else draw('Setup', false, [setup]);
+  });
+  const state = {...group, input};
+  writeDraw(peer, {inputEvents: 0}, [control('Menu/Host', 'Host', {x: 300}), control('Menu/Start', 'Start')]);
+  const current = await run.enter(state, peer, null, async driver => {
+    assert.equal(await driver.record().persistence.Screen, 'Setup');
+    steps.push('before');
+  });
+  assert.deepEqual(steps, ['click 300', 'before', 'click 900']);
+  assert.equal(current.snapshot.SessionId, 'first');
+});
+
+// The packaged probe sends signals inside one frame, so the picture after them stays the first one of the world.
+test('PackagedProbe_SettingsOfTheRun_StartInTheSameFrame', () => {
+  const {gameplayProbe} = require('./survivors-packaged.cjs').helpers;
+  const first = gameplayProbe.indexOf('menu.get_node("Start").pressed.emit()');
+  const found = gameplayProbe.indexOf('scene.get_node_or_null("Setup/Start")');
+  const second = gameplayProbe.indexOf('settings_start.pressed.emit()');
+  const picture = gameplayProbe.indexOf('await first_picture(scene)');
+  assert(first > 0 && first < found && found < second && second < picture, [first, found, second, picture].join(' '));
+  const between = gameplayProbe.slice(first, second);
+  assert.match(between, /if settings_start and settings_start\.is_visible_in_tree\(\):/);
+  assert.doesNotMatch(between, /await|timer/);
+});
+
+// A build without debug code saves on the way out and loads that save. The probe looks at the folder only after the
+// menu shows, because the save ends before it.
+test('PackagedProbe_Leave_WaitsForTheMenuAndLoadsTheExitSave', () => {
+  const {gameplayProbe, exitSaves} = require('./survivors-packaged.cjs').helpers;
+  const leave = gameplayProbe.slice(gameplayProbe.indexOf('func leave_run('), gameplayProbe.indexOf('func load_run('));
+  assert(leave.includes('[' + runMenu.LEAVE_STEPS.map(step => 'KEY_' + step.key.toUpperCase()).join(', ') + ']'));
+  assert(leave.indexOf('shows(scene, "Menu"), 5_000') < leave.indexOf('var saves := exit_saves()'));
+  assert.match(leave, /return saves\.size\(\) == 1/);
+  const steps = gameplayProbe.slice(gameplayProbe.indexOf('func run_probe('));
+  const order = [...steps.matchAll(/await (leave_run|load_run)\(scene\)/g)].map(([, name]) => name);
+  assert.deepEqual(order, ['leave_run', 'load_run', 'leave_run']);
+  assert(!steps.includes('KEY_ESCAPE'), 'only leave_run leaves');
+  assert.deepEqual(exitSaves('x\r\nPACKAGED_EXIT_SAVES ["a"]\nPACKAGED_EXIT_SAVES []\n'), [['a'], []]);
+});
+
+// The record can show the menu before the output of the probe has the line of the second leave.
+test('PackagedProbe_SecondLeave_NeedsTheMenuAndBothLines', () => {
+  const {exitSaves, leftAgain} = require('./survivors-packaged.cjs').helpers;
+  const row = {frame: 9, profile: {PlayerId: 'p'}, ready: false};
+  const first = 'PACKAGED_EXIT_SAVES ["1"]\n', second = 'PACKAGED_EXIT_SAVES ["2"]';
+  const ends = (output, change = {}) => leftAgain({output}, {frame: 8})({...row, ...change});
+  assert.equal(ends(first), false);
+  assert.equal(ends(first + second), false, 'half a line is no answer');
+  assert.deepEqual(exitSaves(first + second), [['1']]);
+  assert.equal(ends(first + second + '\n'), true);
+  assert.equal(ends(first + second + '\n', {ready: true}), false);
+  assert.equal(ends(first + second + '\n', {frame: 8}), false);
+});
+
+// A failed start stays on the settings of the run. The probe leaves them with Back, and only then the main menu can
+// take the Quit of the driver. A load shows the locked settings before its world.
+test('PackagedProbe_FailedStartAndLoad_GoThroughTheSettings', () => {
+  const {gameplayProbe} = require('./survivors-packaged.cjs').helpers;
+  const part = (from, to) => gameplayProbe.slice(gameplayProbe.indexOf(from), gameplayProbe.indexOf(to));
+  const inOrder = (text, steps) => steps.reduce((after, step) => {
+    const at = text.indexOf(step, after);
+    assert(at >= after, 'missing or too early: ' + step);
+    return at + step.length;
+  }, 0);
+  inOrder(part('func load_run(', 'func leave_failed_start('), ['solo.pressed.emit()', 'shows(scene, "Setup/Start"), 5_000',
+    '(scene.get_node("Setup/Start") as Button).pressed.emit()', 'shows_world(scene), 5_000']);
+  const failed = part('func leave_failed_start(', 'func shows_world(');
+  inOrder(failed, ['await get_tree().process_frame', 'shows(scene, "Setup/Side/Error")',
+    'not (scene.get_node("Setup/Start") as Button).disabled', 'scene.has_node("World")',
+    '(scene.get_node("Setup/Back") as Button).pressed.emit()', 'shows(scene, "Menu") and not shows(scene, "Setup")']);
+  const probe = gameplayProbe.slice(gameplayProbe.indexOf('func run_probe('));
+  inOrder(probe, ['elif not await leave_failed_start(scene):', 'fail("required resource rejection was not visible")',
+    'menu.get_node("Quit").pressed.emit()']);
+  assert(!gameplayProbe.includes('menu.get_node("Error")'), 'the main menu shows no failed start');
+});
+
+// The window driver of one player: a picture of the game for each capture, one after the other.
+function pictures(...states) {
+  const menu = {actors: 0, startFocused: true, focusedControl: 'Start', menuVisible: true, errorVisible: false};
+  const queue = states.map(state => ({...menu, ...state}));
+  const session = {captures: 0, async capture() {
+    session.captures++;
+    return {state: queue.length > 1 ? queue.shift() : queue[0]};
+  }};
+  return session;
+}
+const settingsShown = {startFocused: false, menuVisible: false};
+
+test('RenderedStart_Settings_GetOnePressAndTheRunIsWaitedFor', async () => {
+  const {starter} = require('../../tools/gameplay-checks/rendered.cjs');
+  const steps = [];
+  const session = pictures({}, settingsShown, settingsShown, {...settingsShown, actors: 1, focusedControl: null});
+  await starter({}, session).start(() => steps.push('menu'), () => steps.push('settings'));
+  assert.deepEqual([steps, session.captures], [['menu', 'settings'], 4]);
+
+  const failed = [];
+  const broken = pictures(settingsShown, settingsShown, {...settingsShown, errorVisible: true});
+  await starter({}, broken).start(() => failed.push('menu'), () => failed.push('settings'), state => state.errorVisible);
+  assert.deepEqual([failed, broken.captures], [['menu', 'settings'], 3]);
+
+  await assert.rejects(starter({budget: () => 20}, pictures(settingsShown)).settled(), /^Error: RUN_START the end of the start$/);
+});
+
+test('RenderedMenu_FailedStart_StaysOnTheSettingsWithTheFocusOnStart', () => {
+  const {recoverable} = require('../../tools/gameplay-checks/rendered.cjs');
+  const good = {actors: 0, errorVisible: true, focusedControl: 'Start', startFocused: false, menuVisible: false};
+  assert.equal(recoverable(good), true);
+  for (const change of [{actors: 1}, {errorVisible: false}, {focusedControl: 'Back'}, {startFocused: true},
+    {menuVisible: true}, {menuVisible: undefined}]) {
+    assert.equal(recoverable({...good, ...change}), false, JSON.stringify(change));
+  }
+});
+
+// One failed scenario must not take the later ones with it, wherever it stopped.
+test('BackToMenu_FromEachPlace_EndsAtTheMenu', async () => {
+  const {backToMenu} = require('../../tools/gameplay-checks/rendered.cjs');
+  const menu = {actors: 0, menuVisible: true}, settings = {actors: 0, menuVisible: false};
+  const play = {actors: 1, menuVisible: false, focusedControl: 'None'}, page = {...play, focusedControl: 'ControlsRow'};
+  const walk = async (states, leaves = true) => {
+    const steps = [];
+    let at = 0;
+    const next = name => async () => { steps.push(name); at = Math.min(at + 1, states.length - 1); };
+    await backToMenu({see: async () => states[at], escape: next('escape'), leaveRun: leaves ? next('leave') : async () => {}});
+    return steps;
+  };
+  assert.deepEqual(await walk([menu]), []);
+  assert.deepEqual(await walk([play, menu]), ['leave']);
+  assert.deepEqual(await walk([settings, menu]), ['escape'], 'a start that failed');
+  assert.deepEqual(await walk([settings, settings, menu]), ['escape', 'escape'], 'the first one ends the typing');
+  await assert.rejects(walk([settings]), /RESET_MENU/);
+  await assert.rejects(walk([page], false), /RESET_MENU/);
+});
+
+// A guest that reads "The host does not answer" is a fault of the connection, unless the row stopped the host.
+test('HostSilent_NobodyStoppedTheHost_FailsTheRow', async t => {
+  const silent = {Notices: [{Type: 'HostSilent', Text: 'x', Place: 'x'}]};
+  const write = (peer, frame, persistence = {Notices: []}, more = {}) => fs.appendFileSync(path.join(peer.directory,
+    'frames.ndjson'), JSON.stringify({frame, persistence, ...more}) + '\n');
+  const row = async (body, role = 'guest-1') => {
+    const peer = {role, directory: scratch(t)};
+    const state = {peers: [{role: 'host', directory: scratch(t)}, peer]};
+    write(peer, 1, silent);
+    write(peer, 2);
+    const cases = native.tracked({row: current => body(peer, current)});
+    return cases.row(state).then(result => result, error => error.message);
+  };
+  assert.equal(await row(peer => { write(peer, 3); return 'evidence'; }), 'evidence', 'a silence before the row');
+  assert.equal(await row(peer => { write(peer, 3, silent); write(peer, 4); }), 'HOST_SILENT guest-1 frame 3');
+  assert.equal(await row(peer => { write(peer, 3, silent); throw new Error('SUBJECT_TIMEOUT'); }),
+    'HOST_SILENT guest-1 frame 3: SUBJECT_TIMEOUT');
+  assert.equal(await row(() => { throw new Error('SUBJECT_TIMEOUT'); }), 'SUBJECT_TIMEOUT');
+  assert.equal(await row(peer => { write(peer, 3, undefined, {typed: 'HostSilent'}); return 'other'; }), 'other');
+  assert.equal(await row(peer => { write(peer, 3, undefined, {typed: 'HostSilent'}); write(peer, 4, silent); }),
+    'HOST_SILENT guest-1 frame 4');
+  assert.equal(await row(peer => { write(peer, 3, silent); return 'host'; }, 'host'), 'host');
+  assert.equal(await row(peer => { native.silenceExpected(peer); write(peer, 3, silent); return 'stopped'; }), 'stopped');
+  assert.equal(await row(peer => { write(peer, 3, silent); write(peer, 4); native.silenceExpected(peer); }),
+    'HOST_SILENT guest-1 frame 3', 'a silence before the stop');
+  const stopped = (peer, last) => { native.silenceExpected(peer); write(peer, 3, silent); write(peer, 4);
+    native.silenceOver(peer); write(peer, 5, last); write(peer, 6); };
+  assert.equal(await row(peer => { stopped(peer); return 'back'; }), 'back', 'the host is there again');
+  assert.equal(await row(peer => stopped(peer, silent)), 'HOST_SILENT guest-1 frame 5', 'a silence after the return');
+  assert.equal(await row(peer => { stopped(peer); stopped(peer); return 'twice'; }), 'twice', 'the host stops twice');
+  const kept = {role: 'guest-1', directory: scratch(t)};
+  write(kept, 1);
+  const rows = native.tracked({stopped: () => { native.silenceExpected(kept); write(kept, 2, silent); }, next: () => write(kept, 3, silent)});
+  await rows.stopped({peers: [kept]});
+  await assert.rejects(rows.next({peers: [kept]}), /^Error: HOST_SILENT guest-1 frame 3$/, 'the next row expects none');
+  assert.match(await row(peer => native.silenceOver(peer)), /nobody expected a silence of guest-1/);
+  for (const place of ['launches', 'quiet']) {
+    const away = {role: 'guest-2', directory: scratch(t)};
+    const state = {peers: [], ...place === 'quiet' ? {quiet: {peers: [away]}} : {launches: [away]}};
+    write(away, 1, silent);
+    const cases = native.tracked({row: () => write(away, 2, silent)});
+    await assert.rejects(cases.row(state), /^Error: HOST_SILENT guest-2 frame 2$/, place);
+  }
+  const half = JSON.stringify({frame: 3, persistence: silent});
+  const cut = async rest => {
+    const peer = {role: 'guest-1', directory: scratch(t)}, file = path.join(peer.directory, 'frames.ndjson');
+    fs.writeFileSync(file, JSON.stringify({frame: 2}) + '\n' + half.slice(0, 20));
+    const cases = native.tracked({row: () => fs.appendFileSync(file, half.slice(20) + '\n' + rest)});
+    return cases.row({peers: [peer]}).then(() => null, error => error.message);
+  };
+  assert.equal(await cut(''), null, 'a record that began before the row');
+  assert.equal(await cut(JSON.stringify({frame: 4, persistence: silent}) + '\n'), 'HOST_SILENT guest-1 frame 4');
+  const late = await row((peer, state) => {
+    const next = {role: 'guest-2', directory: scratch(t)};
+    state.peers.push(next);
+    write(next, 1, silent);
+    write(peer, 3, silent);
+  });
+  assert.equal(late, 'HOST_SILENT guest-1 frame 3, HOST_SILENT guest-2 frame 1', 'a guest of this row');
 });

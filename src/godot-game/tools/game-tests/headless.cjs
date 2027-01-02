@@ -6,8 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { runtime: expectedRuntime } = require('../verification/toolchain.json');
 const { launch, waitFor, frames, activate, actor, key, input, leave, stop, cleanup,
-  prepareProject } = require('../lan-checks/network.cjs');
+  prepareProject, startGame } = require('../lan-checks/network.cjs');
+const { entryText } = require('../lan-checks/entry-text.cjs');
 const { GODOT_KEYS } = require('../gameplay-checks/run-menu.cjs');
+const { addresses } = require('../../tests/scenarios/persistence-prohibitions.cjs');
 
 function verifyOwner(row, peer, nonce) {
   assert.equal(row.nonce, nonce, 'OBSERVATION_NONCE');
@@ -33,9 +35,11 @@ const otherKey = 70;
 // The saved volumes the game starts with: one invalid value, which must fall back to its shipped default alone.
 const savedSound = { masterPercent: 90, effectsPercent: 40, ambiencePercent: 60, musicPercent: 'loud', muted: false };
 const instructions = 'Move: A / D or Left / Right arrows.\nM: Map. Esc: Menu.';
-// The player starts at x = -8. The left rally at x = -9 and the barracks site at x = -6.7 are both in reach (3 u)
-// there. The key E belongs to the nearer one, the rally. Its banner has the prompt, so the hint names no site.
-const startReach = '\nShared stash out of reach.';
+// The player starts at x = -8. The left rally at x = -9, the barracks site at x = -6.7 and the people who stand there are
+// in reach (3 u). So the key E asks which of them, and the hint gives their number. The camp of this fixture begins at
+// x = -6.5. The main building is in reach from there on too, and the other three still are.
+const startReach = '\n3 things in reach (E).';
+const campReach = '\n4 things in reach (E).';
 const fixtureInputs = {
   coordinateScale: '1000 subunits per world unit',
   origin: [0, 0], groundContact: 0, mainBuilding: [0, 0], refugeRange: 12000, dangerRange: 12000, stashRange: 4000,
@@ -77,7 +81,7 @@ function verifyTransitions(peer, nonce, stopped) {
   const [before, after] = transitions;
   assert.equal(before.hint, instructions + startReach + ' Rest is unsafe with an enemy nearby.',
     'RUN_WORLD_UNSAFE_HINT');
-  assert.equal(after.hint, instructions + '\nMain building in reach (E). Safe to rest.', 'RUN_WORLD_SAFE_HINT');
+  assert.equal(after.hint, instructions + campReach + ' Safe to rest.', 'RUN_WORLD_SAFE_HINT');
   assert.equal(before.position, -8000, 'RUN_WORLD_SPAWN');
   assert.ok(after.position >= -6500 && after.position > before.position, 'RUN_WORLD_MOVED_INTO_ACCESS');
   assert.ok(after.elapsed > before.elapsed && after.revision > before.revision, 'RUN_WORLD_ELAPSED_ADVANCED');
@@ -105,18 +109,25 @@ function verifyBuses(row, label) {
   }
 }
 
-// The start menu's Sound button opens the sound page alone: its volumes act at once, and Escape saves them and goes back
-// to the button.
-async function verifyStartSound(peer, subject, deadline, awaitRow) {
+// The settings of a profile lie in its own folder, which has the ID that the record shows.
+const settingsFile = (peer, row, name) => path.join(peer.profileRoot, row.profile.PlayerId, name);
+
+// Settings of the start menu leads to the sound page: its volumes act at once, and Escape saves them and goes back to
+// the settings and then to the button.
+async function verifyStartSound(peer, subject, deadline, awaitRow, menu) {
   const tap = async name => {
     await key(peer, subject, deadline, GODOT_KEYS[name], true);
     await key(peer, subject, deadline, GODOT_KEYS[name], false);
   };
-  const file = path.join(peer.profileRoot, 'preferences.json');
+  const file = settingsFile(peer, menu, 'preferences.json');
   const before = fs.readFileSync(file, 'utf8');
-  await activate(peer, subject, deadline, 'Menu/Sound');
+  const settings = async (focused, label, after = 0) => awaitRow(row => !row.ready && row.runMenu.Page === 'Settings'
+    && row.runMenu.Focused === focused && row.frame > after, label);
+  await activate(peer, subject, deadline, 'Menu/Settings');
+  await settings('Sound', 'the start menu opens the settings');
+  await tap('enter');
   const opened = await awaitRow(row => !row.ready && row.runMenu.Page === 'Sound' && row.runMenu.Focused === 'Master',
-    'the start menu opens the sound page');
+    'the settings open the sound page');
   assert.equal(opened.runMenu.Role, null, 'START_SOUND_HAS_NO_RUN');
   assert.equal(fs.readFileSync(file, 'utf8'), before, 'START_SOUND_KEEPS_THE_FILE');
   await tap('left');
@@ -124,17 +135,25 @@ async function verifyStartSound(peer, subject, deadline, awaitRow) {
     'Left lowers the volume in the start menu');
   verifyBuses(quieter, 'START_SOUND_VOLUME');
   await tap('escape');
+  await settings('Sound', 'Escape returns to the settings', quieter.frame);
+  await tap('escape');
   const closed = await awaitRow(row => !row.ready && !row.runMenu.Open && row.frame > quieter.frame,
     'Escape returns to the start menu');
   assert.equal(closed.snapshot, null, 'START_SOUND_STARTS_NO_RUN');
   assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).sound.masterPercent, 85, 'START_SOUND_SAVED');
-  // Enter with no control named reaches the focused one: the page gave the focus back to the button that opened it.
+  // Enter with no control named reaches the focused one: the card gave the focus back to the button that opened it.
   await tap('enter');
-  await awaitRow(row => row.runMenu.Page === 'Sound' && row.frame > closed.frame, 'the Sound button has the focus again');
+  const again = await settings('Sound', 'the Settings button has the focus again', closed.frame);
+  await tap('enter');
+  await awaitRow(row => row.runMenu.Page === 'Sound' && row.frame > again.frame, 'the sound page opens again');
   await tap('right');
   await awaitRow(row => row.runMenu.Master === 90, 'Right raises the volume again');
   await tap('up');
-  const last = await awaitRow(row => row.runMenu.Focused === 'Back', 'Up reaches Back');
+  const page = await awaitRow(row => row.runMenu.Page === 'Sound' && row.runMenu.Focused === 'Back', 'Up reaches Back');
+  await tap('enter');
+  await settings('Sound', 'Back returns to the settings', page.frame);
+  await tap('up');
+  const last = await settings('Back', 'Up reaches Back of the settings');
   await tap('enter');
   const back = await awaitRow(row => !row.ready && !row.runMenu.Open && row.frame > last.frame,
     'Back returns to the start menu');
@@ -155,7 +174,7 @@ function settled(read) {
 // The controls page gives a field the next key or mouse button, clears it, saves every change at once and restores the
 // shipped buttons. The menu's first page is open with Sound focused, and stays open with Controls focused.
 async function verifyControls(peer, subject, deadline, tap, click, shown) {
-  const file = path.join(peer.profileRoot, 'controls.json');
+  const file = settingsFile(peer, latest(peer, subject.nonce, () => true), 'controls.json');
   const saved = () => JSON.parse(fs.readFileSync(file, 'utf8')).bindings;
   // A game without a window has a square view of 1280 x 1280.
   const inWindow = ([x, y, width, height]) => x >= 0 && y >= 0 && width > 100 && height > 30 && x + width <= 1280
@@ -207,6 +226,32 @@ async function verifyControls(peer, subject, deadline, tap, click, shown) {
   return { opened, changed, mouse, reset, scrolled };
 }
 
+// Save game writes one file of the run while the world goes on; the menu and the focus stay where they are.
+async function verifySave(peer, tap, shown, elapsed) {
+  await tap('down');
+  const before = await shown('Main', 'Save', 'Down reaches Save game', row => row.persistence.Save.Progress === 'Idle');
+  assert.equal(before.persistence.Screen, 'World', 'PERSISTENCE_SCREEN_WORLD');
+  assert.match(before.persistence.RunId, /^[0-9a-f]{32}$/, 'PERSISTENCE_RUN_ID');
+  assert.equal(before.persistence.RunName, before.profile.DisplayName + "'s camp", 'PERSISTENCE_RUN_NAME');
+  const pressedAt = Date.now();
+  await tap('enter');
+  const done = await shown('Main', 'Save', 'the save is finished and the menu stays open', row =>
+    row.persistence.Save.Progress === 'Done' && row.persistence.Save.Type === 'Manual'
+      && row.persistence.Save.Number === before.persistence.Save.Number + 1);
+  const seconds = (Date.now() - pressedAt) / 1000;
+  await shown('Main', 'Save', 'the frames after the save', row => row.frame >= done.frame + 10);
+  const later = frames(peer).filter(row => row.frame <= done.frame + 10).at(-1);
+  assert.ok(elapsed(later) >= elapsed(before) + 200, 'SAVE_STOPS_THE_WORLD ' + (elapsed(later) - elapsed(before)));
+  const folder = path.join(peer.profileRoot, 'saves');
+  const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile());
+  assert.equal(files.length, 1, 'SAVE_ONE_FILE');
+  assert.match(files[0].name, /-manual\.kzsave$/, 'SAVE_FILE_NAME');
+  assert.equal(files[0].parentPath, path.join(folder, done.persistence.RunId), 'SAVE_FILE_PLACE');
+  assert.ok(fs.statSync(path.join(files[0].parentPath, files[0].name)).size > 0, 'SAVE_FILE_EMPTY');
+  assert.equal(addresses(JSON.stringify(done.persistence)), null, 'PERSISTENCE_ADDRESSES');
+  return { before, done, later, seconds, worldMilliseconds: elapsed(later) - elapsed(before) };
+}
+
 // Escape opens the in-run menu over a running world; its sound page changes the buses and saves; Escape closes it.
 async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const tap = async name => {
@@ -221,11 +266,11 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
     && row.runMenu.Focused === focused && more(row), label);
   const position = row => actor(row, peer.profile).PositionSubunits;
   const elapsed = row => actor(row, peer.profile).ElapsedMilliseconds;
-  const saved = () => JSON.parse(fs.readFileSync(path.join(peer.profileRoot, 'preferences.json'), 'utf8'));
 
   await key(peer, subject, deadline, rightKey, true);
   const walking = await awaitRow(row => row.direction === 1 && row.polledRight, 'right held before the menu opens');
   assert.equal(walking.runMenu.Open, false, 'RUN_MENU_STARTS_CLOSED');
+  const saved = () => JSON.parse(fs.readFileSync(settingsFile(peer, walking, 'preferences.json'), 'utf8'));
   await tap('escape');
   const opened = await shown('Main', 'Resume', 'Escape opens the in-run menu and stops the walk',
     row => row.direction === 0 && row.polledRight && row.lastAcceptedIntent?.Direction === 0);
@@ -238,7 +283,9 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   assert.deepEqual([running.runAction, running.runPose?.StrikeAt ?? null], [opened.runAction, null],
     'RUN_MENU_CLICK_DOES_NOT_ATTACK');
 
+  const save = await verifySave(peer, tap, shown, elapsed);
   await tap('down');
+  await shown('Main', 'Sound', 'Down goes on to Sound');
   await tap('enter');
   const sound = await shown('Sound', 'Master', 'Enter on Sound shows the volumes');
   assert.deepEqual(volumes(sound), { Master: 90, Effects: 40, Ambience: 60, Music: 50, Muted: false }, 'SAVED_VOLUMES');
@@ -279,7 +326,7 @@ async function verifyRunMenu(peer, subject, deadline, awaitRow) {
   const idle = await awaitRow(row => row.frame >= resumed.frame + 2, 'the old hold stays blocked after the menu');
   assert.ok(idle.polledRight && idle.direction === 0, 'RESUME_NEEDS_A_NEW_PRESS');
   await key(peer, subject, deadline, rightKey, false);
-  return { walking, opened, running, sound, reset, quieter, silent, muted, controls, resumed };
+  return { walking, opened, running, save, sound, reset, quieter, silent, muted, controls, resumed };
 }
 
 async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {
@@ -289,7 +336,7 @@ async function verifyFreshStart(peer, subject, deadline, awaitRow, seeded) {
   const menu = await awaitRow(row => !row.ready && !row.snapshot && row.nativeActors === 0
     && row.direction === 0 && row.polledRight && row.lastInput?.key === GODOT_KEYS.enter,
   'main menu after leaving through the in-run menu while right remained physically pressed');
-  await activate(peer, subject, deadline, 'Menu/Start');
+  await startGame(peer, subject, deadline);
   const started = await awaitRow(row => readySolo(row, peer) && hasTransition(row, ordinary),
     'fresh ordinary run without the owned geometry');
   assert.notEqual(started.snapshot.SessionId, seeded.snapshot.SessionId, 'RESTART_SESSION_REUSED');
@@ -447,11 +494,11 @@ async function verifyMapButton(peer, subject, deadline, awaitRow) {
   const mapField = (side, listening, wanted, label) => awaitRow(row => row.runMenu.Page === 'Controls'
     && row.runMenu.BindingAction === 'Map' && row.runMenu.BindingField === side && row.runMenu.Listening === listening
     && JSON.stringify(row.runMenu.Bindings.Map) === JSON.stringify(wanted), label);
-  // Controls is the fourth entry of the first page, after Resume, Sound and Picture. From the first field the row of the
+  // Controls is the fifth entry of the first page, after Resume, Save, Sound and Picture. From the first field the row of the
   // map, the last one, is three steps up: Back, Reset, map.
   const toMap = async () => {
-    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter, GODOT_KEYS.up,
-      GODOT_KEYS.up, GODOT_KEYS.up]) await tap(code);
+    for (const code of [escapeKey, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.down, GODOT_KEYS.enter,
+      GODOT_KEYS.up, GODOT_KEYS.up, GODOT_KEYS.up]) await tap(code);
   };
   const leave = async () => {
     await tap(escapeKey);
@@ -508,6 +555,15 @@ async function verifyNearby(peer, subject, deadline, awaitRow) {
     await key(peer, subject, deadline, code, false);
   };
   await tap(interact);
+  // Several targets are in reach here, so E must show the list first. The camp stands in its first row with the focus.
+  // The rows take no focus of the engine, so the key goes to the game.
+  const reached = await awaitRow(row => row.ready && (row.inventoryOpen || row.campaign.Targets?.Open === true),
+    'E opens the list of the targets');
+  assert.ok(!reached.inventoryOpen && reached.campaign.Targets.Open, 'NEARBY_WITHOUT_LIST');
+  const {Rows: rows, Focus: focus} = reached.campaign.Targets;
+  assert.ok(rows?.length > 1 && rows[0].Kind === 'Camp' && focus === 0,
+    'NEARBY_TARGET_ROWS ' + JSON.stringify(reached.campaign.Targets));
+  await tap(GODOT_KEYS.enter);
   const open = await awaitRow(row => row.ready && row.inventoryOpen && row.inventorySlots === 12,
     'ordinary E opens reachable inventories without replacing carried equipment');
   if (open.nearby?.kind !== 'Stash') {
@@ -563,7 +619,7 @@ async function verifySuccession(peer, subject, deadline, awaitRow) {
     && row.spectator?.CanRespawn, 'Escape closes the map of a spectator');
   await activate(peer, subject, deadline, 'SpectatorCard/Respawn');
   const assigned = await awaitRow(row => !row.spectator?.Visible && row.hud?.Health > 0
-      && row.spectator.TransferNotice.startsWith('Control transferred'),
+      && row.spectator.TransferNotice && row.spectator.TransferNotice === entryText(row),
     'native Respawn commits a real successor and restores the live HUD');
   assert.equal(assigned.bindingId, original.bindingId, 'RESPAWN_PRESERVES_BINDING');
   assert.equal(actor(assigned, peer.profile).ActorId, actor(original, peer.profile).ActorId,
@@ -594,7 +650,9 @@ async function smoke(context, folder) {
   const deadline = Date.now() + 45_000;
   const profiles = path.join(directory, 'profiles');
   fs.mkdirSync(profiles);
-  fs.writeFileSync(path.join(profiles, 'preferences.json'), JSON.stringify({ schema: 1, sound: savedSound }));
+  const shared = path.join(profiles, 'preferences.json');
+  const sharedText = JSON.stringify({ schema: 1, sound: savedSound });
+  fs.writeFileSync(shared, sharedText);
   const peer = launch(subject, 'solo', 0, profiles);
   let failure;
   let menu;
@@ -618,8 +676,8 @@ async function smoke(context, folder) {
     menu = await awaitRow(row => !row.ready && !row.snapshot && row.nativeActors === 0 && row.direction === 0,
       'ordinary main menu');
     assert.equal(menu.runtimeVersion, expectedRuntime, 'NATIVE_GAME_RUNTIME');
-    startSound = await verifyStartSound(peer, subject, deadline, awaitRow);
-    await activate(peer, subject, deadline, 'Menu/Start');
+    startSound = await verifyStartSound(peer, subject, deadline, awaitRow, menu);
+    await startGame(peer, subject, deadline);
     before = await awaitRow(row => readySolo(row, peer) && hasTransition(row, unsafe),
       'one owned solo actor with blocked stash and unsafe rest');
     await key(peer, subject, deadline, rightKey, true);
@@ -655,6 +713,7 @@ async function smoke(context, folder) {
     }
   }
   if (failure) throw failure;
+  assert.equal(fs.readFileSync(shared, 'utf8'), sharedText, 'SHARED_PREFERENCES_ARE_ONLY_READ');
   assert.equal(terminal.quitAck.action, 'ordinary-Quit', 'NATIVE_QUIT_ACKNOWLEDGED');
   assert.equal(terminal.quitAck.pid, peer.pid, 'NATIVE_QUIT_PROCESS');
   assert.equal(terminal.quitAck.nonce, nonce, 'NATIVE_QUIT_NONCE');

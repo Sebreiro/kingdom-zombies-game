@@ -67,18 +67,9 @@ internal sealed class FoundationAppearanceAssets : IDisposable
             return previous;
         }
 
-        using var file = Godot.FileAccess.Open(path: "res://" + path,
-                flags: Godot.FileAccess.ModeFlags.Read);
-        ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 or > 2097152)
+        if (RootResources.Rules.Read(path: path) is not { Length: > 0 and <= 2097152 } bytes)
         {
             throw new InvalidDataException(message: "RUN_APPEARANCE_RESOURCE_SIZE " + path);
-        }
-
-        byte[] bytes = file.GetBuffer(length: checked((long)length));
-        if ((ulong)bytes.Length != length || file.GetError() is not (Error.Ok or Error.FileEof))
-        {
-            throw new InvalidDataException(message: "RUN_APPEARANCE_RESOURCE_READ " + path);
         }
 
         _metadata.Add(key: path, value: bytes);

@@ -5,6 +5,7 @@ using Godot;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -51,18 +52,25 @@ internal sealed class FoundationHud : IDisposable
         _alarm.Hide();
     }
 
-    internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, bool hosting,
-            bool waitingForHost, string instructions, MainThreadGateway gateway)
+    /// <summary>
+    /// Shows who plays, out of <paramref name="limit"/> places. A silent host is told by a notice, so the roster has no
+    /// line about it. The head line gives its place to four names while a <paramref name="panel"/> begins below them.
+    /// </summary>
+    internal static void Project(Control root, FoundationSnapshot snapshot, string bindingId, int limit,
+            bool hosting, FoundationCampCopy copy, MainThreadGateway gateway, bool panel = false)
     {
         gateway.RequireThread();
         FoundationParticipantState[] ready = [.. snapshot.Participants.Where(predicate: p => p.Ready)
                 .OrderBy(keySelector: p => p.Slot)];
         root.GetNode<Control>(path: "Roster").Visible = hosting || ready.Length > 1;
-        root.GetNode<Label>(path: "Roster/Waiting").Visible = waitingForHost;
-        root.GetNode<Label>(path: "Hint").Text = instructions;
-        root.GetNode<Label>(path: "Roster/Header").Text = (hosting ? "Hosting" : "Connected") + " · "
-                + ready.Length.ToString(provider: CultureInfo.InvariantCulture) + "/4 "
-                + (ready.Length == 1 ? "player" : "players");
+        Label head = root.GetNode<Label>(path: "Roster/Header");
+        head.Visible = ViewPlaces.RosterHasHead(players: ready.Length, panel: panel);
+        head.Text = copy.Format(id: hosting ? "hud.roster.hosting"
+                : "hud.roster.connected", arguments:
+        [
+            CampCopyArgument.Integer(name: "number", value: ready.Length),
+            CampCopyArgument.Integer(name: "limit", value: limit),
+        ]);
         for (int index = 0; index < 4; index++)
         {
             Label row = root.GetNode<Label>(path: "Roster/Player" + (index + 1).ToString(
@@ -74,10 +82,12 @@ internal sealed class FoundationHud : IDisposable
             }
 
             FoundationParticipantState participant = ready[index];
-            string marker = "P" + participant.Slot.ToString(provider: CultureInfo.InvariantCulture)
-                    + (StringComparer.Ordinal.Equals(x: participant.BindingId, y: bindingId) ? " (You)" : "");
-            row.Text = marker + " · " + participant.Label;
-            row.TooltipText = row.Text;
+            bool own = StringComparer.Ordinal.Equals(x: participant.BindingId, y: bindingId);
+            row.Text = copy.Format(id: own ? "hud.you" : "hud.player", arguments:
+            [
+                CampCopyArgument.Integer(name: "number", value: participant.Slot),
+                CampCopyArgument.Label(name: "name", value: participant.Label),
+            ]);
         }
     }
 

@@ -68,12 +68,6 @@ internal sealed class FoundationDrawObserver
     private Node2D? _world;
     private bool _crosshair;
     private string? _checkpoint;
-    private static readonly string[] _controlPaths = ["Menu/Start", "Menu/Host", "Menu/Join", "Menu/Quit",
-        "Menu/Sound", "Menu/Picture", "Menu/Controls", "Menu/Profiles", "Menu/Name", "Menu/NewProfile", "Menu/Error",
-        "Browser/Refresh", "Browser/Address", "Browser/JoinAddress", "Browser/Footer/JoinSession",
-        "Browser/Footer/Cancel", "Browser/Footer/Back", "Browser/Feedback", "Browser/Discovery", "Browser/Detail",
-        "Browser/Summary", "Browser/Scroll", "Roster/Header", "Roster/Player1", "Roster/Player2", "Roster/Player3",
-        "Roster/Player4", "Roster/Waiting", "Hint"];
     private string Directory => _directory ?? throw new InvalidDataException(message: "DRAW_DIRECTORY");
 
     private void Draw()
@@ -134,6 +128,7 @@ internal sealed class FoundationDrawObserver
             screenX = screen.X,
             screenY = screen.Y,
             nameX = (name.GetGlobalTransformWithCanvas() * (name.Size / 2)).X,
+            nameText = name.IsVisibleInTree() ? name.Text : "",
             facing = node.GetMeta(name: "facing").AsInt32(),
             visible = node.IsVisibleInTree(),
             insideCamera = screen.X >= 16 && screen.X <= 1264 && screen.Y >= 112 && screen.Y <= 704
@@ -150,29 +145,34 @@ internal sealed class FoundationDrawObserver
     {
         _gateway.RequireThread();
         _controls.Clear();
-        foreach (string path in _controlPaths)
+        foreach (string path in DrawLayers.Controls)
         {
             ObserveControl(path: path);
         }
 
+        var texts = new List<string>();
         foreach (Node child in _root.GetNode<Control>(path: "Browser/Scroll/Rows").GetChildren())
         {
             if (child is Control control)
             {
-                ObserveControl(path: _root.GetPathTo(node: control).ToString());
+                string row = _root.GetPathTo(node: control).ToString();
+                ObserveControl(path: row);
+                texts.Add(item: row + "/Box");
             }
         }
 
-        if (!_sample.TryGetProperty(propertyName: "survivors", value: out JsonElement phase)
-                || phase.ValueKind is not JsonValueKind.Object)
-        {
-            return;
-        }
+        Walk(layers: texts);
+        Walk(layers: _sample.TryGetProperty(propertyName: "survivors", value: out JsonElement run)
+                && run.ValueKind is JsonValueKind.Object ? DrawLayers.Run : DrawLayers.Start);
+    }
 
+    /// <summary>Records each visible text, button and field below some nodes. A node that is not there is passed
+    /// over.</summary>
+    private void Walk(IReadOnlyList<string> layers)
+    {
+        _gateway.RequireThread();
         var remaining = new Stack<Node>();
-        foreach (string layer in new[] { "RunHud", "AlarmSign", "InventoryWorkspace", "SpectatorCard",
-                "DamageTint", "ControlTransferred", "CampWindow", "SitePanel", "CampCues", "RunMenu", "CampaignMap",
-                "MapStrip", "RallyPanel", "RallyNotice", "OutcomeCard", "DefeatScreen" })
+        foreach (string layer in layers)
         {
             if (_root.GetNodeOrNull<Control>(path: layer) is { } present)
             {
@@ -184,9 +184,8 @@ internal sealed class FoundationDrawObserver
         {
             if (node is Control control && control.IsVisibleInTree()
                     && (control is Button or Label or LineEdit
-                            || (string)control.Name is "ItemCells" or "PlacementPreview" or "DamageTint" or "MapStrip"
-                                    or "CampaignMap" or "Picture" or "RallyPanel" or "OutcomeCard" or "DefeatScreen"
-                                    or "Surface"))
+                            || control is PanelContainer { FocusMode: Control.FocusModeEnum.All }
+                            || DrawLayers.Areas.Contains(item: control.Name.ToString())))
             {
                 ObserveControl(path: _root.GetPathTo(node: control).ToString());
             }
@@ -210,18 +209,9 @@ internal sealed class FoundationDrawObserver
         Rect2 rect = control.GetGlobalRect();
         string text = control is Label label ? label.Text
                 : control is Button button ? button.Text : control is LineEdit edit ? edit.Text : "";
-        float measured = control.GetThemeFont(name: "font").GetMultilineStringSize(text: text,
-                fontSize: control.GetThemeFontSize(name: "font_size")).X;
-        float room = control.Size.X - (control is Label or Button
-                ? control.GetThemeStylebox(name: "normal").GetMinimumSize().X : 0);
         Rect2? enclosure = Enclosure(control: control);
-        bool clipped = (text.Length > 0 && (rect.Size.X <= 0 || rect.Size.Y <= 0 || control switch
-        {
-            Label shown => shown.GetLineCount() > shown.GetVisibleLineCount()
-                    || (shown.AutowrapMode == TextServer.AutowrapMode.Off && measured > room + 0.5f),
-            Button => measured > room + 0.5f,
-            _ => false,
-        })) || Obstructed(control: control, rect: rect, enclosure: enclosure);
+        bool covered = Obstructed(control: control, rect: rect, enclosure: enclosure);
+        bool cut = DrawTexts.Cut(control: control, text: text, gateway: _gateway);
         (float Top, float Height) band = (rect.Position.Y, rect.Size.Y);
         if (control is Label words && words.GetThemeStylebox(name: "normal") is StyleBoxEmpty style)
         {
@@ -258,7 +248,8 @@ internal sealed class FoundationDrawObserver
             tooltip = control.TooltipText,
             interactive = Interactive(node: control),
             text,
-            clipped,
+            clipped = cut || covered,
+            shortened = cut && !covered && DrawTexts.Ellipsis(control: control, gateway: _gateway),
             bounds = Edges(edges: enclosure is { } box ? (box.Position.X, box.Position.Y, box.End.X, box.End.Y) : null),
             drawn = Edges(edges: drawn)
         });
@@ -378,7 +369,8 @@ internal sealed class FoundationDrawObserver
         _gateway.RequireThread();
         using Image image = _root.GetViewport().GetTexture().GetImage();
         string file = Path.Combine(path1: Directory, path2: _checkpoint + ".png");
-        if (File.Exists(path: file) || image.GetWidth() != 1280 || image.GetHeight() != 720
+        if (File.Exists(path: file) || image.GetSize() != _root.GetWindow().Size
+                || !DrawLayers.Accepts(width: image.GetWidth(), height: image.GetHeight())
                 || image.SavePng(path: file) != Error.Ok)
         {
             throw new InvalidDataException(message: "DRAW_IMAGE");
@@ -417,6 +409,8 @@ internal sealed class FoundationDrawObserver
             checkpoint = _checkpoint,
             width,
             height,
+            imageWidth = _root.GetWindow().Size.X,
+            imageHeight = _root.GetWindow().Size.Y,
             actors = _actors,
             controls = _controls,
             focused,

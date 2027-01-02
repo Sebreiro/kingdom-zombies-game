@@ -99,10 +99,17 @@ internal sealed class RunInventory
         return known.Item3;
     }
 
-    internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null)
+    /// <summary>
+    /// Gives the inventory after an edit of its items. This is the one way for each edit, so a thing of an older save
+    /// takes the present rules when it is touched (<see cref="RunSavedLayout.Resettled"/>).
+    /// </summary>
+    internal RunInventory WithItems(ImmutableArray<InventoryItem> items, long? nextItemId = null,
+            int? stashPageCount = null)
     {
-        return new RunInventory(items: items, stashGrid: StashGrid, stashPageCount: StashPageCount,
-                nextItemId: nextItemId ?? NextItemId, quickReferences: QuickReferences, savedLayout: SavedLayout);
+        (ImmutableArray<InventoryItem> settled, GridSize stash, RunSavedLayout? layout) =
+                SavedLayout?.Resettled(before: this, items: items) ?? (items, StashGrid, null);
+        return new RunInventory(items: settled, stashGrid: stash, stashPageCount: stashPageCount ?? StashPageCount,
+                nextItemId: nextItemId ?? NextItemId, quickReferences: QuickReferences, savedLayout: layout);
     }
 
     internal RunInventory WithReferences(ImmutableDictionary<(string survivor, int slot), long> references)

@@ -14,76 +14,76 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class FightNumbersTests
 {
-    /// <summary>
-    /// Times become milliseconds. The field <c>effects.bloodParticles</c> tells the truth: it is the limit of the
-    /// drops.
-    /// </summary>
+    /// <summary>Times become milliseconds, and the block names the limit of the drops itself.</summary>
     [Fact]
     public void Parse_PackagedDocument_GivesTheNumbers()
     {
         FightNumbers numbers = FightSamples.Packaged();
-        JsonNode effects = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull()["effects"]
-                .ShouldNotBeNull();
-        numbers.Drops.Limit.ShouldBe(expected: effects["bloodParticles"].ShouldNotBeNull().GetValue<int>());
+        JsonNode blood = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull()["blood"].ShouldNotBeNull();
+        numbers.Drops.Limit.ShouldBe(expected: blood["drops"].ShouldNotBeNull()["limit"].ShouldNotBeNull()
+                .GetValue<int>());
         numbers.Drops.Limit.ShouldBeGreaterThan(expected: 0);
-        effects["dismemberment"].ShouldNotBeNull().GetValue<bool>().ShouldBeFalse();
         numbers.HitPause.ShouldBe(expected: 70);
         numbers.Kick.Length.ShouldBe(expected: 150);
         numbers.Person.Red.ShouldBeGreaterThan(expected: numbers.Zombie.Red);
         numbers.Acid.Green.ShouldBeGreaterThan(expected: numbers.Acid.Red);
     }
 
-    /// <summary>A number outside its range is refused with the name of its field.</summary>
+    /// <summary>A number outside its range is refused with the file and the full name of its field.</summary>
     [Theory]
-    [InlineData("blood", "drops", "gravityUnitsPerSecondSquared", 0)]
-    [InlineData("blood", "drops", "impactMaximum", 1001)]
-    [InlineData("blood", "drops", "largePixels", 0.01)]
-    [InlineData("blood", "drops", "killFactor", 0.5)]
-    [InlineData("blood", "ground", "limit", 0)]
-    [InlineData("blood", "ground", "limit", 1.5)]
-    [InlineData("blood", "ground", "fadeSeconds", 500)]
-    [InlineData("blood", "mist", "opacity", 1.1)]
-    [InlineData("blood", "stains", "seconds", 0)]
-    [InlineData("blood", "cameraKick", "rangeUnits", 1)]
-    [InlineData("blood", null, "rangeUnits", 5)]
-    [InlineData("blood", null, "hitPauseSeconds", -1)]
-    [InlineData("effects", null, "bloodParticles", 0)]
-    public void Parse_NumberOutsideItsRange_NamesTheField(string block, string? part, string field, double value)
+    [InlineData("drops.gravityUnitsPerSecondSquared", 0)]
+    [InlineData("drops.impactMaximum", 1001)]
+    [InlineData("drops.largePixels", 0.01)]
+    [InlineData("drops.killFactor", 0.5)]
+    [InlineData("drops.limit", 0)]
+    [InlineData("ground.limit", 0)]
+    [InlineData("ground.limit", 1.5)]
+    [InlineData("ground.fadeSeconds", 500)]
+    [InlineData("mist.opacity", 1.1)]
+    [InlineData("stains.seconds", 0)]
+    [InlineData("cameraKick.rangeUnits", 1)]
+    [InlineData("rangeUnits", 5)]
+    [InlineData("hitPauseSeconds", -1)]
+    public void Parse_NumberOutsideItsRange_NamesTheField(string field, double value)
     {
         Refused(edit: root =>
         {
-            JsonObject row = root[block].ShouldNotBeNull().AsObject();
-            (part is null ? row : row[part].ShouldNotBeNull().AsObject())[field] = value;
-        }).ShouldBe(expected: "PRESENTATION_BLOOD " + field);
+            string[] steps = field.Split(separator: '.');
+            JsonObject row = root["blood"].ShouldNotBeNull().AsObject();
+            (steps.Length == 1 ? row : row[steps[0]].ShouldNotBeNull().AsObject())[steps[^1]] = value;
+        }).ShouldStartWith(expected: "PRESENTATION content/config/presentation.json blood." + field + " ");
     }
 
-    /// <summary>A document without the block, or with a half colour or lost limbs, is refused.</summary>
+    /// <summary>A document without the block, with half a colour or with nothing in it is refused.</summary>
     [Fact]
-    public void Parse_MissingBlockWrongColourOrDismemberment_IsRefused()
+    public void Parse_MissingBlockOrWrongColour_IsRefused()
     {
-        Refused(edit: root => root.Remove(propertyName: "blood")).ShouldBe(expected: "PRESENTATION_BLOOD blood");
+        const string Place = "PRESENTATION content/config/presentation.json ";
+        Refused(edit: root => root.Remove(propertyName: "blood")).ShouldStartWith(expected: Place + "blood ");
         Refused(edit: root => root["blood"].ShouldNotBeNull()["personColor"] = new JsonArray(1, 0)).ShouldBe(
-                expected: "PRESENTATION_BLOOD personColor");
-        Refused(edit: root => root["effects"].ShouldNotBeNull()["dismemberment"] = true).ShouldBe(
-                expected: "PRESENTATION_BLOOD effects.dismemberment");
-        Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Parse(bytes: Array.Empty<byte>()))
-                .Message.ShouldBe(expected: "PRESENTATION_BLOOD size");
+                expected: Place + "blood.personColor must have three numbers");
+        Refused(edit: root => root["blood"].ShouldNotBeNull()["acidColor"] = new JsonArray(1, 0, 2)).ShouldBe(
+                expected: Place + "blood.acidColor.2 must be a number from 0 to 1");
+        Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Read(presentation: [])).Message.ShouldBe(
+                expected: Place + "is not valid JSON");
     }
 
     /// <summary>
-    /// The documentation inside the document names the limits that the reader has: the lowest and the highest value of
+    /// The documentation of the file names the limits that the reader has: the lowest and the highest value of
     /// every number of a fight load with the packaged numbers, and a value a little beyond each of them is refused.
     /// </summary>
     [Fact]
     public void Parse_DocumentedLimits_AreTheLimitsOfTheReader()
     {
-        JsonNode root = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull();
-        JsonNode[] rows = [.. root["fieldDocumentation"].ShouldNotBeNull()["files"].ShouldNotBeNull()[0]
-                .ShouldNotBeNull()["fields"].ShouldNotBeNull().AsArray().OfType<JsonNode>().Where(predicate: row =>
-                        (string?)row["type"] is "number" && ((string?)row["path"] is "/effects/bloodParticles"
-                                || ((string?)row["path"])?.StartsWith(value: "/blood/",
-                                        comparisonType: StringComparison.Ordinal) == true))];
-        rows.Length.ShouldBe(expected: 61);
+        JsonNode page = JsonNode.Parse(utf8Json: File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/schema/fields-session.json"))).ShouldNotBeNull();
+        JsonNode[] rows = [.. page["files"].ShouldNotBeNull().AsArray().OfType<JsonNode>().Single(predicate: file =>
+                ((string?)file["path"]).ShouldNotBeNull().EndsWith(value: "/" + FightNumbersReader.DocumentPath,
+                        comparisonType: StringComparison.Ordinal))["fields"].ShouldNotBeNull().AsArray()
+                .OfType<JsonNode>().Where(predicate: row => (string?)row["type"] is "number"
+                        && ((string?)row["path"])?.StartsWith(value: "/blood/",
+                                comparisonType: StringComparison.Ordinal) == true)];
+        rows.Length.ShouldBe(expected: 64);
         foreach (JsonNode row in rows)
         {
             string path = ((string?)row["path"]).ShouldNotBeNull();
@@ -99,25 +99,10 @@ public sealed class FightNumbersTests
         }
     }
 
-    /// <summary>The document may have 2 MiB, because it carries the description of its fields, and no byte more.
-    /// </summary>
-    [Fact]
-    public void Parse_LargestDocument_IsReadAndOneByteMoreIsNot()
-    {
-        string text = Encoding.UTF8.GetString(bytes: FightSamples.Document());
-        int spare = 2_097_152 - Encoding.UTF8.GetByteCount(s: text);
-        FightNumbersReader.Parse(bytes: Encoding.UTF8.GetBytes(s: text + new string(c: ' ', count: spare)))
-                .ShouldNotBeNull();
-        Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Parse(bytes: Encoding.UTF8.GetBytes(
-                s: text + new string(c: ' ', count: spare + 1)))).Message.ShouldBe(
-                        expected: "PRESENTATION_BLOOD size");
-    }
-
     /// <summary>Tells whether the packaged document loads with another value at a place.</summary>
     private static bool Loads(string path, decimal value)
     {
         JsonObject root = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull().AsObject();
-        _ = root.Remove(propertyName: "fieldDocumentation");
         string[] steps = path.Split(separator: '/')[1..];
         JsonNode parent = root;
         foreach (string step in steps[..^1])
@@ -136,7 +121,7 @@ public sealed class FightNumbersTests
 
         try
         {
-            _ = FightNumbersReader.Parse(bytes: Encoding.UTF8.GetBytes(s: root.ToJsonString()));
+            _ = FightNumbersReader.Read(presentation: Encoding.UTF8.GetBytes(s: root.ToJsonString()));
             return true;
         }
         catch (InvalidDataException)
@@ -149,7 +134,7 @@ public sealed class FightNumbersTests
     {
         JsonObject root = JsonNode.Parse(utf8Json: FightSamples.Document()).ShouldNotBeNull().AsObject();
         edit(obj: root);
-        return Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Parse(
-                bytes: Encoding.UTF8.GetBytes(s: root.ToJsonString()))).Message;
+        return Should.Throw<InvalidDataException>(actual: () => FightNumbersReader.Read(
+                presentation: Encoding.UTF8.GetBytes(s: root.ToJsonString()))).Message;
     }
 }

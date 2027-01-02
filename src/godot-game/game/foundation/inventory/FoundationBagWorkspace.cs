@@ -1,4 +1,5 @@
 using System;
+using KingdomZombies.Foundation.Campaign;
 
 namespace KingdomZombies.Foundation.Inventory;
 
@@ -10,6 +11,12 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class FoundationBagWorkspace : IInputWorkspace
 {
     public bool CapturesWorld => _panels.CapturesWorld;
+
+    public TargetRow? Aim
+    {
+        get => _panels.Aim;
+        set => _panels.Aim = value;
+    }
 
     public bool Handle(InputWorkspaceCommand command)
     {
@@ -52,7 +59,9 @@ internal sealed class FoundationBagWorkspace : IInputWorkspace
     /// <summary>
     /// Follows the published bag of the local survivor and closes it with its window. True when the window has just
     /// shown and took the world's input. A window that is open stays open when the host closes the bag, because the
-    /// player did not ask for it: the open window already holds the survivor still.
+    /// player did not ask for it: the open window already holds the survivor still. A connection that is away submits
+    /// nothing here: without it nothing arrives, and a host that only fell silent was already told to close the bag,
+    /// together with everything else that this player held.
     /// </summary>
     internal bool Observe((long epoch, bool connected) control, EquipmentProjectionSubject? actor, long elapsed,
             long deeds, long now)

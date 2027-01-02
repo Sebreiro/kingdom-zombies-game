@@ -6,4 +6,5 @@ internal enum CampaignRequest
     None,
     MainMenu,
     NewRun,
+    LoadSave,
 }

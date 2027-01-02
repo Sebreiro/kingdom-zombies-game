@@ -7,6 +7,7 @@ using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Campaign.Surfaces;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Hud;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
 
@@ -21,6 +22,8 @@ internal sealed class RootCampaign : IDisposable
     public void Dispose()
     {
         _defeat.Dispose();
+        _notices.Dispose();
+        _targets.Dispose();
         _outcome.Dispose();
         _map.Dispose();
         _rally.Dispose();
@@ -49,6 +52,8 @@ internal sealed class RootCampaign : IDisposable
         _rally = new RallyPanel(context: _context);
         _map = new MapWindow(context: _context);
         _outcome = new OutcomeCard(context: _context);
+        _targets = new TargetPanel(context: _context, rally: _rally);
+        _notices = new NoticePanel(context: _context);
         _defeat = new DefeatScreen(context: _context);
         workspace.Changed = () =>
         {
@@ -65,6 +70,12 @@ internal sealed class RootCampaign : IDisposable
 
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _context.Copy;
+
+    /// <summary>Gets whether the prompt of a rally or the victory card needs the place of the hint.</summary>
+    internal bool HintGivesWay => _rally.Hint.Taken || _outcome.Hint.Taken;
+
+    /// <summary>Gets the notices, which show in every frame and not only with a new state of the world.</summary>
+    internal NoticePanel Notices => _notices;
 
     /// <summary>Gets why the inventory cannot open while the map is open, or null.</summary>
     internal string? CaptureReason => Workspace.CaptureId is { } id ? _context.Copy.Text(id: id) : null;
@@ -115,6 +126,7 @@ internal sealed class RootCampaign : IDisposable
             ViewportWidth = width,
             View = ((int)size.X, (int)size.Y),
             MapOpen = Workspace.MapOpen,
+            Targets = TargetChoice.Find(readback: frame.Readback, epoch: frame.Generation, survivor: frame.Survivor),
         };
         _backdrop.Observe(frame: shown);
         _portal.Observe(frame: shown);
@@ -124,6 +136,7 @@ internal sealed class RootCampaign : IDisposable
         _rally.Observe(frame: shown);
         _map.Observe(frame: shown);
         _outcome.Observe(frame: shown);
+        _targets.Observe(frame: shown);
         _defeat.Observe(frame: shown);
     }
 
@@ -134,6 +147,7 @@ internal sealed class RootCampaign : IDisposable
         {
             Map = _map.Report,
             Rally = _rally.Report,
+            Targets = _targets.Report,
             Outcome = _outcome.Report,
             Sky = _backdrop.Report,
             Portal = _portal.Report,
@@ -146,13 +160,16 @@ internal sealed class RootCampaign : IDisposable
     /// </summary>
     internal bool Route(InputEvent input)
     {
-        return _defeat.Route(input: input) || _map.Route(input: input) || _outcome.Route(input: input);
+        return _defeat.Route(input: input) || _targets.Route(input: input) || _map.Route(input: input)
+                || _outcome.Route(input: input);
     }
 
     internal void Reset()
     {
         Workspace.Reset();
         _defeat.Reset();
+        _notices.Reset();
+        _targets.Reset();
         _outcome.Reset();
         _map.Reset();
         _rally.Reset();
@@ -172,5 +189,7 @@ internal sealed class RootCampaign : IDisposable
     private readonly RallyPanel _rally;
     private readonly MapWindow _map;
     private readonly OutcomeCard _outcome;
+    private readonly TargetPanel _targets;
+    private readonly NoticePanel _notices;
     private readonly DefeatScreen _defeat;
 }

@@ -69,8 +69,11 @@ internal sealed class FoundationSitePanel : IDisposable
         Button closeSite = _layout.ButtonAt(parent: panel, name: "CloseSite", text: close,
                 at: new Rect(x: 0, y: 4, width: 0, height: 40), action: _close);
         closeSite.AccessibilityName = close;
+        float width = Math.Min(val1: _layout.Width(control: closeSite), val2: MostClose);
+        closeSite.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        closeSite.Size = new Vector2(x: width, y: 40);
         (float closeLeft, float titleLimit) = Sites.SiteHeader(frameWidth: frame.Width,
-                closeWidth: _layout.Width(control: closeSite));
+                closeWidth: width);
         _layout.Flow(left: closeLeft, top: 4, height: 40, controls: [closeSite]);
         var body = new ScrollContainer
         {
@@ -145,6 +148,8 @@ internal sealed class FoundationSitePanel : IDisposable
         _controls = null;
     }
 
+    /// <summary>The widest Close site button. A longer text ends with an ellipsis.</summary>
+    private const float MostClose = 200;
     private readonly Control _root;
     private readonly MainThreadGateway _gateway;
     private readonly FoundationCampLayout _layout;
@@ -240,6 +245,7 @@ internal sealed class FoundationSitePanel : IDisposable
             {
                 Button choice = _layout.ButtonAt(parent: rows, name: "SiteChoice_" + id, text: text,
                         at: new Rect(x: 0, y: 0, width: 0, height: 48), action: () => _choose(obj: id));
+                choice.TooltipText = text;
                 choice.CustomMinimumSize = new Vector2(x: 0, y: 48);
                 choice.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 choice.ThemeTypeVariation = StringComparer.Ordinal.Equals(x: id, y: site) ? "CurrentButton" : "";
@@ -293,8 +299,7 @@ internal sealed class FoundationSitePanel : IDisposable
         {
             string kind = block.Kind;
             order.Add(item: controls.Rows.Button(name: "Order_" + kind, text: block.Text,
-                    tooltip: block.Note is null ? block.Text : block.Text + "\n" + block.Note,
-                    enabled: block.Enabled, press: () => _order(obj: kind)));
+                    description: block.Note ?? "", enabled: block.Enabled, press: () => _order(obj: kind)));
             if (block.Note is { } note)
             {
                 order.Add(item: controls.Rows.Line(name: "OrderNote_" + block.Kind, text: note, size: 16,

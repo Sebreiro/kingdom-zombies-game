@@ -19,6 +19,17 @@ internal static class FoundationAutomation
     /// </summary>
     internal static object? CampaignContinue { get; private set; }
 
+#if DEBUG
+    /// <summary>
+    /// Gets the time of a frame for the run. While a driver holds the clock it is 0, in every run that follows too, and
+    /// only its own steps move the world. So two runs can take exactly the same steps.
+    /// </summary>
+    internal static long Elapsed(long milliseconds)
+    {
+        return _held ? 0 : milliseconds;
+    }
+#endif
+
     internal static int Port(int fallback)
     {
         string? value = System.Environment.GetEnvironmentVariable(variable: "KZ_LAN_PORT");
@@ -120,6 +131,10 @@ internal static class FoundationAutomation
     /// <summary>The ack of a delivered request that is not written yet, or null.</summary>
     private static string? _ack;
 
+#if DEBUG
+    private static bool _held;
+#endif
+
     /// <summary>
     /// Deletes the delivered request and then writes its ack; true when no ack is open any more. The driver gives its
     /// next request only after the ack, so the order is safe, and both steps can be repeated.
@@ -175,6 +190,15 @@ internal static class FoundationAutomation
         {
             FoundationNativeRegression.Browser(root: root, gateway: gateway);
             FoundationNativeRegression.Projection(root: root, gateway: gateway);
+            ScreenRegression.Menu(root: root, gateway: gateway);
+            ScreenRegression.StartTexts(root: root, gateway: gateway);
+            ScreenRegression.FailedStart(root: root, gateway: gateway);
+            LookRegression.All(root: root, gateway: gateway);
+            ScreenRegression.EntryPlace(root: root, gateway: gateway);
+            ScreenRegression.Roster(root: root, gateway: gateway);
+            ScreenRegression.OldMessage(root: root, gateway: gateway);
+            ScreenRegression.HeldView(root: root, gateway: gateway);
+            ConnectionRegression.SlowGuest(gateway: gateway);
         }
         else if (action is "key")
         {
@@ -194,7 +218,9 @@ internal static class FoundationAutomation
 #if DEBUG
         else if (DeliverFixture(action: action, request: request, coordinator: coordinator)
                 || DeliverCampaign(action: action, request: request, coordinator: coordinator)
-                || ClickControl(root: root, action: action, request: request, gateway: gateway))
+                || CloseWindow(root: root, action: action, gateway: gateway)
+                || ClickControl(root: root, action: action, request: request, gateway: gateway)
+                || WriteText(root: root, action: action, request: request, gateway: gateway))
         {
             return 0;
         }
@@ -213,6 +239,12 @@ internal static class FoundationAutomation
     /// <summary>Delivers a lethal-attack observation or a fixture action; false when the request is neither.</summary>
     private static bool DeliverFixture(string action, JsonElement request, FoundationCoordinator? coordinator)
     {
+        if (action is "fixture-hold" && FixtureOwned())
+        {
+            _held = request.GetProperty(propertyName: "Held").GetBoolean();
+            return true;
+        }
+
         if (action is "spectator-proof-lethal" && DisplayServer.GetName() is "headless"
                 && coordinator?.ObserveLethalAttack() == true)
         {
@@ -248,8 +280,26 @@ internal static class FoundationAutomation
     }
 
     /// <summary>
+    /// Does what the engine does when a player presses the cross of the window; false when the request is another one.
+    /// </summary>
+    private static bool CloseWindow(Control root, string action, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (action is not "close-window" || !FixtureOwned())
+        {
+            return false;
+        }
+
+        Window window = root.GetTree().Root;
+        window.PropagateNotification(what: (int)Node.NotificationWMCloseRequest);
+        window.EmitSignal(signal: Window.SignalName.CloseRequested);
+        return true;
+    }
+
+    /// <summary>
     /// Presses or releases the left mouse button in the middle of a named control; false when the request is another
-    /// one. A game without a window writes no places, and some buttons take only the mouse.
+    /// one. A game without a window writes no places, and some buttons take only the mouse. A request marks the second
+    /// press of a double click itself.
     /// </summary>
     private static bool ClickControl(Control root, string action, JsonElement request, MainThreadGateway gateway)
     {
@@ -267,7 +317,34 @@ internal static class FoundationAutomation
 
         Vector2 point = root.GetViewport().GetFinalTransform() * target.GetGlobalTransformWithCanvas()
                 * (target.Size / 2);
-        Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean());
+        Mouse(point: point, pressed: request.GetProperty(propertyName: "pressed").GetBoolean(),
+                twice: request.TryGetProperty(propertyName: "double", value: out JsonElement second)
+                        && second.GetBoolean());
+        return true;
+    }
+
+    /// <summary>
+    /// Writes a text into a named field, and the field tells its change as if a player typed; false when the request is
+    /// another one. It works in every owned run, also in one with a window.
+    /// </summary>
+    private static bool WriteText(Control root, string action, JsonElement request, MainThreadGateway gateway)
+    {
+        gateway.RequireThread();
+        if (action is not "text" || !FixtureOwned())
+        {
+            return false;
+        }
+
+        string name = request.GetProperty(propertyName: "control").GetString() ?? "";
+        if (root.GetNodeOrNull<LineEdit>(path: name) is not { Editable: true } field || !field.IsVisibleInTree())
+        {
+            throw new InvalidOperationException(message: "DRIVER_CONTROL " + name);
+        }
+
+        string text = request.GetProperty(propertyName: "text").GetString() ?? "";
+        field.GrabFocus();
+        field.Text = text;
+        field.EmitSignal(signal: LineEdit.SignalName.TextChanged, args: text);
         return true;
     }
 
@@ -295,7 +372,10 @@ internal static class FoundationAutomation
         return null;
     }
 
-    /// <summary>Null when refused; else the allocated run-action sequence, or 0 for any workspace request.</summary>
+    /// <summary>
+    /// Null when refused; else the allocated run-action sequence, or 0 for any workspace request. The kinds save, load
+    /// and settings do not exist. A test sends them as a changed guest would, to see that the host refuses them.
+    /// </summary>
     private static long? SubmitSurvivors(FoundationCoordinator coordinator, string action, JsonElement request)
     {
         if (action is "survivors-workspace")
@@ -307,7 +387,7 @@ internal static class FoundationAutomation
 
         string? kind = request.GetProperty(propertyName: "kind").GetString();
         return kind is "select" or "browse" or "quick" or "place" or "merge" or "drop" or "assign" or "food" or "close"
-                or "respawn"
+                or "respawn" or "save" or "load" or "settings"
                 || kind is not null && FoundationCampProtocol.ActionKinds.Contains(item: kind,
                         equalityComparer: StringComparer.Ordinal)
                 ? coordinator.SubmitRunAction(kind: kind, request: request.GetProperty(propertyName: "request"))

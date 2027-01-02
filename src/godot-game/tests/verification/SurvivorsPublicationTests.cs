@@ -12,6 +12,7 @@ using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Inventory;
 using KingdomZombies.Core.Population;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.World;
 using KingdomZombies.Foundation.Inventory;
@@ -39,8 +40,9 @@ public sealed class SurvivorsPublicationTests
     public void GameplayVersion_CurrentEpoch_IdentifiesScopedPublicationFrames()
     {
         var hello = new FoundationEnvelope(kind: "hello", playerId: "peer", label: "Guest");
-        FoundationProtocol.Decode(bytes: FoundationProtocol.Encode(envelope: hello)).ProtocolVersion
-                .ShouldBe(expected: 10);
+        byte[] bytes = FoundationProtocol.Encode(envelope: hello);
+        ProtocolHead.Read(bytes: bytes).Version.Protocol.ShouldBe(expected: 11);
+        FoundationProtocol.Decode(bytes: bytes).Kind.ShouldBe(expected: "hello");
     }
 
     /// <summary>Real oversized wire parts keep roster and world paired while private death fencing proceeds.</summary>
@@ -320,7 +322,7 @@ public sealed class SurvivorsPublicationTests
         room.ReceivePart(sender: 2, guest: guest, data: parts[^1]);
         room.ReceivePart(sender: 2, guest: guest, data: parts[^1]);
         CheckMalformedPart(room: room, guest: guest, data: parts[^1]);
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: false);
         room.Exchange(sender: 2, guest: guest, elapsed: 16);
         foreach (byte[] part in parts.SkipLast(count: 1).Reverse())
         {
@@ -338,7 +340,7 @@ public sealed class SurvivorsPublicationTests
             room.ReceivePart(sender: 2, guest: guest, data: part);
         }
 
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: false);
         guest.Ready.ShouldBeTrue();
         string evidence = FormattableString.Invariant(
                 formattable: $"ROWS_4096_PARTS_{parts.Length}_APPLICATION_MAX_{applicationMax}_NATIVE_MAX_{nativeMax}");
@@ -362,8 +364,8 @@ public sealed class SurvivorsPublicationTests
         KillGuest(room: room, guest: guest, survivor: survivorId);
         guest.Ready.ShouldBeTrue();
         guest.LocalRunControl.ShouldNotBeNull().generation.ShouldBe(expected: 0);
-        guest.ReadRunRender()?.Views.ContainsKey(key: "own").ShouldBe(expected: false);
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "own").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: false);
         guest.Update(elapsedMilliseconds: 500);
         room.GuestPort(sender: 2).Sent.Any(predicate: row => row.Envelope.Kind is "ping").ShouldBeTrue();
         _ = guest.SubmitRunAction(kind: "respawn", request: JsonSerializer.SerializeToElement(value: new object()))
@@ -450,7 +452,7 @@ public sealed class SurvivorsPublicationTests
         port.PeerGenerations[key: 2] = "other";
         host.ReadBoundRunViews(sender: 2).ShouldBeNull();
         host.ReadBoundRunControl(sender: 2).ShouldBeNull();
-        host.Snapshot?.Participants.First(predicate: p => StringComparer.Ordinal.Equals(
+        host.Snapshot.ShouldNotBeNull().Participants.First(predicate: p => StringComparer.Ordinal.Equals(
                 x: p.BindingId, y: baseline.BindingId)).Ready.ShouldBe(expected: true);
     }
 
@@ -548,11 +550,11 @@ public sealed class SurvivorsPublicationTests
                 new { TargetKind = "Npc", TargetId = "survivor-04" })).ShouldNotBeNull();
         room.Exchange(sender: 2, guest: guest);
         byte[] recruit = LastScope(room: room, sender: 2, scope: "external");
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: true);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: true);
         _ = room.Join(sender: 4);
         room.Send(sender: 2, guest: guest);
         room.ReceivePart(sender: 2, guest: guest, data: recruit);
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: false);
     }
 
     private static void CheckPrivateWindows(Room room, Dictionary<int, long> secrets)
@@ -684,7 +686,7 @@ public sealed class SurvivorsPublicationTests
                 entry.Peer == sender && FoundationProtocol.Decode(bytes: entry.Payload).Kind is "world-part")];
         foreach ((int peer, byte[] data, bool reliable) in parts)
         {
-            reliable.ShouldBeTrue();
+            reliable.ShouldBeFalse(customMessage: "a lost part must hold back nothing (U-78)");
             data.Length.ShouldBeLessThan(expected: FoundationProtocol.MaximumBytes);
             PrivacyHolds(recipient: peer, data: data, secrets: [], stashAllowed: false).ShouldBeTrue();
             room.HostPort.WireSent.Remove(item: (peer, data, reliable)).ShouldBeTrue();
@@ -913,7 +915,7 @@ public sealed class SurvivorsPublicationTests
             room.ReceivePart(sender: 2, guest: guest, data: part);
         }
 
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: false);
     }
 
     private static void CheckMalformedPart(Room room, FoundationCoordinator guest, byte[] data)
@@ -924,7 +926,7 @@ public sealed class SurvivorsPublicationTests
         long rejected = guest.RejectedPackets;
         room.ReceivePart(sender: 2, guest: guest, data: invalid);
         guest.RejectedPackets.ShouldBe(expected: rejected + 1);
-        guest.ReadRunRender()?.Views.ContainsKey(key: "external").ShouldBe(expected: false);
+        guest.ReadRunRender().ShouldNotBeNull().Views.ContainsKey(key: "external").ShouldBe(expected: false);
     }
 
     private static void RetireOtherCandidates(Room room)
@@ -973,7 +975,8 @@ public sealed class SurvivorsPublicationTests
         long accepted = room.Host.AcceptedIntents;
         room.HostPort.Enqueue(sender: 2, envelope: stale);
         room.Exchange(sender: 2, guest: guest);
-        room.HostPort.Sent.Last(predicate: row => row.Envelope.Kind is "action-result").Envelope.Game?.Status
+        room.HostPort.Sent.Last(predicate: row => row.Envelope.Kind is "action-result").Envelope.Game.ShouldNotBeNull()
+                .Status
                 .ShouldBe(expected: "AccessLost");
         room.Host.AcceptedIntents.ShouldBe(expected: accepted);
         guest.Submit(direction: 1).ShouldBeTrue();
@@ -1003,7 +1006,7 @@ public sealed class SurvivorsPublicationTests
         })).ShouldNotBeNull();
         room.Exchange(sender: 2, guest: guest);
         guest.RunActionFeedback.ShouldNotBeNull().status.ShouldBe(expected: "Consumed");
-        session.Inventory.Find(itemId: id)?.Quantity.ShouldBe(expected: 1);
+        session.Inventory.Find(itemId: id).ShouldNotBeNull().Quantity.ShouldBe(expected: 1);
     }
 
     /// <summary>Connects one host coordinator to harness guests over the encoded wire.</summary>
@@ -1016,19 +1019,34 @@ public sealed class SurvivorsPublicationTests
             Host.Start(host: true, read: read, fixture: fixture);
         }
 
+        /// <summary>Hosts a run that was saved before.</summary>
+        internal Room(SavedRun saved)
+        {
+            Host = new FoundationCoordinator(playerId: "host", label: "Host", connection: HostPort,
+                    nowMilliseconds: () => Time);
+            Host.Resume(host: true, port: 24680, saved: saved);
+        }
+
         internal FoundationHarnessConnection HostPort { get; } = new();
         internal FoundationCoordinator Host { get; }
         internal List<(int Peer, byte[] Payload, bool Reliable)> History { get; } = [];
         internal long Time { get; set; }
 
-        internal FoundationCoordinator Join(int sender)
+        /// <summary>
+        /// Lets a player join, whose own name is the one of the sender without another. A player whom the run does not
+        /// know gets the first free survivor.
+        /// </summary>
+        internal FoundationCoordinator Join(int sender, string? player = null)
         {
-            var port = new FoundationHarnessConnection();
-            _ports.Add(key: sender, value: port);
-            var guest = new FoundationCoordinator(playerId: "guest" + sender, label: "Guest", connection: port,
-                    nowMilliseconds: () => Time);
-            _guests.Add(key: sender, value: guest);
-            guest.Join(address: "test-local", port: 24680);
+            player ??= "guest" + sender;
+            SurvivorsDeathTests.Remember(session: Host.Session.ShouldNotBeNull(), player: player);
+            return Enter(sender: sender, player: player);
+        }
+
+        /// <summary>Lets a player join without a link that a test made, so the run itself decides.</summary>
+        internal FoundationCoordinator Enter(int sender, string? player = null)
+        {
+            FoundationCoordinator guest = Knock(sender: sender, player: player);
             for (int pulse = 0; pulse < 3; pulse++)
             {
                 Exchange(sender: sender, guest: guest);
@@ -1036,6 +1054,25 @@ public sealed class SurvivorsPublicationTests
 
             guest.Ready.ShouldBeTrue();
             return guest;
+        }
+
+        /// <summary>Opens the connection of a player. Its first message is not on its way yet.</summary>
+        internal FoundationCoordinator Knock(int sender, string? player = null, string label = "Guest")
+        {
+            var port = new FoundationHarnessConnection();
+            _ports[key: sender] = port;
+            var guest = new FoundationCoordinator(playerId: player ?? "guest" + sender, label: label,
+                    connection: port, nowMilliseconds: () => Time);
+            _guests[key: sender] = guest;
+            guest.Join(address: "test-local", port: 24680);
+            return guest;
+        }
+
+        /// <summary>Lets a player say goodbye and go.</summary>
+        internal void Leave(int sender)
+        {
+            _guests[key: sender].RequestClose();
+            Receive(sender: sender);
         }
 
         internal FoundationCoordinator Guest(int sender)

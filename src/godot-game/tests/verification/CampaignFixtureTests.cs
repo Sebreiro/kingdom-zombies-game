@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -423,6 +424,7 @@ public sealed class CampaignFixtureTests
         (string binding, string survivor) = ("local", RunCombatFixture.Owner);
         if (who is "guest")
         {
+            SurvivorsDeathTests.Remember(session: session, player: "guest-2", survivor: "survivor-02");
             session.AddParticipant(bindingId: "guest-2", playerId: "guest-2", actorId: "actor-2", label: "Guest")
                     .ShouldBeTrue();
             session.MarkReady(bindingId: "guest-2").ShouldBeTrue();
@@ -692,10 +694,67 @@ public sealed class CampaignFixtureTests
         Json(audit: Audit(session: host), name: "Portals").ShouldBe(expected: before);
     }
 
+    /// <summary>The driver moves the time of a run that no fixture started, for example of a loaded one.</summary>
+    [Fact]
+    public void FixtureStep_RunWithoutAFixture_MovesTheHostTime()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        room.Host.FixtureName.ShouldBeNull();
+        long before = Root(session: session).ElapsedMilliseconds;
+        StepByDriver(host: room.Host, elapsed: 1000).ShouldBeTrue();
+        Root(session: session).ElapsedMilliseconds.ShouldBe(expected: before + 1000);
+    }
+
+    /// <summary>One step takes at least 1 ms and at most three minutes, also in a run without a fixture.</summary>
+    [Fact]
+    public void FixtureStep_Limits_AreKept()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        long before = Root(session: session).ElapsedMilliseconds;
+        foreach (long refused in new[] { 0L, 180_001L })
+        {
+            StepByDriver(host: room.Host, elapsed: refused).ShouldBeFalse(customMessage: refused.ToString(
+                    provider: CultureInfo.InvariantCulture));
+            Root(session: session).ElapsedMilliseconds.ShouldBe(expected: before);
+        }
+
+        StepByDriver(host: room.Host, elapsed: 180_000).ShouldBeTrue();
+        Root(session: session).ElapsedMilliseconds.ShouldBe(expected: before + 180_000);
+    }
+
+    /// <summary>
+    /// The hits of the fixtures stay closed in a run without one, although the same run takes a step. They change
+    /// nothing and answer nothing.
+    /// </summary>
+    [Fact]
+    public void FixtureHits_RunWithoutAFixture_AreRefused()
+    {
+        var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource);
+        FoundationSession session = room.Host.Session.ShouldNotBeNull();
+        StepByDriver(host: room.Host, elapsed: 1000).ShouldBeTrue();
+        RunPublication before = Root(session: session);
+        long sequence = room.Host.Requests.Sequence;
+        foreach (string action in new[] { "fixture-attack", "fixture-structure-attack", Action })
+        {
+            room.Host.FixtureAction(action: action, request: JsonSerializer.SerializeToElement(value: new
+            {
+                Attacker = "nobody",
+                Target = Last,
+                Damage = 1m,
+            })).ShouldBeFalse(customMessage: action);
+        }
+
+        room.Host.Requests.Sequence.ShouldBe(expected: sequence);
+        room.Host.RunActionFeedback.ShouldBeNull();
+        Root(session: session).ShouldBeSameAs(expected: before);
+    }
+
     /// <summary>
     /// A release build has no DEBUG symbol. Without it no token of the core and of the game names a fixture or the
     /// audit. With it the same search finds each name, so the search can fail. Comments and disabled code are no
-    /// tokens.
+    /// tokens, and the files that the project leaves out do not count.
     /// </summary>
     [Fact]
     public void ReleaseBuild_HasNoFixtureAndNoAudit()
@@ -705,20 +764,21 @@ public sealed class CampaignFixtureTests
     }
 
     /// <summary>
-    /// The project leaves two files out of a release build. No other code of such a build names them, or it does not
-    /// compile.
+    /// The project leaves six files out of a release build. No other code of such a build names them, or it does
+    /// not compile. Only the files that have one of the names in their text are parsed, as in the test before.
     /// </summary>
     [Fact]
     public void ReleaseBuild_NamesNoFileThatIsLeftOut()
     {
-        string[] names = ["FoundationAutomation", "FoundationNativeRegression"];
+        string[] names = _leftOut;
         string project = File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/KingdomZombies.csproj"));
         names.ShouldAllBe(elementPredicate: name => project.Contains(
                 value: "foundation/automation/" + name + ".cs", comparisonType: StringComparison.Ordinal));
         string[] texts = [.. RuntimeSources.Files(project: "game", folder: "").Where(predicate: file => !names.Contains(
                 value: Path.GetFileNameWithoutExtension(path: file))).Select(selector: file => File.ReadAllText(
-                        path: Path.Combine(path1: ProofProtocol.Root, path2: file)))];
+                        path: Path.Combine(path1: ProofProtocol.Root, path2: file))).Where(predicate: text =>
+                                names.Any(predicate: text.Contains))];
         Tokens(texts: texts, debug: false).Intersect(second: names, comparer: StringComparer.Ordinal).ShouldBeEmpty();
         Tokens(texts: texts, debug: true).Contains(item: names[0]).ShouldBeTrue();
     }
@@ -729,13 +789,26 @@ public sealed class CampaignFixtureTests
     private const string Action = "fixture-portal-attack";
     private const string Good = """{"Target":"@","Damage":1}""";
 
+    /// <summary>The files that the project leaves out of a release build.</summary>
+    private static readonly string[] _leftOut = ["FoundationAutomation", "FoundationNativeRegression",
+        "ConnectionRegression", "JoinRegression", "LookRegression", "ScreenRegression"];
+
     /// <summary>Everything that a release build must not contain. A new test-only name joins this list.</summary>
     private static readonly string[] _testOnly =
     [
         "ReadCampaignAudit", "CampaignAudit", "fixture-portal-attack", "camp-last-portal", "camp-siege",
         "RunCombatFixture", "CampCombatFixture", "FightFixture", "CampaignAuditFile", "campaign-continue",
         "ContinueAfterVictory", "DeliverCampaign", "WriteAudit", "StashFunds", "ClickControl", "click-control",
+        "SaveHold", "save.hold", "KZ_PROFILE_ROOT",
     ];
+
+    private static bool StepByDriver(FoundationCoordinator host, long elapsed)
+    {
+        return host.FixtureAction(action: "fixture-step", request: JsonSerializer.SerializeToElement(value: new
+        {
+            Elapsed = elapsed,
+        }));
+    }
 
     private static FoundationSession Start(string? mode)
     {
@@ -804,9 +877,11 @@ public sealed class CampaignFixtureTests
     private static string[] Named(bool debug)
     {
         string[] texts = [.. RuntimeSources.Files(project: "core", folder: "").Concat(second: RuntimeSources.Files(
-                project: "game", folder: "")).Select(selector: file => File.ReadAllText(path: Path.Combine(
-                        path1: ProofProtocol.Root, path2: file))).Where(predicate: text => _testOnly.Any(
-                                predicate: text.Contains))];
+                project: "game", folder: "")).Where(predicate: file => debug || !_leftOut.Contains(
+                        value: Path.GetFileNameWithoutExtension(path: file), comparer: StringComparer.Ordinal)).Select(
+                                selector: file => File.ReadAllText(path: Path.Combine(path1: ProofProtocol.Root,
+                                        path2: file))).Where(predicate: text => _testOnly.Any(
+                                                predicate: text.Contains))];
         HashSet<string> tokens = Tokens(texts: texts, debug: debug);
         return [.. _testOnly.Where(predicate: tokens.Contains)];
     }

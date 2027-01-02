@@ -15,3 +15,13 @@ The checked module declarations separate direct production references, the test-
 Public API necessity remains a Pending human judgment (row R-34 of the [qualitative review](../code/review.md)).
 
 [Boundary decision](decisions/0002-boundaries.md), [baseline decision](decisions/0001-development-baseline.md) and [qualitative review](../code/review.md) provide rationale and separate judgments. Commands live in [verification](../workflow/verification.md).
+
+## Players on the LAN
+
+A host knows a player by the ID of the local profile. This ID is no secret: version 0.1 has no accounts and trusts the local network (decision U-12 of Phase 9). A changed client can therefore claim the ID of another player. It then gets the survivor of a player who is away, or of one whose connection has been silent for more than 2 s. A survivor whose player answers is never handed over, whatever a guest sends, and nobody gets in with the profile of the host.
+
+The host refuses what cannot be true, but version 0.1 has no limit for the number of messages of one guest: 64 messages of all guests together are read in one update. A program that floods the host can therefore delay the others.
+
+A session that ended stays in the list of the others for up to 3.5 s, because a host only stops its adverts. A player who joins in this time reads that the session is gone, or waits for the time limit of the join. Cancel works all the time.
+
+[FoundationHostAdmission](../../src/godot-game/game/foundation/session/FoundationHostAdmission.cs) decides whether a connection is silent. [SessionRoster](../../src/godot-game/core/session/SessionRoster.cs) decides which survivor a player gets, under the lock of the session.

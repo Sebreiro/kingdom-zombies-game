@@ -130,7 +130,7 @@ internal sealed class CampSiteStage
         scene.AddChild(node: new Label { Name = "Hint", Visible = false });
         scene.AddChild(node: new VBoxContainer { Name = "Roster", Visible = false });
         _hud ??= new HudRunScene(root: scene, gateway: _gateway, copy: _frame.Copy, names: new ControlNames(
-                gateway: _gateway, settings: new ControlSettings()), open: () => { });
+                gateway: _gateway, settings: new ControlSettings(), copy: _frame.Copy), open: () => { });
         _sign = new HudPaneAlarm(owner: _hud, gateway: _gateway, root: scene, text: _frame.Copy.Text(
                 id: "camp.bell.on"));
         _sign.Observe(world: readback.World);
@@ -150,7 +150,7 @@ internal sealed class CampSiteStage
         var sites = new FoundationCampSites
         {
             Facts = CampBuildingLoader.Load(gateway: _gateway),
-            ItemLines = id => _frame.Art.Facts.Lines(definition: id),
+            ItemLines = id => new InventoryTexts(copy: _frame.Copy).Lines(facts: _frame.Art.Facts.Of(definition: id)),
         };
         CampOrderView view = sites.Build(copy: _frame.Copy, readback: readback, epoch: CampJobWire.Epoch,
                 survivor: sample.Camp.Player, generation: CampJobWire.Epoch, site: sample.Id, result: null,

@@ -1017,6 +1017,34 @@ test('WaveWalks_PushOfABlow_ExplainsOnlyItsOwnWay', () => {
   refuses(judge, pushed(-38_350.2, 0, [], null), /^zombie-1 has a push without its hits at 1241$/);
 });
 
+// A zombie can die before the audit tells of the blow that pushed it. Then only the public record has the number of its
+// hits. The numbers are those of a real run: in one step of 511 ms the defenders passed a runner and hit it from behind.
+test('WaveWalks_BlowAfterTheLastRow_CountsByItsPublicNumber', () => {
+  const {judge} = judges.waveWalks;
+  const met = (X, Hits, more = []) => sample => {
+    sample.speeds = {runner: 2.7};
+    sample.spawnX = -50_700;
+    sample.faceX = -28_000;
+    const last = {Elapsed: 1000, X: -50_794.5, Pushed: 0, Hits: 0, Health: 45, Guard: -49_433};
+    Object.assign(sample.zombies[0], {Archetype: 'runner', trail: [last,
+      {...last, Elapsed: 1545, X, Pushed: null, Hits}, ...more.map(point => ({...last, ...point}))]});
+    sample.harm[0].At = 1560;
+  };
+  assert.equal(judged(judge, met(-47_780, 2)), null, 'the public record has its hits');
+  assert.equal(judged(judge, met(-47_780, 1)), null, 'one push is enough');
+  refuses(judge, met(-47_780, null), /to -47780 in 545 ms, pushed 0$/, 'no hit is known');
+  refuses(judge, met(-47_780, 0), /pushed 0$/, 'no hit');
+  refuses(judge, met(-47_220, 1), /to -47220 in 545 ms, pushed -2000 to 2000$/, 'farther than a walk and one push');
+  // One hit moves both points after it, so it does not explain a second way between them.
+  const next = (X, Hits) => met(-47_780, 1, [{Elapsed: 1561, X, Pushed: null, Hits}]);
+  assert.equal(judged(judge, next(-47_750, 1)), null, 'a short walk after the push');
+  assert.equal(judged(judge, next(-49_700, 2)), null, 'a second hit from the other side');
+  refuses(judge, next(-49_700, 1), /from -47780 to -49700 in 16 ms, pushed 0$/, 'one hit pushes once');
+  refuses(judge, next(-49_700, null), /pushed 0$/, 'a record without a hit after one with a hit');
+  // An audit row behind the point knows all pushes, so the public number changes nothing.
+  refuses(judge, met(-47_780, 2, [{Elapsed: 1560, X: -49_300}]), /pushed 0$/, 'the audit tells of no hit');
+});
+
 test('Difficulty_PlayersOrLivingZombies_Violates', () => {
   assert.equal(judged(rules.difficulty, sample => { sample.runs.pop(); }), null, 'one run is enough here');
   refuses(rules.difficulty, sample => { sample.runs[1].waves[0].Count = 12; }, /^4 players have other waves than 1/);
@@ -2429,6 +2457,24 @@ test('RecordNews_NewValue_IsNamedWithItsPlace', () => {
   assert.deepEqual(news(play('effort.strike:survivor-01')), ['sounds.Played[]=effort.strike:survivor-01']);
   assert.deepEqual(news((row, world) => { world.Hostiles = []; }), [], 'what goes away is no news');
   for (const [reason] of records.everChanging) assert(reason.length > 10, 'every exception has its reason');
+});
+
+// The number of the targets of E follows the people who come near and leave. Only the number is excused: a list that
+// opens, a row of it and a rally in reach are still news.
+test('RecordNews_NumberOfTargets_IsOnlyWhatLiesInReach', () => {
+  const base = change => placedRecord(row => {
+    Object.assign(row.campaign, {Targets: {Open: false, Focus: 0, Rows: [], Count: 2}, Rally: null});
+    change?.(row.campaign);
+  });
+  const news = change => records.newsSince(base())(base(change));
+  assert.deepEqual(news(campaign => { campaign.Targets.Count = 1; }), [], 'the last person left');
+  assert.deepEqual(news(campaign => { campaign.Targets.Count = 3; }), [], 'another one came');
+  assert.deepEqual(news(campaign => { campaign.Targets.Open = true; }), ['campaign.Targets.Open=true']);
+  assert.deepEqual(news(campaign => { campaign.Targets.Focus = 1; }), ['campaign.Targets.Focus=1']);
+  assert.deepEqual(news(campaign => { campaign.Targets.CountDown = 60; }), ['campaign.Targets.CountDown=60']);
+  assert.deepEqual(news(campaign => { campaign.Targets.Rows = [{Id: 'left.rally', Text: 'They come'}]; }),
+    ['campaign.Targets.Rows[left.rally].Id=left.rally', 'campaign.Targets.Rows[left.rally].Text=They come']);
+  assert.deepEqual(news(campaign => { campaign.Rally = {Id: 'left.rally'}; }), ['campaign.Rally.Id=left.rally']);
 });
 
 // People, animals and the own body go on in a silent game. Nothing beside their members is excused for that.

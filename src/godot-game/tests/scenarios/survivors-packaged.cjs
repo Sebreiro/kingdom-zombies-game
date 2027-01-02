@@ -9,6 +9,7 @@ const delivery = require('../../tools/asset-pipeline/export.cjs');
 const content = require('../../tools/asset-pipeline/content.cjs');
 const network = require('../../tools/lan-checks/network.cjs');
 const terminal = require('../../tools/lan-checks/terminal.cjs');
+const {inTurn} = require('../../tools/lan-checks/evidence.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const {LEAVE_STEPS} = require('../../tools/gameplay-checks/run-menu.cjs');
 
@@ -177,6 +178,70 @@ func wait_for_inventory(scene: Node) -> void:
             return
         await get_tree().process_frame
 
+func wait_until(ready: Callable, limit_ms: int) -> bool:
+    var limit := Time.get_ticks_msec() + limit_ms
+    while Time.get_ticks_msec() < limit:
+        if ready.call():
+            return true
+        await get_tree().process_frame
+    return false
+
+func shows(scene: Node, path: String) -> bool:
+    var control := scene.get_node_or_null(path) as Control
+    return control != null and control.is_visible_in_tree()
+
+# The names of the exit saves of all runs in the private folder of this process.
+func exit_saves() -> Array[String]:
+    var found: Array[String] = []
+    var root := OS.get_user_data_dir().path_join("saves")
+    for run_id in DirAccess.get_directories_at(root):
+        for file in DirAccess.get_files_at(root.path_join(run_id)):
+            if file.ends_with("-exit.kzsave"):
+                found.append(file)
+    return found
+
+# Leaves the run with the keys of the menu. It saves itself first, so the main menu may take a moment.
+func leave_run(scene: Node) -> bool:
+    for key: Key in [${leaveKeys}]:
+        press(key, true)
+        await get_tree().process_frame
+        press(key, false)
+        await get_tree().process_frame
+    if not await wait_until(func() -> bool: return shows(scene, "Menu"), 5_000):
+        return false
+    var saves := exit_saves()
+    print("PACKAGED_EXIT_SAVES " + JSON.stringify(saves))
+    return saves.size() == 1
+
+# Loads the only save of this process, alone. The locked settings of its run show first.
+func load_run(scene: Node) -> bool:
+    (scene.get_node("Menu/Load") as Button).pressed.emit()
+    if not await wait_until(func() -> bool: return shows(scene, "Load/Saves/Rows/0"), 5_000):
+        return false
+    var solo := scene.get_node("Load/Solo") as Button
+    if solo.disabled:
+        return false
+    solo.pressed.emit()
+    if not await wait_until(func() -> bool: return shows(scene, "Setup/Start"), 5_000):
+        return false
+    (scene.get_node("Setup/Start") as Button).pressed.emit()
+    return await wait_until(func() -> bool: return shows_world(scene), 5_000)
+
+# A start that failed stays on the settings with its error, and no run opens. Back leads to the main menu. Start is off
+# from the frame of its press until the start has ended.
+func leave_failed_start(scene: Node) -> bool:
+    await get_tree().process_frame
+    var ended := func() -> bool: return shows(scene, "Setup/Side/Error") \\
+            and not (scene.get_node("Setup/Start") as Button).disabled
+    if not await wait_until(ended, 5_000) or scene.has_node("World"):
+        return false
+    (scene.get_node("Setup/Back") as Button).pressed.emit()
+    return await wait_until(func() -> bool: return shows(scene, "Menu") and not shows(scene, "Setup"), 5_000)
+
+func shows_world(scene: Node) -> bool:
+    var appearance := scene.get_node_or_null("World/RunAppearance") as Node2D
+    return appearance != null and appearance.is_visible_in_tree() and appearance.get_child_count() > 0
+
 func run_probe() -> void:
     var expected := "res://foundation/Foundation.tscn"
     if DisplayServer.get_name() != "headless" or ProjectSettings.get_setting("application/run/main_scene") != expected:
@@ -195,6 +260,10 @@ func run_probe() -> void:
     await tree.process_frame
     var menu := scene.get_node("Menu")
     menu.get_node("Start").pressed.emit()
+    # The settings of the run open in the same frame, if there are any, and the run starts from there.
+    var settings_start := scene.get_node_or_null("Setup/Start") as Button
+    if settings_start and settings_start.is_visible_in_tree():
+        settings_start.pressed.emit()
     if OS.get_environment("KZ_PACKAGE_VARIANT") in ["normal", "upper"]:
         if not await first_picture(scene):
             fail("first picture without the character")
@@ -215,12 +284,17 @@ func run_probe() -> void:
         await tree.process_frame
         press(KEY_I, false)
         await tree.process_frame
-        for key: Key in [${leaveKeys}]:
-            press(key, true)
-            await tree.process_frame
-            press(key, false)
-            await tree.process_frame
-    elif not menu.get_node("Error").visible:
+        if not await leave_run(scene):
+            fail("the run did not save itself before the menu")
+            return
+        if not await load_run(scene):
+            fail("the exit save did not load")
+            return
+        await tree.create_timer(0.25).timeout
+        if not await leave_run(scene):
+            fail("the loaded run did not save itself before the menu")
+            return
+    elif not await leave_failed_start(scene):
         fail("required resource rejection was not visible")
         return
     var output := OS.get_environment("KZ_LAN_OUTPUT")
@@ -411,10 +485,11 @@ function portableEnvironment(state, role) {
 function portableProcess(state, role, directory) {
   const {env, out, nativeRole, attest} = portableEnvironment(state, role);
   const executable = path.join(directory, 'KingdomZombies.exe');
+  const launchedAt = String(process.hrtime.bigint());
   const child = spawn(executable, ['--headless'], {cwd: directory, env, windowsHide: true,
     stdio: ['ignore', 'pipe', 'pipe']});
-  const peer = {role: nativeRole, directory: out, pid: child.pid, child, exit: null, output: '', attest};
-  state.launches.push({role: nativeRole, pid: child.pid});
+  const peer = {role: nativeRole, directory: out, pid: child.pid, launchedAt, child, exit: null, output: '', attest};
+  state.launches.push(peer);
   for (const stream of [child.stdout, child.stderr]) stream.on('data', bytes => { peer.output += bytes; });
   child.once('error', error => { peer.error = error; });
   terminal.track(peer, state);
@@ -443,9 +518,10 @@ function validateLoaded(peer, directory) {
 async function bootUnmodified(state, directory) {
   const role = 'release-boot';
   const {env, out, attest} = portableEnvironment(state, role);
+  const launchedAt = String(process.hrtime.bigint());
   const command = await require('../../tools/asset-pipeline/check.cjs').command(state, role,
     path.join(directory, 'KingdomZombies.exe'), ['--headless', '--quit-after', '60'], {env, cwd: directory});
-  state.launches.push({role, pid: command.pid});
+  state.launches.push({role, pid: command.pid, launchedAt, exit: {observedAt: String(process.hrtime.bigint())}});
   assert(!/ERROR:|SCRIPT ERROR:|Unhandled exception|FATAL/.test(command.stdout + command.stderr));
   const frames = lines(path.join(out, 'frames.ndjson'));
   assert(frames.length >= 8);
@@ -457,6 +533,14 @@ async function bootUnmodified(state, directory) {
 
 const inMenu = row => row.profile?.PlayerId && !row.ready;
 
+// The exit saves that the probe found after each leave. The last piece is no whole line yet.
+const savesMark = 'PACKAGED_EXIT_SAVES ';
+const exitSaves = output => output.split(/\r?\n/).slice(0, -1).filter(line => line.startsWith(savesMark))
+  .map(line => JSON.parse(line.slice(savesMark.length)));
+// The record shows the menu one frame before the probe looks for the saves, so the end needs both.
+const leftAgain = (peer, continued) => row => row.frame > continued.frame && inMenu(row)
+  && exitSaves(peer.output).length > 1;
+
 // The probe presses Start in its first frame, so a role that plays shows its menu only after the run. Each wait follows
 // the order of the probe and has its own limit; bootUnmodified proves the menu before a run.
 async function launchScenario(state, role, directory, diagnostic) {
@@ -464,7 +548,7 @@ async function launchScenario(state, role, directory, diagnostic) {
   const fixture = path.join(peer.directory, fixtureName);
   let failure, report;
   try {
-    let menu, started, inventory, moved, assets;
+    let menu, started, inventory, moved, assets, continued;
     if (diagnostic) {
       menu = await wait(peer, inMenu, 'actual packaged menu');
       started = await wait(peer, row => row.frame > menu.frame && peer.output.split(/\r?\n/).includes(diagnostic),
@@ -484,6 +568,13 @@ async function launchScenario(state, role, directory, diagnostic) {
         'authored theme and actual starting outfit icons');
       menu = await wait(peer, row => row.frame > inventory.frame && inMenu(row), 'ordinary menu return');
       assert.equal(menu.profile.PlayerId, player, 'the menu shows another profile after the run');
+      continued = await wait(peer, row => row.frame > menu.frame && row.ready && row.persistence.Screen === 'World',
+        'the exit save loaded without debug code');
+      assert(started.persistence.RunId, 'a packaged run has an ID');
+      assert.equal(continued.persistence.RunId, started.persistence.RunId, 'the loaded run is the same one');
+      menu = await wait(peer, leftAgain(peer, continued), 'menu and exit saves after the loaded run');
+      assert.deepEqual(exitSaves(peer.output), [['00000001-exit.kzsave'], ['00000002-exit.kzsave']],
+        'one exit save after each leave');
       const marker = peer.output.split(/\r?\n/).find(line => line.startsWith('PACKAGED_GAMEPLAY_RESOURCES '));
       assert(marker, 'missing native asset observation');
       assets = JSON.parse(marker.slice('PACKAGED_GAMEPLAY_RESOURCES '.length));
@@ -492,7 +583,7 @@ async function launchScenario(state, role, directory, diagnostic) {
     assert.equal(menu.pid, peer.pid);
     assert.equal(menu.nonce, state.nonce);
     const loaded = validateLoaded(peer, directory);
-    report = {role, pid: peer.pid, menu, started, inventory, moved, loaded, assets, diagnostic};
+    report = {role, pid: peer.pid, menu, started, inventory, moved, continued, loaded, assets, diagnostic};
     terminal.requestQuit(peer);
     fs.writeFileSync(path.join(peer.directory, 'quit.request'), state.nonce, {flag: 'wx'});
   } catch (error) { failure = error; }
@@ -567,7 +658,9 @@ async function packaged(state) {
   const maximum = await launchScenario(state, 'upper', upper.destination);
   const rejected = await launchScenario(state, 'above-upper', outside.destination,
     'Recoverable scene entry: RUN_DEFINITION_INVALID ' + combatPath + ': intervalSeconds');
-  assert.equal(new Set([boot.pid, normal.pid, absent.pid, invalid.pid, maximum.pid, rejected.pid]).size, 6);
+  assert.deepEqual(state.launches.map(launch => launch.pid),
+    [boot, normal, absent, invalid, maximum, rejected].map(result => result.pid), 'six launches');
+  assert(inTurn(state.launches.map(terminal.span)), 'each process ended before the next one began');
   assert.deepEqual(fs.readFileSync(path.join(built.clean, packName)), original);
   delivery.verifyInputs(built);
   const report = write(state, id + '.json', {id, revision: state.revision, nonce: state.nonce,
@@ -582,5 +675,5 @@ async function packaged(state) {
 }
 
 module.exports = {open, reset() {}, close() {}, cases: {[id]: packaged},
-  helpers: {expectedArt, verifyArt, gameplayProbe, assetPaths, expectedConfig}};
+  helpers: {expectedArt, verifyArt, gameplayProbe, assetPaths, expectedConfig, exitSaves, leftAgain}};
 

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
@@ -17,9 +18,12 @@ namespace KingdomZombies.Foundation.Hud;
 /// </summary>
 internal sealed class HudPaneActions
 {
-    internal HudPaneActions(HudRunScene owner, MainThreadGateway gateway, ControlNames names, Action open)
+    internal HudPaneActions(HudRunScene owner, MainThreadGateway gateway, FoundationCampCopy copy, ControlNames names,
+            Action open)
     {
         _owner = owner;
+        _copy = copy;
+        _texts = new InventoryTexts(copy: copy);
         _gateway = gateway;
         _names = names;
         _open = open;
@@ -38,19 +42,21 @@ internal sealed class HudPaneActions
         row.SetAnchorsAndOffsetsPreset(preset: Control.LayoutPreset.BottomWide);
         row.OffsetTop = -ViewPlaces.ActionsTop;
         row.OffsetBottom = -ViewPlaces.ActionsBottom;
-        _left = AddTile(parent: row, label: "Left hand", x: 24, width: 106);
-        _right = AddTile(parent: row, label: "Right hand", x: 138, width: 106);
-        _shove = AddTile(parent: row, label: "Shove", x: 252, width: 108);
+        _left = AddTile(parent: row, name: "Lefthand", label: _copy.Text(id: "hud.slot.left-hand"), x: 24, width: 106);
+        _right = AddTile(parent: row, name: "Righthand", label: _copy.Text(id: "hud.slot.right-hand"), x: 138,
+                width: 106);
+        _shove = AddTile(parent: row, name: "Shove", label: _copy.Text(id: "hud.slot.shove"), x: 252, width: 108);
         foreach (Tile tile in new[] { _left, _right, _shove })
         {
             tile.Shade.Color = StylePalette.PanelFrame with { A = 0.75f };
         }
 
-        _ammo = AddTile(parent: row, label: "Ready arrows", x: 368, width: 108);
+        _ammo = AddTile(parent: row, name: "Readyarrows", label: _copy.Text(id: "hud.slot.ready-arrows"), x: 368,
+                width: 108);
         for (int index = 0; index < _food.Length; index++)
         {
-            _food[index] = AddTile(parent: row, label: "Slot " + HudState.Number(value: index + 1),
-                    x: 484 + index * 72, width: 68);
+            _food[index] = AddTile(parent: row, name: "Slot" + HudState.Number(value: index + 1),
+                    label: Counted(id: "hud.slot.food", number: index + 1), x: 484 + index * 72, width: 68);
         }
 
         _openButton = OpenButton();
@@ -122,6 +128,8 @@ internal sealed class HudPaneActions
 
     private readonly HudRunScene _owner;
     private readonly MainThreadGateway _gateway;
+    private readonly FoundationCampCopy _copy;
+    private readonly InventoryTexts _texts;
     private readonly ControlNames _names;
     private readonly Action _open;
     private Control? _row;
@@ -134,11 +142,15 @@ internal sealed class HudPaneActions
     private Button? _openButton;
     private Control.FocusModeEnum _openFocus;
 
-    private Tile AddTile(Control parent, string label, int x, int width)
+    private string Counted(string id, long number)
+    {
+        return _copy.Format(id: id, arguments: CampCopyArgument.Integer(name: "number", value: number));
+    }
+
+    private Tile AddTile(Control parent, string name, string label, int x, int width)
     {
         _gateway.RequireThread();
-        ColorRect box = _owner.Box(parent: parent, name: label.Replace(oldValue: " ", newValue: "", comparisonType:
-                StringComparison.Ordinal), at: new Rect2(x: x, y: 0, width: width, height: 48));
+        ColorRect box = _owner.Box(parent: parent, name: name, at: new Rect2(x: x, y: 0, width: width, height: 48));
         var icon = new TextureRect
         {
             Name = "Icon",
@@ -160,6 +172,7 @@ internal sealed class HudPaneActions
         charge.Visible = false;
         Label title = _owner.Text(parent: box, name: "Title", at: new Rect2(x: 4, y: 2, width: width - 8, height: 19));
         title.ThemeTypeVariation = "QuietLabel";
+        title.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         title.Text = label;
         Label value = _owner.Text(parent: box, name: "Value",
                 at: new Rect2(x: 34, y: 21, width: width - 39, height: 22));
@@ -176,17 +189,17 @@ internal sealed class HudPaneActions
             return;
         }
 
-        tile.Icon.Texture = item is null ? null : _owner.RunArt?.Icon(definition: item.Definition, icon: item.Icon);
-        string name = item is null ? "" : _owner.RunArt?.Name(definition: item.Definition) ?? item.Definition;
+        tile.Icon.Texture = item is null ? null : _owner.RunArt?.Icon(definition: item.Definition);
+        string name = item is null ? "" : _texts.Name(definition: item.Definition);
         tile.Value.Position = item is null ? new Vector2(x: 4, y: 23) : new Vector2(x: 34, y: 21);
         tile.Value.Size = new Vector2(x: item is null ? tile.Width - 8 : tile.Width - 39, y: 22);
-        tile.Value.TextOverrunBehavior = item is null ? TextServer.OverrunBehavior.NoTrimming
-                : TextServer.OverrunBehavior.TrimEllipsis;
-        tile.Value.Text = item is null ? quietEmpty ? "" : "empty"
-                : item.Condition == 0 ? "× Broken" : HudState.Number(value: item.Quantity);
+        tile.Value.Text = item is null ? quietEmpty ? "" : _copy.Text(id: "hud.slot.none")
+                : item.Condition == 0 ? _copy.Text(id: "hud.slot.broken") : HudState.Number(value: item.Quantity);
         string wear = item is { Condition: { } condition, Maximum: { } maximum }
-                ? "\nDurability " + HudState.Number(value: condition) + " / " + HudState.Number(value: maximum) : "";
-        tile.Box.TooltipText = item is null ? quietEmpty ? "" : tile.Title + " empty"
+                ? "\n" + HudCopy.Shown(id: "hud.slot.condition", copy: _copy,
+                        shown: HudState.Number(value: condition) + " / " + HudState.Number(value: maximum)) : "";
+        tile.Box.TooltipText = item is null ? quietEmpty ? "" : _copy.Format(id: "hud.slot.empty", arguments:
+                CampCopyArgument.Label(name: "label", value: tile.Title))
                 : name + " · " + HudState.Number(value: item.Quantity) + Facts(definition: item.Definition) + wear;
         tile.Condition.Visible = item?.Maximum is > 0;
         if (item?.Maximum is > 0 && item.Condition is { } health)
@@ -217,7 +230,7 @@ internal sealed class HudPaneActions
         tile.Icon.Visible = shown.Word is null;
         if (shown.Word is { } word)
         {
-            WriteAcross(tile: tile, text: word);
+            WriteAcross(tile: tile, text: _copy.Text(id: word));
             tile.Condition.Visible = false;
         }
     }
@@ -232,7 +245,7 @@ internal sealed class HudPaneActions
         }
 
         WriteAcross(tile: tile, text: _names.Shove);
-        tile.Box.TooltipText = "Shove " + _names.Shove;
+        tile.Box.TooltipText = HudCopy.Shown(id: "hud.slot.shove.button", shown: _names.Shove, copy: _copy);
         tile.Condition.Visible = false;
         tile.Shade.Visible = shown.Shade > 0;
         tile.Shade.Size = new Vector2(x: (tile.Width - 6) * (float)shown.Shade, y: 26);
@@ -257,8 +270,8 @@ internal sealed class HudPaneActions
     private string Facts(string definition)
     {
         return _owner.RunArt is { } art
-                ? string.Concat(values: art.Facts.Lines(definition: definition).Select(selector: line => "\n" + line))
-                : "";
+                ? string.Concat(values: _texts.Lines(facts: art.Facts.Of(definition: definition)).Select(
+                        selector: line => "\n" + line)) : "";
     }
 
     /// <summary>
@@ -273,11 +286,12 @@ internal sealed class HudPaneActions
             return;
         }
 
-        tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02", icon: "IT_02_bundle") : null;
+        tile.Icon.Texture = count.HasValue ? _owner.RunArt?.Icon(definition: "IT-02") : null;
         tile.Box.SelfModulate = count.HasValue ? Colors.White : Colors.DimGray;
         tile.Name.ThemeTypeVariation = count.HasValue ? "QuietLabel" : "DisabledLabel";
         tile.Value.Text = count?.ToString(provider: CultureInfo.InvariantCulture) ?? "";
-        tile.Box.TooltipText = count.HasValue ? "Ready arrows " + tile.Value.Text : "Ready arrows inactive";
+        tile.Box.TooltipText = count is { } ready ? Counted(id: "hud.arrows.count", number: ready)
+                : _copy.Text(id: "hud.arrows.none");
         tile.Condition.Visible = false;
         tile.Shade.Visible = false;
     }
@@ -288,7 +302,8 @@ internal sealed class HudPaneActions
         return new Button
         {
             Name = "OpenInventory",
-            Text = "Open inventory",
+            Text = _copy.Text(id: "controls.open-inventory"),
+            TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             TooltipText = _names.OpenInventory
         };
     }

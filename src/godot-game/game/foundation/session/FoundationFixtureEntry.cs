@@ -51,7 +51,8 @@ internal static class FoundationFixtureEntry
     /// Runs one fixture request for the local survivor. False means that the driver asked for something impossible,
     /// and its request fails. Two hits are different, because a driver may want to see their refusal in the run action
     /// feedback: every answer to a portal hit counts as delivered, and "AccessLost" to a structure hit. A host without
-    /// a living survivor gets "AccessLost" to both. A guest sends its portal hit to the host, which refuses it.
+    /// a living survivor gets "AccessLost" to both. A guest sends its portal hit to the host, which refuses it. Only a
+    /// run that a fixture started takes hits; each run that lives here takes a step, also an ordinary or a loaded one.
     /// </summary>
     internal static bool FixtureAction(this FoundationCoordinator coordinator, string action, JsonElement request)
     {
@@ -60,7 +61,7 @@ internal static class FoundationFixtureEntry
             return coordinator.SubmitRunAction(kind: action, request: request).HasValue;
         }
 
-        if (coordinator.FixtureName is null || coordinator.Session is not { } session)
+        if (coordinator.Session is not { } session)
         {
             return false;
         }
@@ -75,6 +76,11 @@ internal static class FoundationFixtureEntry
 
             session.Step(elapsedMilliseconds: elapsed);
             return true;
+        }
+
+        if (coordinator.FixtureName is null)
+        {
+            return false;
         }
 
         bool refusable = action is "fixture-portal-attack" or "fixture-structure-attack";

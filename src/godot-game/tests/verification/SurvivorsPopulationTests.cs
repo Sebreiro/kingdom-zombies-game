@@ -56,6 +56,7 @@ public sealed class SurvivorsPopulationTests
             RunInventory inventory = session.Inventory;
             for (int player = 2; player <= players; player++)
             {
+                Remember(session: session, player: player);
                 Add(session: session, player: player).ShouldBeTrue();
                 session.MarkReady(bindingId: Numbered(prefix: "binding", number: player)).ShouldBeTrue();
             }
@@ -80,6 +81,7 @@ public sealed class SurvivorsPopulationTests
         FoundationSession session = Start();
         RunInventory inventory = session.Inventory;
         long[] outfit = [.. Outfit(session: session, survivorId: "survivor-02").Select(selector: item => item.Id)];
+        Remember(session: session, player: 2);
         Add(session: session, player: 2).ShouldBeTrue();
         ControlLease before = Lease(session: session, bindingId: "binding-2");
         (before.SessionId, before.PlayerId, before.Slot, before.SurvivorId, before.Generation)
@@ -100,6 +102,7 @@ public sealed class SurvivorsPopulationTests
         session.Population.FindLease(bindingId: "binding-2").ShouldBeNull();
         session.MarkReady(bindingId: "binding-2").ShouldBeFalse();
         Add(session: session, player: 2).ShouldBeFalse();
+        Remember(session: session, player: 3);
         Add(session: session, player: 3).ShouldBeTrue();
         ControlLease replacement = Lease(session: session, bindingId: "binding-3");
         (replacement.SurvivorId, replacement.Slot, replacement.Generation)
@@ -297,6 +300,12 @@ public sealed class SurvivorsPopulationTests
                 label: Numbered(prefix: "Guest", number: player));
     }
 
+    /// <summary>Lets the run remember the first free survivor for this player.</summary>
+    private static void Remember(FoundationSession session, int player)
+    {
+        SurvivorsDeathTests.Remember(session: session, player: Numbered(prefix: "player", number: player));
+    }
+
     private static string Numbered(string prefix, int number)
     {
         return FormattableString.Invariant(formattable: $"{prefix}-{number}");
@@ -311,8 +320,14 @@ public sealed class SurvivorsPopulationTests
     private static void CheckConcurrentAdmission()
     {
         FoundationSession session = Start();
-        Add(session: session, player: 2).ShouldBeTrue();
-        Add(session: session, player: 3).ShouldBeTrue();
+        foreach (int player in new[] { 2, 3 })
+        {
+            Remember(session: session, player: player);
+            Add(session: session, player: player).ShouldBeTrue();
+        }
+
+        Remember(session: session, player: 4);
+        Remember(session: session, player: 5);
         RunInventory inventory = session.Inventory;
         bool[] results = new bool[2];
         Parallel.Invoke(actions: [() => results[0] = Add(session: session, player: 4),

@@ -129,7 +129,7 @@ internal static class StoreCarry
                 return Walking(bundle: bundle, activity: activity);
             }
 
-            (bundle, left) = RunCampPolicy.Deposit(candidate: bundle, definitions: context.Interval.Definitions,
+            (bundle, left) = CampDeposit.Deposit(candidate: bundle, definitions: context.Interval.Definitions,
                     activity: activity);
         }
 

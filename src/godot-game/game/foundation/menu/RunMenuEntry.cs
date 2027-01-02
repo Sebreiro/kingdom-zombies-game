@@ -7,6 +7,7 @@ namespace KingdomZombies.Foundation.Menu;
 internal enum RunMenuEntry
 {
     Resume,
+    Save,
     Sound,
     Picture,
     Controls,
@@ -28,4 +29,7 @@ internal enum RunMenuEntry
     Back,
     Stay,
     Confirm,
+    Retry,
+    ReturnToPlay,
+    LeaveUnsaved,
 }

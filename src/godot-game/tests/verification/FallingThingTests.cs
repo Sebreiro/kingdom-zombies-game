@@ -19,18 +19,23 @@ public sealed class FallingThingTests
     public void Fall_AnyThing_LiesFlatOnTheGround()
     {
         var random = new Random(Seed: 11);
-        for (int count = 0; count < 6000; count++)
+        var things = new (int count, ImmutableArray<(double x, double y)> box, FallingThing thing)[6000];
+        for (int count = 0; count < things.Length; count++)
         {
             ImmutableArray<(double x, double y)> box = Box(width: 6 + (random.NextDouble() * 120),
                     height: 6 + (random.NextDouble() * 30));
-            var thing = new FallingThing(outline: box, x: 0, y: -20 - (random.NextDouble() * 160),
+            things[count] = (count, box, new FallingThing(outline: box, x: 0, y: -20 - (random.NextDouble() * 160),
                     angle: random.NextDouble() * 6, speed: ((random.NextDouble() - 0.5) * 500,
-                            (random.NextDouble() - 0.7) * 300), spin: (random.NextDouble() - 0.5) * 16, ground: 0);
-            thing.Settle();
-            double[] heights = [.. box.Select(selector: corner => -At(thing: thing, corner: corner))];
-            heights.Min().ShouldBe(expected: 0, tolerance: 0.01, customMessage: "thing " + count);
-            heights.Order().ElementAt(index: 1).ShouldBeLessThan(expected: 3, customMessage: "thing " + count);
+                            (random.NextDouble() - 0.7) * 300), spin: (random.NextDouble() - 0.5) * 16, ground: 0));
         }
+
+        things.AsParallel().ForAll(action: row =>
+        {
+            row.thing.Settle();
+            double[] heights = [.. row.box.Select(selector: corner => -At(thing: row.thing, corner: corner))];
+            heights.Min().ShouldBe(expected: 0, tolerance: 0.01, customMessage: "thing " + row.count);
+            heights.Order().ElementAt(index: 1).ShouldBeLessThan(expected: 3, customMessage: "thing " + row.count);
+        });
     }
 
     /// <summary>After the end nothing moves any more.</summary>

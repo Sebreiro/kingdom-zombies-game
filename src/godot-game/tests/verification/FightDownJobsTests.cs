@@ -27,7 +27,8 @@ public sealed class FightDownJobsTests
         Fell(session: session, down: down);
         CampHuntTests.Stepped(session: session);
         CampHuntTests.Root(session: session).Combat.LastArrowId.ShouldBe(expected: down ? 0 : 1);
-        session.Inventory.Find(itemId: bow)?.Condition.ShouldBe(expected: down ? condition : condition - 1);
+        session.Inventory.Find(itemId: bow).ShouldNotBeNull()
+                .Condition.ShouldBe(expected: down ? condition : condition - 1);
         CampHuntTests.Stepped(session: session);
         CampHuntTests.Stepped(session: session);
         CampHuntTests.Root(session: session).Combat.LastArrowId.ShouldBeGreaterThan(expected: 0);

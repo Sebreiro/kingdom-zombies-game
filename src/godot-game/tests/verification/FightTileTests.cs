@@ -27,7 +27,7 @@ public sealed class FightTileTests
                 .Status.ShouldBe(expected: CombatStatus.Accepted);
         session.Step(elapsedMilliseconds: 100);
         FoundationHudState winding = FightSight.Hud(session: session);
-        Tile(shown: winding.LeftTile).ShouldBe(expected: ("Heavy", 0, 0.25m));
+        Tile(shown: winding.LeftTile).ShouldBe(expected: ("hud.slot.heavy", 0, 0.25m));
         Tile(shown: winding.RightTile).ShouldBe(expected: (null, 0, null));
         Tile(shown: winding.ShoveTile).ShouldBe(expected: (null, 0, null));
         session.Step(elapsedMilliseconds: 300);
@@ -57,10 +57,11 @@ public sealed class FightTileTests
     {
         FoundationSession session = Shoved();
         FightDriver.Stagger(session: session, id: SurvivorsMeleeTests.Owner, milliseconds: 300);
-        AllShow(state: FightSight.Hud(session: session), word: "Staggered");
+        AllShow(state: FightSight.Hud(session: session), word: HudStateTile.Staggered);
         FightDriver.Throw(session: session, id: SurvivorsMeleeTests.Owner);
         FoundationHudState down = FightSight.Hud(session: session);
-        AllShow(state: down, word: "Down");
+        (HudStateTile.Staggered, HudStateTile.Down).ShouldBe(expected: ("hud.slot.staggered", "hud.slot.down"));
+        AllShow(state: down, word: HudStateTile.Down);
         down.Fight.HeldUntil.ShouldBe(expected: 1400);
         session.Step(elapsedMilliseconds: 1400);
         Tile(shown: FightSight.Hud(session: session).ShoveTile).ShouldBe(expected: (null, 0, null));
@@ -68,31 +69,36 @@ public sealed class FightTileTests
 
     /// <summary>
     /// A refusal gets the reason of the survivor when it staggers or is down, and otherwise the text of the answer. A
-    /// lasting reason, such as missing stamina, keeps its own text.
+    /// lasting reason, such as missing stamina, keeps its own text. The notice marks the part that was asked for.
     /// </summary>
     [Fact]
     public void Notice_RefusedPress_NamesTheReason()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        FoundationHudState ready = FightSight.Hud(session: session);
-        ready.Notice(kind: "attack", text: "Attack cooling down.").ShouldBe(expected: "Attack cooling down.");
-        ready.Notice(kind: "attack", text: "").ShouldBeNull();
+        HudStateFight ready = FightSight.Hud(session: session).Fight;
+        Notice(fight: ready, kind: "attack", status: "Cooldown").ShouldBe(expected: ("Attack cooling down.",
+                HudNoticePart.Hands));
+        Notice(fight: ready, kind: "attack", status: "Rejected").ShouldBeNull();
         FightDriver.Stagger(session: session, id: SurvivorsMeleeTests.Owner, milliseconds: 300);
-        FoundationHudState shaken = FightSight.Hud(session: session);
-        shaken.Notice(kind: "attack", text: "Attack cooling down.").ShouldBe(expected: "Staggered. Wait a moment.");
-        shaken.Notice(kind: "shove", text: "Shove cooling down.").ShouldBe(expected: "Staggered. Wait a moment.");
-        shaken.Notice(kind: "shove", text: "Not enough stamina to shove.").ShouldBe(
-                expected: "Not enough stamina to shove.");
-        shaken.Notice(kind: "food", text: "").ShouldBeNull();
+        HudStateFight shaken = FightSight.Hud(session: session).Fight;
+        Notice(fight: shaken, kind: "attack", status: "Cooldown").ShouldBe(expected: ("Staggered. Wait a moment.",
+                HudNoticePart.Hands));
+        Notice(fight: shaken, kind: "shove", status: "Cooldown").ShouldBe(expected: ("Staggered. Wait a moment.",
+                HudNoticePart.Shove));
+        Notice(fight: shaken, kind: "shove", status: "InsufficientStamina").ShouldBe(expected: (
+                "Not enough stamina to shove.", HudNoticePart.Shove));
+        Notice(fight: shaken, kind: "food", status: "Rejected").ShouldBeNull();
         FightDriver.Throw(session: session, id: SurvivorsMeleeTests.Owner);
         FoundationHudState down = FightSight.Hud(session: session);
-        foreach (string kind in new[] { "attack", "shove", "food" })
+        foreach ((string kind, HudNoticePart part) in new[] { ("attack", HudNoticePart.Hands),
+            ("shove", HudNoticePart.Shove), ("food", HudNoticePart.None) })
         {
-            down.Notice(kind: kind, text: "").ShouldBe(expected: "Knocked down. Wait until you stand.");
+            Notice(fight: down.Fight, kind: kind, status: "Rejected").ShouldBe(expected: (
+                    "Knocked down. Wait until you stand.", part));
         }
 
-        down.RefusedTiles(kind: "shove", hand: null).ShouldBe(expected: (false, false, true));
-        down.RefusedTiles(kind: "attack", hand: "left").ShouldBe(expected: (true, false, false));
+        down.RefusedTiles(part: HudNoticePart.Shove, hand: null).ShouldBe(expected: (false, false, true));
+        down.RefusedTiles(part: HudNoticePart.Hands, hand: "left").ShouldBe(expected: (true, false, false));
     }
 
     /// <summary>
@@ -103,16 +109,16 @@ public sealed class FightTileTests
     public void Notice_WhileItShows_KeepsItsText()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
-        FoundationHudState ready = FightSight.Hud(session: session);
+        HudStateFight ready = FightSight.Hud(session: session).Fight;
         FightDriver.Throw(session: session, id: SurvivorsMeleeTests.Owner);
-        FoundationHudState down = FightSight.Hud(session: session);
+        HudStateFight down = FightSight.Hud(session: session).Fight;
         var notice = new HudNotice();
-        notice.Read(state: ready, refused: (1, "attack", "", "left")).ShouldBeNull();
-        notice.Read(state: down, refused: (1, "attack", "", "left")).ShouldBe(
-                expected: "Knocked down. Wait until you stand.");
-        notice.Read(state: ready, refused: (1, "attack", "", "left")).ShouldBe(
-                expected: "Knocked down. Wait until you stand.");
-        notice.Read(state: ready, refused: (2, "attack", "", "left")).ShouldBeNull();
+        notice.Read(fight: ready, refused: (1, "attack", "Rejected", "left")).ShouldBeNull();
+        notice.Read(fight: down, refused: (1, "attack", "Rejected", "left")).ShouldBe(
+                expected: ("hud.blocked.down", HudNoticePart.Hands));
+        notice.Read(fight: ready, refused: (1, "attack", "Rejected", "left")).ShouldBe(
+                expected: ("hud.blocked.down", HudNoticePart.Hands));
+        notice.Read(fight: ready, refused: (2, "attack", "Rejected", "left")).ShouldBeNull();
     }
 
     /// <summary>A press while the survivor is down is refused without a text, and the HUD gets it to say why.</summary>
@@ -127,9 +133,16 @@ public sealed class FightTileTests
         {
             room.Host.SubmitRunAction(kind: kind, request: JsonSerializer.SerializeToElement(value: request))
                     .ShouldNotBeNull().status.ShouldBe(expected: "Rejected");
-            (_, _, string told, string text, string? hand) = room.Host.ActionHudFeedback.ShouldNotBeNull();
-            (told, text, hand).ShouldBe(expected: (kind, "", kind is "attack" ? "right" : null));
+            (_, _, string told, string status, string? hand) = room.Host.ActionHudFeedback.ShouldNotBeNull();
+            (told, status, hand).ShouldBe(expected: (kind, "Rejected", kind is "attack" ? "right" : null));
         }
+    }
+
+    /// <summary>Gets the words of a notice as the player reads them, and the part that it marks.</summary>
+    private static (string text, HudNoticePart part)? Notice(HudStateFight fight, string kind, string status)
+    {
+        return HudNotices.For(fight: fight, kind: kind, status: status) is { } notice
+                ? (CampClockTests.Copy().Text(id: notice.key), notice.part) : null;
     }
 
     private static FoundationSession Shoved()

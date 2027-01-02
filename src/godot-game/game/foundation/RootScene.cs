@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Automation;
 using KingdomZombies.Foundation.Camp;
@@ -13,6 +14,7 @@ using KingdomZombies.Foundation.Ground;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Menu;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.Sound.Players;
 using KingdomZombies.Foundation.World;
@@ -41,24 +43,23 @@ internal sealed class RootScene : IDisposable
         Fight.Dispose();
     }
 
-    internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input,
-            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace, Action leave,
-            Action quit)
+    internal RootScene(Control root, MainThreadGateway gateway, FoundationInput input, FoundationCampCopy copy,
+            Func<FoundationCoordinator?> coordinator, Func<IInputWorkspace?> workspace,
+            Func<RunMenuAction, bool> act, Func<RunMenuFacts> facts)
     {
         _gateway = gateway;
         Fight = new FightEffects(gateway: gateway);
         Settings = new RootSettings(gateway: gateway, controls: input.Controls, fight: Fight);
         _workspace = workspace;
-        _names = new ControlNames(gateway: gateway, settings: input.Controls);
-        _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, authority: coordinator);
+        _names = new ControlNames(gateway: gateway, settings: input.Controls, copy: copy);
+        _spectator = new FoundationSpectatorPanel(root: root, gateway: gateway, copy: copy, authority: coordinator);
         _worldInput = new FoundationWorldInput(root: root, gateway: gateway, input: input,
                 coordinator: coordinator, workspace: workspace, view: () => (_spectator.State.CanDrive,
                 _campaign?.Workspace.MapOpen == true, _spectator.Focused),
                 strike: right => right ? _hud?.Current?.RightStrike : _hud?.Current?.LeftStrike,
                 free: () => _hud?.Current?.Fight.HeldUntil);
         _inventory = new FoundationInventoryWorkspace(root: root, gateway: gateway, coordinator: coordinator,
-                controls: input.Controls, names: _names);
-        FoundationCampCopy copy = CampCopyLoader.Load(gateway: gateway);
+                controls: input.Controls, names: _names, copy: copy);
         _camp = new FoundationCampWindow(root: root, gateway: gateway, coordinator: coordinator,
                 inventory: _inventory, copy: copy, names: _names);
         _campAudio = CampAudioPlayer.Load(gateway: gateway);
@@ -77,16 +78,18 @@ internal sealed class RootScene : IDisposable
                 TakeInput();
             }
         });
-        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, sound: Settings.Sound,
-                picture: Settings.Picture, names: _names, panels: _campaign.Workspace,
-                coordinator: coordinator, leave: leave, quit: quit);
+        _runMenu = new FoundationRunMenu(root: root, gateway: gateway, input: input, settings: Settings, names: _names,
+                panels: _campaign.Workspace, coordinator: coordinator, act: act, facts: facts);
     }
 
     internal bool CanDrive => _spectator.State.CanDrive;
 
+    /// <summary>Gets whether the hint shows: in play, and while no surface needs its place.</summary>
+    internal bool HintShows => CanDrive && !Workspace.CapturesWorld && !_campaign.HintGivesWay;
+
     internal string? ReachHint => _names.InText(text: _camp.ReachHint);
 
-    /// <summary>Gets what the player set for this computer.</summary>
+    /// <summary>Gets what the player of the chosen profile set.</summary>
     internal RootSettings Settings { get; }
 
     /// <summary>Gets what hits do to the picture. The settings switch parts of it off.</summary>
@@ -94,8 +97,24 @@ internal sealed class RootScene : IDisposable
 
     internal IInputWorkspace Workspace => _runMenu;
 
+    /// <summary>Gets or sets whether a file is written now, so the buttons of the defeat screen must wait.</summary>
+    internal bool Held
+    {
+        get => _campaign.Workspace.Held;
+        set => _campaign.Workspace.Held = value;
+    }
+
     /// <summary>Gets the texts of the camp and the campaign.</summary>
     internal FoundationCampCopy Copy => _campaign.Copy;
+
+    /// <summary>Gets the shown page of the run menu, or null while it is closed.</summary>
+    internal RunMenuPage? MenuPage => _runMenu.Page;
+
+    /// <summary>Gets the first lines of the world hint, which name the keys.</summary>
+    internal string WorldHint => _names.WorldHint;
+
+    /// <summary>Gets the open notices of the run.</summary>
+    internal NoticeLedger Notices => _campaign.Notices.Ledger;
 
     /// <summary>Gives a new world its ground and lets the player act in it.</summary>
     internal void AttachWorld(Node2D world)
@@ -115,18 +134,28 @@ internal sealed class RootScene : IDisposable
     }
 
     /// <summary>
-    /// Keeps the sound page current and moves the music and every character sound on; it runs in every frame, in the
-    /// start menu too.
+    /// Keeps the sound page and the notices current and moves the music and every character sound on; it runs in every
+    /// frame, in the start menu too, and after everything else that draws. The page of an exit save takes the place of
+    /// the sentence about a new control.
     /// </summary>
     internal void Listen(Control root, double delta, long now)
     {
         _runMenu.Observe(now: now);
+        bool exits = _runMenu.Page is RunMenuPage.Saving or RunMenuPage.ExitFailed;
+        _spectator.State.NoticeHeld = exits;
+        if (exits)
+        {
+            _spectator.Entry?.Hide();
+        }
+
+        _campaign.Notices.Observe(now: now, entry: _spectator.Entry);
         _sound.Advance(parent: root, delta: delta, taken: _campAudio.Playing);
     }
 
     internal void LoseFocus()
     {
         _runMenu.LoseFocus();
+        _campaign.Notices.LoseFocus();
         _inventory.LoseFocus();
         _worldInput.LoseFocus();
     }
@@ -141,19 +170,9 @@ internal sealed class RootScene : IDisposable
         return _runMenu.TryOpen();
     }
 
-    internal void OpenControls()
+    internal void OpenSettings()
     {
-        _runMenu.OpenAlone(page: RunMenuPage.Controls);
-    }
-
-    internal void OpenPicture()
-    {
-        _runMenu.OpenAlone(page: RunMenuPage.Picture);
-    }
-
-    internal void OpenSound()
-    {
-        _runMenu.OpenAlone(page: RunMenuPage.Sound);
+        _runMenu.OpenAlone(page: RunMenuPage.Settings);
     }
 
     internal void ProjectCues(Control root, Node2D world, FoundationCoordinator coordinator,
@@ -161,8 +180,10 @@ internal sealed class RootScene : IDisposable
             (string survivorId, long generation, long deathGeneration)? control, bool hosting, float viewportWidth,
             long now)
     {
-        FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId, hosting: hosting,
-                waitingForHost: coordinator.WaitingForHost, instructions: _names.WorldHint, gateway: _gateway);
+        FoundationHud.Project(root: root, snapshot: snapshot, bindingId: coordinator.BindingId,
+                limit: (coordinator.Rules ?? RunDocuments.Embedded).Session.ParticipantLimit, hosting: hosting,
+                copy: Copy, gateway: _gateway, panel: _campaign.Workspace.MapOpen
+                        || root.GetNodeOrNull<Control>(path: "SitePanel") is { Visible: true });
         string? local = _spectator.State.CanDrive ? control?.survivorId : null;
         _campCues.Observe(readback: readback, world: world, local: local, art: _appearance?.Art,
                 viewportWidth: viewportWidth);
@@ -187,6 +208,7 @@ internal sealed class RootScene : IDisposable
             long now)
     {
         _spectator.Covered = _campaign.Workspace.Covers;
+        _spectator.HintGone = _campaign.HintGivesWay;
         _spectator.Observe(world: world, readback: readback, coordinator: coordinator, now: now);
         CampaignViewFrame view = _campaign.Before(coordinator: coordinator, readback: readback, control: control,
                 spectator: _spectator.State.Visible, now: now);
@@ -233,8 +255,8 @@ internal sealed class RootScene : IDisposable
         }
 
         FoundationView.ProjectRoster(world: world, snapshot: snapshot, bindingId: coordinator.BindingId,
-                gateway: _gateway, camera: _spectator.State.Camera, ownLiving: _spectator.State.CanDrive,
-                cameraPlaced: true, drawn: _appearance?.Drawn);
+                copy: _spectator.State.Copy, gateway: _gateway, camera: _spectator.State.Camera,
+                ownLiving: _spectator.State.CanDrive, cameraPlaced: true, drawn: _appearance?.Drawn);
         _spectator.Remember(world: world);
     }
 
@@ -247,6 +269,9 @@ internal sealed class RootScene : IDisposable
             int direction, int nativeActors, bool polledRight, string feedback, long nowMilliseconds,
             FoundationServices? services)
     {
+        diagnostics.Faults = () => services is null ? default : (
+                FoundationServices.Explain(failure: services.Identity.FailureReason, copy: Copy),
+                FoundationServices.Explain(failure: services.Discovery.FailureReason, copy: Copy));
         diagnostics.Campaign = _campaign.Describe(crowd: _appearance?.Crowd);
         diagnostics.Observe(coordinator: coordinator, inputEvents: inputEvents, direction: direction,
                 nativeActors: nativeActors, polledRight: polledRight, feedback: feedback,
@@ -281,11 +306,15 @@ internal sealed class RootScene : IDisposable
         _appearance = null;
     }
 
+    /// <summary>
+    /// Offers a raw event to the menu and the panels. A press on the Dismiss button of a notice goes to none of them,
+    /// so the button gets it as a normal control.
+    /// </summary>
     internal bool Route(InputEvent input)
     {
         _worldInput.Notice(input: input);
-        return _runMenu.Route(input: input) || !_runMenu.Open
-                && (_campaign.Route(input: input) || _camp.Input(input: input));
+        return !_campaign.Notices.Takes(input: input) && (_runMenu.Route(input: input) || !_runMenu.Open
+                && (_campaign.Route(input: input) || _camp.Input(input: input)));
     }
 
     /// <summary>

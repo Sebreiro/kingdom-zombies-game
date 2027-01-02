@@ -38,7 +38,7 @@ function decode(buffer){
   let position=0,count=0;
   function take(size){need(Number.isSafeInteger(size)&&size>=0&&position+size<=buffer.length,'DEBUG_TRUNCATED');const value=buffer.subarray(position,position+size);position+=size;return value;}
   const number=()=>take(4).readUInt32LE(0);
-  function string(){const length=number();need(length<=65536,'DEBUG_STRING_LIMIT');const text=new TextDecoder('utf-8',{fatal:true}).decode(take(length));take((4-length%4)%4);return text;}
+  function string(){const length=number();need(length<=MAX,'DEBUG_STRING_LIMIT');const text=new TextDecoder('utf-8',{fatal:true}).decode(take(length));take((4-length%4)%4);return text;}
   function read(depth=0){
     need(depth<=24&&++count<=100000,'DEBUG_VARIANT_LIMIT');const header=number(),type=header&255,wide=Boolean(header&65536);
     if(type===0)return null;

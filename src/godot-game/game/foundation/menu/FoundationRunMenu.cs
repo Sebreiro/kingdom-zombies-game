@@ -2,6 +2,7 @@ using System;
 using Godot;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
 using KingdomZombies.Proofs;
 
@@ -11,7 +12,7 @@ namespace KingdomZombies.Foundation.Menu;
 /// Runs the in-run menu over the world and its panels. Escape opens it when no panel is open; the world keeps
 /// running (section 3.2) but takes no input, because the menu wraps the panels as one input workspace. It uses every
 /// key itself before the engine's controls see one, so the arrows, Tab, Enter and Escape always act on the model. The
-/// start menu opens its sound, picture or controls page alone, and the victory card the leave question. A field of the
+/// start menu opens its settings page first, and the victory card the leave question. A field of the
 /// controls page that waits for its new button gets the next key or mouse button before anything else.
 /// </summary>
 internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
@@ -30,24 +31,27 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _panel?.Dispose();
     }
 
-    internal FoundationRunMenu(Control root, MainThreadGateway gateway, FoundationInput input, SoundSettings sound,
-            PictureSettings picture, ControlNames names, IInputWorkspace panels,
-            Func<FoundationCoordinator?> coordinator, Action leave, Action quit)
+    internal FoundationRunMenu(Control root, MainThreadGateway gateway, FoundationInput input,
+            RootSettings settings, ControlNames names, IInputWorkspace panels, Func<FoundationCoordinator?> coordinator,
+            Func<RunMenuAction, bool> act, Func<RunMenuFacts> facts)
     {
         gateway.RequireThread();
         _root = root;
         _gateway = gateway;
         _input = input;
-        _sound = sound;
+        _sound = settings.Sound;
         _names = names;
         _panels = panels;
         _coordinator = coordinator;
-        _leave = leave;
-        _quit = quit;
-        _model = new RunMenuModel(sound: sound, controls: input.Controls, picture: picture);
+        _act = act;
+        _facts = facts;
+        _model = new RunMenuModel(sound: settings.Sound, controls: input.Controls, picture: settings.Picture);
     }
 
     internal bool Open => _model.Open;
+
+    /// <summary>Gets the shown page, or null while the menu is closed.</summary>
+    internal RunMenuPage? Page => _model.Page;
 
     /// <summary>
     /// Opens the menu in a running session, also for a spectator and while a guest waits for the host. Returns false
@@ -61,26 +65,22 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
             return false;
         }
 
-        Begin(show: _model.Show);
+        Begin(show: () => _model.Show(saves: Role() is RunMenuRole.Solo or RunMenuRole.Host,
+                seen: _facts().Seen));
         return true;
     }
 
     /// <summary>
-    /// Opens one page alone: the controls, picture or sound page over the start menu, whose music the sound page
-    /// changes at once, and the leave question in a run, for a player who leaves from the victory card.
+    /// Opens the menu on another first page: the settings page over the start menu, or the leave question in a run, for
+    /// a player who leaves from the victory card.
     /// </summary>
     internal void OpenAlone(RunMenuPage page)
     {
         _gateway.RequireThread();
         if (page is RunMenuPage.Leave ? _coordinator()?.Ready == true : _coordinator() is null)
         {
-            Begin(show: page switch
-            {
-                RunMenuPage.Controls => _model.ShowControls,
-                RunMenuPage.Picture => _model.ShowPicture,
-                RunMenuPage.Leave => _model.ShowLeave,
-                _ => _model.ShowSound,
-            });
+            Begin(show: page is RunMenuPage.Leave ? () => _model.ShowLeave(saves: Role() is RunMenuRole.Solo
+                    or RunMenuRole.Host) : _model.ShowSettings);
         }
     }
 
@@ -138,15 +138,23 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     }
 
     /// <summary>
-    /// Keeps the page current each frame. A panel that takes the focus under the menu, such as an inventory that draws
-    /// its items again, gets it back when the menu closes.
+    /// Keeps the page current each frame, also when the way out of the run opens or closes one. A panel that takes the
+    /// focus under the menu, such as an inventory that draws its items again, gets it back when the menu closes.
     /// </summary>
     internal void Observe(long now)
     {
         _gateway.RequireThread();
+        _role = _coordinator() is null ? _role : Role();
+        (ExitState state, ExitTarget target, _) = _facts().Exit;
+        bool changed = _model.Follow(state: state, target: target);
+        _pointing &= !changed;
         if (_model.Open)
         {
             _sound.Tick(now: now);
+        }
+
+        if (_model.Open || changed)
+        {
             Present();
         }
     }
@@ -157,7 +165,11 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _gateway.RequireThread();
         return new RunMenuObservation(model: _model, sound: _sound, buses: SoundBuses.Read(gateway: _gateway),
                 area: _model.Open ? _panel?.Area(model: _model) : null,
-                role: _coordinator() is null ? null : Role());
+                role: _coordinator() is null && !Leaves ? null : Role())
+        {
+            SaveLine = _model.Page is RunMenuPage.Main ? RunMenuCopy.SaveLine(facts: _facts(), seen: _model.Seen,
+                    busy: _model.Busy(now: Now())).text : null,
+        };
     }
 
     /// <summary>
@@ -179,35 +191,14 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
         _returnTo = null;
     }
 
-    private readonly Control _root;
-    private readonly MainThreadGateway _gateway;
-    private readonly FoundationInput _input;
-    private readonly SoundSettings _sound;
-    private readonly ControlNames _names;
-    private readonly IInputWorkspace _panels;
-    private readonly Func<FoundationCoordinator?> _coordinator;
-    private readonly Action _leave;
-    private readonly Action _quit;
-    private readonly RunMenuModel _model;
-    private RunMenuPanel? _panel;
-    private Control? _returnTo;
-    private bool _pointing;
-
-    /// <summary>The button a field has just taken: its repeats and its release do nothing else.</summary>
-    private int? _taken;
-
-    private static long Now()
-    {
-        return checked((long)Time.GetTicksMsec());
-    }
-
-    private static RunMenuKey? Command(InputEventKey key)
+    /// <summary>Gets what a key does in the menu and on the start screens that share its keys, or null.</summary>
+    internal static RunMenuKey? Command(InputEventKey key)
     {
         return key.Keycode switch
         {
             Key.Up => RunMenuKey.Previous,
-            Key.Backtab => RunMenuKey.Previous,
-            Key.Tab => key.ShiftPressed ? RunMenuKey.Previous : RunMenuKey.Next,
+            Key.Backtab => RunMenuKey.Backward,
+            Key.Tab => key.ShiftPressed ? RunMenuKey.Backward : RunMenuKey.Forward,
             Key.Down => RunMenuKey.Next,
             Key.Left => RunMenuKey.Lower,
             Key.Right => RunMenuKey.Raise,
@@ -216,6 +207,36 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
             Key.Escape => RunMenuKey.Escape,
             _ => null,
         };
+    }
+
+    private readonly Control _root;
+    private readonly MainThreadGateway _gateway;
+    private readonly FoundationInput _input;
+    private readonly SoundSettings _sound;
+    private readonly ControlNames _names;
+    private readonly IInputWorkspace _panels;
+    private readonly Func<FoundationCoordinator?> _coordinator;
+    private readonly Func<RunMenuAction, bool> _act;
+    private readonly Func<RunMenuFacts> _facts;
+    private readonly RunMenuModel _model;
+    private RunMenuPanel? _panel;
+
+    /// <summary>
+    /// The role in the last frame with a session. A game that ends has none any more while its page still shows.
+    /// </summary>
+    private RunMenuRole _role;
+    private Control? _returnTo;
+    private bool _pointing;
+
+    /// <summary>The button a field has just taken: its repeats and its release do nothing else.</summary>
+    private int? _taken;
+
+    /// <summary>Gets whether a page of the way out shows.</summary>
+    private bool Leaves => _model.Page is RunMenuPage.Saving or RunMenuPage.ExitFailed;
+
+    private static long Now()
+    {
+        return checked((long)Time.GetTicksMsec());
     }
 
     /// <summary>
@@ -289,16 +310,9 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         Present();
-        switch (action)
+        if (action is not RunMenuAction.None && !_act(arg: action))
         {
-            case RunMenuAction.LeaveRun:
-                _leave();
-                break;
-            case RunMenuAction.QuitGame:
-                _quit();
-                break;
-            default:
-                break;
+            _model.Refuse(now: Now());
         }
     }
 
@@ -321,13 +335,14 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
                     {
                         _model.Controls.Focus(spot: spot);
                         Use(entry: spot.Entry);
-                    });
+                    },
+                    copy: _facts().Copy);
             if (owner is not null && !_panel.Owns(control: owner))
             {
                 _returnTo = owner;
             }
 
-            _panel.Show(model: _model, role: Role(), sound: _sound);
+            _panel.Show(model: _model, role: Role(), sound: _sound, facts: _facts(), now: Now());
             return;
         }
 
@@ -345,6 +360,11 @@ internal sealed class FoundationRunMenu : IInputWorkspace, IDisposable
     {
         _gateway.RequireThread();
         FoundationCoordinator? coordinator = _coordinator();
+        if (coordinator is null && Leaves)
+        {
+            return _role;
+        }
+
         return coordinator?.IsHost != true
                 ? coordinator?.WaitingForHost == true ? RunMenuRole.WaitingGuest : RunMenuRole.Guest
                 : coordinator.Link.Connection is null ? RunMenuRole.Solo : RunMenuRole.Host;

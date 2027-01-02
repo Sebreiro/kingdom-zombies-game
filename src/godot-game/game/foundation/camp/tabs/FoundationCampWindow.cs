@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Camp.Audio;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Rect = KingdomZombies.Foundation.Inventory.InventoryModelRect;
@@ -21,6 +23,12 @@ namespace KingdomZombies.Foundation.Camp.Tabs;
 internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open || _model.Site is not null || _inventory.CapturesWorld;
+
+    public TargetRow? Aim
+    {
+        get => _model.Aim;
+        set => _model.Aim = _inventory.Aim = value;
+    }
 
     /// <summary>
     /// Routes Interact, Inventory and Escape through the model: the site panel's route first (UA-3: the main building,
@@ -93,7 +101,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         _siteFlow = new CampSiteFlow(owner: this, root: root, gateway: gateway, coordinator: coordinator,
                 layout: _layout, copy: copy, model: _model, notice: _hudNotice, hold: inventory.PaneHold);
         _tabLayer = new CampTabLayer(owner: this, root: root, gateway: gateway, coordinator: coordinator,
-                layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold);
+                layout: _layout, copy: copy, model: _model, hold: inventory.PaneHold, names: names);
     }
 
     /// <summary>
@@ -106,16 +114,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     /// <summary>Gets the HUD Open inventory reason while the window or site panel captures input (UIC-12).</summary>
     internal string? CaptureReason => _model.CaptureId is { } id ? _copy.Text(id: id) : null;
 
-    /// <summary>
-    /// Gets the world hint reach line while every panel is closed (UA-6): the main building, otherwise the nearest
-    /// site in reach by its label.
-    /// </summary>
-    internal string? ReachHint => _model.ReachId switch
-    {
-        null => null,
-        Model.SiteHintCopy => _siteFlow.SiteHint(),
-        { } id => _copy.Text(id: id),
-    };
+    /// <summary>Gets the world hint reach line while every panel is closed (UA-6).</summary>
+    internal string? ReachHint => _siteFlow.ReachHint();
 
     /// <summary>
     /// Gets the campWindow observation: the open site panel's feedback ID, otherwise the active tab's selection,
@@ -324,8 +324,8 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
     /// Builds the header in the top row (UA-2): the four toggle tabs in one ButtonGroup with the TabButton variation,
     /// then Close camp, so the default focus order is tabs, Close camp, content. Every width is measured at run time:
     /// the tabs start at the left end of the row and Close camp ends at its right end. The tab texts are capital, like
-    /// the tape headings; tooltip and accessible name keep the normal wording, also when the texts are too wide for the
-    /// space before the meters of the HUD and are cut. Returns the active tab.
+    /// the tape headings. The accessible name has the normal wording, and so has the tooltip of a tab that is cut
+    /// before the meters of the HUD. Returns the active tab.
     /// </summary>
     internal Button DrawHeader(Control parent, InventoryScreenFrames frames)
     {
@@ -341,7 +341,6 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
             {
                 Name = "CampTab_" + tab.ToString(),
                 Text = text.ToUpperInvariant(),
-                TooltipText = text,
                 AccessibilityName = text,
                 ToggleMode = true,
                 ButtonGroup = group,
@@ -358,6 +357,7 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
         string close = _copy.Text(id: Model.CloseCopy);
         Button closeCamp = _layout.ButtonAt(parent: parent, name: "CloseCamp", text: close,
                 at: row with { Width = 0 }, action: CloseFromHeader);
+        RowLimit.Apply(control: closeCamp, width: frames.CloseRoom, gateway: _gateway);
         ImmutableArray<float>.Builder widths = ImmutableArray.CreateBuilder<float>(initialCapacity: tabs.Count);
         foreach (Button tab in tabs)
         {
@@ -369,9 +369,9 @@ internal sealed class FoundationCampWindow : IInputWorkspace, IDisposable
                 tabWidths: widths.MoveToImmutable());
         for (int index = 0; index < tabs.Count; index++)
         {
-            Button tab = tabs[index];
-            if (header.TabWidths[index] < _layout.Width(control: tab))
+            if (tabs[index] is var tab && header.TabWidths[index] < _layout.Width(control: tab))
             {
+                tab.TooltipText = tab.AccessibilityName;
                 tab.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
                 tab.Size = tab.Size with { X = header.TabWidths[index] };
             }

@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignRules;
 
@@ -32,7 +33,8 @@ internal static class ProgressionReader
         if (firstNight != graceDays + 1)
         {
             throw Refuse(parent: root, field: "firstScheduledNight",
-                    reason: "must be the night after the openingWaveFreeDays");
+                    reason: "must be the night after the openingWaveFreeDays",
+                    cause: FaultCause.Relation(other: root.GetProperty(propertyName: "openingWaveFreeDays")));
         }
 
         _ = Whole(parent: root, field: "stageOriginIndex", minimum: 0, maximum: 0);
@@ -67,13 +69,17 @@ internal static class ProgressionReader
                 stages: stages);
     }
 
-    /// <summary>Accepts only the nearest surviving portal of each side as the source of a wave.</summary>
+    /// <summary>
+    /// Accepts only the nearest surviving portal of each side as the source of a wave. An old word gives the one to use
+    /// as the cause, because the text for a retired field tells a host to remove the field.
+    /// </summary>
     internal static void CheckSource(JsonElement parent, string field)
     {
-        if (Word(parent: parent, field: field) is "each-surviving-portal" or "every-surviving-portal")
+        var word = FaultCause.Fixed(expected: Source);
+        if (Word(parent: parent, field: field, cause: word) is "each-surviving-portal" or "every-surviving-portal")
         {
             throw Refuse(parent: parent, field: field, reason: "the rule is retired: only the nearest surviving "
-                    + "portal of each side sends a wave, use \"" + Source + "\"");
+                    + "portal of each side sends a wave, use \"" + Source + "\"", cause: word);
         }
 
         Words(parent: parent, rules: [(field, Source)]);
@@ -88,7 +94,8 @@ internal static class ProgressionReader
                 && count > MaximumWaveCount
                 ? throw Refuse(parent: parent, field: field, reason: FormattableString.Invariant(
                         formattable: $"must be at most {MaximumWaveCount}, ")
-                        + "the largest wave that a saved run can hold")
+                        + "the largest wave that a saved run can hold",
+                        cause: FaultCause.Whole(minimum: 1, maximum: MaximumWaveCount))
                 : Whole(parent: parent, field: field, minimum: 1, maximum: MaximumWaveCount);
     }
 
@@ -102,7 +109,7 @@ internal static class ProgressionReader
         if (rows.Length > MaximumStages)
         {
             throw Refuse(parent: root, field: "stages", reason: FormattableString.Invariant(
-                    formattable: $"must hold 1 to {MaximumStages} rows"));
+                    formattable: $"must hold 1 to {MaximumStages} rows"), cause: FaultCause.Entries);
         }
 
         return [.. rows.Select(selector: (row, index) => Within(prefix: "stages." + index.ToString(
@@ -117,14 +124,15 @@ internal static class ProgressionReader
         if (Whole(parent: row, field: "stageId", minimum: 0, maximum: MaximumStages) != index)
         {
             throw Refuse(parent: row, field: "stageId", reason: FormattableString.Invariant(
-                    formattable: $"must be {index}: the stages run from 0 in order, without a gap or a repeat"));
+                    formattable: $"must be {index}: the stages run from 0 in order, without a gap or a repeat"),
+                    cause: FaultCause.Fixed(expected: index.ToString(provider: CultureInfo.InvariantCulture)));
         }
 
         string quality = Word(parent: row, field: "qualityRef");
         if (!qualities.ContainsKey(key: quality))
         {
             throw Refuse(parent: row, field: "qualityRef",
-                    reason: "must be a quality of content/config/zombie-loot.json");
+                    reason: "must be a quality of content/config/zombie-loot.json", cause: FaultCause.Unknown);
         }
 
         CheckDays(row: row, firstDay: firstDay, lastDay: firstDay + intervalDays - 1, last: last);
@@ -138,24 +146,32 @@ internal static class ProgressionReader
     private static void CheckDays(JsonElement row, int firstDay, int lastDay, bool last)
     {
         ImmutableArray<JsonElement> days = Rows(parent: row, field: "days");
-        if (days.Length != 2 || days[0].ValueKind is not JsonValueKind.Number
-                || !days[0].TryGetInt32(value: out int first) || first != firstDay)
+        string start = FormattableString.Invariant(formattable: $"must start on day {firstDay} and name the last day");
+        if (days.Length != 2)
         {
-            throw Refuse(parent: row, field: "days", reason: FormattableString.Invariant(
-                    formattable: $"must start on day {firstDay} and name the last day"));
+            throw Refuse(parent: row, field: "days", reason: start, cause: FaultCause.Entries);
+        }
+
+        if (days[0].ValueKind is not JsonValueKind.Number || !days[0].TryGetInt32(value: out int first)
+                || first != firstDay)
+        {
+            throw Refuse(parent: row, field: "days", reason: start, place: days[0],
+                    cause: FaultCause.Fixed(expected: firstDay.ToString(provider: CultureInfo.InvariantCulture)));
         }
 
         bool open = Text(value: days[1]) is "onward";
         if (last && !open)
         {
-            throw Refuse(parent: row, field: "days", reason: "must end with \"onward\": the last stage stays open");
+            throw Refuse(parent: row, field: "days", reason: "must end with \"onward\": the last stage stays open",
+                    place: days[1], cause: FaultCause.Fixed(expected: "onward"));
         }
 
         if (!last && (days[1].ValueKind is not JsonValueKind.Number || !days[1].TryGetInt32(value: out int end)
                 || end != lastDay))
         {
             throw Refuse(parent: row, field: "days", reason: FormattableString.Invariant(
-                    formattable: $"must end on day {lastDay}: only the last stage stays open"));
+                    formattable: $"must end on day {lastDay}: only the last stage stays open"), place: days[1],
+                    cause: FaultCause.Fixed(expected: lastDay.ToString(provider: CultureInfo.InvariantCulture)));
         }
     }
 
@@ -198,7 +214,9 @@ internal static class ProgressionReader
         if (List(parent: queues, field: "saved").Contains(value: "warnings", comparer: StringComparer.Ordinal))
         {
             throw Refuse(parent: queues, field: "saved",
-                    reason: "the entry \"warnings\" is retired: no wave announces itself");
+                    reason: "the entry \"warnings\" is retired: no wave announces itself",
+                    place: Rows(parent: queues, field: "saved").First(predicate: entry => Text(value: entry)
+                            is "warnings"), cause: FaultCause.Retired);
         }
 
         FixedList(parent: queues, field: "saved", expected: ["spawning", "queues", "ready-times",

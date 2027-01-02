@@ -76,7 +76,7 @@ function actionRowUncovered(draw) {
     return !shown.some(entry => entry.path.startsWith('RunHud/Actions/')) && run.vitalsKept(draw) && run.bandsKept(draw);
   }
   const row = shown.filter(entry => entry.path.startsWith('RunHud/Actions/'));
-  if (!row.length || row.some(entry => entry.clipped !== false || !inside(entry, ActionRow))) return false;
+  if (!row.length || row.some(entry => entry.clipped !== false && !run.endsOnPurpose(entry) || !inside(entry, ActionRow))) return false;
   return !shown.some(entry => panelLayers.test(entry.path) && drawnBox(entry) && crosses(drawnBox(entry), ActionRow));
 }
 
@@ -204,7 +204,7 @@ async function toMain(state, peer) {
 // D-01, UA-3: E at the main building opens the camp window on Stash with the stash selected.
 async function openCamp(state, peer) {
   const reach = await toMain(state, peer);
-  await run.tap(state, peer, key.interact);
+  await run.useTarget(state, peer, 'Camp', 'main');
   return run.committed(peer, row => row.campWindow?.Open === true && row.campWindow.Tab === 'Stash'
     && external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash',
   'E at the main building opens the camp window on Stash', reach.drawFrame);
@@ -474,11 +474,11 @@ async function windowCase(state) {
   const first = await run.enter(state, peer, 'camp');
   const reach = await toMain(state, peer);
   const hintDraw = await run.after(peer, draw => draw.input.campWindow?.AtMainBuilding === true
-    && hintFits(draw, run.copy('camp.hint.main')) && !/Shared stash/.test(found(draw, 'Hint').text),
+    && hintFits(draw, run.reachHint(draw, run.copy('camp.hint.main'))) && !/Shared stash/.test(found(draw, 'Hint').text),
   'main-building hint replaces the stash sentence within 97 px', reach.drawFrame - 1);
   const hint = {text: found(hintDraw, 'Hint').text, height: found(hintDraw, 'Hint').height};
 
-  await run.tap(state, peer, key.interact);
+  await run.useTarget(state, peer, 'Camp', 'main');
   const opened = await run.committed(peer, (row, draw) => row.campWindow?.Open === true && row.campWindow.Tab === 'Stash'
     && external(row)?.Header.Kind === 'Stash' && row.nearby?.kind === 'Stash' && !found(draw, 'Hint')
     && found(draw, stashPanels + 'CampTab_Stash')?.focused === true,
@@ -1078,27 +1078,23 @@ async function crew(state, peer, count = rulesOf(state).jobs.work.maximumWorkers
   return ids;
 }
 
-// Opens the site panel of `siteId` with E (and the selector when E opens the other site), as 07-24 delivers it. When
-// `seen` is given, it receives the in-reach list at the press and the site and drawn title of the panel E opened
-// first (the nearest site, which the world hint names: 07-31 Run 2 F42).
+// Opens the site panel of `siteId` with E. With more targets in reach the row of the site is chosen. When `seen` is
+// given, it receives the in-reach list at the press, the sites of the list and the site and drawn title of the panel
+// that E opened, for the judgment of the world hint (07-31 Run 2 F42).
 async function openSite(state, peer, siteId, seen = null) {
   const reach = await run.committed(peer, row => row.campWindow?.Reach?.includes(siteId) && !row.campWindow.Site,
     siteId + ' in reach');
-  await run.tap(state, peer, key.interact);
-  let open = await run.committed(peer, row => !!row.campWindow?.Site, 'E opens a site panel', reach.drawFrame);
+  const listed = await run.useTarget(state, peer, 'Site', siteId);
+  const open = await run.committed(peer, row => !!row.campWindow?.Site, 'E opens a site panel', reach.drawFrame);
+  assert.equal(open.input.campWindow.Site, siteId, 'E opens the site that was chosen');
   if (seen) {
     const first = open.input.campWindow.Site;
     const titled = await run.after(peer, draw => draw.input.campWindow?.Site === first
       && !!siteControl(draw, 'SiteTitle') && draw.input.campWindow.Pending !== true, 'site panel E opened drawn',
     open.drawFrame - 1);
-    Object.assign(seen, {reach: [...reach.input.campWindow.Reach], site: first,
+    Object.assign(seen, {reach: [...reach.input.campWindow.Reach], listed: listed.filter(row => row.Kind === 'Site')
+      .map(row => row.Id), site: first,
       title: siteControl(titled, 'SiteTitle').text});
-  }
-  if (open.input.campWindow.Site !== siteId) {
-    await siteList(state, peer, true);
-    await activate(state, peer, sitePanels + 'SiteChoices/Rows/SiteChoice_' + nodeName(siteId));
-    open = await run.committed(peer, row => row.campWindow?.Site === siteId && !row.campWindow.SiteList,
-      'site panel of ' + siteId, open.drawFrame);
   }
   return run.after(peer, draw => draw.input.campWindow?.Site === siteId && !!siteControl(draw, 'SiteTitle')
     && draw.input.campWindow.Pending !== true, 'site panel of ' + siteId + ' drawn', open.drawFrame - 1);
@@ -1774,23 +1770,33 @@ async function sitesCase(state) {
   const hintDraw = await run.after(peer, draw => onlyTower(draw.input) && !!found(draw, 'Hint'), 'site hint shown');
   const towerPanel = await openSite(state, peer, tower);
   const towerTitle = siteControl(towerPanel, 'SiteTitle').text;
-  assert(hintFits(hintDraw, run.copy('camp.hint.site', {site: towerTitle})), 'site hint within 97 px');
+  assert(hintFits(hintDraw, run.reachHint(hintDraw, run.copy('camp.hint.site', {site: towerTitle}))),
+    'site hint within 97 px');
   const panelShot = await shot(state, peer, 'sites-panel', (row, draw) => row.campWindow?.Site === tower
     && panelRules(draw), towerPanel.drawFrame - 1);
   await escapeSite(state, peer, ['close site panel']);
 
-  // 2. Both left.tower.1 and left.wall.1 in reach: the selector lists exactly the two and a choice changes the title.
+  // 2. Both left.tower.1 and left.wall.1 in reach: E lists both from left to right, and each row opens its own site. The
+  // list inside the panel has exactly the two as well, and a choice there changes the title.
   const both = row => [tower, wall].every(id => row.campWindow?.Reach?.includes(id));
   await walkUntil(state, peer, siteX(first.input, wall), both);
   const reachBoth = run.last(peer).input.campWindow.Reach;
   assert.deepEqual([...reachBoth].sort(), [wall, tower].sort(), 'exactly the two sites in reach');
-  // E opens the nearest site; the choice is left.wall.1, or left.tower.1 when E already opened the wall (07-27
-  // deviation 6), so the choice always changes the title.
-  const pressed = run.last(peer);
-  await run.tap(state, peer, key.interact);
+  const asked = {};
+  asked.wall = await run.useTarget(state, peer, 'Site', wall);
+  const ofWall = await run.after(peer, draw => !!draw.input.campWindow?.Site && !!siteControl(draw, 'SiteTitle'),
+    'the row of the wall opens a site', 0);
+  assert.equal(ofWall.input.campWindow.Site, wall, 'the row of the wall opens the wall');
+  await escapeSite(state, peer, ['close site panel']);
+  asked.tower = await run.useTarget(state, peer, 'Site', tower);
   const opened = await run.after(peer, draw => !!draw.input.campWindow?.Site && !!siteControl(draw, 'SiteTitle'),
-    'E opens the nearest site', pressed.drawFrame);
-  const other = opened.input.campWindow.Site === wall ? tower : wall;
+    'the row of the tower opens a site', 0);
+  assert.equal(opened.input.campWindow.Site, tower, 'the row of the tower opens the tower');
+  for (const rows of Object.values(asked)) {
+    assert.deepEqual(rows.filter(row => row.Kind === 'Site').map(row => row.Id), [wall, tower],
+      'the list has both sites from left to right');
+  }
+  const other = wall;
   const listed = await siteList(state, peer, true);
   const choices = visible(listed).filter(entry => /\/SiteChoices\/Rows\/SiteChoice_[^/]+$/.test(entry.path));
   assert.deepEqual(choices.map(entry => entry.path.split('SiteChoice_')[1]).sort(), [nodeName(tower), nodeName(wall)]

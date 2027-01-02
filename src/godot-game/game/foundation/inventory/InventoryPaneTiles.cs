@@ -63,13 +63,12 @@ internal sealed class InventoryPaneTiles
 
     /// <summary>
     /// Paints the tile of an item in a storage grid. Its background leaves one pixel at each edge, so the lines between
-    /// the cells stay visible.
+    /// the cells stay visible. <paramref name="name"/> is the short name at its upper edge.
     /// </summary>
-    internal void PaintCell(Button button, InventoryModelItem item)
+    internal void PaintCell(Button button, InventoryModelItem item, string name)
     {
         _gateway.RequireThread();
         SetBoxes(button: button, tint: InventoryItemLabels.Tint(definition: item.Definition), inset: 1);
-        string name = InventoryItemLabels.Short(definition: item.Definition);
         AddMarks(button: button, draw: marks =>
         {
             Write(target: marks, font: _regular, size: SmallText, text: name,
@@ -96,14 +95,17 @@ internal sealed class InventoryPaneTiles
         }
     }
 
-    /// <summary>Paints an item row. The full name is the text of the button, between the icon and the count.</summary>
-    internal void PaintRow(Button button, InventoryModelItem item)
+    /// <summary>
+    /// Paints an item row. The full name is the text of the button, between the icon and the count, and a broken item
+    /// has the text <paramref name="broken"/> in place of its number.
+    /// </summary>
+    internal void PaintRow(Button button, InventoryModelItem item, string broken)
     {
         _gateway.RequireThread();
         SetBoxes(button: button, tint: InventoryItemLabels.Tint(definition: item.Definition), row: true);
         AddMarks(button: button, draw: marks =>
         {
-            WriteState(marks: marks, item: item, broken: "× Broken");
+            WriteState(marks: marks, item: item, broken: broken);
             WriteHeld(marks: marks, item: item);
         });
     }

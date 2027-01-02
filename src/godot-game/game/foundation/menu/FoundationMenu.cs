@@ -3,12 +3,10 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
-using KingdomZombies.Core.Snapshot;
-#if DEBUG
 using KingdomZombies.Foundation.Automation;
-#endif
-using KingdomZombies.Foundation.Network;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Multiplayer.Abstractions;
 using KingdomZombies.Proofs;
 
@@ -19,7 +17,7 @@ internal sealed class FoundationMenu
 {
     internal FoundationMenu(Control root, MainThreadGateway gateway, FoundationServices services,
             Action join, Action back, Func<FoundationCoordinator?> coordinator,
-            Action<FoundationCoordinator?> replace, FoundationInput input, FoundationRuntimeState runtime)
+            Action<FoundationCoordinator?> replace, FoundationInput input, FoundationCampCopy copy)
     {
         _root = root;
         _gateway = gateway;
@@ -29,23 +27,23 @@ internal sealed class FoundationMenu
         _coordinator = coordinator;
         _replace = replace;
         _input = input;
-        _runtime = runtime;
-        _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services);
-        _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input);
+        _copy = copy;
+        _profilePane = new MenuProfilePane(root: root, gateway: gateway, services: services, copy: copy);
+        _browserPane = new MenuBrowserPane(root: root, gateway: gateway, services: services, input: input,
+                copy: copy);
     }
+
+    /// <summary>Gets the profile controls of the main menu.</summary>
+    internal MenuProfilePane Profile => _profilePane;
 
     internal string? RequestedAddress { get; private set; }
     internal string RequestedSessionId { get; private set; } = "";
 
-    /// <summary>Gets or sets the day on which the last shown run was lost, or null.</summary>
-    internal int? DefeatDay { get; set; }
-
     internal void JoinSelected()
     {
-        if (_services.Browser.Selected is SessionAdvertisement selected && selected.Availability is "Available"
-                && selected.Occupied < 4)
+        if (_services.Browser.Selected is SessionAdvertisement selected && FoundationBrowser.Refusal(row: selected,
+                own: _services.Own).Reason is SessionReason.None)
         {
-            _origin = "Browser/Footer/JoinSession";
             Submit(address: selected.Address + ":" + selected.Port.ToString(provider: CultureInfo.InvariantCulture),
                     expectedSessionId: selected.SessionId);
         }
@@ -63,7 +61,7 @@ internal sealed class FoundationMenu
         _root.GetNode<Button>(path: "Browser/Refresh").Pressed += Refresh;
         _root.GetNode<Button>(path: "Browser/Refresh").FocusEntered += _browserPane.HideDetail;
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Pressed += JoinSelected;
-        _root.GetNode<Button>(path: "Browser/Footer/Cancel").Pressed += Cancel;
+
         _root.GetNode<Button>(path: "Browser/Footer/Back").Pressed += Back;
         foreach (Control control in _root.FindChildren(pattern: "*", type: "Control", recursive: true,
                 owned: false).OfType<Control>())
@@ -87,7 +85,7 @@ internal sealed class FoundationMenu
         _root.GetNode<Button>(path: "Browser/Refresh").Pressed -= Refresh;
         _root.GetNode<Button>(path: "Browser/Refresh").FocusEntered -= _browserPane.HideDetail;
         _root.GetNode<Button>(path: "Browser/Footer/JoinSession").Pressed -= JoinSelected;
-        _root.GetNode<Button>(path: "Browser/Footer/Cancel").Pressed -= Cancel;
+
         _root.GetNode<Button>(path: "Browser/Footer/Back").Pressed -= Back;
         foreach (Control control in _focusControls)
         {
@@ -106,72 +104,74 @@ internal sealed class FoundationMenu
     internal void Browse()
     {
         _gateway.RequireThread();
-        _attemptError = false;
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
-        _services.Discovery.Refresh();
+        Refresh();
         _root.GetNode<Label>(path: "Browser/Summary").Text = _profilePane.Summary();
-        _root.GetNode<Control>(path: "Browser/Refresh").GrabFocus();
+        _browserPane.Open();
+    }
+
+    /// <summary>Searches again and forgets what the lines of the list tell.</summary>
+    internal void Refresh()
+    {
+        _gateway.RequireThread();
+        _browserPane.Clear();
+        _services.Browser.Refresh();
+        _services.Discovery.Refresh();
     }
 
     internal void Tick(long nowMilliseconds)
     {
         _gateway.RequireThread();
-        Advertise();
         _services.Update(nowMilliseconds: nowMilliseconds);
-        if (_coordinator()?.Ready == true)
-        {
-            _attemptError = false;
-            _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
-        }
-
         if (!_root.GetNode<Control>(path: "Browser").Visible)
         {
             return;
         }
 
-        bool joining = _coordinator() is FoundationCoordinator { Ready: false };
+        bool joining = _coordinator() is not null;
         _browserPane.Lock(joining: joining);
         if (!joining)
         {
             _browserPane.Rows();
-            if (!_attemptError)
-            {
-                _root.GetNode<Label>(path: "Browser/Discovery").Text = _services.Browser.Feedback;
-            }
-        }
-        else
-        {
-            if (_coordinator()?.InstalledRevision >= 0)
-            {
-                _root.GetNode<Label>(path: "Browser/Feedback").Text = "Receiving session state…";
-            }
+            StartLook.Tell(line: _root.GetNode<Label>(path: "Browser/Discovery"), text: _services.Browser.Feedback(
+                    copy: _copy), wrong: _services.Browser.Failed, gateway: _gateway);
         }
     }
 
-    internal void Attempt(string origin)
+    /// <summary>Describes the LAN screen for the frame record, or gives null while it does not show.</summary>
+    internal BrowserObservation? Describe()
     {
         _gateway.RequireThread();
-        _origin = origin;
+        return _root.GetNode<Control>(path: "Browser").Visible ? _browserPane.Describe() : null;
+    }
+
+    /// <summary>
+    /// Begins an attempt to join. <paramref name="listed"/> says that the session was chosen in the list and not by its
+    /// address.
+    /// </summary>
+    internal void Attempt(bool listed)
+    {
+        _gateway.RequireThread();
+        _listed = listed;
+        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
         _browserPane.HideDetail();
-        _attemptError = false;
-        _browserPane.Lock(joining: true);
-        _root.GetNode<Control>(path: "Browser/Footer/Cancel").GrabFocus();
     }
 
-    internal void Recover(string message)
+    /// <summary>
+    /// Goes back from an attempt to join. The player reads the reason and starts in the list, or in the address field
+    /// when he used an address. A profile that is still connected only has to try again, so then the button he used
+    /// has the focus.
+    /// </summary>
+    internal void Recover(SessionRefusal refusal)
     {
         _gateway.RequireThread();
-        _attemptError = message.Length > 0;
-        _browserPane.Lock(joining: false);
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = FoundationCopy.Error(reason: message);
-        Control focus = _root.GetNode<Control>(path: message.Contains(value: "profile",
-                comparisonType: StringComparison.OrdinalIgnoreCase) ? "Browser/Footer/Back" : _origin);
-        if (focus is Button button && button.Disabled)
+        string? origin = _listed ? null : "Browser/Address";
+        if (refusal.Reason is SessionReason.Connected)
         {
-            focus = _root.GetNode<Control>(path: "Browser/Address");
+            origin = _listed ? "Browser/Footer/JoinSession" : "Browser/JoinAddress";
         }
 
-        focus.GrabFocus();
+        _browserPane.Return(reason: _services.Explain(refusal: refusal, copy: _copy), wrong: refusal.Reason
+                is not SessionReason.Cancelled, origin: origin);
     }
 
     internal void Activate(Button button)
@@ -196,25 +196,27 @@ internal sealed class FoundationMenu
         _input.Clear();
     }
 
+    /// <summary>Ends an attempt to join. Every way of the player to do this comes here.</summary>
+    internal void Cancel()
+    {
+        CancelAttempt();
+        Recover(refusal: new SessionRefusal(reason: SessionReason.Cancelled));
+    }
+
+    /// <summary>Goes one step back before a run. A player who is in a run stays there.</summary>
     internal void Escape()
     {
         _gateway.RequireThread();
-        if (_coordinator()?.Ready == true)
+        if (_coordinator() is { } session)
         {
-            return;
-        }
-
-        if (_coordinator() is not null)
-        {
-            Cancel();
+            if (session.Stage is not JoinStage.None)
+            {
+                Cancel();
+            }
         }
         else if (_root.GetNode<Control>(path: "Browser").Visible)
         {
             Back();
-        }
-        else
-        {
-            _back();
         }
     }
 
@@ -226,12 +228,11 @@ internal sealed class FoundationMenu
     private readonly Func<FoundationCoordinator?> _coordinator;
     private readonly Action<FoundationCoordinator?> _replace;
     private readonly FoundationInput _input;
-    private readonly FoundationRuntimeState _runtime;
+    private readonly FoundationCampCopy _copy;
     private readonly MenuProfilePane _profilePane;
     private readonly MenuBrowserPane _browserPane;
     private readonly List<Control> _focusControls = [];
-    private string _origin = "Browser/JoinAddress";
-    private bool _attemptError;
+    private bool _listed;
 
     private void FocusChanged()
     {
@@ -243,27 +244,9 @@ internal sealed class FoundationMenu
         Submit(address: text);
     }
 
-    private void Refresh()
-    {
-        _gateway.RequireThread();
-        _attemptError = false;
-        _root.GetNode<Label>(path: "Browser/Feedback").Text = "";
-        _services.Browser.Refresh();
-        _services.Discovery.Refresh();
-        _browserPane.HideDetail();
-    }
-
-    private void Cancel()
-    {
-        CancelAttempt();
-        Recover(message: "Join cancelled. Choose a session or enter a host address.");
-    }
-
     private void Back()
     {
-        _gateway.RequireThread();
         _back();
-        _root.GetNode<Control>(path: "Menu/Join").GrabFocus();
     }
 
     private void Submit(string address, string expectedSessionId = "")
@@ -278,25 +261,6 @@ internal sealed class FoundationMenu
         {
             RequestedAddress = null;
             RequestedSessionId = "";
-        }
-    }
-
-    private void Advertise()
-    {
-        if (_runtime.Hosting && _coordinator() is { Snapshot: FoundationSnapshot snapshot } host
-                && _services.Identity.Selected is PlayerProfile profile)
-        {
-            int count = snapshot.Participants.Length;
-            int port = 47778;
-#if DEBUG
-            port = FoundationAutomation.Port(fallback: port);
-#endif
-            _services.Discovery.Advertise(advertisement: new SessionAdvertisement(sessionId: snapshot.SessionId,
-                    sessionName: FoundationDisplay.Label(value: profile.DisplayName + "'s camp"),
-                    hostLabel: FoundationDisplay.Label(value: profile.DisplayName), address: "",
-                    port: port, occupied: count, availability: host.Admission.Availability,
-                    protocol: FoundationProtocol.Version,
-                    content: FoundationProtocol.Content));
         }
     }
 }

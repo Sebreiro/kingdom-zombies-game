@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Session;
 using KingdomZombies.Foundation.World;
 
 namespace KingdomZombies.Foundation.Campaign.Surfaces;
@@ -22,12 +23,14 @@ internal sealed class SplashView : IDisposable
         _spitColor.Dispose();
     }
 
-    /// <summary>Loads every picture once, with the length and the size of a stain from the zombie table.</summary>
+    /// <summary>
+    /// Loads every picture once. The length and the size of a stain come from the zombie table of the present run.
+    /// </summary>
     internal SplashView(SurfaceContext context)
     {
         context.Gateway.RequireThread();
         _context = context;
-        _stain = Table();
+        _stain = new RuleCache<(double lifetime, double radius)>(source: RootResources.Rules, build: Table);
         JsonElement pack = context.Art.Root(pack: CampaignArt.Effects);
         JsonElement spit = Row(pack: pack, id: "spit.projectile");
         JsonElement stain = Row(pack: pack, id: "bloater.stain");
@@ -54,7 +57,7 @@ internal sealed class SplashView : IDisposable
         }
 
         ImmutableArray<EffectPicture> pictures = EffectLedger.Show(sources: EffectLedger.Read(frame: frame),
-                elapsed: frame.Elapsed, cameraX: frame.Camera, stain: _stain);
+                elapsed: frame.Elapsed, cameraX: frame.Camera, stain: _stain.Value);
         foreach (EffectPicture picture in pictures)
         {
             if (!_nodes.TryGetValue(key: (picture.Kind, picture.Id), value: out Node2D? node))
@@ -114,7 +117,7 @@ internal sealed class SplashView : IDisposable
             """;
 
     private readonly SurfaceContext _context;
-    private readonly (double lifetime, double radius) _stain;
+    private readonly RuleCache<(double lifetime, double radius)> _stain;
     private readonly AtlasTexture _spitPart;
     private readonly AtlasTexture _stainPart;
     private readonly ImmutableArray<AtlasTexture> _splashParts;
@@ -149,17 +152,9 @@ internal sealed class SplashView : IDisposable
     private (double lifetime, double radius) Table()
     {
         _context.Gateway.RequireThread();
-        using var file = Godot.FileAccess.Open(path: "res://" + TablePath, flags: Godot.FileAccess.ModeFlags.Read);
-        ulong length = file?.GetLength() ?? 0;
-        if (file is null || length is 0 or > MaximumTableBytes)
+        if (RootResources.Rules.Read(path: TablePath) is not { Length: > 0 and <= MaximumTableBytes } bytes)
         {
             throw new InvalidDataException(message: "CAMPAIGN_ZOMBIES_SIZE " + TablePath);
-        }
-
-        byte[] bytes = file.GetBuffer(length: checked((long)length));
-        if ((ulong)bytes.Length != length || file.GetError() is not (Error.Ok or Error.FileEof))
-        {
-            throw new InvalidDataException(message: "CAMPAIGN_ZOMBIES_READ " + TablePath);
         }
 
         try

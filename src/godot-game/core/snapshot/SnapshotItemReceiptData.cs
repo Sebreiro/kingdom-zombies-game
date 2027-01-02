@@ -2,7 +2,7 @@ using KingdomZombies.Core.Inventory;
 
 namespace KingdomZombies.Core.Snapshot;
 
-internal sealed class SnapshotItemReceiptData
+internal sealed record SnapshotItemReceiptData
 {
     public required string BindingId { get; init; }
     public required long Generation { get; init; }

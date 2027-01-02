@@ -11,7 +11,7 @@ namespace KingdomZombies.Core.Combat;
 /// <summary>
 /// The rule of force and weight. A blow with more force than the weight of the body that it hits pushes the body away
 /// and makes it stagger, and a much stronger one throws it down. Every blow that takes health throws down a body
-/// without breath. Nothing here is saved.
+/// without breath. A save holds the stagger and the fall, and not the record of the hit.
 /// </summary>
 internal static class RunImpact
 {

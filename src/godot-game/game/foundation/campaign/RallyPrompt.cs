@@ -95,8 +95,10 @@ internal sealed class RallyPrompt
         }
     }
 
-    /// <summary>Gets the shown prompt, or null away from a rally.</summary>
-    internal RallyView? Show(long now)
+    /// <summary>
+    /// Gets the shown prompt, or null away from a rally. With several targets in reach the line names no key.
+    /// </summary>
+    internal RallyView? Show(long now, bool several = false)
     {
         if (_offer is not { } offer)
         {
@@ -107,7 +109,7 @@ internal sealed class RallyPrompt
                 || _changedAt is { } changed && now - changed < WaitMilliseconds,
                 sending: _sent is { } sent && Shows(offer: sent) ? sent.Terms().Kind : null,
                 message: _message is { } message && now < message.until ? (message.id, message.text, message.refused)
-                        : null);
+                        : null, several: several);
     }
 
     /// <summary>
@@ -142,6 +144,12 @@ internal sealed class RallyPrompt
     internal string? Notice(long now)
     {
         return _notice is { } notice && now < notice.until ? notice.text : null;
+    }
+
+    /// <summary>Shows a text in the notice slot for the usual time.</summary>
+    internal void Tell(string text, long now)
+    {
+        _notice = (text, now + FoundationCampInteraction.NoticeMilliseconds);
     }
 
     /// <summary>Takes the notice away, because another one needs the slot.</summary>

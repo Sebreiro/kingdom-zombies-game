@@ -40,7 +40,7 @@ internal sealed class InventoryPaneGround
 
         if (_field is null)
         {
-            _field = _layout.Caption(parent: layer, text: "Drop on the ground",
+            _field = _layout.Caption(parent: layer, text: _layout.Texts.Text(id: "inventory.ground.drop"),
                     height: _owner.PaneScreen.Frames.GroundField.Height);
             _field.Name = "GroundField";
             _field.HorizontalAlignment = HorizontalAlignment.Center;

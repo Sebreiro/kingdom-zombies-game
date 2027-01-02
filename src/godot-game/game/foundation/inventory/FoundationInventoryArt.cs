@@ -11,9 +11,9 @@ using KingdomZombies.Proofs;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the item definitions
-/// and the generated icon sheet, owns the survivor figure between the equipment slots, and builds the details text of
-/// an item with the damage and the armor of the combat document.
+/// Builds the theme of the run screens from the packaged font and the rust and blood sheet, loads the generated
+/// icon sheet, owns the survivor figure between the equipment slots, and gives the numbers of the
+/// items by the rules of the present run.
 /// <para>
 /// The inspection hub builds this class for its camp window. So every loaded resource goes through
 /// <see cref="HubResources.Keep"/>, which holds it while a hub is open and does nothing in the game.
@@ -45,15 +45,12 @@ internal sealed class FoundationInventoryArt : IDisposable
         Theme packaged = HubResources.Keep(resource: ResourceLoader.Load<Theme>(
                 path: "res://assets/ui/InspectionTheme.tres"))
                 ?? throw new InvalidDataException(message: "INVENTORY_THEME");
+        StyleFonts.Allow(gateway: gateway, theme: packaged);
         Texture2D sheet = HubResources.Keep(resource: ResourceLoader.Load<Texture2D>(path: InterfaceSheet))
                 ?? throw new InvalidDataException(message: "INVENTORY_INTERFACE_SHEET");
         Theme = StyleTheme.Build(gateway: gateway, font: packaged.DefaultFont, sheet: sheet);
         Figure = new InventoryPaneFigure(gateway: gateway);
-        JsonElement definitions = InventoryDocuments.Read(gateway: gateway, path: InventoryDocuments.Items)
-                .GetProperty(propertyName: "definitions");
-        _names = definitions.EnumerateArray().ToDictionary(keySelector: item =>
-                item.GetProperty(propertyName: "id").GetString() ?? "", elementSelector: item =>
-                        item.GetProperty(propertyName: "name").GetString() ?? "", comparer: StringComparer.Ordinal);
+
     }
 
     /// <summary>
@@ -66,36 +63,22 @@ internal sealed class FoundationInventoryArt : IDisposable
     internal InventoryPaneFigure Figure { get; }
 
     /// <summary>
-    /// Gets the numbers of the items: the damage, the stamina cost, the armor and what a food gives. The combat and
-    /// the food document are read at the first use and not when the art is created: the HUD, the camp window and the
-    /// spectator panel create the art too, and they must start without these documents.
+    /// Gets the numbers of the items: the damage, the stamina cost, the armor and what a food gives, by the rules of
+    /// the present run. The combat and the food document are read at the first use and not when the art is created: the
+    /// HUD, the camp window and the spectator panel create the art too, and they must start without these documents.
     /// </summary>
-    internal InventoryItemFacts Facts => _facts ??= InventoryItemFacts.Read(combat: InventoryDocuments.Read(
-            gateway: _gateway, path: InventoryDocuments.Combat), food: InventoryDocuments.Read(gateway: _gateway,
-                    path: InventoryDocuments.Food));
-
-    internal string Name(InventoryModelItem item)
+    internal InventoryItemFacts Facts
     {
-        return Name(definition: item.Definition);
-    }
-
-    internal string Name(string definition)
-    {
-        return _names.GetValueOrDefault(key: definition, defaultValue: definition);
+        get
+        {
+            _gateway.RequireThread();
+            return RootResources.Facts;
+        }
     }
 
     /// <summary>
-    /// Gets the details of an item as text: the full name, then one fact per line, with the damage of a weapon and the
-    /// armor of a protective piece.
-    /// </summary>
-    internal string Details(InventoryModelItem item)
-    {
-        return Facts.Details(name: Name(item: item), item: item);
-    }
-
-    /// <summary>
-    /// Gets the icon of an item by its id alone, or null for an id that the packaged definitions or the icon table do
-    /// not know.
+    /// Gets the icon of an item by its id alone, or null for an id that the icon table does not know: its tile then
+    /// shows the id alone.
     /// </summary>
     internal Texture2D? Picture(string definition)
     {
@@ -105,26 +88,15 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        return _names.ContainsKey(key: definition) && Row(definition: definition) is { } row
-                && row.GetProperty(propertyName: "key").GetString() is { } key
-                ? Icon(definition: definition, icon: key) : null;
+        return Row(definition: definition) is not null ? Icon(definition: definition) : null;
     }
 
     /// <summary>
-    /// Gets the icon of an inventory item, or null for an item the packaged definitions do not know: its tile then
-    /// shows the id alone.
+    /// Gets the icon of an item from the generated icon sheet. The id of the item decides it, and not the name of the
+    /// icon in the item file: a host may change that text, and a save may hold another one. The sheet is drawn larger
+    /// than it is shown, so a control that shows it filters with mipmaps.
     /// </summary>
-    internal Texture2D? Icon(InventoryModelItem item)
-    {
-        _gateway.RequireThread();
-        return _names.ContainsKey(key: item.Definition) ? Icon(definition: item.Definition, icon: item.Icon) : null;
-    }
-
-    /// <summary>
-    /// Gets the icon of an item from the generated icon sheet. The sheet is drawn larger than it is shown, so a control
-    /// that shows it filters with mipmaps.
-    /// </summary>
-    internal Texture2D Icon(string definition, string icon)
+    internal Texture2D Icon(string definition)
     {
         _gateway.RequireThread();
         if (_icons.TryGetValue(key: definition, value: out AtlasTexture? existing))
@@ -132,10 +104,9 @@ internal sealed class FoundationInventoryArt : IDisposable
             return existing;
         }
 
-        if (Row(definition: definition) is not { } row || !StringComparer.Ordinal.Equals(
-                x: row.GetProperty(propertyName: "key").GetString(), y: icon))
+        if (Row(definition: definition) is not { } row)
         {
-            throw new InvalidDataException(message: "INVENTORY_ICON_ID " + definition + " " + icon);
+            throw new InvalidDataException(message: "INVENTORY_ICON_ID " + definition);
         }
 
         AtlasTexture texture = Region(sheet: IconTable.GetProperty(propertyName: "sheet")
@@ -147,10 +118,9 @@ internal sealed class FoundationInventoryArt : IDisposable
     private const string IconSheet = "res://assets/characters/rig/icons.svg";
 
     private readonly MainThreadGateway _gateway;
-    private readonly Dictionary<string, string> _names;
+
     private readonly Dictionary<string, AtlasTexture> _icons = new(comparer: StringComparer.Ordinal);
     private JsonElement? _iconTable;
-    private InventoryItemFacts? _facts;
 
     private JsonElement IconTable => _iconTable ??= InventoryDocuments.Icons(gateway: _gateway);
 

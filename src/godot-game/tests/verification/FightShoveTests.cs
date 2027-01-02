@@ -323,20 +323,21 @@ public sealed class FightShoveTests
                 .ShouldBe(expected: "Cooldown");
     }
 
-    /// <summary>The time of the kick is not saved, so a loaded survivor can kick at once.</summary>
+    /// <summary>The time of the kick is saved, so a loaded survivor waits as long as the one before.</summary>
     [Fact]
-    public void Save_WaitOfTheShove_IsNotInTheFile()
+    public void Save_WaitOfTheShove_GoesOnAfterALoad()
     {
         FoundationSession session = SurvivorsMeleeTests.Start();
         Shove(session: session).Status.ShouldBe(expected: CombatStatus.Accepted);
         byte[] saved = session.CaptureRunSnapshot();
-        FightDriver.Change(session: session, id: Person, edit: row => row with { ShoveAt = null });
-        FightImpactTests.WithoutRevision(saved: session.CaptureRunSnapshot()).ShouldBe(
-                expected: FightImpactTests.WithoutRevision(saved: saved));
         FoundationSession loaded = SurvivorsMeleeTests.Start();
         loaded.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
-        Body(session: loaded).ShoveAt.ShouldBeNull();
-        Shove(session: loaded).Status.ShouldBe(expected: CombatStatus.Accepted);
+        loaded.CaptureRunSnapshot().ShouldBe(expected: saved);
+        Body(session: loaded).ShoveAt.ShouldBe(expected: 0);
+        loaded.Step(elapsedMilliseconds: 899);
+        Shove(session: loaded, sequence: 2).Status.ShouldBe(expected: CombatStatus.Cooldown);
+        loaded.Step(elapsedMilliseconds: 1);
+        Shove(session: loaded, sequence: 3).Status.ShouldBe(expected: CombatStatus.Accepted);
     }
 
     private const string Person = SurvivorsMeleeTests.Owner;

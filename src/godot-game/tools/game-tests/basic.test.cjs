@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const {
-  discoveredTests, membersOf, verifyMembership, verifyTestResults, verifyRestoredPackages,
+  failureDetail, discoveredTests, membersOf, verifyMembership, verifyTestResults, verifyRestoredPackages,
 } = require('./basic.cjs');
 const { verifyEdges } = require('./edge-check.cjs');
 
@@ -55,6 +55,23 @@ test('a test name that a console can garble is refused at discovery', () => {
   for (const name of ['A.Theory(expected: "strike_right_\u00b7\u00b7\u00b7")', 'A.Theory(expected: "\ufffd")']) {
     assert.throws(() => discoveredTests(listing(name)), /TEST_DISCOVERY_ASCII A\.Theory/);
   }
+});
+
+test('a failed command names its failed tests before the last lines of its output', () => {
+  const stack = '    at Game.Tests.Fixture.Run() in Fixture.cs:237\n'.repeat(60);
+  const xunit = ['failed Game.Tests.List.Link_IsNotSeen (50ms)', '  failed to open (the file)', stack,
+    'failed Game.Tests.List.Row(text: "a (b)", time: 1.5) (1m 05s 120ms)', stack, 'Test run summary: Failed!'].join('\r\n');
+  assert.ok(failureDetail({ stdout: xunit }).startsWith(
+    '\nFailed tests:\nGame.Tests.List.Link_IsNotSeen\nGame.Tests.List.Row(text: "a (b)", time: 1.5)\n'));
+  assert.ok(failureDetail({ stdout: xunit }).endsWith(xunit.slice(-1000)));
+  const node = '\u2716 a parent (0.457ms)\n  \u2716 a child (1.3ms)\n\u2714 a good one (2ms)\n\u2716 failing tests:\n';
+  const again = node + stack + '\u2716 a parent (0.457ms)';
+  assert.equal(failureDetail({ stdout: again, stderr: '' }),
+    '\nFailed tests:\na parent\na child\n' + again.slice(-1000));
+  const many = Array.from({ length: 52 }, (_, index) => 'failed Game.Tests.Row' + index + ' (1ms)').join('\n');
+  assert.match(failureDetail({ stdout: many }), /\nGame\.Tests\.Row49\nand 2 more\n/);
+  assert.equal(failureDetail({ stdout: 'a broken build', stderr: 'a warning' }), '\na warning\na broken build');
+  assert.equal(failureDetail({}), '');
 });
 
 test('the tests of a trait are the listed tests that carry exactly that key and value', () => {

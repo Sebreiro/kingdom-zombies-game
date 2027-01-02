@@ -35,7 +35,7 @@ internal sealed class CampBellBlock
         }
 
         button.Text = view.Text;
-        button.TooltipText = view.State;
+        button.AccessibilityDescription = view.State;
         button.Disabled = !view.Enabled;
         state.Text = view.State;
         state.ThemeTypeVariation = view.Quiet ? "QuietLabel" : "";

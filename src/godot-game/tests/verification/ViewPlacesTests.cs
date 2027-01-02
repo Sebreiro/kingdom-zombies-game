@@ -15,6 +15,25 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class ViewPlacesTests
 {
+    /// <summary>
+    /// The map and the panel of a building begin at y 112. The box of the player list ends there at the latest, so no
+    /// name lies under them. Without such a panel the head line always shows.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Roster_MapOrBuildingOpen_EndsAboveIt(int players)
+    {
+        const int PanelTop = 112;
+        int row = ViewPlaces.Roster.Height / 5;
+        int rows = players + (ViewPlaces.RosterHasHead(players: players, panel: true) ? 1 : 0);
+        (ViewPlaces.Roster.Y + (rows * row) + ViewPlaces.RosterDown).ShouldBeLessThanOrEqualTo(expected: PanelTop);
+        ViewPlaces.RosterHasHead(players: players, panel: false).ShouldBeTrue();
+        ViewPlaces.RosterHasHead(players: players, panel: true).ShouldBe(expected: players < 4);
+    }
+
     /// <summary>At 16:9 nothing moves, whatever the texts need.</summary>
     [Theory]
     [InlineData(1280, 720)]
@@ -107,6 +126,58 @@ public sealed class ViewPlacesTests
         InventoryModelRect defeat = middle[key: "defeat"];
         ((2 * defeat.Y) + defeat.Height).ShouldBeInRange(from: view.height - 2, to: view.height + 2);
         (middle[key: "prompt"].Y, middle[key: "prompt with a message"].Y).ShouldBe(expected: (140, 140));
+    }
+
+    /// <summary>
+    /// The prompt ends above the action row and the card in the view. With a hint so long that they do not fit below
+    /// it, the hint gives way. Our own hint of three lines never does this, also under a clock of two lines.
+    /// </summary>
+    [Theory]
+    [InlineData(157d, 288, 648, false)]
+    [InlineData(352d, 288, 648, false)]
+    [InlineData(352.5, 288, 648, true)]
+    [InlineData(445d, 288, 648, true)]
+    [InlineData(172d, 0, 180, false)]
+    [InlineData(173d, 0, 180, true)]
+    [InlineData(null, 700, 648, false)]
+    public void HintGivesWay_NoRoomBelowIt_IsTrue(double? hint, double height, double floor, bool expected)
+    {
+        ViewPlaces.HintGivesWay(hint: hint, height: height, floor: floor).ShouldBe(expected: expected);
+    }
+
+    /// <summary>
+    /// The message about the control begins 8 px below the hint. When the hint gives its place away, the message does
+    /// not keep the surface below it down: it stands where the hint stood, but below the values at the top left.
+    /// </summary>
+    [Theory]
+    [InlineData(false, 173)]
+    [InlineData(true, 106)]
+    public void Message_BelowTheHint_TakesItsPlaceWhenItGivesWay(bool gone, float expected)
+    {
+        ViewPlaces.BelowHint(top: 68, bottom: 165, gone: gone).ShouldBe(expected: expected);
+    }
+
+    /// <summary>The hint gets only whole lines, and the last one ends in the room above the action row.</summary>
+    [Theory]
+    [InlineData(550, 23)]
+    [InlineData(547, 23)]
+    [InlineData(546, 22)]
+    [InlineData(10, 1)]
+    public void HintLines_GivenRoom_AreWholeLines(float room, int expected)
+    {
+        ViewPlaces.HintLines(room: room, line: 19, gap: 5).ShouldBe(expected: expected);
+    }
+
+    /// <summary>One line has the delivered box. A second line makes the box higher, so no text touches the frame.
+    /// </summary>
+    [Theory]
+    [InlineData(1, 42)]
+    [InlineData(2, 56)]
+    [InlineData(3, 80)]
+    [InlineData(5, 128)]
+    public void Message_MoreLines_GrowsDown(int lines, float expected)
+    {
+        ViewPlaces.MessageHeight(lines: lines, line: 19, gap: 5).ShouldBe(expected: expected);
     }
 
     private static void Inside(string name, InventoryModelRect at, (int width, int height) view,

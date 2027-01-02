@@ -2,7 +2,7 @@ using System;
 
 namespace KingdomZombies.Foundation.Menu;
 
-/// <summary>Owns the picture switches in use on this computer. Every change is in use and saved at once.</summary>
+/// <summary>Owns the picture switches of the chosen profile. Every change is in use and saved at once.</summary>
 internal sealed class PictureSettings
 {
     /// <summary>Starts with the defaults, applied; <paramref name="apply"/> sets the effects of the fight.</summary>

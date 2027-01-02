@@ -2694,7 +2694,6 @@
         "fields.json",
         "source-crosswalk.json",
         "negative-controls.json",
-        "reference-status.json",
         "result.json"
       ],
       "title": "Complete portal assault session save presentation and local preferences definitions",
@@ -7573,12 +7572,12 @@
         {
           "path": "src/godot-game/content/animation/locomotion-melee.json",
           "bytes": 12819,
-          "sha256": "f2a1a078fed9ac4310e1508d4c44e060edc5c331fd0571311188745d149eea7a"
+          "sha256": "4e58eb452e909bd41a53b8e1b486f78c48b9ea1382da4e8507c7cced541b7b47"
         },
         {
           "path": "src/godot-game/content/animation/bow.json",
           "bytes": 2736,
-          "sha256": "b36c0d36a1cf0ba727644bf646e366580aa75ac940191a3c2753e5a58b125b79"
+          "sha256": "af182777729283b68e9b110bfd297ae1556761569032c8e300b3206b61aab7e2"
         },
         {
           "path": "src/godot-game/content/animation/work-special.json",
@@ -7619,7 +7618,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "a89721dced86d67a5643d28cf06102884f750444b6c5deb0f497c03867278f79"
+          "sha256": "4cfa7b0551ae103ca676b2d39c165ee22f606bea69037ffbb59ab6ca2f679055"
         }
       ],
       "sourceCases": [
@@ -7738,7 +7737,7 @@
         {
           "path": "src/godot-game/content/packs/ui-identity.json",
           "bytes": 27928,
-          "sha256": "7ef003f0e8c40d23ec511bd21de8add52bccae8220ff26400639d4af8c4a3649"
+          "sha256": "5d18ca2621df93820c3c3a4d790778d42559097861df5d815ae9d6b8577ba178"
         }
       ],
       "sourceCases": [
@@ -7793,7 +7792,7 @@
         {
           "path": "src/godot-game/content/fixtures/crowds.json",
           "bytes": 207148,
-          "sha256": "a89721dced86d67a5643d28cf06102884f750444b6c5deb0f497c03867278f79"
+          "sha256": "4cfa7b0551ae103ca676b2d39c165ee22f606bea69037ffbb59ab6ca2f679055"
         }
       ],
       "sourceCases": [

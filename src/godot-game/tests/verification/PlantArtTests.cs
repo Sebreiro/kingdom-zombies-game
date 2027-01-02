@@ -1,5 +1,6 @@
 using System;
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -161,14 +162,31 @@ public sealed class PlantArtTests
     /// <summary>Gets the visible pixels of one row of a picture, from its left edge.</summary>
     internal static int[] Wood(string part, int row)
     {
-        Rect rect = CampWorldCueTests.Packaged().Region(pack: Art.Environment, key: part).ShouldNotBeNull();
+        Rect rect = _parts.Value.Region(pack: Art.Environment, key: part).ShouldNotBeNull();
         (int width, byte[] rows) = _atlas.Value;
         return [.. Enumerable.Range(start: 0, count: rect.Width).Where(predicate: x =>
                 rows[((((rect.Y + row) * width) + rect.X + x) * 4) + 3] > 0)];
     }
 
-    /// <summary>Reads a sheet of the game, an 8 bit RGBA picture, without Godot.</summary>
+    /// <summary>
+    /// Reads a sheet of the game, an 8 bit RGBA picture, without Godot. Each sheet is read once, and every test that
+    /// asks for it gets the same rows to read.
+    /// </summary>
     internal static (int Width, byte[] Rows) Atlas(string path)
+    {
+        return _sheets.GetOrAdd(key: path, valueFactory: Unpacked);
+    }
+
+    private static readonly ConcurrentDictionary<string, (int Width, byte[] Rows)> _sheets = new(
+            comparer: StringComparer.Ordinal);
+
+    /// <summary>The parts of the packaged pictures. Only their places are read here, which never change.</summary>
+    private static readonly Lazy<Art> _parts = new(valueFactory: CampWorldCueTests.Packaged);
+
+    private static readonly Lazy<(int Width, byte[] Rows)> _atlas = new(valueFactory: () => Atlas(
+            path: "world/environment.png"));
+
+    private static (int Width, byte[] Rows) Unpacked(string path)
     {
         byte[] file = File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
                 path2: "src/godot-game/game/assets", path3: path));
@@ -212,9 +230,6 @@ public sealed class PlantArtTests
 
         return (width, rows);
     }
-
-    private static readonly Lazy<(int Width, byte[] Rows)> _atlas = new(valueFactory: () => Atlas(
-            path: "world/environment.png"));
 
     /// <summary>Gets the lower edge of a map node's picture in map pixels; the ground is at 0.</summary>
     private static int Bottom(Art art, string id)

@@ -4,7 +4,7 @@ using KingdomZombies.Core.Campaign;
 namespace KingdomZombies.Core.Snapshot;
 
 /// <summary>Defines the detached, versioned run data independently from roster and recipient views.</summary>
-internal sealed class RunSnapshotDocument
+internal sealed record RunSnapshotDocument
 {
     public required int Version { get; init; }
     public required string SessionId { get; init; }
@@ -25,4 +25,5 @@ internal sealed class RunSnapshotDocument
     public required CampData Camp { get; init; }
     public required SnapshotCampReceiptData[] CampReceipts { get; init; }
     public required CampaignData Campaign { get; init; }
+    public required SnapshotLinkData[] Links { get; init; }
 }

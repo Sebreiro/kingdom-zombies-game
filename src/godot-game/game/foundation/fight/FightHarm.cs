@@ -5,18 +5,27 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Rig;
+using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Fight;
 
 /// <summary>
 /// Works out how much health a hit took, for the amount of blood. The host does not publish it, so it follows from the
-/// packaged tables, the weapon, the kind of the attacker and the usable armour of the body, as the rules count it.
+/// tables of the run, the weapon, the kind of the attacker and the usable armour of the body, as the rules count it.
 /// </summary>
 internal sealed class FightHarm
 {
     internal const string CombatPath = "content/config/combat.json";
     internal const string ZombiesPath = "content/config/zombies.json";
     internal const int MaximumBytes = 1_048_576;
+
+    /// <summary>
+    /// Reads both tables of the rules that count now. In a run they are those of the run, on a guest those of its host.
+    /// </summary>
+    internal static FightHarm Read(RuleSource rules)
+    {
+        return Parse(combat: Table(rules: rules, path: CombatPath), zombies: Table(rules: rules, path: ZombiesPath));
+    }
 
     /// <summary>
     /// Reads both tables. A wrong one throws an InvalidDataException that starts with FIGHT_HARM.
@@ -49,6 +58,10 @@ internal sealed class FightHarm
     }
 
     private const string Fists = "survivor.fists";
+
+    /// <summary>The attacks that somebody can do. The rules ignore every other row, and so does this.</summary>
+    private static readonly string[] _known = [Fists, "spitter.spit", "weapon.knife", "weapon.club", "weapon.machete",
+        "weapon.bat", "weapon.bow", "weapon.hammer", "weapon.axe"];
     private readonly Dictionary<string, double> _attacks;
     private readonly Dictionary<string, double> _items;
     private readonly Dictionary<string, double> _armor;
@@ -58,7 +71,9 @@ internal sealed class FightHarm
 
     private FightHarm(JsonElement combat, JsonElement zombies)
     {
-        JsonElement[] attacks = [.. combat.GetProperty(propertyName: "attacks").EnumerateArray()];
+        JsonElement[] attacks = [.. combat.GetProperty(propertyName: "attacks").EnumerateArray().Where(
+                predicate: row => _known.Contains(value: Text(row: row, name: "attackId"),
+                        comparer: StringComparer.Ordinal))];
         _attacks = attacks.ToDictionary(keySelector: row => Text(row: row, name: "attackId"),
                 elementSelector: row => Number(row: row, name: "damage"), comparer: StringComparer.Ordinal);
         IEnumerable<JsonElement> armed = attacks.Where(predicate: row => row.GetProperty(propertyName: "itemRef")
@@ -75,6 +90,12 @@ internal sealed class FightHarm
                 name: "damageFactor");
         _most = Number(row: combat, name: "maximumReductionFraction");
         _ = _attacks[Fists] + _attacks["spitter.spit"] + _items["IT-07"] + _items["IT-03"] + _items["IT-04"];
+    }
+
+    private static byte[] Table(RuleSource rules, string path)
+    {
+        return rules.Read(path: path) is { Length: > 0 and <= MaximumBytes } bytes ? bytes
+                : throw new InvalidDataException(message: "FIGHT_HARM " + path);
     }
 
     private double Raw(FightHit hit)

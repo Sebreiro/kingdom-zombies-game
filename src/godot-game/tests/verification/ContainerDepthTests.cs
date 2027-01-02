@@ -146,7 +146,7 @@ public sealed class ContainerDepthTests
     {
         RunDefinitions definitions = RunDefinitions.Default;
         RunSavedLayout? saved = limit is { } levels ? new RunSavedLayout(maximumContainerLevels: levels,
-                legacyStash: false, items: _none) : null;
+                legacyStash: false, items: _none, definitions: definitions) : null;
         return RunInventoryRules.IsValid(inventory: new RunInventory(items: items, stashGrid: definitions.StashGrid,
                 stashPageCount: 1, nextItemId: next, savedLayout: saved), definitions: definitions, population:
                         CampSeamTests.Root(session: SurvivorsMeleeTests.Start()).Population);

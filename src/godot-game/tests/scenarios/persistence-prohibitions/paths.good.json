@@ -1,0 +1,10 @@
+{
+  "rule": "paths",
+  "source": "Written by hand after the texts of the saves in 09-UI-SPEC.md, because no guest shows one yet.",
+  "note": "A reason without a folder. A clock text and a fraction are no paths.",
+  "text": "The host could not save at 07:30. Day 3, 2/4 players.",
+  "roots": [
+    "D:\\Games\\kz\\run-1",
+    "D:\\Games\\kz\\run-1\\profiles\\host"
+  ]
+}

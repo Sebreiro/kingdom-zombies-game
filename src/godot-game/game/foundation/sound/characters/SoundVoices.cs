@@ -1,16 +1,25 @@
 using System;
+using KingdomZombies.Foundation.Hud;
 
 namespace KingdomZombies.Foundation.Sound.Characters;
 
 /// <summary>
 /// The table of the sounding voices. At most 24 gameplay sounds play at once and at most four of the same effect
-/// (section 13.4). A new sound that finds no place takes the one of the least important voice, or stays silent when
-/// it is the least important itself: damage near the listener therefore always wins over a distant step.
+/// (section 13.4), or as many as <c>presentation.json</c> says. A new sound that finds no place takes the one of the
+/// least important voice, or stays silent when it is the least important itself: damage near the listener therefore
+/// always wins over a distant step.
 /// </summary>
 internal sealed class SoundVoices
 {
-    /// <summary>The limit of section 13.4 for all gameplay sounds together, the camp's included.</summary>
-    internal const int Maximum = 24;
+    /// <summary>Creates a silent table with the settings in use, or with others.</summary>
+    internal SoundVoices(PresentationSettings? settings = null)
+    {
+        _settings = settings ?? PresentationSettings.Current;
+        _slots = new (string? Cue, int Rank, double Loudness, double At)[_settings.SoundLimit];
+    }
+
+    /// <summary>Gets the limit for all gameplay sounds together, the camp's included.</summary>
+    internal static int Maximum => PresentationSettings.Current.SoundLimit;
 
     internal int Count
     {
@@ -32,8 +41,8 @@ internal sealed class SoundVoices
     /// </summary>
     internal int? Admit(string cue, int rank, double loudness, double now, int limit)
     {
-        int same = Same(cue: cue) >= SoundRank.Overlap(cue: cue) ? Weakest(cue: cue) : -1;
-        int slot = same >= 0 ? same : Count >= Math.Min(val1: limit, val2: Maximum) ? Weakest(cue: null)
+        int same = Same(cue: cue) >= SoundRank.Overlap(cue: cue, settings: _settings) ? Weakest(cue: cue) : -1;
+        int slot = same >= 0 ? same : Count >= Math.Min(val1: limit, val2: _slots.Length) ? Weakest(cue: null)
                 : Array.FindIndex(array: _slots, match: voice => voice.Cue is null);
         if (slot < 0 || _slots[slot].Cue is not null
                 && Compare(voice: _slots[slot], rank: rank, loudness: loudness) > 0)
@@ -57,8 +66,8 @@ internal sealed class SoundVoices
         return Count > limit ? Weakest(cue: null) : null;
     }
 
-    private readonly (string? Cue, int Rank, double Loudness, double At)[] _slots =
-            new (string? Cue, int Rank, double Loudness, double At)[Maximum];
+    private readonly PresentationSettings _settings;
+    private readonly (string? Cue, int Rank, double Loudness, double At)[] _slots;
 
     /// <summary>Compares a voice with a new sound: the rank first, then how loud they are.</summary>
     private static int Compare((string? Cue, int Rank, double Loudness, double At) voice, int rank, double loudness)

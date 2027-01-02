@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 
@@ -53,6 +54,12 @@ internal sealed record CampaignViewFrame
 
     /// <summary>Gets the clock of this computer in milliseconds.</summary>
     internal long Now { get; init; }
+
+    /// <summary>Gets what an interaction finds now, see <see cref="TargetChoice.Find"/>.</summary>
+    internal ImmutableArray<(TargetKind kind, string id, int count)> Targets { get; init; } = [];
+
+    /// <summary>Gets whether an interaction opens the list of targets, so nothing else may name its key.</summary>
+    internal bool Several => Targets.Length > 1;
 
     internal bool MapOpen { get; init; }
 

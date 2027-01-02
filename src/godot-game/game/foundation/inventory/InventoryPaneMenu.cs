@@ -1,5 +1,6 @@
 using System.Globalization;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Proofs;
 
 namespace KingdomZombies.Foundation.Inventory;
@@ -41,30 +42,32 @@ internal sealed class InventoryPaneMenu
         _opener = button;
         _menuItem = item;
         Rect2 source = button.GetGlobalRect();
-        VBoxContainer options = _popup.Popup(title: _owner.Art?.Name(item: item) ?? item.Definition, source: source);
+        string name = _layout.Texts.Name(definition: item.Definition);
+        VBoxContainer options = _popup.Popup(title: name, source: source);
         if (item.StorageWidth.HasValue)
         {
-            _popup.Option(parent: options, text: "Open", action: () =>
+            _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.menu.open"), action: () =>
                     _owner.PaneBags.OpenBag(source: source, item: item, external: external));
         }
 
         if (!external && item.Food)
         {
-            _popup.Option(parent: options, text: "Assign to quick slot",
+            _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.menu.assign"),
                     action: () => AssignMenu(item: item, source: source));
-            _popup.Option(parent: options, text: "Consume",
+            _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.menu.consume"),
                     action: () => Consume(item: item))
-                    .TooltipText = "Consume one " + (_owner.Art?.Name(item: item) ?? item.Definition);
+                    .TooltipText = _layout.Texts.Format(id: "inventory.menu.consume-one",
+                            arguments: CampCopyArgument.Label(name: "name", value: name));
         }
         if (!external)
         {
-            _layout.TextLine(parent: options, text: "Quantity " + item.Quantity.ToString(
-                    provider: CultureInfo.InvariantCulture));
-            _popup.Option(parent: options, text: "Drop",
+            _layout.TextLine(parent: options, text: _layout.Texts.Format(id: "inventory.menu.quantity",
+                    arguments: CampCopyArgument.Integer(name: "number", value: item.Quantity)));
+            _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.menu.drop"),
                     action: () => MenuAction(command: InventoryRequests.Drop(item: item)));
         }
 
-        _popup.Option(parent: options, text: "Close", action: RemovePopup);
+        _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.menu.close"), action: RemovePopup);
         _popup.FocusFirst(options: options);
     }
 
@@ -80,7 +83,7 @@ internal sealed class InventoryPaneMenu
         _gateway.RequireThread();
         RemovePopup();
         Vector2 pointer = _root.GetViewport().GetMousePosition();
-        VBoxContainer options = _popup.Popup(title: "Split stack",
+        VBoxContainer options = _popup.Popup(title: _layout.Texts.Text(id: "inventory.split.title"),
                 source: new Rect2(position: pointer, size: Vector2.Zero));
         _amountField = AmountField(quantity: item.Quantity);
         options.AddChild(node: _amountField);
@@ -88,9 +91,12 @@ internal sealed class InventoryPaneMenu
         options.AddChild(node: _amountText);
         _amountField.TextChanged += value => UpdateSplit(text: value, total: item.Quantity);
         _amountField.TextSubmitted += value => ConfirmSplit(text: value, total: item.Quantity);
-        _popup.Option(parent: options, text: "Half", action: () => Half(total: item.Quantity));
-        _popup.Option(parent: options, text: "Move quantity", action: () => ConfirmSplitField(total: item.Quantity));
-        _popup.Option(parent: options, text: "Cancel split", action: _owner.PanePointer.CancelPreview);
+        _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.split.half"),
+                action: () => Half(total: item.Quantity));
+        _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.split.move"),
+                action: () => ConfirmSplitField(total: item.Quantity));
+        _popup.Option(parent: options, text: _layout.Texts.Text(id: "inventory.split.cancel"),
+                action: _owner.PanePointer.CancelPreview);
         UpdateSplit(text: _amountField.Text, total: item.Quantity);
         _amountField.GrabFocus();
         _amountField.SelectAll();
@@ -133,11 +139,12 @@ internal sealed class InventoryPaneMenu
         _gateway.RequireThread();
         RemovePopup();
         _menuItem = item;
-        VBoxContainer options = _popup.Popup(title: "Assign to quick slot", source: source);
+        VBoxContainer options = _popup.Popup(title: _layout.Texts.Text(id: "inventory.menu.assign"), source: source);
         for (int index = 1; index <= 4; index++)
         {
             int slot = index;
-            _popup.Option(parent: options, text: "Slot " + slot.ToString(provider: CultureInfo.InvariantCulture),
+            _popup.Option(parent: options, text: _layout.Texts.Format(id: "inventory.quick.slot",
+                    arguments: CampCopyArgument.Integer(name: "number", value: slot)),
                     action: () => MenuAction(command: InventoryRequests.Assign(item: item, slot: slot)));
         }
 
@@ -173,10 +180,11 @@ internal sealed class InventoryPaneMenu
         if (_amountText is not null)
         {
             _amountText.Text = InventoryInputRules.Number(text: text, maximum: total - 1) is { } amount
-                    ? "Moving " + amount.ToString(provider: CultureInfo.InvariantCulture) + " · Remaining "
-                            + (total - amount).ToString(provider: CultureInfo.InvariantCulture)
-                    : "Enter a whole number from 1 to " + (total - 1).ToString(
-                            provider: CultureInfo.InvariantCulture) + ".";
+                    ? _layout.Texts.Format(id: "inventory.split.preview", arguments: [CampCopyArgument.Integer(
+                            name: "number", value: amount), CampCopyArgument.Integer(name: "rest",
+                                    value: total - amount)])
+                    : _layout.Texts.Format(id: "inventory.split.invalid",
+                            arguments: CampCopyArgument.Integer(name: "total", value: total - 1));
         }
     }
 
@@ -200,7 +208,7 @@ internal sealed class InventoryPaneMenu
         return new LineEdit
         {
             Name = "QuantityToMove",
-            PlaceholderText = "Quantity to move",
+            PlaceholderText = _layout.Texts.Text(id: "inventory.split.field"),
             CustomMinimumSize = new Vector2(x: 0, y: 36),
             Text = (quantity / 2).ToString(provider: CultureInfo.InvariantCulture),
         };

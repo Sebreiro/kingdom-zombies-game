@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -31,20 +30,15 @@ public sealed class CrowdStepsTests
     [InlineData(false, "jump")]
     public void Sounds_EveryDistance_AreThoseOfAFigure(bool hostile, string movement)
     {
-        var heard = new List<int>();
-        for (int distance = 0; distance <= SoundSpace.Audible + 4000; distance += 1000)
+        int[] places = [.. Enumerable.Range(start: 0, count: 1 + ((int)(SoundSpace.Audible + 4000) / 1000)).SelectMany(
+                selector: step => new[] { -1000 * step, 1000 * step })];
+        int[] heard = [.. places.AsParallel().Where(predicate: place =>
         {
-            foreach (int side in new[] { -1, 1 })
-            {
-                string[] sounds = Sounds(hostile: hostile, movement: movement, x: side * distance, figures: false);
-                sounds.ShouldBe(expected: Sounds(hostile: hostile, movement: movement, x: side * distance,
-                        figures: true), customMessage: distance.ToString(provider: CultureInfo.InvariantCulture));
-                if (sounds.Length > 0)
-                {
-                    heard.Add(item: distance);
-                }
-            }
-        }
+            string[] sounds = Sounds(hostile: hostile, movement: movement, x: place, figures: false);
+            sounds.ShouldBe(expected: Sounds(hostile: hostile, movement: movement, x: place, figures: true),
+                    customMessage: place.ToString(provider: CultureInfo.InvariantCulture));
+            return sounds.Length > 0;
+        }).Select(selector: Math.Abs)];
 
         heard.ShouldContain(expected: 0);
         heard.Max().ShouldBeLessThan(expected: (int)SoundSpace.Audible);

@@ -34,7 +34,8 @@ internal static class SpitReader
             return row;
         }
 
-        throw Refuse(field: field + "." + id, value: "missing", reason: "must be a row of " + field);
+        throw Refuse(field: field + "." + id, value: "missing", reason: "must be a row of " + field,
+                place: root.GetProperty(propertyName: field), cause: FaultCause.Entries);
     }
 
     private static (decimal speed, decimal lifetime, decimal range) ReadFlight(JsonElement spit)
@@ -60,6 +61,7 @@ internal static class SpitReader
                 stamina: Exact(parent: attack, field: "staminaCost", minimum: 0.001m, maximum: MaximumCount),
                 speed: speed, lifetime: lifetime) : throw Refuse(parent: attack, field: "reachUnits",
                         reason: FormattableString.Invariant(formattable:
-                                $"is farther than the spit flies, which is {farthest / RunWorld.SubunitsPerUnit}"));
+                                $"is farther than the spit flies, which is {farthest / RunWorld.SubunitsPerUnit}"),
+                        cause: FaultCause.Relation(other: "projectiles.spit.lifetimeSeconds"));
     }
 }

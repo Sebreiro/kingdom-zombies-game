@@ -28,11 +28,9 @@
     }
   ],
   "intrinsic": {
-    "suppliedByPrice": true,
     "recruits": 0,
     "stashGear": 0,
     "unlimitedArrows": true,
-    "partOfTower": true,
     "leaderEligible": false,
     "inventory": false,
     "corpse": false,
@@ -59,8 +57,7 @@
           40
         ],
         "guard": "main.single-guard",
-        "phase": 0,
-        "health": "main-instance"
+        "phase": 0
       },
       {
         "id": "guard-right",
@@ -69,8 +66,7 @@
           40
         ],
         "guard": "main.single-guard",
-        "phase": 0.7,
-        "health": "main-instance"
+        "phase": 0.7
       }
     ],
     "archersPerAttachment": 1,
@@ -88,9 +84,6 @@
     "separateLoot": false
   },
   "resources": {
-    "mainAssembly": "content/world/main-assemblies.json",
-    "defenseAssembly": "content/world/defense-assemblies.json",
-    "guardPack": "content/packs/guards.json",
     "sockets": [
       {
         "structureId": "tower-1",

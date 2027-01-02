@@ -15,7 +15,7 @@ namespace KingdomZombies.Core.Camp.Duty;
 /// <summary>
 /// Food gathering (spec R05): a gatherer walks to the nearest open, permitted plant that fits its carried storage,
 /// works there (the resources slot credits 3 s per unit into its real carried storage) and delivers its cargo to
-/// the stash through <see cref="RunCampPolicy.Deposit"/>. A new trip starts only in daylight and delivers existing
+/// the stash through <see cref="CampDeposit.Deposit"/>. A new trip starts only in daylight and delivers existing
 /// cargo first; a trip in progress continues at night only at interior plants. It decides only Idle, Gathering
 /// and Delivering records and never edits reservations, sites, territory, orders or other survivors.
 /// </summary>
@@ -77,7 +77,7 @@ internal static class GatherDuty
 
             if (RunCampSupplies.AtStash(world: _bundle.World, survivor: _survivor))
             {
-                (CampBundle deposited, CampActivity left) = RunCampPolicy.Deposit(candidate: _bundle,
+                (CampBundle deposited, CampActivity left) = CampDeposit.Deposit(candidate: _bundle,
                         definitions: _context.Interval.Definitions, activity: activity);
                 _bundle = deposited;
                 return left.Cargo.IsEmpty

@@ -7,28 +7,19 @@ using System.Linq;
 namespace KingdomZombies.Foundation.Inventory;
 
 /// <summary>
-/// What the inventory tiles show about an item, without the engine: a short name that fits one cell, the group that
-/// tints the tile, the condition as a band, a bar and a whole number, the used cells of a storage and the mark of a
-/// container that holds items. The player reads the condition as "Durability". The full names come from the item
-/// definitions.
+/// What the inventory tiles show about an item besides its name, without the engine: the group that tints the tile, the
+/// condition as a band, a bar and a whole number, the used cells of a storage and the mark of a container that holds
+/// items. The player reads the condition as "Durability". The names come from <see cref="InventoryTexts"/>.
 /// </summary>
 internal static class InventoryItemLabels
 {
     /// <summary>Gets the ids of all items in the table.</summary>
     internal static IEnumerable<string> Definitions => _items.Keys;
 
-    /// <summary>Gets the short name of an item. An unknown item shows its id.</summary>
-    internal static string Short(string definition)
-    {
-        return _items.TryGetValue(key: definition, value: out (string name, InventoryItemTint tint) item) ? item.name
-                : definition;
-    }
-
     /// <summary>Gets the tint group of an item. An unknown item looks like clothing.</summary>
     internal static InventoryItemTint Tint(string definition)
     {
-        return _items.TryGetValue(key: definition, value: out (string name, InventoryItemTint tint) item) ? item.tint
-                : InventoryItemTint.Clothing;
+        return _items.GetValueOrDefault(key: definition, defaultValue: InventoryItemTint.Clothing);
     }
 
     internal static InventoryItemBand Band(decimal condition, decimal maximum)
@@ -69,17 +60,6 @@ internal static class InventoryItemLabels
         };
     }
 
-    /// <summary>Gets the words for the items that a container holds: "nothing", "1 item" or "3 items".</summary>
-    internal static string Held(int count)
-    {
-        return count switch
-        {
-            <= 0 => "nothing",
-            1 => "1 item",
-            _ => count.ToString(provider: CultureInfo.InvariantCulture) + " items",
-        };
-    }
-
     /// <summary>Gets the used and all cells of a storage, for example "2 / 4".</summary>
     internal static string Used(InventoryModelGrid grid)
     {
@@ -91,38 +71,38 @@ internal static class InventoryItemLabels
     /// <summary>The most items that the mark of a container tells as a number.</summary>
     private const int MostMarked = 99;
 
-    private static readonly ImmutableDictionary<string, (string name, InventoryItemTint tint)> _items =
-            new Dictionary<string, (string name, InventoryItemTint tint)>(comparer: StringComparer.Ordinal)
+    private static readonly ImmutableDictionary<string, InventoryItemTint> _items =
+            new Dictionary<string, InventoryItemTint>(comparer: StringComparer.Ordinal)
             {
-                ["IT-01"] = ("Money", InventoryItemTint.Money),
-                ["IT-02"] = ("Arrows", InventoryItemTint.Arrows),
-                ["IT-03"] = ("Knife", InventoryItemTint.Weapon),
-                ["IT-04"] = ("Club", InventoryItemTint.Weapon),
-                ["IT-05"] = ("Machete", InventoryItemTint.Weapon),
-                ["IT-06"] = ("Bat", InventoryItemTint.Weapon),
-                ["IT-07"] = ("Bow", InventoryItemTint.Weapon),
-                ["IT-08"] = ("Berries", InventoryItemTint.Food),
-                ["IT-09"] = ("Fruit", InventoryItemTint.Food),
-                ["IT-10"] = ("Meat", InventoryItemTint.Food),
-                ["IT-11"] = ("Shirt", InventoryItemTint.Clothing),
-                ["IT-12"] = ("Trousers", InventoryItemTint.Clothing),
-                ["IT-13"] = ("Coat", InventoryItemTint.Clothing),
-                ["IT-14"] = ("Cap", InventoryItemTint.Clothing),
-                ["IT-15"] = ("Mask", InventoryItemTint.Clothing),
-                ["IT-16"] = ("Gloves", InventoryItemTint.Clothing),
-                ["IT-17"] = ("Boots", InventoryItemTint.Clothing),
-                ["IT-18"] = ("Helmet", InventoryItemTint.Armor),
-                ["IT-19"] = ("Light armor", InventoryItemTint.Armor),
-                ["IT-20"] = ("Plated armor", InventoryItemTint.Armor),
-                ["IT-21"] = ("Belt", InventoryItemTint.Bags),
-                ["IT-22"] = ("Pouch", InventoryItemTint.Bags),
-                ["IT-23"] = ("Small pack", InventoryItemTint.Bags),
-                ["IT-24"] = ("Field pack", InventoryItemTint.Bags),
-                ["IT-25"] = ("Hammer", InventoryItemTint.Weapon),
-                ["IT-26"] = ("Axe", InventoryItemTint.Weapon),
-                ["IT-27"] = ("Wood", InventoryItemTint.Clothing),
-                ["IT-28"] = ("Potato", InventoryItemTint.Food),
-                ["IT-29"] = ("Scraps", InventoryItemTint.Clothing),
-                ["IT-30"] = ("Cloak", InventoryItemTint.Clothing),
+                ["IT-01"] = InventoryItemTint.Money,
+                ["IT-02"] = InventoryItemTint.Arrows,
+                ["IT-03"] = InventoryItemTint.Weapon,
+                ["IT-04"] = InventoryItemTint.Weapon,
+                ["IT-05"] = InventoryItemTint.Weapon,
+                ["IT-06"] = InventoryItemTint.Weapon,
+                ["IT-07"] = InventoryItemTint.Weapon,
+                ["IT-08"] = InventoryItemTint.Food,
+                ["IT-09"] = InventoryItemTint.Food,
+                ["IT-10"] = InventoryItemTint.Food,
+                ["IT-11"] = InventoryItemTint.Clothing,
+                ["IT-12"] = InventoryItemTint.Clothing,
+                ["IT-13"] = InventoryItemTint.Clothing,
+                ["IT-14"] = InventoryItemTint.Clothing,
+                ["IT-15"] = InventoryItemTint.Clothing,
+                ["IT-16"] = InventoryItemTint.Clothing,
+                ["IT-17"] = InventoryItemTint.Clothing,
+                ["IT-18"] = InventoryItemTint.Armor,
+                ["IT-19"] = InventoryItemTint.Armor,
+                ["IT-20"] = InventoryItemTint.Armor,
+                ["IT-21"] = InventoryItemTint.Bags,
+                ["IT-22"] = InventoryItemTint.Bags,
+                ["IT-23"] = InventoryItemTint.Bags,
+                ["IT-24"] = InventoryItemTint.Bags,
+                ["IT-25"] = InventoryItemTint.Weapon,
+                ["IT-26"] = InventoryItemTint.Weapon,
+                ["IT-27"] = InventoryItemTint.Clothing,
+                ["IT-28"] = InventoryItemTint.Food,
+                ["IT-29"] = InventoryItemTint.Clothing,
+                ["IT-30"] = InventoryItemTint.Clothing,
             }.ToImmutableDictionary(keyComparer: StringComparer.Ordinal);
 }

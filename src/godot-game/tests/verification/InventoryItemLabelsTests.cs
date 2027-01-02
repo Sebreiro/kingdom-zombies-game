@@ -14,6 +14,7 @@ namespace KingdomZombies.Verification.Tests;
 
 /// <summary>
 /// Proves the short names, tint groups, condition numbers, cell counts and container marks the inventory tiles show.
+/// The names come from the shipped catalog.
 /// </summary>
 [Trait("Tier", "1")]
 public sealed class InventoryItemLabelsTests
@@ -25,9 +26,9 @@ public sealed class InventoryItemLabelsTests
         string[] packaged = [.. Footprints().Keys.Order(comparer: StringComparer.Ordinal)];
         packaged.Length.ShouldBe(expected: 30);
         Labels.Definitions.Order(comparer: StringComparer.Ordinal).ShouldBe(expected: packaged);
-        packaged.Select(selector: Labels.Short).Distinct(comparer: StringComparer.Ordinal).Count()
+        packaged.Select(selector: _texts.Short).Distinct(comparer: StringComparer.Ordinal).Count()
                 .ShouldBe(expected: 30);
-        packaged.Select(selector: Labels.Short).Intersect(second: packaged, comparer: StringComparer.Ordinal)
+        packaged.Select(selector: _texts.Short).Intersect(second: packaged, comparer: StringComparer.Ordinal)
                 .ShouldBeEmpty();
     }
 
@@ -38,7 +39,7 @@ public sealed class InventoryItemLabelsTests
         foreach (string id in Footprints().Where(predicate: entry => entry.Value == 1).Select(selector: entry =>
                 entry.Key))
         {
-            Labels.Short(definition: id).Length.ShouldBeInRange(from: 1, to: 7, customMessage: id);
+            _texts.Short(definition: id).Length.ShouldBeInRange(from: 1, to: 7, customMessage: id);
         }
     }
 
@@ -50,7 +51,7 @@ public sealed class InventoryItemLabelsTests
                 Tint.Arrows), ("IT-05", "Machete", Tint.Weapon), ("IT-10", "Meat", Tint.Food),
             ("IT-15", "Mask", Tint.Clothing), ("IT-18", "Helmet", Tint.Armor), ("IT-24", "Field pack", Tint.Bags),
             ("IT-25", "Hammer", Tint.Weapon), ("IT-26", "Axe", Tint.Weapon), ("IT-28", "Potato", Tint.Food)];
-        expected.Select(selector: row => (row.id, Labels.Short(definition: row.id), Labels.Tint(definition: row.id)))
+        expected.Select(selector: row => (row.id, _texts.Short(definition: row.id), Labels.Tint(definition: row.id)))
                 .ShouldBe(expected: expected);
         Labels.Definitions.Select(selector: Labels.Tint).Distinct().Count().ShouldBe(expected: Enum
                 .GetValues<Tint>().Length);
@@ -76,22 +77,11 @@ public sealed class InventoryItemLabelsTests
                 expected: mark);
     }
 
-    /// <summary>The words of the details for what a container holds.</summary>
-    [Theory]
-    [InlineData(0, "nothing")]
-    [InlineData(1, "1 item")]
-    [InlineData(2, "2 items")]
-    [InlineData(30, "30 items")]
-    public void Held_Count_HasItsWords(int count, string words)
-    {
-        Labels.Held(count: count).ShouldBe(expected: words);
-    }
-
     /// <summary>An item the table does not know shows its id, so the inventory opens with it.</summary>
     [Fact]
     public void Short_UnknownItem_ShowsItsId()
     {
-        Labels.Short(definition: "IT-99").ShouldBe(expected: "IT-99");
+        _texts.Short(definition: "IT-99").ShouldBe(expected: "IT-99");
         Labels.Tint(definition: "IT-99").ShouldBe(expected: Tint.Clothing);
     }
 
@@ -137,6 +127,8 @@ public sealed class InventoryItemLabelsTests
                 .ShouldBe(expected: "3 / 4");
     }
 
+    private static readonly InventoryTexts _texts = new(copy: CampPeopleFixture.English);
+
     /// <summary>Every packaged item id with the shorter side of its footprint.</summary>
     private static Dictionary<string, int> Footprints()
     {
@@ -150,7 +142,7 @@ public sealed class InventoryItemLabelsTests
 
     private static InventoryModelItem Item(string id, int width, int height)
     {
-        return new InventoryModelItem(id: 1, stamp: "", definition: id, name: id, icon: "", quantity: 1, maxStack: 1,
+        return new InventoryModelItem(id: 1, stamp: "", definition: id, quantity: 1, maxStack: 1,
                 weight: 1, condition: null, maximumCondition: null, width: width, height: height, storageWidth: null,
                 storageHeight: null, equipmentSlot: "", food: false, rotatable: true,
                 location: new InventoryModelLocation(kind: "container"));

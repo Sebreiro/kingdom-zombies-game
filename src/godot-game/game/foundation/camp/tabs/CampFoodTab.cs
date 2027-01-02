@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using Godot;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
 using Model = KingdomZombies.Foundation.Camp.FoundationCampInteraction;
 using Quote = KingdomZombies.Foundation.Camp.FoundationCampQuote;
@@ -125,6 +126,9 @@ internal sealed class CampFoodTab
     private const int FoodLeft = 16;
     private const int QuoteLeft = 512;
     private const int ColumnWidth = 480;
+
+    /// <summary>Where the name of a food starts in its row, right of the picture.</summary>
+    private const int TextLeft = 48;
     private const int QuoteWidth = 704;
     private const int FoodRowTop = 80;
     private const int FoodRowPitch = 56;
@@ -161,7 +165,7 @@ internal sealed class CampFoodTab
                 keyComparer: StringComparer.Ordinal);
         for (int index = 0; index < Quote.Foods.Length; index++)
         {
-            (string id, string icon) = Quote.Foods[index];
+            (string id, _) = Quote.Foods[index];
             var row = new Button
             {
                 Name = "Food_" + id,
@@ -183,7 +187,7 @@ internal sealed class CampFoodTab
                 ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
                 StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
                 Size = new Vector2(x: 32, y: 32),
-                Texture = Art?.Icon(definition: id, icon: icon),
+                Texture = Art?.Icon(definition: id),
             };
             row.AddChild(node: image);
             Label name = _layout.Caption(parent: row, text: "", height: RowHeight);
@@ -241,12 +245,11 @@ internal sealed class CampFoodTab
         {
             FoodRow row = food.Rows[line.Food];
             row.Button.SetPressedNoSignal(pressed: StringComparer.Ordinal.Equals(x: line.Food, y: _quote.Food));
-            row.Button.TooltipText = line.Name;
-            row.Name.Text = line.Name;
-            row.Detail.Text = line.Detail;
-            row.Name.Size = new Vector2(x: 0, y: RowHeight);
-            row.Detail.Size = new Vector2(x: 0, y: RowHeight);
-            _layout.Flow(left: 48, top: 0, height: RowHeight, controls: [row.Name, row.Detail]);
+            row.Button.AccessibilityName = line.Name;
+            RowLimit.Write(control: row.Name, text: line.Name, height: RowHeight, gateway: _gateway);
+            RowLimit.Write(control: row.Detail, text: line.Detail, height: RowHeight, gateway: _gateway);
+            RowLimit.Share(controls: [row.Name, row.Detail], room: ColumnWidth - TextLeft - 8, gateway: _gateway);
+            _layout.Flow(left: TextLeft, top: 0, height: RowHeight, controls: [row.Name, row.Detail]);
             row.Icon.Position = new Vector2(x: 8, y: 8);
         }
 
@@ -276,15 +279,15 @@ internal sealed class CampFoodTab
 
         food.Field.Editable = view.FieldEnabled;
         food.Caption.Size = new Vector2(x: 0, y: RowHeight);
-        _layout.Flow(left: QuoteLeft, top: QuantityTop, height: RowHeight,
-                controls: [food.Caption, food.Decrease, food.Field, food.Increase, food.Max]);
+        Control[] quantity = [food.Caption, food.Decrease, food.Field, food.Increase, food.Max];
+        RowLimit.Share(controls: quantity, room: QuoteWidth, gateway: _gateway);
+        _layout.Flow(left: QuoteLeft, top: QuantityTop, height: RowHeight, controls: quantity);
         food.UnitPrice.Text = view.UnitPrice;
         food.Proceeds.Text = view.Proceeds;
         food.After.Text = view.After;
-        food.Sell.Text = view.Sell;
-        food.Sell.TooltipText = view.Sell;
         food.Sell.Disabled = !view.SellEnabled;
-        food.Sell.Size = new Vector2(x: 0, y: RowHeight);
+        RowLimit.Write(control: food.Sell, text: view.Sell, height: RowHeight, gateway: _gateway);
+        RowLimit.Apply(control: food.Sell, width: QuoteWidth, gateway: _gateway);
         _layout.Flow(left: QuoteLeft, top: SellTop, height: RowHeight, controls: [food.Sell]);
         food.Note.Text = view.Note;
         food.Feedback.Text = view.Feedback ?? "";

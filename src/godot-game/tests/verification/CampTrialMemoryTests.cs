@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Camp;
@@ -17,9 +18,10 @@ namespace KingdomZombies.Verification.Tests;
 public sealed class CampTrialMemoryTests
 {
     /// <summary>
-    /// A run that is restored into a living session starts with an empty memory. In the saved run the full stack of a
-    /// gatherer comes from an older game, where a stack held less, so no more food fits. Its things and its clock are
-    /// those that the session remembers. It must leave its plant, as in a session that remembers nothing.
+    /// A run that is restored into a living session starts with an empty memory. In the saved run the stack of a
+    /// gatherer comes from an older game, where a stack held less. Its things and its clock are those that the session
+    /// remembers. The present limit is the higher one, so the gatherer stays at its plant, and the session goes on like
+    /// one that remembers nothing.
     /// </summary>
     [Theory]
     [InlineData(0)]
@@ -47,12 +49,19 @@ public sealed class CampTrialMemoryTests
         FoundationSession same = Restored(session: CampJobsFixtureTests.Camp(), data: saved);
         FoundationSession fresh = Restored(session: CampJobsFixtureTests.Camp(), data: older);
         RunInventory remembered = session.Inventory;
+        CampTrials memory = Memory(session: session);
         Restored(session: session, data: older).Inventory.Items.SequenceEqual(second: remembered.Items)
                 .ShouldBeTrue();
+        Memory(session: session).ShouldNotBeSameAs(expected: memory);
         CampCoherenceTests.LockStep(first: session, second: fresh, steps: Enumerable.Repeat(element: 250L, count: 8));
-        same.Step(elapsedMilliseconds: 250);
-        Activity(session: same, id: picker.SurvivorId).ShouldBe(expected: (picker.Kind, picker.TargetId));
-        Activity(session: session, id: picker.SurvivorId).ShouldNotBe(expected: (picker.Kind, picker.TargetId));
+        for (int step = 0; step < 8; step++)
+        {
+            same.Step(elapsedMilliseconds: 250);
+        }
+
+        Activity(session: session, id: picker.SurvivorId).ShouldBe(expected: Activity(session: same,
+                id: picker.SurvivorId));
+        Activity(session: session, id: picker.SurvivorId).ShouldBe(expected: (picker.Kind, picker.TargetId));
     }
 
     /// <summary>
@@ -92,6 +101,17 @@ public sealed class CampTrialMemoryTests
         Ask(step: 4, ("always", false), ("sometimes", true), ("sometimes", false));
         Ask(step: 5, ("sometimes", false));
         Ask(step: 6, ("sometimes", false), ("always", true));
+    }
+
+    /// <summary>
+    /// Gets the memory of the session. No answer in it can differ from a new trial, so only the memory itself shows
+    /// that a restore gives an empty one.
+    /// </summary>
+    private static CampTrials Memory(FoundationSession session)
+    {
+        return typeof(SessionRevisions).GetField(name: "_trials", bindingAttr: BindingFlags.NonPublic
+                | BindingFlags.Instance).ShouldNotBeNull().GetValue(obj: session.Revisions)
+                .ShouldBeOfType<CampTrials>();
     }
 
     /// <summary>Gets the record of a gatherer at a plant that has a stack with the food of this plant.</summary>

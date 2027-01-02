@@ -2,8 +2,8 @@
 const {Worker,isMainThread,parentPort}=require('node:worker_threads');
 if(!isMainThread){
   const fs=require('node:fs'),crypto=require('node:crypto');
-  parentPort.on('message',({id,file})=>{
-    try{parentPort.postMessage({id,value:{...require('./png.cjs').validate(file),
+  parentPort.on('message',({id,file,width,height})=>{
+    try{parentPort.postMessage({id,value:{...require('./png.cjs').validate(file,width,height),
       sha256:crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')}});}
     catch(error){parentPort.postMessage({id,error:error.message});}
   });
@@ -21,7 +21,7 @@ if(!isMainThread){
       for(const slot of state.slots)if(!slot.job&&state.queue.length){
         const job=state.queue.shift();slot.job=job;slot.worker.ref();
         job.timer=setTimeout(()=>fail(new Error('PNG_WORKER_DEADLINE')),8000);
-        slot.worker.postMessage({id:job.id,file:job.file});
+        slot.worker.postMessage({id:job.id,file:job.file,width:job.width,height:job.height});
       }
     }
     for(let index=0;index<3;index++){
@@ -39,9 +39,9 @@ if(!isMainThread){
     }
     state.dispatch=dispatch;return state;
   }
-  function validate(file){
+  function validate(file,width=1280,height=720){
     pool??=create();if(pool.error)return Promise.reject(pool.error);
-    return new Promise((resolve,reject)=>{pool.queue.push({id:++sequence,file,resolve,reject});pool.dispatch();});
+    return new Promise((resolve,reject)=>{pool.queue.push({id:++sequence,file,width,height,resolve,reject});pool.dispatch();});
   }
   async function close(){
     const state=pool;if(!state)return;pool=null;state.closed=true;

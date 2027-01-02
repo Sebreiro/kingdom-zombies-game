@@ -7,7 +7,7 @@ namespace KingdomZombies.Foundation.Automation;
 internal sealed class FoundationRegressionDiscovery : IDiscoveryService
 {
     public string Generation => "native-regression";
-    public string FailureReason => "";
+    public string FailureReason { get; set; } = "";
     public void Advertise(SessionAdvertisement? advertisement) { }
     public void Refresh() { }
     public IReadOnlyList<SessionAdvertisement> Update(long nowMilliseconds) { return Rows; }

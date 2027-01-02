@@ -2,6 +2,7 @@
 // Ordinary menu/native-input scenarios. Importing this module never launches a process or sends input.
 const fs=require('node:fs'),path=require('node:path'),e=require('./evidence.cjs'),net=require('./network.cjs'),r=require('./rendered.cjs');
 const {WINDOWS_KEYS,leaveRun}=require('../gameplay-checks/run-menu.cjs');
+const {startRun}=require('./run-start.cjs');
 const {acquireLock}=require('../gameplay-checks/check.cjs');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const latest=peer=>r.draws(peer).at(-1);
@@ -39,19 +40,28 @@ async function text(input,peer,control,value){
   await r.until([peer],()=>latest(peer)?.controls.find(row=>row.path===control)?.text===value,'native text '+control);
   });
 }
+// The way to the main menu from what a draw shows. A guest that is still joining has a snapshot already, and Escape cancels
+// its join. So the loading screen comes before the run. A start that failed leaves the settings of the new run open.
+const ways=['Joining/Cancel','run','Setup/Back','Browser/Footer/Back'];
+const wayOut=draw=>ways.find(way=>way==='run'?draw?.snapshot:draw?.controls.find(row=>row.path===way)?.visible)??null;
 async function menu(input,peer){
-  if(latest(peer)?.snapshot){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
+  const way=wayOut(latest(peer));
+  if(way==='run'){await focus(input,peer);await leaveRun({keys:WINDOWS_KEYS,tap:code=>tap(input,peer,code),
     seen:(reached,description)=>r.until([peer],()=>reached(latest(peer)?.input.runMenu),description+' '+peer.role)});}
-  else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Cancel')?.visible)await click(input,peer,'Browser/Footer/Cancel');
-  else if(latest(peer)?.controls.find(row=>row.path==='Browser/Footer/Back')?.visible)await click(input,peer,'Browser/Footer/Back');
+  else if(way)await click(input,peer,way);
   await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.controls.find(row=>row.path==='Menu/Host')?.visible,'ordinary menu');
 }
-async function host(input,peer){await menu(input,peer);await click(input,peer,'Menu/Host');await r.until([peer],()=>latest(peer)?.input.ready,'ordinary host ready');}
+// Starts a run from the main menu through the shared start step.
+async function start(input,peer,options={}){
+  return startRun({activate:control=>click(input,peer,control),record:()=>latest(peer)?.input,
+    wait:(check,name)=>r.until([peer],check,name+' '+peer.role)},options);
+}
+async function host(input,peer){await menu(input,peer);await start(input,peer,{hosted:true});await r.until([peer],()=>latest(peer)?.input.ready,'ordinary host ready');}
 async function browse(input,peer){await menu(input,peer);await click(input,peer,'Menu/Join');await r.until([peer],()=>latest(peer)?.controls.find(row=>row.path==='Browser/Address')?.visible,'ordinary browser');}
 async function join(input,peer,port){
   await browse(input,peer);await text(input,peer,'Browser/Address','127.0.0.1:'+port);await click(input,peer,'Browser/JoinAddress');
   // A refused join only times out here, so the deadline names the refusal the peer shows (backlog 999.14).
-  await r.until([peer],()=>latest(peer)?.input.ready,'ordinary manual join '+peer.role).catch(error=>{
+  await r.until([peer],()=>net.inRun(latest(peer)?.input),'ordinary manual join '+peer.role).catch(error=>{
     if(/^RENDERED_DEADLINE/.test(error.message))error.message+=' error='+JSON.stringify(latest(peer)?.input.error??null);
     throw error;
   });
@@ -112,10 +122,17 @@ async function take(state,item,peers=state.peers){
   }return observations;
 }
 async function checkpoint(state,peer,name,screen){
+  // The loading screen can still cover the LAN screen for a moment, and its draw has no snapshot either.
+  if(e.outside[screen])await r.until([peer],()=>e.outside[screen].includes(latest(peer)?.input.persistence?.Screen),'screen of the picture '+name+' '+peer.role);
   const picture=await r.capture(state.outer,peer,name);picture.image.checkpoint=name;picture.image.screen=screen;
   const own=picture.state.snapshot?.Participants.find(row=>row.BindingId===picture.state.bindingId);
   if(own)picture.image.subject={session:picture.state.snapshot.SessionId,actor:own.Actor.ActorId,binding:own.BindingId,minimumRevision:picture.state.snapshot.Revision};
   return picture.image;
+}
+// The picture of an attempt that no host answers. The loading screen covers the LAN screen in it.
+async function joining(state,peer){
+  await r.until([peer],()=>latest(peer)?.input.persistence?.Screen==='Joining','loading screen '+peer.role);
+  return checkpoint(state,peer,'pending','joining');
 }
 // A Phase 11 four-player form runs its base case's steps with its own roles, hosts, images and screens (D-49).
 const dispatched=item=>({...item,id:require('./catalog.cjs').caseOf(item)});
@@ -125,8 +142,8 @@ async function g2(state,catalogItem){
   if(item.id!=='rendered.browser'&&!latest(state.host)?.snapshot)await host(input,state.host);
   if(item.id==='rendered.entry'){
     await browse(input,browser);await text(input,browser,'Browser/Address','127.0.0.1:'+await net.allocatePort());
-    await click(input,browser,'Browser/JoinAddress');images.push(await checkpoint(state,browser,'pending','browser'));
-    await click(input,browser,'Browser/Footer/Cancel');images.push(await checkpoint(state,browser,'cancelled','browser'));
+    await click(input,browser,'Browser/JoinAddress');images.push(await joining(state,browser));
+    await click(input,browser,'Joining/Cancel');images.push(await checkpoint(state,browser,'cancelled','browser'));
     await menu(input,browser);await browse(input,browser);
     e.requireTrue(!latest(browser).snapshot&&latest(browser).input.nativeActors===0,'CANCEL_LEAK');
   }else if(item.id==='rendered.browser'){
@@ -157,7 +174,7 @@ async function g2(state,catalogItem){
     await r.until([browser],()=>latest(browser).controls.some(control=>control.session===rows[index].SessionId&&control.focused),'clicked exact discovered session');
     images.push(await checkpoint(state,browser,'focused-detail','browser'));
     await click(input,browser,'Browser/Footer/JoinSession');await roster([state.host,browser],2);
-    // The host refuses a profile it still lists ("Duplicate profile is already connected."), and it drops a leaver
+    // The host refuses a profile it still lists (the reason Connected), and it drops a leaver
     // on its bye or after 10 s of silence; the rejoin waits for the host's own roster (backlog 999.14).
     await menu(input,browser);await roster([state.host],1);await join(input,browser,state.port);images.push(await checkpoint(state,browser,'manual-ready','game'));
     await menu(input,browser);await browse(input,browser);
@@ -169,8 +186,8 @@ async function g2(state,catalogItem){
       images.push(await checkpoint(state,browser,name,'browser'));
     }
     await text(input,browser,'Browser/Address','127.0.0.1:'+await net.allocatePort());
-    const started=r.now();await click(input,browser,'Browser/JoinAddress');images.push(await checkpoint(state,browser,'pending','browser'));
-    await r.until([browser],()=>latest(browser)?.input.error?.length&&!latest(browser)?.input.ready,'unreachable timeout',33000);
+    const started=r.now();await click(input,browser,'Browser/JoinAddress');images.push(await joining(state,browser));
+    await r.until([browser],()=>latest(browser)?.input.error==='Timeout'&&!latest(browser)?.input.ready,'unreachable timeout',33000);
     e.requireTrue(r.now()-started<=33000000000n,'JOIN_TIMEOUT_BOUND');images.push(await checkpoint(state,browser,'timeout','browser'));await menu(input,browser);await browse(input,browser);
   }else if(item.id==='rendered.profiles'){
     await menu(input,browser);const original=latest(browser).input.profile.PlayerId;
@@ -199,9 +216,9 @@ async function g2(state,catalogItem){
     const restartDirectory=path.join(state.context.directory,'restart');fs.mkdirSync(restartDirectory);
     const restarted=net.launch({...state.context,directory:restartDirectory},'browser-restart',state.port,root);
     state.extra.push(browser);state.peers[state.peers.indexOf(browser)]=restarted;state.browser=restarted;
-    state.launches.push({group:'G2',role:'browser-restart',pid:restarted.pid,profile:restarted.profile,reason:'Actual persisted-profile restart requires a distinct process ID',directory:path.relative(state.outer.directory,restarted.directory)});
+    state.launches.push({group:'G2',role:'browser-restart',pid:restarted.pid,profile:restarted.profile,reason:'Actual persisted-profile restart requires a new process after the first one ended',directory:path.relative(state.outer.directory,restarted.directory)});
     await r.until([restarted],()=>latest(restarted)?.input.profile?.PlayerId===original,'actual restart identity');
-    e.requireTrue(restarted.pid!==browser.pid&&latest(restarted).input.profile.DisplayName===unicode,'PROFILE_RESTART');
+    e.requireTrue(e.inTurn([browser,restarted].map(require('./terminal.cjs').span))&&latest(restarted).input.profile.DisplayName===unicode,'PROFILE_RESTART');
     state.input=r.driver(state.context,[state.host,restarted]);await state.input.start();
     state.allDrivers.push(state.input);
     state.host.driver=state.input;restarted.driver=state.input;
@@ -332,20 +349,20 @@ async function g3(state,catalogItem){
   if(item.id==='rendered.admission'){
     const fifth=await extra(state,'capacity-challenger',null,'Fifth capacity refusal requires a separate process beyond the four participants',null,'host');
     await browse(fifth.input,fifth.peer);await text(fifth.input,fifth.peer,'Browser/Address','127.0.0.1:'+state.port);await click(fifth.input,fifth.peer,'Browser/JoinAddress');
-    await r.until([fifth.peer],()=>latest(fifth.peer).input.error?.startsWith('Full'),'visible Full refusal');await roster(state.peers,4);
+    await r.until([fifth.peer],()=>latest(fifth.peer).input.error==='Full','visible Full refusal');await roster(state.peers,4);
     const full=await checkpoint(state,fifth.peer,'full','browser');
     const leaving=state.peers.at(-1);await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
     const sixth=await extra(state,'race-challenger',null,'Two actual final-slot contenders prove serialized capacity',null,'guest1');
     for(const value of [fifth,sixth]){await browse(value.input,value.peer);await text(value.input,value.peer,'Browser/Address','127.0.0.1:'+state.port);}
     const raceDelivery=await raceJoins(state.outer,[fifth,sixth]);
-    await r.until([fifth.peer,sixth.peer],()=>[fifth.peer,sixth.peer].filter(peer=>latest(peer).input.ready).length===1&&[fifth.peer,sixth.peer].some(peer=>latest(peer).input.error?.startsWith('Full')),'last-slot race');
+    await r.until([fifth.peer,sixth.peer],()=>[fifth.peer,sixth.peer].filter(peer=>latest(peer).input.ready).length===1&&[fifth.peer,sixth.peer].some(peer=>latest(peer).input.error==='Full'),'last-slot race');
     const racePictures=[];
     for(const value of [fifth,sixth])racePictures.push(await checkpoint(state,value.peer,'race-result',latest(value.peer).snapshot?'game':'browser'));
     const winner=[fifth,sixth].find(value=>latest(value.peer).input.ready);await menu(winner.input,winner.peer);await roster(state.peers.slice(0,3),3);await join(state.input,leaving,state.port);
     await menu(state.input,leaving);await roster(state.peers.slice(0,3),3);
     const duplicate=await extra(state,'duplicate-identity',state.peers[1].profileRoot,'Actual duplicate stable-identity refusal requires one challenger sharing that owned profile root',null,'guest2');
     await browse(duplicate.input,duplicate.peer);await text(duplicate.input,duplicate.peer,'Browser/Address','127.0.0.1:'+state.port);await click(duplicate.input,duplicate.peer,'Browser/JoinAddress');
-    await r.until([duplicate.peer],()=>latest(duplicate.peer).input.error?.startsWith('Duplicate profile')&&!latest(duplicate.peer).input.ready,'duplicate identity refusal');
+    await r.until([duplicate.peer],()=>latest(duplicate.peer).input.error==='Connected'&&!latest(duplicate.peer).input.ready,'duplicate identity refusal');
     const duplicatePicture=await checkpoint(state,duplicate.peer,'duplicate','browser');await join(state.input,leaving,state.port);await roster(state.peers,4);
     const additionalPeers=[fifth,sixth,duplicate].map((value,index)=>({role:value.peer.role,pid:value.peer.pid,profile:value.peer.profile,
       session:null,actor:null,binding:null,minimumRevision:0,images:index===0?[full,racePictures[0]]:index===1?[racePictures[1]]:[duplicatePicture],_peer:value.peer}));
@@ -370,16 +387,16 @@ async function g3(state,catalogItem){
   }
   if(item.id==='rendered.host-end'){
     const previous=latest(state.host).snapshot.SessionId;await menu(state.input,state.host);
-    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('The host ended'),'host-ended copy');
+    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error==='HostEnded','host-ended copy');
     const pictures=await take(state,item);await reform(state);e.requireTrue(latest(state.host).snapshot.SessionId!==previous,'REHOST_SESSION_REUSED');return {peers:pictures};
   }
   if(item.id==='rendered.host-loss'){
     if(!state.peers.every(peer=>latest(peer)?.input.ready))await reform(state);
     const before=await take(state,{...item,screen:'game'});
     const host=state.host;await require('./terminal.cjs').terminateExpected(host,item.id,'Deliberate final host-loss scenario');
-    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error?.startsWith('Connection lost'),'unexpected host-loss menu',13000);
+    for(const peer of state.peers.slice(1))await r.until([peer],()=>!latest(peer)?.snapshot&&latest(peer)?.input.error==='HostLost','unexpected host-loss menu',13000);
     const guests=await take(state,{...item,roles:item.roles.filter(role=>role!=='host'),screen:'menu'});
-    for(const peer of state.peers.slice(1)){await click(state.input,peer,'Menu/Start');await r.until([peer],()=>latest(peer).input.ready,'usable solo after host loss');await menu(state.input,peer);}
+    for(const peer of state.peers.slice(1)){await start(state.input,peer);await r.until([peer],()=>latest(peer).input.ready,'usable solo after host loss');await menu(state.input,peer);}
     return {peers:[before.find(peer=>peer.role==='host'),...guests],hostCheckpoint:'pre-loss actual completed draw; exited host cannot produce a post-loss image'};
   }
   throw new Error('UNKNOWN_G3_CASE '+item.id);
@@ -389,7 +406,7 @@ async function quitRestart(input,peer){
     const focused=control=>latest(peer)?.controls.some(row=>row.path==='Menu/'+control&&row.visible&&row.focused);
     await focus(input,peer);
     await r.until([peer],()=>focused('Start'),'restarted browser Start focus');
-    for(const control of ['Host','Join','Quit']){
+    for(const control of ['Host','Load','Join','Settings','Quit']){
       const drawFrame=latest(peer).drawFrame;
       await tap(input,peer,9);
       await r.until([peer],()=>latest(peer)?.drawFrame>drawFrame&&focused(control),'restarted browser '+control+' focus');
@@ -456,8 +473,8 @@ async function run(outer,items){
   }
   const artifact=file=>({path:path.relative(context.directory,file),sha256:e.hash(fs.readFileSync(file))});
   for(const result of results)if(result._state){result.nativeDrivers=result._state.allDrivers.map(input=>artifact(input.file));
-    result.ownedProcesses=[...new Set([...result._state.peers,...result._state.extra])].map(peer=>({role:peer.role,pid:peer.pid,terminal:artifact(path.join(peer.directory,'terminal.json'))}));delete result._state;}
+    result.ownedProcesses=[...new Set([...result._state.peers,...result._state.extra])].map(peer=>({role:peer.role,pid:peer.pid,launchedAt:peer.launchedAt,terminal:artifact(path.join(peer.directory,'terminal.json'))}));delete result._state;}
   for(const result of results)for(const peer of [...result.peers??[],...result.additionalPeers??[]]){peer.launch=artifact(path.join(peer._peer.directory,'launch.json'));peer.log=artifact(path.join(peer._peer.directory,'console.log'));peer.draws=artifact(path.join(peer._peer.directory,'draws.ndjson'));peer.terminal=artifact(path.join(peer._peer.directory,'terminal.json'));delete peer._peer;}
   return {results,launches};
 }
-module.exports={run,prepare,click,text,menu,host,browse,join,roster,reform,create,close,raceJoins};
+module.exports={run,prepare,click,text,menu,host,browse,join,roster,reform,create,close,raceJoins,wayOut};

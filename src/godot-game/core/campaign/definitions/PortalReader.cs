@@ -6,6 +6,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Camp.Definitions;
 using KingdomZombies.Core.Campaign.Waves;
 using KingdomZombies.Core.Combat;
+using KingdomZombies.Core.Content;
 using KingdomZombies.Core.World;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignFields;
 using static KingdomZombies.Core.Campaign.Definitions.CampaignRules;
@@ -42,6 +43,7 @@ internal static class PortalReader
     private const string ArmyPath = "content/config/jobs.json army.";
     private const string Shortage = "fill-with-other-warriors-who-can-fight";
     private const string StagesPath = "content/config/zombie-progression.json";
+    private const string Stages = "zombie-progression.json: stages";
     private static readonly ImmutableArray<string> _positions = ["nearest", "middle", "farthest"];
 
     private static readonly ImmutableArray<(string field, string army)> _shared =
@@ -60,7 +62,8 @@ internal static class PortalReader
         if (rows.Length != _positions.Length)
         {
             throw Refuse(field: "profiles", value: rows.Length.ToString(provider: CultureInfo.InvariantCulture)
-                    + " rows", reason: "must be the rows nearest, middle and farthest");
+                    + " rows", reason: "must be the rows nearest, middle and farthest",
+                    place: root.GetProperty(propertyName: "profiles"), cause: FaultCause.Entries);
         }
 
         foreach (MapSide side in new[] { MapSide.Left, MapSide.Right })
@@ -70,7 +73,9 @@ internal static class PortalReader
             {
                 throw Refuse(field: "profiles", value: rows.Length.ToString(provider: CultureInfo.InvariantCulture)
                         + " rows", reason: FormattableString.Invariant(formattable:
-                                $"must fit content/config/map-sites.json, which has {count} portals on side {side}"));
+                                $"must fit content/config/map-sites.json, which has {count} portals on side {side}"),
+                        place: root.GetProperty(propertyName: "profiles"),
+                        cause: FaultCause.Relation(other: "map-sites.json: portals"));
             }
         }
 
@@ -96,7 +101,8 @@ internal static class PortalReader
         if (stage >= stageCount)
         {
             throw Refuse(parent: row, field: "minimumStage", reason: FormattableString.Invariant(formattable:
-                    $"must be a stage of {StagesPath}, which ends at {stageCount - 1}"));
+                    $"must be a stage of {StagesPath}, which ends at {stageCount - 1}"),
+                    cause: FaultCause.Relation(other: Stages));
         }
 
         return (Exact(parent: row, field: "health", minimum: 0.001m, maximum: 1000000),
@@ -162,7 +168,8 @@ internal static class PortalReader
         {
             throw Refuse(parent: defense, field: "cooldownSeconds", reason: FormattableString.Invariant(formattable:
                     $"must be at least releaseSeconds, which is {portals.DefenseRelease / 1000}, ")
-                    + "because a portal lets out one wave at a time");
+                    + "because a portal lets out one wave at a time",
+                    cause: FaultCause.Relation(other: defense.GetProperty(propertyName: "releaseSeconds")));
         }
 
         (long waves, long zombies) = WaveLimits.Highest(portals: portals, progression: progression);
@@ -171,14 +178,16 @@ internal static class PortalReader
             throw Refuse(parent: defense, field: "cooldownSeconds", reason: FormattableString.Invariant(formattable:
                     $"lets {zombies} zombies in {waves} waves wait at one time, with the defenders and the times of ")
                     + "this table and the wave sizes of " + StagesPath + FormattableString.Invariant(formattable:
-                            $", and a save holds {WaveLimits.MaximumWaiting} in {WaveLimits.MaximumWaves} waves"));
+                            $", and a save holds {WaveLimits.MaximumWaiting} in {WaveLimits.MaximumWaves} waves"),
+                    cause: FaultCause.Relation(other: Stages));
         }
     }
 
     private static bool CheckShot(JsonElement rally, long range, ProjectileDefinition arrow)
     {
         return ArrowLaunch.Carries(arrow: arrow, distance: range) ? true : throw Refuse(parent: rally,
-                field: "archerFiringUnits", reason: ZombieReader.TooFar);
+                field: "archerFiringUnits", reason: ZombieReader.TooFar,
+                cause: FaultCause.Relation(other: "combat.json: projectiles.arrow"));
     }
 
     private static AssaultSettings ReadRally(JsonElement rally, JsonElement army, SiteMap sites)
@@ -191,7 +200,8 @@ internal static class PortalReader
         if (melee + archers != squad)
         {
             throw Refuse(parent: rally, field: "squadSize", reason: FormattableString.Invariant(
-                    formattable: $"must be preferredMelee plus preferredArchers, which is {melee + archers}"));
+                    formattable: $"must be preferredMelee plus preferredArchers, which is {melee + archers}"),
+                    cause: FaultCause.Relation(other: rally.GetProperty(propertyName: "preferredMelee")));
         }
 
         var settings = new AssaultSettings(price: Whole(parent: rally, field: "price", minimum: 1,
@@ -213,16 +223,22 @@ internal static class PortalReader
         return settings.InsideWall <= nearest ? settings : throw Refuse(parent: rally,
                 field: "locationInsideWallUnits", reason: FormattableString.Invariant(formattable:
                         $"must be at most {nearest / (decimal)RunWorld.SubunitsPerUnit}, where the innermost wall ")
-                        + "of content/config/map-sites.json stands, so that a rally stays on its side");
+                        + "of content/config/map-sites.json stands, so that a rally stays on its side",
+                cause: FaultCause.Relation(other: "map-sites.json: walls"));
     }
 
-    /// <summary>Accepts only the squad rule that holds now, with the same word in both tables of the squad.</summary>
+    /// <summary>
+    /// Accepts only the squad rule that holds now, with the same word in both tables of the squad. An old word gives
+    /// the one to use as the cause, because the text for a retired field tells a host to remove the field.
+    /// </summary>
     private static void CheckShortage(JsonElement rally, JsonElement army)
     {
-        if (Word(parent: rally, field: "shortage") is "fill-with-other-ready-warriors" or "other-ready-warriors")
+        var word = FaultCause.Fixed(expected: Shortage);
+        if (Word(parent: rally, field: "shortage", cause: word) is "fill-with-other-ready-warriors"
+                or "other-ready-warriors")
         {
             throw Refuse(parent: rally, field: "shortage", reason: "the rule is retired: injured and unarmed warriors "
-                    + "fill the squad too, use \"" + Shortage + "\"");
+                    + "fill the squad too, use \"" + Shortage + "\"", cause: word);
         }
 
         Words(parent: rally, rules: [("shortage", Shortage)]);
@@ -230,7 +246,8 @@ internal static class PortalReader
         if (copy is not { } value || Text(value: value) is not Shortage)
         {
             throw Refuse(parent: rally, field: "shortage", reason: "must equal " + ArmyPath + "shortageMix, which is "
-                    + (copy is { } other ? other.GetRawText() : "missing"));
+                    + (copy is { } other ? other.GetRawText() : "missing"),
+                    cause: FaultCause.Same(authority: ArmyPath + "shortageMix"));
         }
     }
 

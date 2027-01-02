@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.Json;
@@ -29,13 +28,14 @@ internal static class OutcomeState
 
     /// <summary>
     /// Follows the wait of the defeat screen. This client keeps the time at which it first saw the defeat; its buttons
-    /// open 500 ms later. In the frame that opens them the first one gets the focus. A later world starts no new wait;
-    /// only an empty start value does.
+    /// open 500 ms later, and not while a save is still <paramref name="held"/> by the disk. In the frame that opens
+    /// them the first one gets the focus. A later world starts no new wait; only an empty start value does.
     /// </summary>
-    internal static (long? seen, bool open, bool focus) Guard((long? seen, bool open) before, bool screen, long now)
+    internal static (long? seen, bool open, bool focus) Guard((long? seen, bool open) before, bool screen, long now,
+            bool held)
     {
         long? seen = before.seen ?? (screen ? now : null);
-        bool open = before.open || now - seen >= GuardTime;
+        bool open = before.open || (!held && now - seen >= GuardTime);
         return (seen, open, open && !before.open);
     }
 
@@ -49,6 +49,7 @@ internal static class OutcomeState
         {
             OutcomeButton.MainMenu => CampaignRequest.MainMenu,
             OutcomeButton.NewRun => CampaignRequest.NewRun,
+            OutcomeButton.LoadSave => CampaignRequest.LoadSave,
             _ => CampaignRequest.None,
         };
     }
@@ -67,15 +68,28 @@ internal static class OutcomeState
     }
 
     /// <summary>
-    /// Gets the menu text for a session that ended by itself. After a defeat a host that left first gives the day on
-    /// which the camp fell; every other end keeps its usual text.
+    /// Gets the menu text for a session that ended by itself. After a defeat a host that left first or was lost gives
+    /// the day on which the camp fell; every other end keeps its <paramref name="usual"/> text. A host that ends the
+    /// session says so. When it only fell silent, nobody knows whether it ended anything, and the text claims nothing.
     /// </summary>
-    internal static string Farewell(string reason, int? defeatDay, FoundationCampCopy? copy)
+    internal static string Farewell(SessionRefusal refusal, int? defeatDay, FoundationCampCopy copy, string usual)
     {
-        return copy is not null && defeatDay is not null
-                && reason.StartsWith(value: "The host ended", comparisonType: StringComparison.Ordinal)
-                ? Dated(copy: copy, id: "campaign.defeat.host-left", day: defeatDay)
-                : FoundationCopy.Error(reason: reason);
+        string? id = refusal.Reason switch
+        {
+            SessionReason.HostEnded => "campaign.defeat.host-left",
+            SessionReason.HostLost => "campaign.defeat.session-over",
+            _ => null,
+        };
+        return defeatDay is null || id is null ? usual : Dated(copy: copy, id: id, day: defeatDay);
+    }
+
+    /// <summary>
+    /// Gets whether a session that ended by itself broke off. A host that ends it, and every end after a defeat, is how
+    /// a run may end, so the menu tells it without the colour of an error.
+    /// </summary>
+    internal static bool Breaks(SessionRefusal refusal, int? defeatDay)
+    {
+        return defeatDay is null && refusal.Reason is not SessionReason.HostEnded;
     }
 
     /// <summary>Gets the text ID of a button.</summary>
@@ -85,6 +99,7 @@ internal static class OutcomeState
         {
             OutcomeButton.Continue => "outcome.continue",
             OutcomeButton.NewRun => "outcome.new",
+            OutcomeButton.LoadSave => "outcome.load",
             _ => "outcome.main-menu",
         };
     }
@@ -92,7 +107,7 @@ internal static class OutcomeState
     /// <summary>How long the buttons of the defeat screen wait.</summary>
     private const long GuardTime = 500;
 
-    /// <summary>The screen names each true cause and an earlier victory. A guest cannot start a new run.</summary>
+    /// <summary>The screen names each true cause and an earlier victory. Only the owner of the run can go on.</summary>
     private static OutcomeView Defeat(OutcomeRow outcome, CampaignViewFrame frame, FoundationCampCopy copy)
     {
         (bool real, string name, string text)[] causes =
@@ -114,7 +129,8 @@ internal static class OutcomeState
                 .. causes.Select(selector: cause => copy.Text(id: cause.text)), .. earlier, .. next],
             Note = !frame.Lan ? null : copy.Text(id: frame.Hosting ? "campaign.defeat.host-note"
                     : "campaign.defeat.guest-note"),
-            Buttons = frame.Hosting ? [OutcomeButton.NewRun, OutcomeButton.MainMenu] : [OutcomeButton.MainMenu],
+            Buttons = frame.Hosting ? [OutcomeButton.NewRun, OutcomeButton.LoadSave, OutcomeButton.MainMenu]
+                    : [OutcomeButton.MainMenu],
             Day = outcome.DefeatDay,
             Causes = [.. causes.Select(selector: cause => cause.name)],
             EarlierVictoryDay = outcome.VictoryAt is null ? null : outcome.VictoryDay,

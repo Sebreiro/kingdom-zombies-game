@@ -17,11 +17,11 @@
     },
     {
       "path": "content/config/items.json",
-      "sha256": "31aa7e6fc8375f7f78f520cf1caa4ce665ce28152addca6b75049daadfbc8719"
+      "sha256": "15968fe695d364ff8fe1482727f38400a91366be47a4fdf5e57c1005594dff2d"
     },
     {
       "path": "content/packs/ui-identity.json",
-      "sha256": "7ef003f0e8c40d23ec511bd21de8add52bccae8220ff26400639d4af8c4a3649"
+      "sha256": "5d18ca2621df93820c3c3a4d790778d42559097861df5d815ae9d6b8577ba178"
     },
     {
       "path": "content/packs/items-01-10.json",

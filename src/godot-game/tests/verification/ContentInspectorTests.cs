@@ -171,14 +171,14 @@ public sealed class ContentInspectorTests
     }
 
     /// <summary>
-    /// Only the two documents with a higher bound may be larger than 1 MiB, and a path that only looks like one of them
-    /// may not.
+    /// Only the text pack may be larger than 1 MiB, and a path that only looks like it may not. The description of the
+    /// fields of the presentation file stands in its own page, so that file needs no more than the others.
     /// </summary>
     [Theory]
-    [InlineData("content/config/presentation.json", 2_097_152)]
+    [InlineData("content/config/presentation.json", 1_048_576)]
     [InlineData("content/packs/common.json", 2_097_152)]
-    [InlineData("content/config/Presentation.json", ContentPack.MaxDocumentBytes)]
-    [InlineData("content/config/presentation.json.bak", ContentPack.MaxDocumentBytes)]
+    [InlineData("content/packs/Common.json", ContentPack.MaxDocumentBytes)]
+    [InlineData("content/packs/common.json.bak", ContentPack.MaxDocumentBytes)]
     [InlineData("content/config/combat.json", ContentPack.MaxDocumentBytes)]
     [InlineData("content/packs/text-data.json", ContentPack.MaxDocumentBytes)]
     [InlineData("", ContentPack.MaxDocumentBytes)]
@@ -192,7 +192,7 @@ public sealed class ContentInspectorTests
 
     /// <summary>The page Data and text of the inspection hub has the same bounds as the packs.</summary>
     [Theory]
-    [InlineData("content/config/presentation.json", 2_097_152)]
+    [InlineData("content/config/presentation.json", 1_048_576)]
     [InlineData("content/config/zombies.json", ContentPack.MaxDocumentBytes)]
     public void Parse_LargestDocumentOfTheHub_IsAcceptedAndOneByteMoreIsNot(string path, int limit)
     {

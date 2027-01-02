@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
+using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Notices;
 using KingdomZombies.Foundation.Session;
 
 namespace KingdomZombies.Foundation.Hud;
@@ -29,32 +31,72 @@ internal sealed class FoundationSpectator
     /// </summary>
     internal const long TravelLimitSubunits = 320_000;
 
+    internal FoundationSpectator(FoundationCampCopy copy)
+    {
+        Copy = copy;
+        _notice = new EntryNotice(copy: copy);
+    }
+
     /// <summary>
     /// The camera centre limit in world pixels: the travel limit minus the half viewport the zoom leaves (4 864).
     /// </summary>
-    internal const double CameraLimitPixels = (TravelLimitSubunits * PixelsPerUnit / 1000)
+    internal static double CameraLimitPixels => (TravelLimitSubunits * PixelsPerUnit / 1000)
             - (HalfViewportPixels / WorldCamera.Zoom);
+
+    /// <summary>Gets the texts of the game.</summary>
+    internal FoundationCampCopy Copy { get; }
 
     internal bool CanDrive { get; private set; }
     internal bool Visible { get; private set; }
     internal bool CanRespawn => Visible && _deathEpoch > 0 && _deathStatus is "Ready" && _pending is null;
+
+    /// <summary>
+    /// Gets whether this player never had a survivor and gets the next free one. There is nothing to press.
+    /// </summary>
+    internal bool Waiting => Visible && _waiting;
+
+    /// <summary>
+    /// Gets where the focus goes when the card opens. Respawn is never the choice, so an Enter that was meant for
+    /// something else takes no survivor. A player who waits has no Respawn and starts at the first button.
+    /// </summary>
+    internal SpectatorChoice FirstChoice => Teammates.IsEmpty ? SpectatorChoice.Card
+            : Waiting ? SpectatorChoice.Previous : SpectatorChoice.Next;
     internal bool Pending => _pending.HasValue;
-    internal string Status => Pending && _deathStatus is not "Waiting" ? "Requesting survivor…"
+    internal string Status => Pending && _deathStatus is not "Waiting" ? Copy.Text(id: "spectator.requesting")
             : _deathStatus switch
             {
-                "Early" => "Respawn available shortly",
-                "Waiting" or "Defeated" => "Waiting for a survivor",
+                "Early" => Copy.Text(id: "spectator.shortly"),
+                "Waiting" or "Defeated" => Copy.Text(id: "spectator.waiting"),
                 _ => "",
             };
     internal long DeathEpoch => _deathEpoch;
+
+    /// <summary>
+    /// Gets or sets how far the middle of the screen lies right of the camera position, in world pixels. It is above
+    /// zero in a view wider than 16:9.
+    /// </summary>
+    internal double Aside { get; set; }
     internal double? Camera { get; private set; }
     internal bool Smoothing => _handover.HasValue;
     internal ImmutableArray<SpectatorTeammate> Teammates { get; private set; } = [];
     internal SpectatorTeammate? Followed { get; private set; }
     internal string FollowNotice { get; private set; } = "";
-    internal string TransferNotice { get; private set; } = "";
 
-    internal void Observe(FoundationRunReadback? readback, string binding, long now, double center, double span)
+    /// <summary>Gets the sentence about the control that this player has just got, or an empty text.</summary>
+    internal string TransferNotice => _notice.Text;
+
+    /// <summary>Sets whether a page needs the place of the sentence, see <see cref="EntryNotice.Held"/>.</summary>
+    internal bool NoticeHeld
+    {
+        set => _notice.Held = value;
+    }
+
+    /// <summary>
+    /// Follows the control of this player. <paramref name="entry"/> is what the player got at the entry into the run,
+    /// or null for the host of a new run.
+    /// </summary>
+    internal void Observe(FoundationRunReadback? readback, string binding, long now, double center, double span,
+            EntryKind? entry = null)
     {
         if (readback is null)
         {
@@ -88,11 +130,12 @@ internal sealed class FoundationSpectator
 
         if (current.Epoch > 0)
         {
-            ObserveLive(readback: readback, view: current, binding: binding, now: now, center: center, span: span);
+            ObserveLive(readback: readback, view: current, binding: binding, now: now, center: center, span: span,
+                    entry: entry);
         }
         else
         {
-            ObserveDead(readback: readback, data: data, binding: binding, center: center);
+            ObserveDead(readback: readback, data: data, binding: binding, now: now, center: center);
         }
     }
 
@@ -104,17 +147,17 @@ internal sealed class FoundationSpectator
         _generation = 0;
         _deathEpoch = 0;
         _deathStatus = "";
+        _waiting = false;
         _held = 0;
         _pending = null;
         _handover = null;
-        _transferUntil = 0;
+        _notice.Clear();
         CanDrive = false;
         Visible = false;
         Camera = null;
         Teammates = [];
         Followed = null;
         FollowNotice = "";
-        TransferNotice = "";
         _known.Clear();
     }
 
@@ -176,6 +219,7 @@ internal sealed class FoundationSpectator
         _known.Add(item: (left, right));
     }
 
+    private readonly EntryNotice _notice;
     private readonly List<(double left, double right)> _known = [];
     private string _session = "";
     private long _revision = -1;
@@ -183,13 +227,15 @@ internal sealed class FoundationSpectator
     private long _generation;
     private long _deathEpoch;
     private string _deathStatus = "";
+
+    /// <summary>Whether the card belongs to a player who never had a survivor.</summary>
+    private bool _waiting;
     private double _held;
     private long? _pending;
     private (double from, double to, long at)? _handover;
-    private long _transferUntil;
 
     private void ObserveLive(FoundationRunReadback readback, FoundationRunView view, string binding, long now,
-            double center, double span)
+            double center, double span, EntryKind? entry)
     {
         string survivor = Text(value: view.Header, field: "SurvivorId");
         if (survivor.Length == 0 || view.Epoch < _generation)
@@ -199,7 +245,7 @@ internal sealed class FoundationSpectator
         }
 
         Camera = null;
-        if (view.Epoch != _generation && _deathEpoch > 0)
+        if (view.Epoch != _generation && (_deathEpoch > 0 || _waiting))
         {
             if (Pose(world: readback.World, binding: binding, survivor: survivor) is not { } target)
             {
@@ -210,26 +256,36 @@ internal sealed class FoundationSpectator
             Transfer(target: target, now: now, center: center, span: span);
         }
 
+        if (view.Epoch != _generation)
+        {
+            _notice.Announce(kind: _generation > 0 || _deathEpoch > 0 || entry is EntryKind.Waiting
+                    ? EntryKind.Assigned : entry);
+        }
+
         _generation = view.Epoch;
         _deathEpoch = 0;
+        _waiting = false;
         _pending = null;
         CanDrive = true;
         Visible = false;
         Teammates = [];
         Followed = null;
         FollowNotice = "";
-        TransferNotice = now < _transferUntil ? "Control transferred · " + survivor : "";
+        _notice.Observe(world: readback.World, survivor: survivor, now: now);
         AdvanceHandover(now: now);
     }
 
-    private void ObserveDead(FoundationRunReadback readback, JsonElement data, string binding, double center)
+    private void ObserveDead(FoundationRunReadback readback, JsonElement data, string binding, long now, double center)
     {
         long death = data.GetProperty(propertyName: "DeathGeneration").GetInt64();
-        if (_deathStatus.Length == 0 || death != _deathEpoch)
+        if (death == 0 ? !_waiting : death != _deathEpoch)
         {
-            StartDeath(data: data, epoch: death, center: center);
+            long? stand = death > 0 ? null : readback.Roster.Participants.FirstOrDefault(predicate: player =>
+                    StringComparer.Ordinal.Equals(x: player.BindingId, y: binding))?.Actor.PositionSubunits;
+            StartDeath(data: data, epoch: death, center: stand * PixelsPerUnit / 1000d ?? center);
         }
 
+        _notice.Observe(world: readback.World, survivor: "", now: now);
         CanDrive = false;
         Visible = true;
         _deathStatus = Text(value: data, field: "Status");
@@ -251,10 +307,11 @@ internal sealed class FoundationSpectator
     private void StartDeath(JsonElement data, long epoch, double center)
     {
         _deathEpoch = epoch;
+        _waiting = epoch == 0;
         _pending = null;
         _handover = null;
-        _transferUntil = 0;
-        TransferNotice = "";
+        _notice.Clear();
+        _notice.Announce(kind: _waiting ? EntryKind.Waiting : null);
         Followed = null;
         FollowNotice = "";
         _held = Number(data: data, field: "DeathX") is { } death ? Clamp(value: Pixels(contact: death))
@@ -268,7 +325,8 @@ internal sealed class FoundationSpectator
             SpectatorTeammate? current = Teammates.FirstOrDefault(predicate: choice => choice.Same(other: followed));
             if (current is null)
             {
-                FollowNotice = followed.Label + " is no longer available to follow. Choose a living teammate.";
+                FollowNotice = Copy.Format(id: "spectator.gone", arguments: CampCopyArgument.Label(name: "name",
+                        value: followed.Label));
                 Followed = null;
             }
             else
@@ -288,8 +346,8 @@ internal sealed class FoundationSpectator
     {
         double from = Clamp(value: center);
         double to = Clamp(value: target);
-        double left = Math.Min(val1: from, val2: to) - span / 2;
-        double right = Math.Max(val1: from, val2: to) + span / 2;
+        double left = Math.Min(val1: from, val2: to) + Aside - span / 2;
+        double right = Math.Max(val1: from, val2: to) + Aside + span / 2;
         bool nearby = Math.Abs(value: target - from) <= span / 4;
         if (nearby && _known.Any(predicate: range => range.left <= left && range.right >= right) && from != to)
         {
@@ -299,8 +357,6 @@ internal sealed class FoundationSpectator
         {
             Camera = to;
         }
-
-        _transferUntil = now + 2000;
     }
 
     private void AdvanceHandover(long now)

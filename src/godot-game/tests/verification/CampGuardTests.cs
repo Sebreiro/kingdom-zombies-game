@@ -68,8 +68,8 @@ public sealed class CampGuardTests
     public void GuardGeometry_AuthoredScale_MatchesMapAndRuntime()
     {
         GuardGeometry.SubunitsPerAuthoredPixel.ShouldBe(expected: 125);
-        byte[] map = SurvivorsLoadTests.Resource(path: "content/config/map-sites.json",
-                limit: FoundationSession.RequiredRunResources.maximumBytes);
+        byte[] map = File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root,
+                path2: "src/godot-game/game/content/world/map.json"));
         long authored = JsonNode.Parse(utf8Json: map).ShouldNotBeNull()["pixelsPerUnit"].ShouldNotBeNull()
                 .GetValue<long>();
         GuardGeometry.AuthoredPixelsPerUnit.ShouldBe(expected: authored);

@@ -528,9 +528,6 @@ public sealed class CampCoherenceTests
     /// <summary>The packaged DT-09 map sites file.</summary>
     internal const string MapPath = "content/config/map-sites.json";
 
-    /// <summary>The packaged DT-04 inventory file.</summary>
-    internal const string InventoryPath = "content/config/inventory.json";
-
     /// <summary>The packaged DT-11 towers file.</summary>
     internal const string TowersPath = "content/config/towers.json";
 
@@ -1648,7 +1645,7 @@ public sealed class CampCoherenceTests
             session.Step(elapsedMilliseconds: 1000);
             closed += Root(session: session).Camp.Events.Count(predicate: row => row.Sequence >= next
                     && row.Kind == CampEventKind.OrderCompleted && Same(left: row.Subject, right: Repaired));
-            Structure(session: session, id: Wall).Order?.WorkTotal.ShouldBe(expected: 20m);
+            (Structure(session: session, id: Wall).Order?.WorkTotal ?? 20m).ShouldBe(expected: 20m);
             decimal now = CampRepairTests.Health(session: session, id: Repaired);
             if (before is not null && Structure(session: session, id: Repaired).Order is { } after
                     && after.WorkDone > before.WorkDone)
@@ -1719,7 +1716,6 @@ public sealed class CampCoherenceTests
         FoundationSession restored = Restore(data: session.CaptureRunSnapshot(), read: Reconfigured(edits:
         [
             (JobsPath, "\"returnSoftLoadFraction\": 0.8,", "\"returnSoftLoadFraction\": 0.5,"),
-            (InventoryPath, "\"returnSoftLoadFraction\": 0.8,", "\"returnSoftLoadFraction\": 0.5,"),
             (JobsPath, "\"returnKilograms\": 16,", "\"returnKilograms\": 10,"),
         ]));
         restored.Step(elapsedMilliseconds: 1000);

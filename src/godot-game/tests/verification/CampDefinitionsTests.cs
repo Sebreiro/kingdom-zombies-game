@@ -45,6 +45,7 @@ public sealed class CampDefinitionsTests
             "content/config/structures.json", "content/config/towers.json", "content/config/buildings.json",
             "content/config/zombies.json", "content/config/zombie-loot.json",
             "content/config/zombie-progression.json", "content/config/portals-assaults.json",
+            "content/config/session-save.json",
         ]);
     }
 
@@ -63,7 +64,7 @@ public sealed class CampDefinitionsTests
                                 StringComparer.Ordinal.Equals(x: candidate, y: time) ? null
                                         : ReadFixture(path: candidate, limit: limit)));
         missing.Message.ShouldContain(expected: "RUN_DEFINITION_INVALID " + time + ": bytes");
-        RejectChange(path: time, original: "\"daylightSeconds\": 600", changed: "\"daylightSeconds\": 600.001",
+        RejectChange(path: time, original: "\"daylightSeconds\": 600", changed: "\"daylightSeconds\": 1800.001",
                 field: "daylightSeconds");
         RejectChange(path: time, original: "\"nightSeconds\": 300", changed: "\"nightSeconds\": 0",
                 field: "nightSeconds");

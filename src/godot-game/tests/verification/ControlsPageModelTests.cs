@@ -19,8 +19,9 @@ public sealed class ControlsPageModelTests
     [Fact]
     public void ControlsPage_FirstPage_ListsItAfterTheSound()
     {
-        RunMenuModel.EntriesOf(page: RunMenuPage.Main).ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Sound,
-            RunMenuEntry.Picture, RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit]);
+        RunMenuModel.EntriesOf(page: RunMenuPage.Main).ShouldBe(expected: [RunMenuEntry.Resume, RunMenuEntry.Save,
+            RunMenuEntry.Sound, RunMenuEntry.Picture, RunMenuEntry.Controls, RunMenuEntry.Leave,
+            RunMenuEntry.Quit]);
     }
 
     /// <summary>Down walks the rows, Reset and Back and wraps; the side of the focus is kept.</summary>
@@ -124,20 +125,23 @@ public sealed class ControlsPageModelTests
         menu.Focused.ShouldBe(expected: RunMenuEntry.Reset);
     }
 
-    /// <summary>From the start menu the page stands alone: Back and Escape close the menu.</summary>
+    /// <summary>From the settings of the start menu Back and Escape lead back to them, and then out.</summary>
     [Fact]
-    public void ControlsPage_Alone_ClosesInsteadOfGoingBack()
+    public void ControlsPage_FromTheSettings_GoesBackToThem()
     {
         RunMenuModel menu = Menu();
         foreach (RunMenuKey[] leave in new RunMenuKey[][] { [RunMenuKey.Escape], [RunMenuKey.Previous,
             RunMenuKey.Accept] })
         {
-            menu.ShowControls();
+            menu.ShowSettings();
+            Press(menu: menu, keys: [RunMenuKey.Next, RunMenuKey.Next, RunMenuKey.Accept]);
             menu.Page.ShouldBe(expected: RunMenuPage.Controls);
             menu.Controls.Spot.Name.ShouldBe(expected: "MoveLeftPrimary");
             Press(menu: menu, keys: [RunMenuKey.Accept, RunMenuKey.Escape]);
             menu.Open.ShouldBeTrue();
             Press(menu: menu, keys: leave);
+            (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Settings, RunMenuEntry.Controls));
+            Press(menu: menu, keys: [RunMenuKey.Escape]);
             menu.Open.ShouldBeFalse();
         }
     }
@@ -151,7 +155,7 @@ public sealed class ControlsPageModelTests
     private static RunMenuModel Page()
     {
         RunMenuModel menu = Menu();
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         _ = menu.Activate(entry: RunMenuEntry.Controls, now: 0);
         menu.Page.ShouldBe(expected: RunMenuPage.Controls);
         return menu;

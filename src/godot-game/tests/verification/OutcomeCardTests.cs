@@ -14,6 +14,7 @@ using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.World;
 using Shouldly;
 using Xunit;
@@ -193,6 +194,8 @@ public sealed class OutcomeCardTests
         OutcomeLayout.CardTop(right: 856, hint: 157, notice: null, roster: null).ShouldBe(expected: 165);
         OutcomeLayout.CardTop(right: 1072, hint: null, notice: null, roster: (932, 172)).ShouldBe(expected: 180);
         OutcomeLayout.CardTop(right: 928, hint: null, notice: null, roster: (932, 172)).ShouldBe(expected: 160);
+        OutcomeLayout.CardTop(right: 856, hint: 445, notice: null, roster: null, lowest: 416).ShouldBe(expected: 416);
+        OutcomeLayout.CardTop(right: 856, hint: 133, notice: null, roster: null, lowest: 416).ShouldBe(expected: 160);
     }
 
     /// <summary>While the notice of a transferred control shows, the card starts 8 px below it and then goes back.
@@ -414,10 +417,11 @@ public sealed class OutcomeCardTests
 
             OutcomeView lost = OutcomeState.Of(frame: frame(arg: Lost(main: true, people: false)), copy: _english);
             (lost.Card, lost.Screen).ShouldBe(expected: (false, true), customMessage: role);
-            lost.Buttons.ShouldBe(expected: owner ? [OutcomeButton.NewRun, OutcomeButton.MainMenu]
+            lost.Buttons.ShouldBe(expected: owner
+                    ? [OutcomeButton.NewRun, OutcomeButton.LoadSave, OutcomeButton.MainMenu]
                     : [OutcomeButton.MainMenu], customMessage: role);
             lost.Note.ShouldBe(expected: role is "solo" ? null : owner
-                    ? "Both choices end this session for every player." : "Only the host can start a new run.",
+                    ? "Each choice ends this session for every player." : "Only the host can start a new run.",
                     customMessage: role);
             lost.Lines.Contains(value: Next, comparer: StringComparer.Ordinal).ShouldBe(expected: owner,
                     customMessage: role);
@@ -458,24 +462,51 @@ public sealed class OutcomeCardTests
     public void Defeat_Guard_OpensAfterHalfASecond()
     {
         OutcomeView screen = OutcomeState.Of(frame: Solo(world: Lost(main: true, people: false)), copy: _english);
-        OutcomeState.Guard(before: default, screen: false, now: 9000).ShouldBe(expected: (null, false, false));
-        (long? seen, bool open, bool focus) guard = OutcomeState.Guard(before: default, screen: true, now: 1000);
+        OutcomeState.Guard(before: default, screen: false, now: 9000, held: false).ShouldBe(
+                expected: (null, false, false));
+        (long? seen, bool open, bool focus) guard = OutcomeState.Guard(before: default, screen: true, now: 1000,
+                held: false);
         guard.ShouldBe(expected: (1000, false, false));
-        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1499);
+        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1499, held: false);
         guard.ShouldBe(expected: (1000, false, false));
         OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
                 expected: CampaignRequest.None);
-        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1500);
+        guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1500, held: false);
         guard.ShouldBe(expected: (1000, true, true));
         OutcomeState.Request(view: screen, button: OutcomeButton.NewRun, open: guard.open).ShouldBe(
                 expected: CampaignRequest.NewRun);
+        OutcomeState.Request(view: screen, button: OutcomeButton.LoadSave, open: guard.open).ShouldBe(
+                expected: CampaignRequest.LoadSave);
+        OutcomeState.Request(view: screen, button: OutcomeButton.LoadSave, open: false).ShouldBe(
+                expected: CampaignRequest.None);
         OutcomeState.Request(view: screen, button: OutcomeButton.MainMenu, open: guard.open).ShouldBe(
                 expected: CampaignRequest.MainMenu);
         OutcomeState.Request(view: screen, button: OutcomeButton.Continue, open: guard.open).ShouldBe(
                 expected: CampaignRequest.None);
-        OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1516).ShouldBe(
+        OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: 1516, held: false).ShouldBe(
                 expected: (1000, true, false));
-        OutcomeState.Guard(before: default, screen: true, now: 1516).ShouldBe(expected: (1516, false, false));
+        OutcomeState.Guard(before: default, screen: true, now: 1516, held: false).ShouldBe(
+                expected: (1516, false, false));
+    }
+
+    /// <summary>
+    /// The camp falls while the exit save is written (U-15). The buttons wait until the file is finished, and the first
+    /// one gets the focus once. A save that ends within the half second changes nothing.
+    /// </summary>
+    [Theory]
+    [InlineData(800, 800)]
+    [InlineData(300, 500)]
+    public void Defeat_Guard_WaitsForTheFile(long ends, long opens)
+    {
+        (long? seen, bool open, bool focus) guard = default;
+        for (long now = 0; now <= 1200; now += 50)
+        {
+            guard = OutcomeState.Guard(before: (guard.seen, guard.open), screen: true, now: now, held: now < ends);
+            guard.ShouldBe(expected: (0, now >= opens, now == opens));
+        }
+
+        OutcomeState.Guard(before: (0, true), screen: true, now: 1250, held: true).ShouldBe(
+                expected: (0, true, false), customMessage: "open buttons stay open");
     }
 
     /// <summary>
@@ -501,81 +532,43 @@ public sealed class OutcomeCardTests
     }
 
     /// <summary>
-    /// New run leaves in the frame of the request and starts nothing in it. It starts once, in the same mode, when the
-    /// old session is closed, and never when the player began something else in between.
+    /// The three buttons of an owner stand side by side with 168 px each. When one text needs more, all three stack at
+    /// the full width.
     /// </summary>
     [Fact]
-    public void Request_NewRun_StartsInTheSameModeAfterTheOldRunClosed()
+    public void Layout_DefeatWithThreeButtons_StandsInOneRow()
     {
-        foreach (bool hosting in new[] { false, true })
-        {
-            int left = 0;
-            List<bool> started = [];
-            var choice = new OutcomeChoice(leave: () => left++, start: started.Add);
-            choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
-            (left, started.Count).ShouldBe(expected: (1, 0));
-            for (int frame = 0; frame < 5; frame++)
-            {
-                choice.Step(request: CampaignRequest.None, hosting: !hosting, closed: false, busy: false);
-            }
-
-            started.ShouldBeEmpty();
-            for (int frame = 0; frame < 5; frame++)
-            {
-                choice.Step(request: CampaignRequest.None, hosting: !hosting, closed: true, busy: false);
-            }
-
-            (left, started.ShouldHaveSingleItem()).ShouldBe(expected: (1, hosting));
-            choice.Step(request: CampaignRequest.NewRun, hosting: hosting, closed: true, busy: true);
-            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: false, busy: false);
-            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: true, busy: true);
-            choice.Step(request: CampaignRequest.None, hosting: hosting, closed: true, busy: false);
-            (left, started.Count).ShouldBe(expected: (2, 1));
-        }
+        var beside = OutcomeLayout.Defeat(lines: [1, 1, 1, 1, 1, 1, 1], causes: 2, buttons: [104, 168, 120]);
+        beside.Frame.ShouldBe(expected: new InventoryModelRect(x: 344, y: 204, width: 592, height: 312));
+        beside.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 240, width: 168, height: 48),
+            new InventoryModelRect(x: 208, y: 240, width: 168, height: 48),
+            new InventoryModelRect(x: 392, y: 240, width: 168, height: 48)]);
+        var stacked = OutcomeLayout.Defeat(lines: [1, 1, 1, 1], causes: 1, buttons: [104, 168.5, 120]);
+        stacked.Buttons.ShouldBe(expected: [new InventoryModelRect(x: 24, y: 168, width: 544, height: 48),
+            new InventoryModelRect(x: 24, y: 232, width: 544, height: 48),
+            new InventoryModelRect(x: 24, y: 296, width: 544, height: 48)]);
+        OutcomeState.TextId(button: OutcomeButton.LoadSave).ShouldBe(expected: "outcome.load");
     }
 
     /// <summary>
     /// The place of New run on the defeat screen crosses a button of the start menu, and the start menu shows while the
-    /// old session closes. So a second click would press that button and the new run would never start (U-94). Until
-    /// the new run starts, the choice says that it waits, and the scene root lets no click and no key through.
+    /// old session closes. So a second click would press that button (U-94). The way out therefore holds the input.
     /// </summary>
     [Fact]
-    public void Request_NewRun_WaitsWithoutInput()
+    public void Request_NewRun_LiesOverAButtonOfTheStartMenu()
     {
-        var defeat = OutcomeLayout.Defeat(lines: [1, 1, 1, 1, 1, 1, 1], causes: 2, buttons: [104, 104]);
+        var defeat = OutcomeLayout.Defeat(lines: [1, 1, 1, 1], causes: 1, buttons: [104, 104, 104]);
         InventoryModelRect place = defeat.Buttons[index: 0];
         InventoryModelRect newRun = place with { X = place.X + defeat.Frame.X, Y = place.Y + defeat.Frame.Y };
-        MenuButton(name: "Join").Intersects(other: newRun).ShouldBeTrue();
-
-        var choice = new OutcomeChoice(leave: () => { }, start: _ => { });
-        choice.Waits.ShouldBeFalse();
-        choice.Step(request: CampaignRequest.NewRun, hosting: true, closed: true, busy: true);
-        choice.Waits.ShouldBeTrue();
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: false, busy: false);
-        choice.Waits.ShouldBeTrue();
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
-        choice.Waits.ShouldBeFalse();
-        choice.Step(request: CampaignRequest.MainMenu, hosting: true, closed: true, busy: true);
-        choice.Waits.ShouldBeFalse(customMessage: "the menu itself takes input at once");
+        MenuButton(name: "Settings").Intersects(other: newRun).ShouldBeTrue();
     }
 
-    /// <summary>Main menu leaves once and never starts a run; without a request nothing happens.</summary>
+    /// <summary>Each choice has its own target, and without a choice nobody leaves.</summary>
     [Fact]
-    public void Request_MainMenu_LeavesOnceAndStartsNothing()
+    public void Target_EachRequest_HasItsPlace()
     {
-        int left = 0;
-        int started = 0;
-        var choice = new OutcomeChoice(leave: () => left++, start: _ => started++);
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: true);
-        choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
-        (left, started).ShouldBe(expected: (0, 0));
-        choice.Step(request: CampaignRequest.MainMenu, hosting: true, closed: true, busy: true);
-        for (int frame = 0; frame < 100; frame++)
-        {
-            choice.Step(request: CampaignRequest.None, hosting: true, closed: true, busy: false);
-        }
-
-        (left, started).ShouldBe(expected: (1, 0));
+        Enum.GetValues<CampaignRequest>().Select(selector: request => OutcomeChoice.Target(request: request))
+                .ShouldBe(expected: [null, ExitTarget.Menu, ExitTarget.NewRun, ExitTarget.Load]);
     }
 
     /// <summary>Main menu on the card asks first, because play goes on. After a defeat nothing asks.</summary>
@@ -587,16 +580,23 @@ public sealed class OutcomeCardTests
         foreach (bool defeated in new[] { true, false })
         {
             OutcomeChoice.AsksFirst(request: CampaignRequest.NewRun, defeated: defeated).ShouldBeFalse();
+            OutcomeChoice.AsksFirst(request: CampaignRequest.LoadSave, defeated: defeated).ShouldBeFalse();
             OutcomeChoice.AsksFirst(request: CampaignRequest.None, defeated: defeated).ShouldBeFalse();
         }
     }
 
-    /// <summary>A guest whose host leaves first after a defeat reads in the menu when the camp fell.</summary>
+    /// <summary>
+    /// A guest whose host leaves first after a defeat reads in the menu when the camp fell. Only a host that said so
+    /// has ended the session (B-16). After a lost connection the text claims nothing about the host.
+    /// </summary>
     [Fact]
     public void HostLeft_AfterADefeat_NamesTheDay()
     {
-        OutcomeState.Farewell(reason: HostEnded, defeatDay: 7, copy: _english).ShouldBe(
+        Farewell(reason: SessionReason.HostEnded, day: 7).ShouldBe(
                 expected: "The camp fell on day 7. The host ended the session.");
+        Farewell(reason: SessionReason.HostLost, day: 7).ShouldBe(
+                expected: "The camp fell on day 7. The session is over.");
+
         CampVictoryTests.Ready().ShouldSatisfyAllConditions(session =>
         {
             CampDefeatTests.Batter(session: session, health: 0);
@@ -611,13 +611,29 @@ public sealed class OutcomeCardTests
     [Fact]
     public void HostLeft_WithoutADefeat_KeepsTheDeliveredText()
     {
-        OutcomeState.Farewell(reason: HostEnded, defeatDay: null, copy: null).ShouldBe(
-                expected: "The host ended the session. Choose Start, Host session or Join LAN to play again.");
-        foreach (string reason in new[] { "Connection lost.", "Join timed out.", "Full: no place.", "Something else" })
+        foreach (SessionReason reason in Enum.GetValues<SessionReason>())
         {
-            OutcomeState.Farewell(reason: reason, defeatDay: 7, copy: _english).ShouldBe(
-                    expected: FoundationCopy.Error(reason: reason));
+            Farewell(reason: reason, day: null).ShouldBe(expected: "usual");
+            if (reason is not (SessionReason.HostEnded or SessionReason.HostLost))
+            {
+                Farewell(reason: reason, day: 7).ShouldBe(expected: "usual");
+            }
         }
+    }
+
+    /// <summary>
+    /// A lost host is an error. A host that ends its session and every end after a defeat is none, so the line in the
+    /// menu keeps the usual colour there.
+    /// </summary>
+    [Theory]
+    [InlineData(SessionReason.HostLost, null, true)]
+    [InlineData(SessionReason.HostEnded, null, false)]
+    [InlineData(SessionReason.HostLost, 7, false)]
+    [InlineData(SessionReason.HostEnded, 7, false)]
+    public void HostLeft_OnlyALostHost_IsAnError(object reason, int? day, bool wrong)
+    {
+        OutcomeState.Breaks(refusal: new SessionRefusal(reason: (SessionReason)reason), defeatDay: day).ShouldBe(
+                expected: wrong);
     }
 
     /// <summary>The world of the next run has no defeat, so it empties the remembered day.</summary>
@@ -626,11 +642,33 @@ public sealed class OutcomeCardTests
     {
         int? day = OutcomeState.DefeatDay(readback: Public(session: CampVictoryTests.Ready()), before: 7);
         day.ShouldBeNull();
-        OutcomeState.Farewell(reason: HostEnded, defeatDay: day, copy: _english).ShouldBe(
-                expected: FoundationCopy.Error(reason: HostEnded));
+        Farewell(reason: SessionReason.HostEnded, day: day).ShouldBe(expected: "usual");
         using var broken = JsonDocument.Parse(json: """{"Outcome":{"DefeatDay":"7"}}""");
         OutcomeState.DefeatDay(readback: new FoundationRunReadback(roster: Public(session: CampVictoryTests.Ready())
                 .Roster, world: broken.RootElement, views: [], feedback: null), before: 7).ShouldBeNull();
+    }
+
+    /// <summary>
+    /// A player saw the defeat of a run and then enters another one, alone, as a host or as a guest. When this one ends
+    /// before its world shows, he reads nothing about the old defeat.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Enter_AfterADefeat_ForgetsItsDay(bool hosting)
+    {
+        var runtime = new FoundationRuntimeState
+        {
+            DefeatDay = 5,
+            End = new SessionRefusal(reason: SessionReason.HostEnded),
+        };
+        runtime.Enter(hosting: hosting, now: 40);
+        (runtime.Hosting, runtime.NowMilliseconds, runtime.End).ShouldBe(expected: (hosting, 40, SessionRefusal.None));
+        int? day = OutcomeState.DefeatDay(readback: null, before: runtime.DefeatDay);
+        foreach (SessionReason reason in new[] { SessionReason.HostEnded, SessionReason.HostLost })
+        {
+            Farewell(reason: reason, day: day).ShouldBe(expected: "usual");
+        }
     }
 
     /// <summary>
@@ -654,7 +692,7 @@ public sealed class OutcomeCardTests
         shown.Defeated.ShouldBeTrue();
         guest.Link.Connection.ShouldNotBeNull().Close();
         guest.Update(elapsedMilliseconds: 250);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.ReadRunRender().ShouldBeNull();
         CampaignWorld kept = Known(workspace: workspace, guest: guest);
         kept.Defeated.ShouldBeTrue();
@@ -664,9 +702,8 @@ public sealed class OutcomeCardTests
         Known(workspace: workspace, guest: guest).Defeated.ShouldBeFalse();
     }
 
-    /// <summary>The reason a guest gets when its host closes the session.</summary>
-    private const string HostEnded = "The host ended the session. Host or join another session.";
-    private const string Next = "Start a new run or return to the main menu.";
+    /// <summary>What the owner of a lost run can do next.</summary>
+    private const string Next = "Load a save, start a new run or return to the main menu.";
     private const string Warning = "Victory recorded. Living zombies can still threaten the camp.";
 
     /// <summary>The packaged English texts, read once for all tests.</summary>
@@ -856,6 +893,13 @@ public sealed class OutcomeCardTests
     {
         return OutcomeState.Of(frame: Solo(world: CampaignWorld.Read(readback: coordinator.ReadRunRender(),
                 binding: coordinator.BindingId)), copy: _english);
+    }
+
+    /// <summary>Gives the words that a guest reads after the session ended for this reason.</summary>
+    private static string Farewell(SessionReason reason, int? day)
+    {
+        return OutcomeState.Farewell(refusal: new SessionRefusal(reason: reason), defeatDay: day, copy: _english,
+                usual: "usual");
     }
 
     /// <summary>Gives the world that the campaign views of a guest may use now.</summary>

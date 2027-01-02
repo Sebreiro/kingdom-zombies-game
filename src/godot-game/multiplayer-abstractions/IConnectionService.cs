@@ -12,6 +12,10 @@ public interface IConnectionService
     bool Connected { get; }
     /// <summary>Gets the current trusted connection lifetime, or empty after this peer disconnects.</summary>
     string PeerGeneration(int peer);
+    /// <summary>
+    /// Gets how many milliseconds a message to this peer and its receipt take on average, or 0 when it is not known.
+    /// </summary>
+    int RoundTrip(int peer);
     /// <summary>Starts a host with bounded transport capacity, separate from admission.</summary>
     void Host(int port);
     /// <summary>Starts one asynchronous connection to an explicit endpoint.</summary>

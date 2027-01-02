@@ -23,43 +23,99 @@ internal sealed class SessionRoster
         _owner = owner;
     }
 
-    /// <summary>Gets whether a player number and a living survivor without a player are free.</summary>
-    internal bool HasPlace => Active && Publication is { } current
-            && current.Snapshot.Participants.Length < current.Definitions.PlayerLimit
-            && !current.Population.Candidates().IsEmpty;
+    /// <summary>Gets whether a player number is free. Without a free survivor the new player watches first.</summary>
+    internal bool HasPlace => Active && !IsFull;
 
     /// <summary>Gets whether all player numbers are taken.</summary>
     internal bool IsFull => Publication is { } current
             && current.Snapshot.Participants.Length >= current.Definitions.PlayerLimit;
 
+    /// <summary>
+    /// Lets a player in, in one revision. It gets a free survivor or waits for one. False means that the run is lost
+    /// or closed, no player number is free, or the binding or the player is already there.
+    /// </summary>
     internal bool AddParticipant(string bindingId, string playerId, string actorId, string label)
     {
         lock (Gate)
         {
             RunPublication current = Publication;
-            if (!Active || current.Snapshot.Participants.Length >= current.Definitions.PlayerLimit)
+            if (!HasPlace || current.Campaign.Ended || current.Snapshot.Participants.Any(predicate: participant =>
+                    StringComparer.Ordinal.Equals(x: participant.Actor.PlayerId, y: playerId)))
             {
                 return false;
             }
 
-            int slot = Enumerable.Range(start: 1, count: current.Definitions.PlayerLimit)
-                    .First(predicate: candidate => !current.Snapshot.Participants.Any(
-                            predicate: participant => participant.Slot == candidate));
-            string sessionId = current.Snapshot.SessionId;
-            RunPopulation? population = current.Population.Reserve(sessionId: sessionId, playerId: playerId,
-                    bindingId: bindingId, slot: slot);
-            if (population is null)
+            var seat = SessionSeat.Find(current: current, known: _owner.Persistence.Links.Find(player: playerId),
+                    playerId: playerId, bindingId: bindingId, actorId: actorId, label: label);
+            if (seat is null || !_owner.Revisions.TryPublish(
+                    participants: current.Snapshot.Participants.Add(item: seat.Participant),
+                    population: seat.Population, succession: seat.Succession))
             {
                 return false;
             }
 
-            RunSurvivor survivor = population.ForLease(lease: population.Leases[^1]);
-            var actor = new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
-                    positionSubunits: survivor.PositionSubunits, facing: survivor.Facing, elapsedMilliseconds: 0);
-            var participant = new FoundationParticipantState(bindingId: bindingId, label: label, slot: slot,
-                    ready: false, actor: actor);
-            return _owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Add(item: participant),
-                    population: population);
+            _entries[key: bindingId] = seat.Kind;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Moves the survivor of a silent player to its new connection, see <see cref="SessionEntry.Replace"/>. What the
+    /// old connection held ends with its lease: the bag closes and the bow goes down. The run remembers the survivor in
+    /// the same step, because the new connection can end before it plays, and then nothing else would tell it.
+    /// </summary>
+    internal bool Replace(string oldBindingId, string bindingId, string actorId, string label)
+    {
+        lock (Gate)
+        {
+            RunPublication current = Publication;
+            FoundationParticipantState? old = Find(snapshot: current.Snapshot, bindingId: oldBindingId);
+            ControlLease? held = current.Population.FindLivingControl(bindingId: oldBindingId);
+            if (!Active || current.Campaign.Ended || old is null || held is null || oldBindingId is "local")
+            {
+                return false;
+            }
+
+            RunPopulation? population = current.Population.Release(bindingId: oldBindingId,
+                    now: current.ElapsedMilliseconds).Reserve(sessionId: current.Snapshot.SessionId,
+                            playerId: old.Actor.PlayerId, bindingId: bindingId, slot: old.Slot,
+                            survivorId: held.SurvivorId);
+            if (population?.Leases[^1] is not { } lease
+                    || !StringComparer.Ordinal.Equals(x: lease.SurvivorId, y: held.SurvivorId)
+                    || !_owner.Revisions.TryPublish(participants: current.Snapshot.Participants.Replace(oldValue: old,
+                            newValue: SessionSeat.Of(lease: lease, survivor: population.ForLease(lease: lease),
+                                    actorId: actorId, label: label)), population: population))
+            {
+                return false;
+            }
+
+            if (old.Ready)
+            {
+                _owner.Persistence.Links = _owner.Persistence.Links.With(player: old.Actor.PlayerId,
+                        survivor: held.SurvivorId);
+            }
+
+            Forget(bindingId: oldBindingId);
+            _entries[key: bindingId] = EntryKind.Returned;
+            return true;
+        }
+    }
+
+    /// <summary>Keeps what the player got who opened a saved run.</summary>
+    internal void Welcome(string bindingId, EntryKind kind)
+    {
+        lock (Gate)
+        {
+            _entries[key: bindingId] = kind;
+        }
+    }
+
+    /// <summary>Gets what a present player got at its entry, or null.</summary>
+    internal EntryKind? Entry(string bindingId)
+    {
+        lock (Gate)
+        {
+            return _entries.TryGetValue(key: bindingId, value: out EntryKind kind) ? kind : null;
         }
     }
 
@@ -80,6 +136,11 @@ internal sealed class SessionRoster
         }
     }
 
+    /// <summary>
+    /// Takes a player out of the run. The run remembers its survivor in the same step: the living one, else the last
+    /// one that died under this player. A player who gave up before the first moment in the run controlled nobody, so
+    /// the run remembers what it knew before.
+    /// </summary>
     internal bool RemoveParticipant(string bindingId)
     {
         lock (Gate)
@@ -90,6 +151,8 @@ internal sealed class SessionRoster
                 return false;
             }
 
+            string? last = _owner.Population.FindLivingControl(bindingId: bindingId)?.SurvivorId
+                    ?? RunSuccession.LatestDeath(loot: Publication.Loot, binding: bindingId)?.SurvivorId;
             if (!_owner.Revisions.TryPublish(
                     participants: _owner.Snapshot.Participants.Where(predicate: p => p != participant),
                     population: _owner.Population.Release(bindingId: bindingId,
@@ -98,11 +161,13 @@ internal sealed class SessionRoster
                 return false;
             }
 
-            Intents.Remove(key: bindingId);
-            FoodRequests.Remove(key: bindingId);
-            CampRequests.Remove(key: bindingId);
-            RespawnReceipts = RespawnReceipts.RemoveRange(keys: RespawnReceipts.Keys.Where(
-                    predicate: key => StringComparer.Ordinal.Equals(x: key.binding, y: bindingId)));
+            if (participant.Ready && last is not null)
+            {
+                _owner.Persistence.Links = _owner.Persistence.Links.With(player: participant.Actor.PlayerId,
+                        survivor: last);
+            }
+
+            Forget(bindingId: bindingId);
             return true;
         }
     }
@@ -187,6 +252,9 @@ internal sealed class SessionRoster
     }
 
     private readonly FoundationSession _owner;
+
+    /// <summary>What each present player got at its entry. The host of a new run has no row.</summary>
+    private readonly Dictionary<string, EntryKind> _entries = new(comparer: StringComparer.Ordinal);
     private Lock Gate => _owner.Gate;
     private Dictionary<string, (long generation, FoundationHeldIntent intent)> Intents => _owner.Intents;
     private Dictionary<string, (long generation, long sequence, FoodStatus status)> FoodRequests => _owner.FoodRequests;
@@ -198,6 +266,17 @@ internal sealed class SessionRoster
             ref _owner.RespawnReceipts;
     private RunPublication Publication => _owner.Publication;
     private bool Active { get => _owner.Active; set => _owner.Active = value; }
+
+    /// <summary>Drops everything that a binding asked for, so nothing of it can reach the run any more.</summary>
+    private void Forget(string bindingId)
+    {
+        _entries.Remove(key: bindingId);
+        Intents.Remove(key: bindingId);
+        FoodRequests.Remove(key: bindingId);
+        CampRequests.Remove(key: bindingId);
+        RespawnReceipts = RespawnReceipts.RemoveRange(keys: RespawnReceipts.Keys.Where(
+                predicate: key => StringComparer.Ordinal.Equals(x: key.binding, y: bindingId)));
+    }
 
     private static bool Matches(FoundationMovementCommand command, FoundationParticipantState participant,
             string trustedPlayer, string trustedActor)

@@ -24,13 +24,13 @@ internal static class SessionOpening
     internal static FoundationSession CreateFromResources(string sessionId, string playerId, string actorId,
             string secret, Func<string, int, byte[]?> read, bool observeWorld = false, string? fixture = null)
     {
-        var definitions = RunDefinitions.Load(read: read);
+        var documents = RunDocuments.Read(read: read);
         RunWorld world = RunWorld.Foundation;
 #if DEBUG
         if (fixture is not null)
         {
             return RunCombatFixture.Create(mode: fixture, sessionId: sessionId, playerId: playerId,
-                    actorId: actorId, definitions: definitions);
+                    actorId: actorId, definitions: documents.Definitions, documents: documents);
         }
 
         if (observeWorld)
@@ -38,11 +38,23 @@ internal static class SessionOpening
             world = RunWorld.Observed;
         }
 #endif
+        return Create(documents: documents, sessionId: sessionId, playerId: playerId, actorId: actorId,
+                secret: secret, world: world);
+    }
+
+    /// <summary>
+    /// Opens the ordinary run with its authored camp from the given files. The world is the ordinary one unless named.
+    /// </summary>
+    internal static FoundationSession Create(RunDocuments documents, string sessionId, string playerId,
+            string actorId, string secret, RunWorld? world = null)
+    {
+        RunDefinitions definitions = documents.Definitions;
+        world ??= RunWorld.Foundation;
         var configuredWorld = new RunWorld(origin: world.Origin, groundContactSubunits: world.GroundContactSubunits,
                 mainBuilding: world.MainBuilding, ranges: definitions.Ranges, defenses: world.Defenses,
                 blockers: world.Blockers, hostiles: world.Hostiles, anchors: world.Anchors);
         return new FoundationSession(sessionId: sessionId, playerId: playerId, actorId: actorId, secret: secret,
-                world: configuredWorld, definitions: definitions, authoredCamp: true);
+                world: configuredWorld, definitions: definitions, authoredCamp: true, documents: documents);
     }
 
 #if DEBUG
@@ -79,7 +91,7 @@ internal static class SessionOpening
         }
 
         var snapshot = new FoundationSnapshot(sessionId: sessionId, revision: 0, participants:
-                [new FoundationParticipantState(bindingId: "local", label: "Player 1", slot: 1, ready: true,
+                [new FoundationParticipantState(bindingId: "local", label: playerId, slot: 1, ready: true,
                         actor: new FoundationActorState(sessionId: sessionId, playerId: playerId, actorId: actorId,
                                 positionSubunits: RunPopulation.StartingPosition, facing: 1,
                                 elapsedMilliseconds: 0))]);

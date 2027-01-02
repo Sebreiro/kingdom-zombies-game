@@ -53,7 +53,7 @@ Acceptance retains Windows 676/676 plus the focused both-OS platform-test amendm
 - [ ] Complete succession, spectating, both defeat conditions, immediate victory after the last portal, and continued play with remaining enemies.
 - [ ] Complete Windows/Linux LAN discovery, manual joining, late join, reconnection, simultaneous-action resolution, and host-loss behavior under one authoritative host.
 - [ ] Keep multiplayer service concerns separate from gameplay so later Steam/Epic discovery, identity, and connection services can be added without rewriting game rules.
-- [ ] Implement coherent manual/dawn/exit saves, multiple saved runs, safe failure recovery, host configuration changes on start/load, and visible/removable legacy inventory layouts without silently deleting belongings.
+- [ ] Implement coherent manual/dawn/exit saves, multiple saved runs, safe failure recovery, host configuration changes on start/load, and visible/removable legacy inventory layouts without silently deleting belongings. *(Amended 2026-12-29, [specification 17.16](../specs/0.1/initial-spec.md#1716-saves-run-settings-and-frozen-configuration-2026-12-29-phase-9): a run keeps the configuration it was started with, and changes count for new runs only.)*
 - [ ] Ship separate, documented, validated configuration domains, including an independently editable zombie-progression file and complete stable content identifiers.
 - [ ] Complete the specified interface, controls/remapping, equipment appearances, effects, sound and ambience, readable UI scaling, and English translation catalog.
 - [ ] Verify complete solo and four-player campaigns, Windows/Linux runnable exports, default pacing, reference-PC performance, endurance, and all release acceptance scenarios.

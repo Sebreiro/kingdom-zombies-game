@@ -12,6 +12,7 @@ const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 const camp = require('./camp-headless.cjs');
+const {copy} = require('./survivors-rendered.cjs');
 const {rules, pieces} = require('./campaign-prohibitions.cjs');
 const {contains, textsOf, newsSince, placesOf: placesInRecord, HalfStep} = require('./campaign-records.cjs');
 
@@ -660,9 +661,11 @@ const PlaceSlack = 100;
 
 // The step of a zombie between two points of its trail as text, when it is longer than its walk and the pushes of that
 // time explain. A push goes to one side, so it explains no way to the other side. A point without a push stands between
-// two that have one: it can lie before, after or in the middle of the pushes between them.
+// two that have one: it can lie before, after or in the middle of the pushes between them. Of two points after the last
+// audit row only the hits between them count, because the pushes before the first of them moved both.
 function strayed(last, point, speed) {
-  const [least, most] = [point.Least - last.Most, point.Most - last.Least];
+  const later = last.Reach === undefined || point.Reach === undefined ? null : point.Reach - last.Reach;
+  const [least, most] = later === null ? [point.Least - last.Most, point.Most - last.Least] : [0 - later, later];
   const [way, time] = [point.X - last.X, point.Elapsed - last.Elapsed];
   return Math.max(least - way, 0, way - most) <= speed * time + PlaceSlack ? null : ' moved from ' + last.X + ' to '
     + point.X + ' in ' + time + ' ms, pushed ' + (least === most ? least : least + ' to ' + most);
@@ -683,13 +686,18 @@ function pushedBeyond(way, hits, pushMost) {
 }
 
 // The points of a trail with the least and the most that the pushes before them can have moved the zombie. After the
-// last audit row nothing tells of more hits, so there the pushes until this row count.
+// last audit row only the number of its hits in the public record tells of more pushes, and not their side.
 function pushedTrail(trail, pushMost) {
   const told = ({Pushed}) => Pushed !== null;
   return trail.map((point, index) => {
     if (told(point)) return {...point, Least: point.Pushed, Most: point.Pushed};
     const before = trail.slice(0, index).findLast(told);
-    const after = trail.slice(index).find(told) ?? before;
+    const after = trail.slice(index).find(told);
+    if (!after) {
+      const known = trail.slice(trail.indexOf(before), index + 1).map(({Hits}) => Hits ?? before.Hits);
+      const reach = (Math.max(...known) - before.Hits) * pushMost;
+      return {...point, Reach: reach, Least: before.Pushed - reach, Most: before.Pushed + reach};
+    }
     const [least, most] = [Math.min(before.Pushed, after.Pushed), Math.max(before.Pushed, after.Pushed)];
     const beyond = pushedBeyond(most - least, after.Hits - before.Hits, pushMost);
     return {...point, Least: least - beyond, Most: most + beyond};
@@ -699,8 +707,9 @@ function pushedTrail(trail, pushMost) {
 // The zombies of a wave come out of its portal, walk at their own speed at most, reach the wall or a defender, and then
 // one of them harms somebody or dies. A blow can push a zombie faster than it walks (specification 17.15): `Pushed` is
 // the sum of all its pushes so far, to the right above zero, and exactly this way is taken off. `Hits` counts its hits,
-// and each of them explains a push of `pushMost` at most. Both are null at a point that is not from the audit. `Guard` is the place of the nearest defender at that time. `By` names the zombies whose
-// blow can have done a harm, and the zombie itself for its death.
+// and each of them explains a push of `pushMost` at most. A point from the public records has no `Pushed`, and its
+// `Hits` is null when the record shows no hit. `Guard` is the place of the nearest defender at that time. `By` names
+// the zombies whose blow can have done a harm, and the zombie itself for its death.
 const waveWalks = judge({wave: 'text', spawnX: 'number', faceX: 'number', pushMost: 'number', speeds: {}, zombies: [{Id: 'text',
   Archetype: 'text', trail: [{Elapsed: 'number', X: 'number', Pushed: nullable('number'), Hits: nullable('number'),
     Health: 'number', Guard: nullable('number')}]}],
@@ -709,7 +718,7 @@ harm: [{Subject: 'text', At: 'number', By: maybeEmpty('text')}]}, ({wave, spawnX
     const speed = speeds[Archetype];
     if (!Number.isFinite(speed)) return Id + ' has no speed for ' + Archetype;
     if (trail[0].Pushed === null) return Id + ' has no push at its beginning';
-    const odd = trail.find(({Pushed, Hits}) => (Pushed === null) !== (Hits === null));
+    const odd = trail.find(({Pushed, Hits}) => Pushed !== null && Hits === null);
     if (odd) return Id + ' has a push without its hits at ' + odd.Elapsed;
     const told = trail.filter(({Pushed}) => Pushed !== null);
     const thrown = first(told, (point, index) => overPushed(told[index - 1] ?? {Pushed: 0, Hits: 0}, point, pushMost));
@@ -1083,13 +1092,29 @@ async function clickOn(state, peer, control) {
   }
 }
 
-// Leaves a run with the button of the victory card. It asks first, with the focus on Stay.
+// The second press of a double click whose first press has just opened another screen. `control` is what lies there now.
+// The next records show what it did. More presses can follow at once: `marks` says for each one whether the system calls
+// it a second one. It calls the third press of quick clicks a first one again.
+async function pressAgain(state, peer, control, marks = [true]) {
+  for (const second of marks) {
+    for (const pressed of [true, false]) {
+      await inject(state, peer, {action: 'click-control', control, pressed, double: pressed && second});
+    }
+  }
+  const {frame} = newest(peer);
+  return seen(state, peer, row => row.frame > frame + 5, 'frames after a second press on ' + control);
+}
+
+// Leaves a run with the button of the victory card. It asks first, with the focus on Stay. The answer that leaves lies
+// where the button of the card was, so the second press of a double click there must not give it.
 const UpKey = 4194320;
 async function leaveByCard(state, peer) {
   await seen(state, peer, row => surfaceOf(row) === 'card', 'the victory card');
   await clickOn(state, peer, 'OutcomeCard/MainMenu');
   const asked = await seen(state, peer, row => row.runMenu?.Open, 'the question of the card');
   assert.deepEqual([asked.runMenu.Page, asked.runMenu.Focused], ['Leave', 'Stay'], 'the card asks first');
+  const still = await pressAgain(state, peer, 'RunMenu/Center/Card/Backing/Column/LeavePage/Confirm');
+  assert.deepEqual([still.ready, still.runMenu.Page], [true, 'Leave'], 'a double click on the card leaves nothing');
   await camp.helpers.tap(state, peer, UpKey);
   await seen(state, peer, row => row.runMenu?.Focused === 'Confirm', 'the other answer');
   await camp.helpers.tap(state, peer, key.enter);
@@ -1486,7 +1511,8 @@ function chronicle(state, peer, before, content) {
         const X = chunk.X[index] * 10;
         const Guard = nearestTo(places, X);
         if (Guard === null || contacts.has(id) || Math.abs(Guard - X) > AtTargetSubunits) return;
-        contacts.set(id, {Elapsed: now, X, Guard});
+        const hit = (chunk.Hits ?? []).find(([own]) => own === index);
+        contacts.set(id, {Elapsed: now, X, Guard, Hits: hit?.[4] ?? null});
       });
     }
     const stock = world.Plants.map(({Id, Stock}) => ({Id, Stock}));
@@ -1897,7 +1923,7 @@ function trailsOf(rows, wave, guards, contacts) {
     const met = contacts.get(id);
     if (!met) continue;
     const at = zombie.trail.findLastIndex(point => point.Elapsed <= met.Elapsed);
-    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Hits: null, Health: zombie.trail[at].Health});
+    if (at >= 0) zombie.trail.splice(at + 1, 0, {...met, Pushed: null, Health: zombie.trail[at].Health});
   }
   return [...zombies.values()];
 }
@@ -1998,6 +2024,11 @@ async function nights(state) {
   await withdraw(state, peer, 1);
   const gatherer = await recruitOne(state, peer, content);
   await assignJob(state, peer, content, gatherer, gathererRole);
+  // A quiet day goes in steps of minutes, and a walk goes past its plant in one of them. So the gatherer takes
+  // something before the first long step.
+  const full = content.map.plants.map(({id, dawnStock}) => ({Id: id, Stock: dawnStock}));
+  await settle(state, peer, 'the gatherer takes something from a plant', ({world}) => full.some(({Id, Stock}) =>
+    world.Plants.find(plant => plant.Id === Id)?.Stock < Stock), 60_000, 500);
 
   await fightTo(state, peer, Day + 1000, edges);
   const looks = [await shown(1, true, 0, 'night 1')];
@@ -2008,7 +2039,7 @@ async function nights(state) {
   requireRule('nightWaves', nightWaves(nightOf(content, auditRows(peer), 1, expected)));
   requireRule('dawnOnce', dawnOnce({until: reading(peer).now, events: told.events(), days: [{Day: 2, At: dawnOf(2)}]}));
   const morning = reading(peer).world;
-  const plants = {dawn: dawnOf(2), full: content.map.plants.map(({id, dawnStock}) => ({Id: id, Stock: dawnStock})),
+  const plants = {dawn: dawnOf(2), full,
     rows: told.plants().filter(row => row.Elapsed <= dawnOf(2) + 10_500)};
   requireRule('plantsRefilled', plantsRefilled(plants));
   assert(morning.Wildlife.some(entry => !wild.includes(entry.Id)), 'the dawn brings wildlife');
@@ -3555,7 +3586,8 @@ async function purseOf(state, peer) {
   return {carried: {[peer.role]: money(reading(peer).row)}, stash: StashFunds};
 }
 
-// One command of a rally with the money before and after it. `key` presses E at the rally, as a player does.
+// One command of a rally with the money before and after it. `byKey` uses E at the rally, as a player does. Beside a
+// tower E opens the list, and the row of the rally sends the offer.
 const sendTerms = (Rally, Target, Price = RallyPrice) => ({Rally, Price, Target});
 async function rallyCommand(state, peer, orders, kind, request, expected, byKey = false) {
   const before = await purseOf(state, peer);
@@ -3586,7 +3618,7 @@ async function readyPrompt(state, peer, kind, rally) {
 
 async function pressRally(state, peer, kind, rally) {
   const ready = await readyPrompt(state, peer, kind, rally);
-  await camp.helpers.tap(state, peer, key.interact);
+  await camp.helpers.useTarget(state, peer, 'Rally', rally);
   return receipt(state, peer, kind, ready, 'E at ' + rally);
 }
 
@@ -3616,13 +3648,38 @@ async function depositMoney(state, peer, below) {
   return money(reading(peer).row);
 }
 
-// Stands beside a rally, nearer to it than to every other place that answers E.
+// Stands beside a rally. A tower is in reach there too, so the key E asks which of the two.
 const atRally = async (state, peer, id) => {
   const {X} = rallyOf(reading(peer).world, id);
   await walk(state, peer, X, id);
   await camp.helpers.standAt(state, peer, X - 400, X + 400, id);
   return X;
 };
+
+// The list at the rally beside a tower. The first E only opens it: no money goes and nothing is asked of the host. The
+// row of the rally names the price, and Down with Enter opens the tower in place of the squad.
+async function listAtRally(state, peer, rally, tower) {
+  const before = await readyPrompt(state, peer, 'camp-assault', rally);
+  await camp.helpers.tap(state, peer, key.interact);
+  const open = await seen(state, peer, row => row.campaign.Targets.Open, 'E opens the list at ' + rally);
+  const later = await seen(state, peer, row => row.nowMilliseconds >= open.nowMilliseconds + 500, 'nothing follows');
+  const {Rows: rows, Focus: focus} = later.campaign.Targets;
+  assert.deepEqual(rows.filter(row => row.Kind !== 'Nearby').map(row => [row.Kind, row.Id]),
+    [['Rally', rally], ['Site', tower]], 'the rally and the tower');
+  assert.deepEqual([rows[0].Text, rows[0].Enabled, focus], [copy('campaign.rally.send-blocked',
+    {price: before.campaign.Rally.Price}), true, 0], 'the row shows the offer of the rally');
+  assert.deepEqual([money(later), later.runAction?.sequence, later.campWindow?.Site ?? null],
+    [money(before), before.runAction?.sequence, null], 'the first E only opens the list');
+  assert.equal(rallyOf(reading(peer).world, rally).State, 'None', 'no squad goes');
+  // The next E would choose the first row, so the list closes before the tower is chosen by name.
+  await camp.helpers.closeTargets(state, peer);
+  await camp.helpers.useTarget(state, peer, 'Site', tower);
+  const panel = await sample(state, peer, row => row.campWindow?.Site, 'the row of the tower opens a site');
+  assert.equal(panel.campWindow.Site, tower, 'Down and Enter open the tower');
+  await camp.helpers.closeSite(state, peer);
+  assert.equal(rallyOf(reading(peer).world, rally).State, 'None', 'still no squad goes');
+  return {rows, money: money(before), openFrame: open.frame, panelFrame: panel.frame};
+}
 
 async function firstSquad(state) {
   const {peer, first: opening} = await enterCampaign(state, 'solo', 'camp-siege');
@@ -3662,6 +3719,7 @@ async function firstSquad(state) {
   await atRally(state, peer, leftRally);
   await command(sendTerms(leftRally, portal, RallyPrice - 1), 'StaleQuote');
   await command(sendTerms(leftRally, next), 'StaleQuote');
+  const listed = await listAtRally(state, peer, leftRally, 'left.tower.1');
   requireTime(reading(peer).now, 0, 580_000, 'the squad is ready');
 
   await passTo(state, peer, HitAt - 200, [HitAt]);
@@ -3724,7 +3782,7 @@ async function firstSquad(state) {
   const {portalAt, met} = firstThreat(threats);
   const arrowsOfMembers = rows.flatMap(row => row.PortalHits).filter(hit => hit.TargetId === portal
     && order.Members.includes(hit.SourceId)).length;
-  return {peer, opening: opening.frame, places, seven, eight, hitAt, sent: sent.at, stationed, orders, order,
+  return {peer, opening: opening.frame, places, seven, eight, listed, hitAt, sent: sent.at, stationed, orders, order,
     planned, dusk: [at(after, Nightfall - AroundDuskMs), at(after, Nightfall), at(after, Nightfall + AroundDuskMs)]
       .map(row => ({Elapsed: row.Elapsed, ...rallyOf(row, leftRally)})), met, portalAt,
     destroyedAt: portalOf(final, portal).DestroyedAt, turnedAt, arrowsOfMembers, marks: marks.length,
@@ -4451,7 +4509,13 @@ const fields = ['Primary', 'Secondary'];
 async function setKeys(state, peer, keys = null) {
   if (keys) state.changedKeys = peer;
   const menu = (predicate, label) => seen(state, peer, row => row.runMenu && predicate(row.runMenu), label);
-  await network.activate(peer, state, Date.now() + 5000, 'Menu/Controls');
+  await network.activate(peer, state, Date.now() + 5000, 'Menu/Settings');
+  await menu(({Page, Focused}) => Page === 'Settings' && Focused === 'Sound', 'the settings page');
+  for (const entry of ['Picture', 'Controls']) {
+    await camp.helpers.tap(state, peer, DownKey);
+    await menu(({Focused}) => Focused === entry, 'the way to the controls over ' + entry);
+  }
+  await camp.helpers.tap(state, peer, key.enter);
   await menu(({Page}) => Page === 'Controls', 'the controls page');
   const upTo = async (at, label) => {
     for (let step = 0; step < 20 && !at(newest(peer).runMenu); step++) {
@@ -4479,6 +4543,8 @@ async function setKeys(state, peer, keys = null) {
       && menuKeys.every(([action]) => Bindings[action][1] === null), 'the shipped buttons');
   }
   const {runMenu: {Bindings}} = newest(peer);
+  await camp.helpers.tap(state, peer, key.escape);
+  await menu(({Page, Focused}) => Page === 'Settings' && Focused === 'Controls', 'the settings again');
   await camp.helpers.tap(state, peer, key.escape);
   await menu(({Open}) => !Open, 'the start menu');
   if (!keys) state.changedKeys = null;
@@ -5044,7 +5110,7 @@ module.exports = {
     postBehind, postBetween, boldWay, fightTo, trailsOf, walkOf, firstStage, nightOf, silence, calm, requireRule, lacks,
     campaignEvidence, reachWith, armySpan, marksOf, keptOf, threatRows, portalBox, nextRoles, readySide, purseOf,
     rallyCommand, readyPrompt, pressRally, depositMoney, atRally, strikeSite, fallbackRows, guardTrails, returnRows, settle,
-    calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, leaveByCard, clearForMain, endRows, outcomeCues,
+    calledBy, lastWear, allSteps, setKeys, resetRow, leaveFrom, clickOn, pressAgain, leaveByCard, clearForMain, endRows, outcomeCues,
     struckAt, stepToEnd, requireLost, ownStateOf, respawnByKeys, recruitOne, menuCodes, MapKey,
     continueRun, siteOf, rallyOf, sendTerms, ownPeople, textsOf, placeRow, placeSpan},
   rules, judges, plantsRefilled, releaseSpan, waveOrder, nightWaves, dawnOnce, waveWalks, arrowsFall, spawnLoot,

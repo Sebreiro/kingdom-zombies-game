@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Immutable;
 using KingdomZombies.Foundation.Controls;
+using KingdomZombies.Foundation.Setup;
 using KingdomZombies.Foundation.Sound;
 
 namespace KingdomZombies.Foundation.Menu;
 
 /// <summary>
 /// Decides the in-run menu without the engine: the open page, the focused entry, what each key and each click does,
-/// and when the volumes are saved. Leaving and quitting always need a second, separate confirmation whose first focus
-/// is the harmless entry. The start menu shows the sound page, the picture page or the controls page alone.
+/// and when the volumes are saved. Saving the run changes neither the page nor the focus. Leaving and quitting always
+/// need a second, separate confirmation whose first focus is the harmless entry. Then a run of this player is saved
+/// first, and the page for that follows the way out. In the start menu the first page has only the ways to the sound,
+/// the picture and the controls.
 /// </summary>
 internal sealed class RunMenuModel
 {
@@ -35,21 +38,44 @@ internal sealed class RunMenuModel
     internal RunMenuEntry Focused => Page is RunMenuPage.Controls ? Controls.Spot.Entry : _focused;
 
     /// <summary>Gets the entries of the shown page in their order, or none while the menu is closed.</summary>
-    internal ImmutableArray<RunMenuEntry> Entries => Page is { } page ? EntriesOf(page: page) : [];
+    internal ImmutableArray<RunMenuEntry> Entries => Page switch
+    {
+        null => [],
+        RunMenuPage.Main when !_saves => EntriesOf(page: RunMenuPage.Main).Remove(item: RunMenuEntry.Save),
+        { } page => EntriesOf(page: page),
+    };
 
+    /// <summary>Gets the highest number of a save whose result this visit does not show.</summary>
+    internal long Seen { get; private set; }
+
+    /// <summary>Gets every entry that a page can have.</summary>
     internal static ImmutableArray<RunMenuEntry> EntriesOf(RunMenuPage page)
     {
         return page switch
         {
-            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Sound, RunMenuEntry.Picture,
+            RunMenuPage.Main => [RunMenuEntry.Resume, RunMenuEntry.Save, RunMenuEntry.Sound, RunMenuEntry.Picture,
                 RunMenuEntry.Controls, RunMenuEntry.Leave, RunMenuEntry.Quit],
+            RunMenuPage.Settings => [RunMenuEntry.Sound, RunMenuEntry.Picture, RunMenuEntry.Controls,
+                RunMenuEntry.Back],
             RunMenuPage.Sound => [RunMenuEntry.Master, RunMenuEntry.Effects, RunMenuEntry.Ambience,
                 RunMenuEntry.Music, RunMenuEntry.Mute, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Picture => [RunMenuEntry.Blood, RunMenuEntry.Shock, RunMenuEntry.Back],
             RunMenuPage.Controls => [RunMenuEntry.Binding, RunMenuEntry.Reset, RunMenuEntry.Back],
             RunMenuPage.Leave or RunMenuPage.Quit => [RunMenuEntry.Stay, RunMenuEntry.Confirm],
+            RunMenuPage.Saving => [],
+            RunMenuPage.ExitFailed => [RunMenuEntry.Retry, RunMenuEntry.ReturnToPlay, RunMenuEntry.LeaveUnsaved],
             _ => throw new ArgumentOutOfRangeException(paramName: nameof(page)),
         };
+    }
+
+    /// <summary>
+    /// Gets the height of the scroll area of a page. The card with everything beside the rows is at most 640 px high,
+    /// but three buttons always stay in view.
+    /// </summary>
+    internal static double ScrollHeight(double rows, double beside, double tallest = TallestCard)
+    {
+        return Math.Min(val1: rows, val2: Math.Max(val1: LeastScroll, val2: Math.Min(val1: TallestCard, val2: tallest)
+                - beside));
     }
 
     /// <summary>Gets the volume bus of a slider entry, or null for every other entry.</summary>
@@ -65,39 +91,64 @@ internal sealed class RunMenuModel
         };
     }
 
-    /// <summary>Opens the menu on its first page with Resume focused.</summary>
-    internal void Show()
+    /// <summary>
+    /// Opens the menu on its first page with Resume focused. Only a player who can save the run gets the entry for it.
+    /// The results of saves up to the number <paramref name="seen"/> belong to an earlier visit.
+    /// </summary>
+    internal void Show(bool saves, long seen)
     {
-        _alone = false;
+        _first = RunMenuPage.Main;
+        _saves = saves;
+        Seen = seen;
+        _refusedAt = null;
         Go(page: RunMenuPage.Main, focus: RunMenuEntry.Resume);
     }
 
-    /// <summary>Opens only the sound page, from the start menu; leaving the page closes the menu.</summary>
-    internal void ShowSound()
+    /// <summary>Opens the settings page from the start menu. Leaving it closes the menu.</summary>
+    internal void ShowSettings()
     {
-        _alone = true;
-        Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
+        _first = RunMenuPage.Settings;
+        Go(page: RunMenuPage.Settings, focus: RunMenuEntry.Sound);
     }
 
-    /// <summary>Opens only the picture page, from the start menu; leaving the page closes the menu.</summary>
-    internal void ShowPicture()
+    /// <summary>
+    /// Opens only the leave question, from the victory card; staying closes the menu. <paramref name="saves"/> tells
+    /// whether the run belongs to this player and is saved before the end.
+    /// </summary>
+    internal void ShowLeave(bool saves)
     {
-        _alone = true;
-        Go(page: RunMenuPage.Picture, focus: RunMenuEntry.Blood);
-    }
-
-    /// <summary>Opens only the leave question, from the victory card; staying closes the menu.</summary>
-    internal void ShowLeave()
-    {
-        _alone = true;
+        _first = RunMenuPage.Leave;
+        _saves = saves;
         Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
     }
 
-    /// <summary>Opens only the controls page, from the start menu; leaving the page closes the menu.</summary>
-    internal void ShowControls()
+    /// <summary>
+    /// Keeps the page equal to the way out of the run, once per frame. It opens and closes only the pages of the way
+    /// out. The page for the save stays until the session is closed off, and for a game that ends until its end. The
+    /// choices after a failure close for every target. True means that the page changed.
+    /// </summary>
+    internal bool Follow(ExitState state, ExitTarget target)
     {
-        _alone = true;
-        Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
+        RunMenuPage? wanted = state switch
+        {
+            ExitState.Saving => RunMenuPage.Saving,
+            ExitState.Failed => RunMenuPage.ExitFailed,
+            ExitState.Leaving or ExitState.Done when target is ExitTarget.Quit && Page is RunMenuPage.Saving => Page,
+            _ => null,
+        };
+        if (Page == wanted || (wanted is null && Page is not (RunMenuPage.Saving or RunMenuPage.ExitFailed)))
+        {
+            return false;
+        }
+
+        Close();
+        if (wanted is { } page)
+        {
+            _first = page;
+            Go(page: page, focus: page is RunMenuPage.ExitFailed ? RunMenuEntry.Retry : RunMenuEntry.Confirm);
+        }
+
+        return true;
     }
 
     internal void Close()
@@ -124,17 +175,17 @@ internal sealed class RunMenuModel
 
     internal RunMenuAction Press(RunMenuKey key, long now)
     {
-        if (!Open || (Controls.Listening && key is not RunMenuKey.Escape))
+        if (Entries.IsEmpty || (Controls.Listening && key is not RunMenuKey.Escape))
         {
             return RunMenuAction.None;
         }
 
         switch (key)
         {
-            case RunMenuKey.Previous:
+            case RunMenuKey.Previous or RunMenuKey.Backward:
                 Step(offset: -1);
                 return RunMenuAction.None;
-            case RunMenuKey.Next:
+            case RunMenuKey.Next or RunMenuKey.Forward:
                 Step(offset: 1);
                 return RunMenuAction.None;
             case RunMenuKey.Lower:
@@ -152,6 +203,8 @@ internal sealed class RunMenuModel
                 return RunMenuAction.None;
             case RunMenuKey.Accept:
                 return Activate(entry: Focused, now: now);
+            case RunMenuKey.Escape when Page is RunMenuPage.ExitFailed:
+                return Activate(entry: RunMenuEntry.ReturnToPlay, now: now);
             case RunMenuKey.Escape:
                 Return();
                 return RunMenuAction.None;
@@ -174,29 +227,17 @@ internal sealed class RunMenuModel
             case RunMenuEntry.Resume:
                 Close();
                 break;
-            case RunMenuEntry.Sound:
-                Go(page: RunMenuPage.Sound, focus: RunMenuEntry.Master);
+            case RunMenuEntry.Save:
+                return RunMenuAction.SaveRun;
+            case RunMenuEntry.Sound or RunMenuEntry.Picture or RunMenuEntry.Controls or RunMenuEntry.Leave
+                    or RunMenuEntry.Quit:
+                Visit(entry: entry);
                 break;
-            case RunMenuEntry.Picture:
-                Go(page: RunMenuPage.Picture, focus: RunMenuEntry.Blood);
-                break;
-            case RunMenuEntry.Blood:
-                Picture.Change(switches: Picture.Current with { Blood = !Picture.Current.Blood });
-                break;
-            case RunMenuEntry.Shock:
-                Picture.Change(switches: Picture.Current with { Shock = !Picture.Current.Shock });
-                break;
-            case RunMenuEntry.Controls:
-                Go(page: RunMenuPage.Controls, focus: RunMenuEntry.Binding);
+            case RunMenuEntry.Blood or RunMenuEntry.Shock:
+                Picture.Change(switches: Picture.Current.Turned(entry: entry));
                 break;
             case RunMenuEntry.Binding:
                 Controls.Listen();
-                break;
-            case RunMenuEntry.Leave:
-                Go(page: RunMenuPage.Leave, focus: RunMenuEntry.Stay);
-                break;
-            case RunMenuEntry.Quit:
-                Go(page: RunMenuPage.Quit, focus: RunMenuEntry.Stay);
                 break;
             case RunMenuEntry.Mute:
                 _sound.Change(volumes: _sound.Current with { Muted = !_sound.Current.Muted }, now: now);
@@ -213,10 +254,33 @@ internal sealed class RunMenuModel
             case RunMenuEntry.Confirm:
                 RunMenuAction action = Page is RunMenuPage.Quit ? RunMenuAction.QuitGame : RunMenuAction.LeaveRun;
                 Close();
+                if (_saves)
+                {
+                    Go(page: RunMenuPage.Saving, focus: RunMenuEntry.Confirm);
+                }
+
                 return action;
+            case RunMenuEntry.Retry:
+                Go(page: RunMenuPage.Saving, focus: RunMenuEntry.Confirm);
+                return RunMenuAction.RetrySave;
+            case RunMenuEntry.ReturnToPlay or RunMenuEntry.LeaveUnsaved:
+                Close();
+                return entry is RunMenuEntry.LeaveUnsaved ? RunMenuAction.LeaveUnsaved : RunMenuAction.StayInRun;
         }
 
         return RunMenuAction.None;
+    }
+
+    /// <summary>Remembers that a press on Save was refused because a save still runs.</summary>
+    internal void Refuse(long now)
+    {
+        _refusedAt = now;
+    }
+
+    /// <summary>Gets whether the refusal still shows. It does for three seconds.</summary>
+    internal bool Busy(long now)
+    {
+        return now - _refusedAt < RefusalTime;
     }
 
     /// <summary>Sets one bus of the sound page to the step nearest to a percentage.</summary>
@@ -228,9 +292,34 @@ internal sealed class RunMenuModel
         }
     }
 
+    private const int TallestCard = 640;
+
+    /// <summary>Three buttons of 48 px with two gaps of 12 px.</summary>
+    private const int LeastScroll = 168;
+    private const int RefusalTime = 3000;
     private readonly SoundSettings _sound;
     private RunMenuEntry _focused;
-    private bool _alone;
+
+    /// <summary>The page that opened with the menu. Leaving it closes the menu.</summary>
+    private RunMenuPage _first;
+    private bool _saves;
+
+    /// <summary>When the last press on Save was refused in this visit, or null.</summary>
+    private long? _refusedAt;
+
+    /// <summary>Opens the page of an entry with the focus on the entry where it starts.</summary>
+    private void Visit(RunMenuEntry entry)
+    {
+        (RunMenuPage page, RunMenuEntry focus) = entry switch
+        {
+            RunMenuEntry.Sound => (RunMenuPage.Sound, RunMenuEntry.Master),
+            RunMenuEntry.Picture => (RunMenuPage.Picture, RunMenuEntry.Blood),
+            RunMenuEntry.Controls => (RunMenuPage.Controls, RunMenuEntry.Binding),
+            RunMenuEntry.Leave => (RunMenuPage.Leave, RunMenuEntry.Stay),
+            _ => (RunMenuPage.Quit, RunMenuEntry.Stay),
+        };
+        Go(page: page, focus: focus);
+    }
 
     private void Go(RunMenuPage page, RunMenuEntry focus)
     {
@@ -271,30 +360,32 @@ internal sealed class RunMenuModel
     /// </summary>
     private void Return()
     {
-        switch (Page)
+        if (Page is RunMenuPage.Controls && Controls.Listening)
         {
-            case RunMenuPage.Sound when !_alone:
-                _sound.Save();
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Sound);
-                break;
-            case RunMenuPage.Picture when !_alone:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Picture);
-                break;
-            case RunMenuPage.Controls when Controls.Listening:
-                Controls.Cancel();
-                break;
-            case RunMenuPage.Controls when !_alone:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Controls);
-                break;
-            case RunMenuPage.Leave when !_alone:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Leave);
-                break;
-            case RunMenuPage.Quit:
-                Go(page: RunMenuPage.Main, focus: RunMenuEntry.Quit);
-                break;
-            default:
-                Close();
-                break;
+            Controls.Cancel();
+            return;
         }
+
+        RunMenuEntry? opener = Page switch
+        {
+            RunMenuPage.Sound => RunMenuEntry.Sound,
+            RunMenuPage.Picture => RunMenuEntry.Picture,
+            RunMenuPage.Controls => RunMenuEntry.Controls,
+            RunMenuPage.Leave => RunMenuEntry.Leave,
+            RunMenuPage.Quit => RunMenuEntry.Quit,
+            _ => null,
+        };
+        if (Page == _first || opener is not { } focus)
+        {
+            Close();
+            return;
+        }
+
+        if (Page is RunMenuPage.Sound)
+        {
+            _sound.Save();
+        }
+
+        Go(page: _first, focus: focus);
     }
 }

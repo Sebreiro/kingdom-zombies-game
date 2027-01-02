@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Linq;
+using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Population;
 using KingdomZombies.Core.Session;
 
@@ -123,9 +124,13 @@ internal static class SnapshotPopulationRecords
             Strikes = row.Strikes,
             StrikeAim = row.StrikeAim is { } aim ? SnapshotCombatRecords.Capture(row: aim) : null,
             StruckId = row.StruckId,
+            StrikeHand = row.StrikeHand,
+            LeftStrike = Capture(row: row.LeftStrike),
+            RightStrike = Capture(row: row.RightStrike),
             FlinchAt = row.FlinchAt,
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
+            Fight = SnapshotFightRecords.Capture(row: row),
             Hostile = row.Hostile,
             InsideId = row.InsideId,
         };
@@ -133,7 +138,7 @@ internal static class SnapshotPopulationRecords
 
     private static RunSurvivor Restore(SnapshotSurvivorData row)
     {
-        return new RunSurvivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
+        var survivor = new RunSurvivor(id: row.Id, positionSubunits: 0, facing: row.Facing,
                 health: row.Health, stamina: row.Stamina, role: row.Role)
         {
             PositionSubunitsExact = row.Position,
@@ -151,12 +156,34 @@ internal static class SnapshotPopulationRecords
             Strikes = row.Strikes,
             StrikeAim = row.StrikeAim is { } aim ? SnapshotCombatRecords.Restore(row: aim) : null,
             StruckId = row.StruckId,
+            StrikeHand = row.StrikeHand,
+            LeftStrike = Restore(row: row.LeftStrike),
+            RightStrike = Restore(row: row.RightStrike),
             FlinchAt = row.FlinchAt,
             EatAt = row.EatAt,
             ReachAt = row.ReachAt,
             Hostile = row.Hostile,
             InsideId = row.InsideId,
         };
+        return SnapshotFightRecords.Restore(survivor: survivor, row: row.Fight);
+    }
+
+    private static SnapshotHandStrikeData? Capture(HandStrike? row)
+    {
+        return row is null ? null : new SnapshotHandStrikeData
+        {
+            At = row.At,
+            ReadyAt = row.ReadyAt,
+            Turn = row.Turn,
+            Item = row.Item,
+            Heavy = row.Heavy,
+        };
+    }
+
+    private static HandStrike? Restore(SnapshotHandStrikeData? row)
+    {
+        return row is null ? null : new HandStrike(at: row.At, readyAt: row.ReadyAt, turn: row.Turn, item: row.Item,
+                heavy: row.Heavy);
     }
 
     private static SnapshotWaitData Capture(SuccessionWait row)

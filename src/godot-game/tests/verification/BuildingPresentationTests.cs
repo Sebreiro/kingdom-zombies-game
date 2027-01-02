@@ -36,9 +36,11 @@ public sealed class BuildingPresentationTests
     {
         Type subject = Subject();
         subject.GetMethod(name: "FunctionalCapacity", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
-                ?.Invoke(obj: null, parameters: [completed, requested, progress]).ShouldBe(expected: capacity);
+                .ShouldNotBeNull()
+                .Invoke(obj: null, parameters: [completed, requested, progress]).ShouldBe(expected: capacity);
         subject.GetMethod(name: "FunctionalGuards", bindingAttr: BindingFlags.NonPublic | BindingFlags.Static)
-                ?.Invoke(obj: null, parameters: [completed, requested, progress]).ShouldBe(expected: guards);
+                .ShouldNotBeNull()
+                .Invoke(obj: null, parameters: [completed, requested, progress]).ShouldBe(expected: guards);
     }
 
     /// <summary>Invalid and nonfinite paid-work states cannot become a functional presentation.</summary>
@@ -71,10 +73,10 @@ public sealed class BuildingPresentationTests
         actual.GetProperty(propertyName: "id").GetString().ShouldBe(expected: "sample");
         TargetInvocationException duplicate = Should.Throw<TargetInvocationException>(actual: () =>
                 method.Invoke(obj: null, parameters: ["{\"id\":\"a\",\"id\":\"b\"}", "a"]));
-        duplicate.InnerException?.Message.ShouldBe(expected: "BUILDING_DUPLICATE_KEY");
+        duplicate.InnerException.ShouldNotBeNull().Message.ShouldBe(expected: "BUILDING_DUPLICATE_KEY");
         TargetInvocationException wrong = Should.Throw<TargetInvocationException>(actual: () =>
                 method.Invoke(obj: null, parameters: ["{\"schemaVersion\":1,\"version\":1,\"id\":\"a\"}", "b"]));
-        wrong.InnerException?.Message.ShouldBe(expected: "BUILDING_DEFINITION_ID");
+        wrong.InnerException.ShouldNotBeNull().Message.ShouldBe(expected: "BUILDING_DEFINITION_ID");
     }
 
     private static Type Subject()

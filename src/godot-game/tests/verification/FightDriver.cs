@@ -9,7 +9,7 @@ using Shouldly;
 
 namespace KingdomZombies.Verification.Tests;
 
-/// <summary>Brings the bodies of a run into the short states of a fight, which no snapshot can hold.</summary>
+/// <summary>Brings the bodies of a run into the short states of a fight.</summary>
 internal static class FightDriver
 {
     /// <summary>The time in which a shambler, a spitter and an archer wind up a blow, in milliseconds.</summary>
@@ -70,8 +70,7 @@ internal static class FightDriver
     }
 
     /// <summary>
-    /// Ends every short state of a fight in one publication, as saving and loading the run does. A run that goes on can
-    /// be compared with its loaded copy only after both of them did this.
+    /// Ends every short state of a fight in one publication, so the next blow of a test meets a body that stands.
     /// </summary>
     internal static void Calm(FoundationSession session)
     {

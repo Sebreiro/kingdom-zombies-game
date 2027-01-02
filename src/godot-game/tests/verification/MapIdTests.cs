@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using KingdomZombies.Core.Combat;
@@ -59,12 +60,12 @@ public sealed class MapIdTests
     public void IdWithoutRoomForItsParts_IsRefused()
     {
         string tower = "t".PadRight(totalWidth: 120, paddingChar: 't');
-        PlaysAndLoads(old: "left.tower.1", name: tower);
+        PlaysAndLoads(renamed: ("left.tower.1", tower));
         Message(edits: Named(old: "left.tower.1", name: tower + "t")).ShouldBe(
                 expected: "RUN_DEFINITION_INVALID content/config/towers.json: resources.sockets, value guard-0, makes "
                         + "the ID of an archer longer than 128 characters on the tower " + tower + "t of " + Map);
         string zone = "z".PadRight(totalWidth: 97, paddingChar: 'z');
-        PlaysAndLoads(old: "left.wildlife.1", name: zone);
+        PlaysAndLoads(renamed: ("left.wildlife.1", zone));
         Message(edits: Named(old: "left.wildlife.1", name: zone + "z")).ShouldBe(
                 expected: "RUN_DEFINITION_INVALID " + Map + ": wildlifeZones.0.id, value " + zone[..64]
                         + ", is too long: the ID of a dead animal has it in it, and a saved run holds IDs of at most "
@@ -107,26 +108,31 @@ public sealed class MapIdTests
                         + "the ID of an archer on left.tower.1 and of one on left.tower.1.b of " + Map);
     }
 
-    /// <summary>An ID that only looks like one of the run is good at every place.</summary>
+    /// <summary>
+    /// An ID that only looks like one of the run is good at every place. Each run gives one of the six names to each of
+    /// the six places, and over the six runs every place has every name.
+    /// </summary>
     [Theory]
-    [InlineData("left.portal.1")]
-    [InlineData("left.wall.1")]
-    [InlineData("left.tower.1")]
-    [InlineData("left.clearing.1")]
-    [InlineData("left.berry.1")]
-    [InlineData("left.wildlife.1")]
-    public void OrdinaryId_PlaysAndLoads(string old)
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void OrdinaryIds_PlayAndLoad(int turn)
     {
-        foreach (string name in new[] { "zombie-1", "zombie-1000000", "Main", "stash", "running", "a b" })
-        {
-            PlaysAndLoads(old: old, name: name);
-        }
+        string[] places = ["left.portal.1", "left.wall.1", "left.tower.1", "left.clearing.1", "left.berry.1",
+            "left.wildlife.1"];
+        string[] names = ["zombie-1", "zombie-1000000", "Main", "stash", "running", "a b"];
+        PlaysAndLoads(renamed: [.. places.Select(selector: (place, index) => (place,
+                names[(index + turn) % names.Length]))]);
     }
 
     /// <summary>Plays the siege of the camp over the first dawn and dusk, and loads each save of it.</summary>
-    private static void PlaysAndLoads(string old, string name)
+    private static void PlaysAndLoads(params (string old, string name)[] renamed)
     {
-        RunDefinitions tables = Load(edits: Named(old: old, name: name));
+        RunDefinitions tables = Load(edits: [.. renamed.SelectMany(selector: place => Named(old: place.old,
+                name: place.name))]);
         FoundationSession run = Siege(tables: tables);
         foreach (int steps in new[] { 0, 20, 300 })
         {
@@ -136,7 +142,7 @@ public sealed class MapIdTests
             }
 
             Siege(tables: tables).TryRestoreRunSnapshot(data: run.CaptureRunSnapshot(), error: out string? error)
-                    .ShouldBeTrue(customMessage: old + " " + name + " " + error);
+                    .ShouldBeTrue(customMessage: string.Join(separator: ", ", values: renamed) + " " + error);
         }
     }
 

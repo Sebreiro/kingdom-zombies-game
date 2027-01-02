@@ -9,7 +9,7 @@ public interface IIdentityService
     IReadOnlyList<PlayerProfile> Profiles { get; }
     /// <summary>Gets the selected usable profile or no identity after a load failure.</summary>
     PlayerProfile? Selected { get; }
-    /// <summary>Gets a recoverable player-facing reason.</summary>
+    /// <summary>Gets the key of the text about a recoverable fault, or an empty text.</summary>
     string FailureReason { get; }
     /// <summary>Loads identities without silently replacing unreadable existing bytes.</summary>
     bool Load();

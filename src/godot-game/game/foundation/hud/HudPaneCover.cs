@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Immutable;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Style;
 using KingdomZombies.Proofs;
@@ -10,19 +12,21 @@ namespace KingdomZombies.Foundation.Hud;
 /// <summary>
 /// The layout of the run HUD while the inventory or the camp window covers the screen: health, stamina, load and the
 /// clock lie above the dark backdrop, everything else is hidden. It moves the controls of the other panes and puts them
-/// back when the screen closes. The construction site panel does not cover the screen.
+/// back when the screen closes. The construction site panel does not cover the screen. Over an open run menu it raises
+/// the clock, so the coming night stays readable; everything else stays below the menu.
 /// </summary>
 internal sealed class HudPaneCover
 {
     /// <summary>The layer of the ordinary HUD.</summary>
-    internal const int HudLayer = 15;
+    internal const int HudLayer = HudLayers.Hud;
 
     /// <summary>The layer above the full-screen layers (50) and below their notices (52).</summary>
-    internal const int CoverLayer = 51;
+    internal const int CoverLayer = HudLayers.Cover;
 
-    internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, Control root)
+    internal HudPaneCover(HudRunScene owner, MainThreadGateway gateway, FoundationCampCopy copy, Control root)
     {
         _owner = owner;
+        _copy = copy;
         _gateway = gateway;
         _root = root;
     }
@@ -33,6 +37,9 @@ internal sealed class HudPaneCover
     /// <summary>Gets the place of the alarm sign while a full-screen layer is open, else null.</summary>
     internal InventoryModelRect? AlarmPlace => _frames?.AlarmSign;
 
+    /// <summary>Gets the height at which the clock and the sign of the alarm are drawn now.</summary>
+    internal int PlateLayer => HudLayers.Plate(covered: Covered, menu: _menu);
+
     /// <summary>
     /// Adds the parts that only this layout shows and notes where the shared ones lie. Call it once the other panes are
     /// built.
@@ -41,12 +48,13 @@ internal sealed class HudPaneCover
     {
         _gateway.RequireThread();
         _painter = new StylePainter(gateway: _gateway, theme: theme);
-        _health = AddMeter(box: panel.GetNode<Control>(path: "Health"), fill: StylePalette.Health);
-        _stamina = AddMeter(box: panel.GetNode<Control>(path: "Stamina"), fill: StylePalette.Stamina);
+        _health = AddMeter(box: panel.GetNode<Control>(path: "Health"), title: "hud.health", fill: StylePalette.Health);
+        _stamina = AddMeter(box: panel.GetNode<Control>(path: "Stamina"), title: "hud.stamina",
+                fill: StylePalette.Stamina);
         var load = new Control { Name = "Load", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         panel.AddChild(node: load);
         _ = _owner.Text(parent: load, name: "Value", at: default);
-        _load = AddMeter(box: load, fill: StylePalette.Load);
+        _load = AddMeter(box: load, title: "hud.load", fill: StylePalette.Load);
         _clock = panel.GetNode<Control>(path: "ClockBackplate");
         _clockHome = Frame(control: _clock);
         if (_owner.RunTint is { } tint)
@@ -74,9 +82,14 @@ internal sealed class HudPaneCover
             _frames = frames;
             Arrange();
         }
+
+        Raise();
     }
 
-    /// <summary>Puts every control back to its place in the ordinary HUD.</summary>
+    /// <summary>
+    /// Puts every control back to its place in the ordinary HUD. The clock of a player without a survivor stays above
+    /// the run menu too.
+    /// </summary>
     internal void Restore()
     {
         _gateway.RequireThread();
@@ -85,6 +98,8 @@ internal sealed class HudPaneCover
             _frames = null;
             Arrange();
         }
+
+        Raise();
     }
 
     /// <summary>
@@ -103,8 +118,9 @@ internal sealed class HudPaneCover
         _clock.Position = new Vector2(x: _clock.Position.X, y: HudState.CoveredClockTop(rowTop: _frames.Clock.Y,
                 plateHeight: (int)_clock.Size.Y, screenHeight: _frames.Height));
 
-        _owner.SetText(label: _load.Title, value: "Load · " + state.Load);
-        _owner.SetText(label: _load.Value, value: state.LoadText);
+        _owner.SetText(label: _load.Title, value: _copy.Format(id: "hud.load.short", arguments:
+                CampCopyArgument.Label(name: "state", value: HudCopy.Load(code: state.Load, copy: _copy))));
+        _owner.SetText(label: _load.Value, value: HudCopy.LoadLimit(state: state, copy: _copy));
         _load.Fill = state.Load is "Overloaded" ? StylePalette.Health : StylePalette.Load;
         Fit(meter: _health, fraction: Share(value: state.Health, maximum: state.MaximumHealth));
         Fit(meter: _stamina, fraction: Share(value: state.Stamina, maximum: state.MaximumStamina));
@@ -112,6 +128,7 @@ internal sealed class HudPaneCover
     }
 
     private const float TextHeight = 22;
+    private const float TitleGap = 8;
     /// <summary>The top of a bar inside its meter, and its height.</summary>
     private const float BarTop = 26;
     private const float BarHeight = 6;
@@ -123,6 +140,7 @@ internal sealed class HudPaneCover
         "MovementNotice"];
 
     private readonly HudRunScene _owner;
+    private readonly FoundationCampCopy _copy;
     private readonly MainThreadGateway _gateway;
     private readonly Control _root;
     /// <summary>The places of the current full-screen layer, or null while none is open.</summary>
@@ -135,6 +153,23 @@ internal sealed class HudPaneCover
     private Rect2 _clockHome;
     private Control? _pulse;
     private Rect2 _pulseHome;
+    /// <summary>Whether the run menu was open at the last look.</summary>
+    private bool _menu;
+
+    /// <summary>
+    /// Looks whether the run menu is open and gives the clock its height. The clock is a child of the HUD, so it gets
+    /// the difference to the HUD. It takes no mouse, so the menu below it works as before.
+    /// </summary>
+    private void Raise()
+    {
+        _gateway.RequireThread();
+        _menu = Shows(layer: "RunMenu");
+        int above = PlateLayer - (Covered ? CoverLayer : HudLayer);
+        if (_clock is not null && _clock.ZIndex != above)
+        {
+            _clock.ZIndex = above;
+        }
+    }
 
     private bool Shows(string layer)
     {
@@ -208,20 +243,22 @@ internal sealed class HudPaneCover
     }
 
     /// <summary>Adds the name and the thin bar to a box that already holds the value.</summary>
-    private CoverMeter AddMeter(Control box, Color fill)
+    private CoverMeter AddMeter(Control box, string title, Color fill)
     {
         _gateway.RequireThread();
-        Label title = _owner.Text(parent: box, name: "Title", at: default);
-        title.ThemeTypeVariation = "QuietLabel";
-        title.Text = box.Name;
-        title.Visible = false;
+        Label name = _owner.Text(parent: box, name: "Title", at: default);
+        name.ThemeTypeVariation = "QuietLabel";
+        name.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        name.Text = _copy.Text(id: title);
+        name.Visible = false;
         var bar = new Control { Name = "Bar", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         box.AddChild(node: bar);
         Label value = box.GetNode<Label>(path: "Value");
+        value.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
         var meter = new CoverMeter
         {
             Box = box,
-            Title = title,
+            Title = name,
             Value = value,
             Bar = bar,
             Home = Frame(control: box),
@@ -234,7 +271,8 @@ internal sealed class HudPaneCover
     }
 
     /// <summary>
-    /// Sets the bar and puts the name at the left and the value at the right end, each only as wide as its text.
+    /// Sets the bar and puts the name at the left and the value at the right end. They share
+    /// the room when both do not fit, and what is too long is cut with an ellipsis.
     /// </summary>
     private void Fit(CoverMeter? meter, float fraction)
     {
@@ -244,13 +282,23 @@ internal sealed class HudPaneCover
             return;
         }
 
-        _owner.Place(control: meter.Title, at: new Rect2(x: 0, y: 0,
-                width: meter.Title.GetCombinedMinimumSize().X, height: TextHeight));
-        float width = meter.Value.GetCombinedMinimumSize().X;
+        float room = meter.Box.Size.X - TitleGap;
+        ImmutableArray<float> widths = CampWindowChrome.Share(available: room,
+                widths: [Need(label: meter.Title), Need(label: meter.Value)]);
+        float width = widths[1];
+        _owner.Place(control: meter.Title, at: new Rect2(x: 0, y: 0, width: widths[0], height: TextHeight));
         _owner.Place(control: meter.Value, at: new Rect2(x: meter.Box.Size.X - width, y: 0, width: width,
                 height: TextHeight));
         meter.Fraction = fraction;
         meter.Bar.QueueRedraw();
+    }
+
+    /// <summary>Gets the width of a text on one line, also of one that is cut now.</summary>
+    private float Need(Label label)
+    {
+        _gateway.RequireThread();
+        return MathF.Ceiling(x: label.GetThemeFont(name: "font").GetStringSize(text: label.Text,
+                fontSize: label.GetThemeFontSize(name: "font_size")).X);
     }
 
     private Rect2 Frame(Control control)

@@ -1,6 +1,6 @@
 namespace KingdomZombies.Core.Snapshot;
 
-internal sealed class SnapshotLeaseData
+internal sealed record SnapshotLeaseData
 {
     public required string SessionId { get; init; }
     public required string PlayerId { get; init; }

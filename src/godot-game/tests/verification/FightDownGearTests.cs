@@ -81,7 +81,7 @@ public sealed class FightDownGearTests
                     container: inside);
             Submit(session: session, sequence: ++sequence, request: request).Status.ShouldBe(
                     expected: ItemActionStatus.Applied);
-            session.Inventory.Find(itemId: knife.Id)?.Location.ShouldBe(expected: place);
+            session.Inventory.Find(itemId: knife.Id).ShouldNotBeNull().Location.ShouldBe(expected: place);
         }
 
         Submit(session: session, sequence: ++sequence, request: new AssignItemRequest(expected: Path(session: session,

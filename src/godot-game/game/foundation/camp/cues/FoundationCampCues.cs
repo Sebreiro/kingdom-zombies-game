@@ -258,7 +258,8 @@ internal sealed class FoundationCampCues : IDisposable
         ImmutableArray<Rect>.Builder names = ImmutableArray.CreateBuilder<Rect>();
         foreach (Node child in world.GetChildren())
         {
-            if (child is Node2D { Visible: true } && child.GetNodeOrNull<Label>(path: "Marker") is { } marker)
+            if (child is Node2D { Visible: true } && child.GetNodeOrNull<Label>(path: "Marker") is { } marker
+                    && marker.Visible)
             {
                 Rect2 frame = marker.GetGlobalRect();
                 (Vector2 from, Vector2 size) = (frame.Position.Floor(), frame.Size.Ceil());

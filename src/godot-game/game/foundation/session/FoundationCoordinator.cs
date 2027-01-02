@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
+using KingdomZombies.Core.Content;
+using KingdomZombies.Core.Saves;
 using KingdomZombies.Core.Session;
 using KingdomZombies.Core.Snapshot;
 using KingdomZombies.Foundation.Network;
@@ -16,13 +18,13 @@ namespace KingdomZombies.Foundation.Session;
 internal sealed class FoundationCoordinator
 {
     internal FoundationCoordinator(string playerId, string label, IConnectionService? connection = null,
-            Func<long>? nowMilliseconds = null)
+            Func<long>? nowMilliseconds = null, PeerVersion? own = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(argument: playerId);
         ArgumentException.ThrowIfNullOrWhiteSpace(argument: label);
         PlayerId = playerId;
         _link = new FoundationPeerLink(label: label, connection: connection,
-                nowMilliseconds: nowMilliseconds ?? (() => 0));
+                nowMilliseconds: nowMilliseconds ?? (() => 0), own: own ?? PeerVersion.Unknown);
         _requests = new FoundationRunRequests(owner: this);
         _router = new FoundationRunRouter(owner: this);
         _access = new FoundationRunAccess(owner: this);
@@ -43,8 +45,30 @@ internal sealed class FoundationCoordinator
     internal bool IsHost => _session is not null;
     internal (long elapsedMilliseconds, bool insideCamp, bool safeDistance, bool stashReachable)? LocalWorld
     { get; private set; }
-    internal bool WaitingForHost => Ready && !IsHost && Link.Connection?.Connected != true;
-    internal string Error { get; set; } = "";
+
+    /// <summary>
+    /// Gets whether this guest plays and its host does not answer, or cannot. Each update decides it once.
+    /// </summary>
+    internal bool WaitingForHost => Ready && !IsHost && Lifetime.HostSilent;
+    /// <summary>Gets or sets why this session ended by itself.</summary>
+    internal SessionRefusal End { get; set; } = SessionRefusal.None;
+
+    /// <summary>
+    /// Gets which survivor this player got at the entry into the run, and why. It is null before the entry and for the
+    /// host of a new run.
+    /// </summary>
+    internal EntryKind? Entry => _session is { } session ? SessionEntry.Of(session: session, bindingId: BindingId)
+            : Replica.Joined?.Entry;
+    /// <summary>
+    /// Gets the files whose rules count in this session: those of the own run, or for a guest those of its host. It is
+    /// null while a guest does not have all of them.
+    /// </summary>
+    internal RunDocuments? Rules => _session?.Documents ?? Replica.Rules;
+
+    /// <summary>
+    /// Gets how far the join of this guest is. It is None in an own run and as soon as the guest plays.
+    /// </summary>
+    internal JoinStage Stage => IsHost ? JoinStage.None : Replica.Stage;
     internal long InstalledRevision { get; set; } = -1;
     internal long AcceptedIntents => Router.AcceptedIntents;
     internal FoundationMovementCommand? LastAcceptedIntent => Router.LastAcceptedIntent;
@@ -61,9 +85,9 @@ internal sealed class FoundationCoordinator
             Requests.RunActionFeedback;
     internal (long sequence, string kind, string status, bool replayed)? CampActionFeedback =>
             Requests.CampActionFeedback;
-    internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback =>
+    internal (long epoch, long at, string kind, string status, string? hand)? ActionHudFeedback =>
             Requests.ActionHudFeedback;
-    internal (long epoch, long at, string kind, string text)? VitalsHudFeedback => Requests.VitalsHudFeedback;
+    internal (long epoch, long at, string kind, string status)? VitalsHudFeedback => Requests.VitalsHudFeedback;
     internal FoundationPeerLink Link => _link;
     internal FoundationRunRequests Requests => _requests;
     internal FoundationRunRouter Router => _router;
@@ -97,6 +121,30 @@ internal sealed class FoundationCoordinator
         FixtureName = fixture;
         _active = true;
         Link.RecordEvent(value: host ? "host-start" : "solo-start");
+    }
+
+    /// <summary>
+    /// Goes on with a saved run in a new session. Its rules, its values and its state are those of the save. The
+    /// commands of this player go on behind the last number of the save, or the run would take them for old ones. A
+    /// save that cannot be opened is refused with an <see cref="InvalidDataException"/> before the network opens.
+    /// </summary>
+    internal void Resume(bool host, int port, SavedRun saved)
+    {
+        RequireFresh();
+        Lifetime.Used = true;
+        Lifetime.StartedAt = Link.Now();
+        FoundationSession session = RunResume.Open(saved: saved, sessionId: Guid.NewGuid().ToString(format: "N"),
+                playerId: PlayerId, actorId: Guid.NewGuid().ToString(format: "N"), label: Link.Label);
+        if (host)
+        {
+            (Link.Connection ?? throw new InvalidOperationException(message: "CONNECTION_UNAVAILABLE"))
+                    .Host(port: port);
+        }
+
+        Requests.Sequence = RunResume.LastSequence(session: session);
+        _session = session;
+        _active = true;
+        Link.RecordEvent(value: host ? "host-resume" : "solo-resume");
     }
 
     internal void Join(string address, int port, string expectedSessionId = "")
@@ -162,8 +210,16 @@ internal sealed class FoundationCoordinator
         Lifetime.BeginClose(drain: false);
     }
 
+    /// <summary>
+    /// Closes the session after its goodbye. A guest that is not in the run yet cancels its join by this.
+    /// </summary>
     internal void RequestClose()
     {
+        if (Stage is not JoinStage.None)
+        {
+            End = new SessionRefusal(reason: SessionReason.Cancelled);
+        }
+
         Lifetime.BeginClose(drain: true);
     }
 
@@ -195,28 +251,6 @@ internal sealed class FoundationCoordinator
                         y: Environment.GetEnvironmentVariable(variable: "KZ_SOLO_NONCE"));
     }
 #endif
-
-    /// <summary>
-    /// Appends the reach and rest lines to the movement instructions. A caller-supplied <paramref name="reach"/> line
-    /// (the TXT-01 main-building hint, UA-6) replaces the stash sentence on host and solo and is the guest's state
-    /// line; without it every delivered output is unchanged.
-    /// </summary>
-    internal string WorldHint(string instructions, string? reach = null)
-    {
-        if (LocalWorld is not { } state)
-        {
-            return reach is null ? instructions : instructions + "\n" + reach;
-        }
-
-        string stash = reach ?? (state.stashReachable ? "Shared stash in reach." : "Shared stash out of reach.");
-        if (!state.safeDistance)
-        {
-            return instructions + "\n" + stash + " Rest is unsafe with an enemy nearby.";
-        }
-
-        string rest = state.insideCamp ? "Safe to rest." : "Rest is unsafe outside camp.";
-        return instructions + "\n" + stash + " " + rest;
-    }
 
     internal void ObserveWorldHint(string hint, bool visible)
     {
@@ -254,6 +288,8 @@ internal sealed class FoundationCoordinator
                         keyComparer: StringComparer.Ordinal), feedback: Requests.RunReceipt);
     }
 
+    /// <summary>The most messages of one update. With fewer everything that has arrived is read.</summary>
+    private const int MostPackets = 64;
     private readonly FoundationPeerLink _link;
     private readonly FoundationRunRequests _requests;
     private readonly FoundationRunRouter _router;
@@ -273,7 +309,8 @@ internal sealed class FoundationCoordinator
     private void Receive()
     {
         long lifetime = Lifetime.Epoch;
-        foreach (ConnectionPacket packet in Link.Connection?.Poll(maximumPackets: 64) ?? [])
+        IReadOnlyList<ConnectionPacket> packets = Link.Connection?.Poll(maximumPackets: MostPackets) ?? [];
+        foreach (ConnectionPacket packet in packets)
         {
             if (!_active || lifetime != Lifetime.Epoch
                     || !StringComparer.Ordinal.Equals(x: packet.Generation, y: Link.Generation)
@@ -285,6 +322,14 @@ internal sealed class FoundationCoordinator
 
             try
             {
+                var head = ProtocolHead.Read(bytes: packet.Payload.Span);
+                SessionReason part = head.Differs(own: Link.Own);
+                if (part is not SessionReason.None)
+                {
+                    ReceiveOther(sender: packet.Sender, head: head, part: part);
+                    continue;
+                }
+
                 FoundationEnvelope envelope = FoundationProtocol.Decode(bytes: packet.Payload);
                 if (_session is not null)
                 {
@@ -299,21 +344,38 @@ internal sealed class FoundationCoordinator
                     or InvalidOperationException or KeyNotFoundException or OverflowException or FormatException)
             {
                 Link.RejectedPackets++;
-                string reason = error.Message is "WIRE_INCOMPATIBLE" ? "incompatible" : "invalid";
-                Link.RecordEvent(value: "packet-rejected:" + reason);
-                if (IsHost && error is InvalidDataException && error.Message is "WIRE_INCOMPATIBLE")
-                {
-                    Admission.Reject(sender: packet.Sender, reason: "Incompatible protocol or content.");
-                }
-                else if (!IsHost && Replica.Remote is null && error is InvalidDataException
-                        && error.Message is "WIRE_INCOMPATIBLE")
-                {
-                    Lifetime.Fail(reason: "Incompatible protocol or content. Choose another session.");
-                }
+                Link.RecordEvent(value: "packet-rejected:invalid");
             }
         }
 
+        if (packets.Count < MostPackets)
+        {
+            Admission.SettleReturns();
+        }
+
         Router.FinishRespawnPoll();
+    }
+
+    /// <summary>
+    /// Takes a message of a player with another game. Nothing behind its head is read. A host answers a greeting under
+    /// its own head, so that the other side names the same part, and a guest gives up its attempt to join.
+    /// </summary>
+    private void ReceiveOther(int sender, ProtocolHead head, SessionReason part)
+    {
+        if (IsHost && head.Kind is "hello")
+        {
+            Admission.Reject(sender: sender, reason: part);
+        }
+        else if (!IsHost && sender == 1 && Replica.Remote is null)
+        {
+            Lifetime.Fail(refusal: new SessionRefusal(reason: part, hostProtocol: head.Version.Protocol,
+                    hostRelease: head.Version.Release));
+        }
+        else
+        {
+            Link.RejectedPackets++;
+            Link.RecordEvent(value: "packet-rejected:other-version");
+        }
     }
 
     /// <summary>

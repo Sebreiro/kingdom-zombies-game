@@ -74,13 +74,8 @@ internal sealed class RunWorld
             throw new InvalidDataException(message: "RUN_WORLD_GEOMETRY");
         }
 
-        IEnumerable<string> ids = Defenses.Select(selector: defense => defense.Id)
-                .Concat(second: Blockers.Select(selector: blocker => blocker.Id))
-                .Concat(second: Hostiles.Select(selector: hostile => hostile.Id))
-                .Concat(second: Anchors.Select(selector: anchor => anchor.Id))
-                .Concat(second: SurvivorBarriers.Select(selector: barrier => barrier.Id));
         var occupied = new HashSet<string>(comparer: StringComparer.Ordinal);
-        if (ids.Any(predicate: id => string.IsNullOrWhiteSpace(value: id) || id.Length > 128
+        if (Ids().Any(predicate: id => string.IsNullOrWhiteSpace(value: id) || id.Length > 128
                 || !occupied.Add(item: id)))
         {
             throw new InvalidDataException(message: "RUN_WORLD_FIXTURE_ID");
@@ -188,6 +183,16 @@ internal sealed class RunWorld
         return new RunWorld(origin: Origin, groundContactSubunits: GroundContactSubunits,
                 mainBuilding: MainBuilding, ranges: Settings, defenses: Defenses, blockers: Blockers,
                 hostiles: Hostiles, anchors: Anchors, survivorBarriers: barriers);
+    }
+
+    /// <summary>Gives the ID of everything in the world. A caller with many questions makes a set of them.</summary>
+    internal IEnumerable<string> Ids()
+    {
+        return Defenses.Select(selector: defense => defense.Id)
+                .Concat(second: Blockers.Select(selector: blocker => blocker.Id))
+                .Concat(second: Hostiles.Select(selector: hostile => hostile.Id))
+                .Concat(second: Anchors.Select(selector: anchor => anchor.Id))
+                .Concat(second: SurvivorBarriers.Select(selector: barrier => barrier.Id));
     }
 
     internal bool OccupiesId(string id)

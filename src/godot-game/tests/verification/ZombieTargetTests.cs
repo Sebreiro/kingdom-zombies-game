@@ -353,7 +353,7 @@ public sealed class ZombieTargetTests
 
     /// <summary>
     /// A person behind a zombie turns it around, and the zombie goes back to its way when the person is out of the
-    /// range. A person inside its reach does not make it move.
+    /// range and the blow that it had begun is over. A person inside its reach does not make it move.
     /// </summary>
     [Fact]
     public void Threat_BehindTheZombie_TurnsItBack()
@@ -374,6 +374,8 @@ public sealed class ZombieTargetTests
         Place(session: session, id: Person, at: 80_000);
         session.Step(elapsedMilliseconds: 0);
         Choice(session: session).ShouldBe(expected: (RunCampSites.MainId, -1, 1350));
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
+        Standing(session: session).ShouldBe(expected: 63_900);
         session.Step(elapsedMilliseconds: 1000);
         Standing(session: session).ShouldBe(expected: 62_400);
         SurvivorsMeleeTests.Survivor(session: session, id: First).Facing.ShouldBe(expected: -1);
@@ -590,7 +592,8 @@ public sealed class ZombieTargetTests
                     .ShouldBe(expected: 1000 - lost);
             foreach (InventoryItem hand in hands)
             {
-                session.Inventory.Find(itemId: hand.Id)?.Condition.ShouldBe(expected: hand.Condition - 1);
+                session.Inventory.Find(itemId: hand.Id).ShouldNotBeNull()
+                        .Condition.ShouldBe(expected: hand.Condition - 1);
             }
         }
     }
@@ -612,7 +615,7 @@ public sealed class ZombieTargetTests
         decimal left = SurvivorsMeleeTests.Survivor(session: session, id: Person).Health;
         left.ShouldBe(expected: 100 - 8 * (1 - session.Definitions.Combat.ArmorByItem["IT-19"].Reduction));
         left.ShouldBeGreaterThan(expected: 92);
-        session.Inventory.Find(itemId: bow.Id)?.Condition.ShouldBe(expected: bow.Condition);
+        session.Inventory.Find(itemId: bow.Id).ShouldNotBeNull().Condition.ShouldBe(expected: bow.Condition);
         Place(session: session, id: Person, at: -30_000);
         Build(session: session, defenses: [Built(side: 1)]);
         session.Step(elapsedMilliseconds: 1200 - FightDriver.WindUp);
@@ -1005,8 +1008,9 @@ public sealed class ZombieTargetTests
 
     /// <summary>
     /// A saved strike names its target. A save from before this member loads. One whose struck target has no strike,
-    /// belongs to a shot or is blank does not. The strike keeps its place until the zombie is ready again, so a ready
-    /// time later than the longest interval of a table is refused too.
+    /// belongs to a shot or is blank does not, and a blow in the air always needs its target. The
+    /// strike keeps its place until the zombie is ready again, so a ready time later than the longest interval of a
+    /// table is refused too.
     /// </summary>
     [Fact]
     public void Slot_StruckTargetInASave_IsChecked()
@@ -1017,21 +1021,23 @@ public sealed class ZombieTargetTests
         session.Step(elapsedMilliseconds: 16);
         SurvivorsMeleeTests.Survivor(session: session, id: First).StruckId.ShouldBe(expected: Wall(side: 1));
         CampOrderTests.RoundTrip(session: session);
+        Loads(state: session.CaptureRunSnapshot(), edit: row =>
+                row.Remove(propertyName: "StruckId").ShouldBeTrue()).ShouldBeFalse();
+        session.Step(elapsedMilliseconds: FightDriver.WindUp);
+        SurvivorsMeleeTests.Survivor(session: session, id: First).StruckId.ShouldBe(expected: Wall(side: 1));
+        CampOrderTests.RoundTrip(session: session);
         byte[] state = session.CaptureRunSnapshot();
         foreach ((Action<JsonObject> edit, bool loads) in new (Action<JsonObject>, bool)[]
         {
             (row => row.Remove(propertyName: "StruckId").ShouldBeTrue(), true),
             (row => row["StruckId"] = " ", false), (row => row["StrikeAt"] = null, false),
             (row => row["StrikeAim"] = new JsonObject { ["X"] = 1000, ["Y"] = 1000 }, false),
-            (row => row["AttackAvailableAt"] = 600_016, true), (row => row["AttackAvailableAt"] = 600_017, false),
-            (row => row["AttackAvailableAt"] = 1e27m, false), (row => row["FoodAvailableAt"] = 600_016, true),
-            (row => row["FoodAvailableAt"] = 600_017, false),
+            (row => row["AttackAvailableAt"] = 600_466, true), (row => row["AttackAvailableAt"] = 600_467, false),
+            (row => row["AttackAvailableAt"] = 1e27m, false), (row => row["FoodAvailableAt"] = 600_466, true),
+            (row => row["FoodAvailableAt"] = 600_467, false),
         })
         {
-            JsonObject root = JsonNode.Parse(utf8Json: state).ShouldNotBeNull().AsObject();
-            edit(obj: CampSafetyTests.Survivor(root: root, id: First));
-            Opened().TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out _)
-                    .ShouldBe(expected: loads);
+            Loads(state: state, edit: edit).ShouldBe(expected: loads);
         }
     }
 
@@ -1950,6 +1956,14 @@ public sealed class ZombieTargetTests
     private static decimal Local(decimal at)
     {
         return at - 8000;
+    }
+
+    /// <summary>Tells whether a run opens the saved state after an edit of the row of the zombie.</summary>
+    private static bool Loads(byte[] state, Action<JsonObject> edit)
+    {
+        JsonObject root = JsonNode.Parse(utf8Json: state).ShouldNotBeNull().AsObject();
+        edit(obj: CampSafetyTests.Survivor(root: root, id: First));
+        return Opened().TryRestoreRunSnapshot(data: Encoding.UTF8.GetBytes(s: root.ToJsonString()), error: out _);
     }
 
     private static void Place(FoundationSession session, string id, decimal at)

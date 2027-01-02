@@ -248,6 +248,7 @@ public sealed class GuardErrandTests
         Guard(session: session, id: Second, arrows: null, food: true);
         WarriorAllocationTests.Rows(session: session, sides: [(First, SiteSide.Left), (Second, SiteSide.Left)]);
         Leaves(session: session, seconds: 1).ShouldBe(expected: [First]);
+        SurvivorsDeathTests.Remember(session: session, player: "guest", survivor: First);
         session.AddParticipant(bindingId: "guest", playerId: "guest", actorId: "actor-guest", label: "Guest")
                 .ShouldBeTrue();
         session.MarkReady(bindingId: "guest").ShouldBeTrue();

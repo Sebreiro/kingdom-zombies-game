@@ -51,11 +51,19 @@ internal sealed class FoundationRunRequests
     /// food. The text is empty for a request that the host rejected without a reason; the HUD then finds the reason in
     /// the state of the survivor or shows nothing.
     /// </summary>
-    internal (long epoch, long at, string kind, string text, string? hand)? ActionHudFeedback { get; set; }
-    internal (long epoch, long at, string kind, string text)? VitalsHudFeedback { get; set; }
+    internal (long epoch, long at, string kind, string status, string? hand)? ActionHudFeedback { get; set; }
+    internal (long epoch, long at, string kind, string status)? VitalsHudFeedback { get; set; }
     internal (long sequence, string status, bool replayed)? RunReceipt => RunActionFeedback is { } receipt
             ? (receipt.sequence, receipt.status, receipt.replayed) : null;
-    internal long Sequence { get => _sequence; set => _sequence = value; }
+    internal long Sequence
+    {
+        get => _sequence;
+        set
+        {
+            _sequence = value;
+            _released = default;
+        }
+    }
 
     internal bool Submit(int direction)
     {
@@ -224,6 +232,42 @@ internal sealed class FoundationRunRequests
     }
 
     /// <summary>
+    /// Lets go of everything that the host still holds for this player: movement, bow, bag, target, bag windows and the
+    /// page of the things nearby. The screen of a guest forgets all of it when its host falls silent, and the
+    /// connection may still stand, so the host would hold it on. The messages keep their order, so the host takes them
+    /// before everything that the player presses after the silence. Without a connection the host has ended it by
+    /// itself. Nobody pressed these releases, so no answer to one takes the place of the answer to a real press.
+    /// </summary>
+    internal void LetGo()
+    {
+        if (IsHost || Link.Connection?.Connected != true || LocalRunControl is not { generation: > 0 })
+        {
+            return;
+        }
+
+        long before = _sequence;
+        _ = SubmitRunMotion(direction: 0, sprint: false, jump: false);
+        _ = SubmitDraw(aim: null);
+        _ = SubmitBag(open: false);
+        if (_owner.ReadRunRender()?.Views.GetValueOrDefault(key: "nearby") is { } nearby
+                && nearby.Header.GetProperty(propertyName: "SelectedToken").GetInt64() is > 0 and long token)
+        {
+            _ = SubmitRunAction(kind: "close", request: JsonSerializer.SerializeToElement(value:
+                    new { Token = token }));
+        }
+
+        _ = RequestRunWorkspace(own: [], external: []);
+        _ = RequestNearbyPage(page: 1);
+        _released = (before + 1, _sequence);
+    }
+
+    /// <summary>Gets whether a request was one of the releases of the last silence.</summary>
+    internal bool Released(long sequence)
+    {
+        return sequence >= _released.first && sequence <= _released.last;
+    }
+
+    /// <summary>
     /// Opens or closes the private camp scope for the local living controller. FoundationCampWindow is the only
     /// production caller: it opens the scope once per living control epoch (and retries while it is absent) and
     /// keeps it open for that epoch, because the site panel's reach list and the reach hint read the same scope even
@@ -303,8 +347,8 @@ internal sealed class FoundationRunRequests
     }
 
     /// <summary>
-    /// Keeps the notice of a refused request for the HUD. The number of the request finds the hand of a refused
-    /// attack, which the answer of the host does not repeat.
+    /// Keeps the answer to a refused request for the HUD, which knows its words. The number of the request finds the
+    /// hand of a refused attack, which the answer of the host does not repeat.
     /// </summary>
     internal void RememberHudFeedback(long epoch, string kind, string status, bool replayed, long sequence)
     {
@@ -314,17 +358,16 @@ internal sealed class FoundationRunRequests
         }
 
         string purpose = kind switch { "move" => "jump", "draw" => "attack", _ => kind };
-        string? text = FoundationHudState.BlockedNotice(kind: purpose, status: status)
-                ?? (status is "Rejected" && purpose is "attack" or "shove" or "food" ? "" : null);
-        if (text is not null)
+        if (HudNotices.For(kind: purpose, status: status) is not null
+                || (status is "Rejected" && purpose is "attack" or "shove" or "food"))
         {
             if (purpose is "jump")
             {
-                VitalsHudFeedback = (epoch, Link.Now(), purpose, text);
+                VitalsHudFeedback = (epoch, Link.Now(), purpose, status);
             }
             else
             {
-                ActionHudFeedback = (epoch, Link.Now(), purpose, text, kind is "attack"
+                ActionHudFeedback = (epoch, Link.Now(), purpose, status, kind is "attack"
                         ? _hands.FirstOrDefault(predicate: asked => asked.sequence == sequence).hand : null);
             }
         }
@@ -339,6 +382,7 @@ internal sealed class FoundationRunRequests
 
     private readonly FoundationCoordinator _owner;
     private long _sequence;
+    private (long first, long last) _released;
 
     /// <summary>The hands of the last attacks that named one, by the number of the request, oldest first.</summary>
     private ImmutableArray<(long sequence, string hand)> _hands = [];

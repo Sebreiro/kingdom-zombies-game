@@ -16,17 +16,23 @@ namespace KingdomZombies.Verification.Tests;
 [Trait("Tier", "1")]
 public sealed class PictureSettingsTests
 {
-    /// <summary>The packaged preferences ship both switches on; a broken file throws.</summary>
+    /// <summary>
+    /// The packaged preferences ship both switches on; a broken file throws with the file and the field.
+    /// </summary>
     [Fact]
     public void PictureDefaults_PackagedPreferences_AreOn()
     {
         _shipped.ShouldBe(expected: new PictureSwitches(blood: true, shock: true));
-        foreach (string broken in new[] { "{", "[]", "{}", """{"picture":{"blood":true}}""",
-            """{"picture":{"blood":1,"hitPauseAndCameraKick":true}}""" })
+        const string Place = "PICTURE_DEFAULTS content/config/local-preferences.json ";
+        string shipped = Encoding.UTF8.GetString(bytes: Packaged());
+        foreach ((string broken, string told) in new[] { ("{", "is not valid JSON"), ("[]", "is not a JSON object"),
+            ("{}", "id "), (ConfigurationMutation.Without(json: shipped, path: "picture"), "picture "),
+            (ConfigurationMutation.Without(json: shipped, path: "picture.hitPauseAndCameraKick"),
+                "picture.hitPauseAndCameraKick "),
+            (ConfigurationMutation.With(json: shipped, path: "picture.blood", raw: "1"), "picture.blood ") })
         {
             Should.Throw<InvalidDataException>(actual: () => PictureSwitches.ReadDefaults(
-                    preferences: Encoding.UTF8.GetBytes(s: broken))).Message.ShouldContain(
-                            expected: PictureSwitches.DefaultsPath);
+                    preferences: Encoding.UTF8.GetBytes(s: broken))).Message.ShouldStartWith(expected: Place + told);
         }
     }
 
@@ -84,8 +90,8 @@ public sealed class PictureSettingsTests
     }
 
     /// <summary>
-    /// The page switches each setting alone with Enter and goes back to its entry. Over the start menu Escape closes
-    /// it.
+    /// The page switches each setting alone with Enter and goes back to its entry, in a run and from the settings of
+    /// the start menu.
     /// </summary>
     [Fact]
     public void PicturePage_Enter_SwitchesOneSetting()
@@ -93,7 +99,7 @@ public sealed class PictureSettingsTests
         var picture = new PictureSettings(defaults: _shipped, apply: _ => { });
         var menu = new RunMenuModel(sound: new SoundSettings(defaults: new SoundVolumes(master: 80, effects: 80,
                 ambience: 60, music: 50), apply: _ => { }), picture: picture);
-        menu.Show();
+        menu.Show(saves: true, seen: 0);
         _ = menu.Activate(entry: RunMenuEntry.Picture, now: 0);
         menu.Entries.ShouldBe(expected: [RunMenuEntry.Blood, RunMenuEntry.Shock, RunMenuEntry.Back]);
         _ = menu.Press(key: RunMenuKey.Accept, now: 0);
@@ -106,8 +112,11 @@ public sealed class PictureSettingsTests
         _ = menu.Press(key: RunMenuKey.Escape, now: 0);
         (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Main, RunMenuEntry.Picture));
         menu.Close();
-        menu.ShowPicture();
+        menu.ShowSettings();
+        _ = menu.Activate(entry: RunMenuEntry.Picture, now: 0);
         menu.Page.ShouldBe(expected: RunMenuPage.Picture);
+        _ = menu.Press(key: RunMenuKey.Escape, now: 0);
+        (menu.Page, menu.Focused).ShouldBe(expected: (RunMenuPage.Settings, RunMenuEntry.Picture));
         _ = menu.Press(key: RunMenuKey.Escape, now: 0);
         menu.Open.ShouldBeFalse();
     }
@@ -119,19 +128,84 @@ public sealed class PictureSettingsTests
         var switches = new PictureSwitches(blood: true, shock: false);
         (switches.Of(entry: RunMenuEntry.Blood), switches.Of(entry: RunMenuEntry.Shock),
                 switches.Of(entry: RunMenuEntry.Back)).ShouldBe(expected: (true, false, null));
-        RunMenuCopy.Switch(text: Text(entry: RunMenuEntry.Blood), on: true).ShouldBe(expected: "Blood: On");
-        RunMenuCopy.Switch(text: Text(entry: RunMenuEntry.Shock), on: false).ShouldBe(
-                expected: "Hit pause and camera kick: Off");
-        RunMenuCopy.Title(page: RunMenuPage.Picture, role: RunMenuRole.Solo).ShouldBe(expected: "Picture");
+        var words = new RunMenuCopy(copy: CampClockTests.Copy(), controls: ControlBindingsTests.Words);
+        string Text(RunMenuEntry entry, bool on)
+        {
+            return words.Entry(entry: entry, page: RunMenuPage.Picture, role: RunMenuRole.Solo, on: on);
+        }
+
+        (Text(entry: RunMenuEntry.Blood, on: true), Text(entry: RunMenuEntry.Blood, on: false)).ShouldBe(
+                expected: ("Blood: On", "Blood: Off"));
+        (Text(entry: RunMenuEntry.Shock, on: true), Text(entry: RunMenuEntry.Shock, on: false)).ShouldBe(
+                expected: ("Hit pause and camera kick: On", "Hit pause and camera kick: Off"));
+        words.Title(page: RunMenuPage.Picture, role: RunMenuRole.Solo).ShouldBe(expected: "Picture");
     }
 
-    private static readonly PictureSwitches _shipped = PictureSwitches.ReadDefaults(preferences: File.ReadAllBytes(
-            path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game",
-                    path3: PictureSwitches.DefaultsPath)));
-
-    private static string Text(RunMenuEntry entry)
+    /// <summary>
+    /// Each profile has its own switches, as often as the players change. A damaged file gives only its profile the
+    /// shipped ones.
+    /// </summary>
+    [Fact]
+    public void PictureSettings_TwoProfiles_KeepTheirSwitches()
     {
-        return RunMenuCopy.Entry(entry: entry, page: RunMenuPage.Picture, role: RunMenuRole.Solo, muted: false);
+        string root = Folder();
+        var settings = new PictureSettings(defaults: _shipped, apply: _ => { });
+        Choose(settings: settings, root: root, profile: "ada");
+        settings.Change(switches: _shipped with { Blood = false });
+        Choose(settings: settings, root: root, profile: "bo");
+        settings.Current.ShouldBe(expected: _shipped);
+        settings.Change(switches: _shipped with { Shock = false });
+        for (int turn = 0; turn < 2; turn++)
+        {
+            Choose(settings: settings, root: root, profile: "ada");
+            settings.Current.ShouldBe(expected: new PictureSwitches(blood: false, shock: true));
+            Choose(settings: settings, root: root, profile: "bo");
+            settings.Current.ShouldBe(expected: new PictureSwitches(blood: true, shock: false));
+        }
+
+        File.WriteAllText(path: Stored(directory: Path.Combine(path1: root, path2: "bo")), contents: "{");
+        Choose(settings: settings, root: root, profile: "bo");
+        settings.Current.ShouldBe(expected: _shipped);
+        Choose(settings: settings, root: root, profile: "ada");
+        settings.Current.Blood.ShouldBeFalse();
+        File.Exists(path: Stored(directory: root)).ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// The file that all profiles shared before gives each profile its first switches, and it stays as it is.
+    /// </summary>
+    [Fact]
+    public void PictureSettings_SharedFile_GivesTheFirstSwitches()
+    {
+        const string Shared = """{"schema":1,"picture":{"blood":false,"hitPauseAndCameraKick":true}}""";
+        string root = Folder();
+        File.WriteAllText(path: Stored(directory: root), contents: Shared);
+        var settings = new PictureSettings(defaults: _shipped, apply: _ => { });
+        foreach (string profile in new[] { "ada", "bo" })
+        {
+            Choose(settings: settings, root: root, profile: profile);
+            settings.Current.ShouldBe(expected: new PictureSwitches(blood: false, shock: true));
+            settings.Change(switches: _shipped);
+        }
+
+        File.ReadAllText(path: Stored(directory: root)).ShouldBe(expected: Shared);
+        Choose(settings: settings, root: root, profile: "ada");
+        settings.Current.ShouldBe(expected: _shipped);
+    }
+
+    private static readonly PictureSwitches _shipped = PictureSwitches.ReadDefaults(preferences: Packaged());
+
+    private static byte[] Packaged()
+    {
+        return File.ReadAllBytes(path: Path.Combine(path1: ProofProtocol.Root, path2: "src/godot-game/game",
+                path3: PictureSwitches.DefaultsPath));
+    }
+
+    /// <summary>Uses the switches of a profile, as the game does when a player chooses it.</summary>
+    private static void Choose(PictureSettings settings, string root, string profile)
+    {
+        settings.Restore(file: new PicturePreferenceFile(directory: Path.Combine(path1: root, path2: profile),
+                shared: root));
     }
 
     private static string Stored(string directory)

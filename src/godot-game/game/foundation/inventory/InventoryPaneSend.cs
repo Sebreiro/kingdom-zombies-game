@@ -64,10 +64,10 @@ internal sealed class InventoryPaneSend
             _owner.PaneExternal.ExternalPending = nearby;
             ReportAction(text: command.Kind switch
             {
-                "select" => "Opening inventory…",
-                "browse" => "Opening stash page…",
-                "food" => "Consuming food…",
-                _ => "Moving item…",
+                "select" => Texts.Text(id: "inventory.opening"),
+                "browse" => Texts.Text(id: "inventory.send.browse"),
+                "food" => Texts.Text(id: "inventory.send.food"),
+                _ => Texts.Text(id: "inventory.send.move"),
             }, nearby: nearby);
         }
         else
@@ -100,25 +100,10 @@ internal sealed class InventoryPaneSend
         }
     }
 
-    internal static string Copy(string reason)
+    /// <summary>Says why an action was refused. After an action that was done the message goes away.</summary>
+    internal void ReportResult(string reason, bool nearby)
     {
-        return reason switch
-        {
-            "Ready" or "Accepted" or "Applied" or "Consumed" => "",
-            "StaleItem" or "StaleRequest" or "StaleFood" =>
-                    "That item moved. Choose an item from the updated inventory.",
-            "AccessLost" => "Move closer to a reachable inventory.",
-            "Occupied" => "Unequip the current item before replacing it.",
-            "Capacity" => "No room in this storage. Make space or choose another stack.",
-            "InvalidPage" => "That stash page is unavailable. Choose a page from the updated inventory.",
-            "Cycle" => "A container cannot hold itself. Choose another container.",
-            "Nesting" => "Container nesting limit reached. Choose a shallower grid.",
-            "Cooldown" => "Food cooling down.",
-            "NoFreeSlot" => "No free slot for this item.",
-            "NoDestination" => "Nothing to move this item to.",
-            "Rejected" => "Knocked down. Wait until you stand.",
-            _ => "Item does not fit. Rotate it or choose another grid.",
-        };
+        ReportAction(text: Texts.Blocked(reason: reason) ?? "", nearby: nearby);
     }
 
     private readonly FoundationInventoryWorkspace _owner;
@@ -128,6 +113,8 @@ internal sealed class InventoryPaneSend
     private string _feedback = "";
     private Label? _message;
 
+    private InventoryTexts Texts => _owner.PaneLayout.Texts;
+
     private void CompleteAction(string status, bool nearby)
     {
         if (nearby && status is not ("Ready" or "Accepted" or "Applied"))
@@ -136,7 +123,7 @@ internal sealed class InventoryPaneSend
             _owner.PaneExternal.Deposit = null;
         }
 
-        ReportAction(text: Copy(reason: status), nearby: nearby);
+        ReportResult(reason: status, nearby: nearby);
     }
 
     private void Feedback(string text)

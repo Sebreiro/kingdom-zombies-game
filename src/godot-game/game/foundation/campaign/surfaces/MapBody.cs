@@ -143,7 +143,7 @@ internal sealed class MapBody : IDisposable
                 text: _context.Copy.Text(id: entry.text), width: MapLayout.LegendWidth - LegendPicture))];
         int[] legendRows = [.. legend.Chunk(size: MapLayout.LegendColumns).Select(selector: row =>
                 row.Max(selector: Height) + LegendSpace)];
-        Label note = Text(name: "Note", text: _note, width: MapLayout.Body.Width - (2 * MapLayout.TextLine));
+        Label note = Text(name: "Note", text: _note, width: MapLayout.NoteWidth);
         ImmutableArray<MapMarker> lanes = MapModel.Lanes(content: content);
         var places = MapLayout.Of(names: portals.Select(selector: portal => Height(label: portal.label))
                 .DefaultIfEmpty().Max(), lanes: lanes.Length, legend: legendRows.Sum(), note: Height(label: note));

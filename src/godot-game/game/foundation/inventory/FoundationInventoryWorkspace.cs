@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using Godot;
 using KingdomZombies.Foundation.Camp;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Controls;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -16,6 +17,8 @@ namespace KingdomZombies.Foundation.Inventory;
 internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposable
 {
     public bool CapturesWorld => _model.Open;
+
+    public TargetRow? Aim { get; set; }
 
     public bool Handle(InputWorkspaceCommand command)
     {
@@ -39,7 +42,8 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _model.Show(external: nearby);
         if (nearby)
         {
-            PaneExternal.OpenNearby(loot: command is InputWorkspaceCommand.Inventory);
+            PaneExternal.OpenNearby(loot: command is InputWorkspaceCommand.Inventory,
+                    people: Aim is { Kind: TargetKind.Nearby });
         }
 
         _dirty = true;
@@ -58,14 +62,15 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
     }
 
     internal FoundationInventoryWorkspace(Control root, MainThreadGateway gateway,
-            Func<FoundationCoordinator?> coordinator, ControlSettings controls, ControlNames names)
+            Func<FoundationCoordinator?> coordinator, ControlSettings controls, ControlNames names,
+            FoundationCampCopy copy)
     {
         _root = root;
         _gateway = gateway;
         _coordinator = coordinator;
         Controls = controls;
         PaneHold = new InventoryPaneHold(gateway: gateway);
-        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway);
+        PaneLayout = new InventoryPaneLayout(owner: this, gateway: gateway, texts: new InventoryTexts(copy: copy));
         PaneScreen = new InventoryPaneScreen(owner: this, gateway: gateway, root: root, coordinator: coordinator,
                 layout: PaneLayout, names: names);
         PaneScroll = new InventoryPaneScroll(owner: this, gateway: gateway, layout: PaneLayout);
@@ -177,6 +182,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         _readback = null;
         PaneBags.ResetRequests();
         PaneSend.Pending = null;
+        PaneSend.FeedbackText = "";
         _epoch = 0;
         _owner = "";
         _campHeader = null;
@@ -290,7 +296,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
                 or InvalidOperationException)
         {
             Close();
-            PanePopup.ShowNotice(text: "Inventory unavailable. Reopen it to try again.");
+            PanePopup.ShowNotice(text: PaneLayout.Texts.Text(id: "inventory.unavailable"));
         }
     }
 
@@ -303,7 +309,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         }
 
         _art ??= new FoundationInventoryArt(gateway: _gateway);
-        _grid ??= new FoundationInventoryGrid(gateway: _gateway, art: _art);
+        _grid ??= new FoundationInventoryGrid(gateway: _gateway, art: _art, texts: PaneLayout.Texts);
         _layer = new Control
         {
             Name = "InventoryWorkspace",
@@ -463,7 +469,7 @@ internal sealed class FoundationInventoryWorkspace : IInputWorkspace, IDisposabl
         if (_model.Drag is { } drag && !PaneSend.Current(item: drag.Item))
         {
             PanePointer.CancelPreview();
-            PaneSend.ReportAction(text: InventoryPaneSend.Copy(reason: "StaleItem"), nearby: drag.External);
+            PaneSend.ReportResult(reason: "StaleItem", nearby: drag.External);
         }
 
         foreach (InventoryModelWindow bag in _model.Windows.ToArray())

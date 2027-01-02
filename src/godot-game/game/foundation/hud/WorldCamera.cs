@@ -1,3 +1,5 @@
+using System;
+
 namespace KingdomZombies.Foundation.Hud;
 
 /// <summary>
@@ -8,12 +10,6 @@ namespace KingdomZombies.Foundation.Hud;
 internal static class WorldCamera
 {
     /// <summary>
-    /// How much the world is enlarged on screen. One world unit covers 16 × 2.5 = 40 screen pixels, and art authored
-    /// at 8 px/u shows each of its pixels as exactly five screen pixels.
-    /// </summary>
-    internal const double Zoom = 2.5;
-
-    /// <summary>
     /// The screen row of the ground line; the zoom enlarges the world about it. Below it are only the action row, whose
     /// top is at row 648 in a view 720 px high, and the map strip.
     /// </summary>
@@ -21,6 +17,25 @@ internal static class WorldCamera
 
     /// <summary>The Y of the ground line inside the world, in world pixels. It says nothing about the screen.</summary>
     internal const int GroundWorldPixels = 540;
+
+    /// <summary>
+    /// Gets how much the world is enlarged on screen. With the shipped width of 32 units one world unit covers
+    /// 16 × 2.5 = 40 screen pixels, and art authored at 8 px/u shows each of its pixels as exactly five screen pixels.
+    /// </summary>
+    internal static double Zoom => ZoomOf(settings: PresentationSettings.Current);
+
+    /// <summary>Gets the zoom that shows the set number of units on a screen of 1280 pixels.</summary>
+    internal static double ZoomOf(PresentationSettings settings)
+    {
+        return 2 * FoundationSpectator.HalfViewportPixels
+                / (settings.HorizontalUnits * FoundationSpectator.PixelsPerUnit);
+    }
+
+    /// <summary>Moves the view a part of the way to its target, more of it in a longer frame.</summary>
+    internal static double Follow(double shown, double target, double seconds, PresentationSettings settings)
+    {
+        return shown + ((target - shown) * (1 - Math.Exp(d: -seconds / settings.SmoothingSeconds)));
+    }
 
     /// <summary>The world node's screen offset that centres the view on a camera position in world pixels.</summary>
     internal static (double X, double Y) Offset(double camera)

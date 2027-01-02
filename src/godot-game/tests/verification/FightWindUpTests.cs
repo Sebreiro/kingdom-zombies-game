@@ -296,10 +296,10 @@ public sealed class FightWindUpTests
         missed.Inventory.ShouldBeSameAs(expected: root.Inventory);
         session.Step(elapsedMilliseconds: FightDriver.WindUp - 1);
         WallHealth(session: session).ShouldBe(expected: 250);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: club.Condition);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: club.Condition);
         session.Step(elapsedMilliseconds: 1);
         WallHealth(session: session).ShouldBe(expected: 232);
-        session.Inventory.Find(itemId: club.Id)?.Condition.ShouldBe(expected: club.Condition - 1);
+        session.Inventory.Find(itemId: club.Id).ShouldNotBeNull().Condition.ShouldBe(expected: club.Condition - 1);
     }
 
     /// <summary>
@@ -329,25 +329,26 @@ public sealed class FightWindUpTests
     }
 
     /// <summary>
-    /// A blow in the air is not in the file of a run. A loaded run has none, and its zombie keeps the interval and its
-    /// place at the target, so it begins the next blow at the same time as without the load.
+    /// The blow of a zombie in the air is in the file of a run, so a load does not save its target. It lands at its
+    /// time, and the zombie keeps the interval and begins the next blow at the same time as without the load.
     /// </summary>
     [Fact]
-    public void Save_BlowInTheAir_IsNotInTheFile()
+    public void Save_BlowInTheAir_LandsAfterALoad()
     {
         FoundationSession session = Facing(kind: "shambler");
         session.Step(elapsedMilliseconds: 16);
         Body(session: session).LandsAt.ShouldBe(expected: 466);
         byte[] saved = session.CaptureRunSnapshot();
-        FightDriver.Change(session: session, id: First, edit: row => row with { LandsAt = null });
-        FightImpactTests.WithoutRevision(saved: session.CaptureRunSnapshot()).ShouldBe(
-                expected: FightImpactTests.WithoutRevision(saved: saved));
         FoundationSession loaded = SpitAndAcidTests.Field(person: 20_000);
         loaded.TryRestoreRunSnapshot(data: saved, error: out string? error).ShouldBeTrue(customMessage: error);
         loaded.CaptureRunSnapshot().ShouldBe(expected: saved);
-        (Body(session: loaded).LandsAt, Body(session: loaded).StruckId).ShouldBe(expected: (null, Person));
-        loaded.Step(elapsedMilliseconds: 1199);
-        (Health(session: loaded), Body(session: loaded).Strikes).ShouldBe(expected: (100, 1));
+        (Body(session: loaded).LandsAt, Body(session: loaded).StruckId).ShouldBe(expected: (466, Person));
+        loaded.Step(elapsedMilliseconds: 449);
+        Health(session: loaded).ShouldBe(expected: 100);
+        loaded.Step(elapsedMilliseconds: 1);
+        Health(session: loaded).ShouldBe(expected: 92);
+        loaded.Step(elapsedMilliseconds: 749);
+        (Health(session: loaded), Body(session: loaded).Strikes).ShouldBe(expected: (92, 1));
         loaded.Step(elapsedMilliseconds: 1);
         (Body(session: loaded).StrikeAt, Body(session: loaded).LandsAt).ShouldBe(expected: (1216, 1666));
     }

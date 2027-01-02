@@ -1,7 +1,7 @@
 {
   "id": "fields-foundation",
   "schemaVersion": 1,
-  "sourceSha256": "046536e7356ea1a71a044716c0c0d8ba41bf8211c853159f174fc2b0291418b0",
+  "sourceSha256": "7da84d6fe111710206e4d6ebd1b4e495dbff0aed99c8f15365cad949d7b8bcc5",
   "sourceStatus": "Proposed balance, not playtested; confirmed defaults retain their source status",
   "files": [
     {
@@ -18,14 +18,11 @@
             "id": "DT-01",
             "version": 1,
             "startingSurvivors": 6,
-            "playerLimit": 4,
             "recruitedSurvivorCap": 100,
             "livingWildlifeCap": 24,
-            "defaultMap": "EN-01",
             "initialDay": 1,
             "initialPhase": "dawn",
             "initialMainTier": 1,
-            "livingPortals": 6,
             "initialSiteState": "unbuilt",
             "initialUncontrolledRole": "unassigned",
             "startingOutfit": [
@@ -283,17 +280,8 @@
               "selection": "random-eligible-uncontrolled-recruit",
               "waitingOrder": "fifo",
               "preserveActualState": true,
-              "reconnectPreviousPriority": true,
               "crownConsumesSlot": false,
               "crownBecomesLoot": false
-            },
-            "outcomes": {
-              "victory": "all-six-portals-destroyed",
-              "defeat": "main-destroyed-or-no-eligible-living-recruit",
-              "simultaneousPrecedence": "defeat",
-              "continueAfterVictory": true,
-              "retainAwardedVictory": true,
-              "cancelDestroyedPortalPendingSpawns": true
             }
           },
           "allowed": {
@@ -339,8 +327,8 @@
           "unit": "revision",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -361,30 +349,8 @@
           "unit": "survivors",
           "default": 6,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
-          },
-          "dependencies": [
-            "Source section 2.1"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.1",
-            "evidence": "### 2.1 Starting a run"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.playerLimit",
-          "path": "/playerLimit",
-          "type": "number",
-          "meaning": "Supported simultaneous players including host",
-          "unit": "players",
-          "default": 4,
-          "allowed": {
-            "minimum": 0.000001,
-            "maximum": 4,
+            "minimum": 6,
+            "maximum": 6,
             "integer": true
           },
           "dependencies": [
@@ -405,12 +371,15 @@
           "unit": "survivors",
           "default": 100,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 100000,
-            "integer": true
+            "minimum": 6,
+            "maximum": 10000,
+            "integer": true,
+            "follows": "It is at least /startingSurvivors."
           },
           "dependencies": [
-            "Source section 6.4"
+            "Source section 6.4",
+            "src/godot-game/content/config/run.json/startingSurvivors",
+            "src/godot-game/content/config/jobs.json/recruitment/populationCap"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -427,12 +396,13 @@
           "unit": "animals",
           "default": 24,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 100000,
+            "minimum": 0,
+            "maximum": 10000,
             "integer": true
           },
           "dependencies": [
-            "Source section 6.3"
+            "Source section 6.3",
+            "src/godot-game/content/config/food-wildlife.json/wildlife/livingCap"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -442,24 +412,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "run.defaultMap",
-          "path": "/defaultMap",
-          "type": "string",
-          "meaning": "Default handcrafted world obligation; resolution owned by map production",
-          "unit": "content-obligation",
-          "default": "EN-01",
-          "allowed": {},
-          "dependencies": [
-            "expected-obligations.json"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.1",
-            "evidence": "### 2.1 Starting a run"
-          },
-          "referenceKind": "content-obligation"
-        },
-        {
           "id": "run.initialDay",
           "path": "/initialDay",
           "type": "number",
@@ -467,8 +419,8 @@
           "unit": "days",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -511,30 +463,8 @@
           "unit": "tier",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
-          },
-          "dependencies": [
-            "Source section 2.1"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.1",
-            "evidence": "### 2.1 Starting a run"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.livingPortals",
-          "path": "/livingPortals",
-          "type": "number",
-          "meaning": "Initially surviving portals in both directions",
-          "unit": "portals",
-          "default": 6,
-          "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 3,
             "integer": true
           },
           "dependencies": [
@@ -623,7 +553,11 @@
           "meaning": "Basic outfit worn by starters and purchased recruits (ordinal entry 0)",
           "unit": "item-reference-list",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -642,7 +576,11 @@
           "meaning": "Basic outfit worn by starters and purchased recruits (ordinal entry 1)",
           "unit": "item-reference-list",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -661,7 +599,11 @@
           "meaning": "Basic outfit worn by starters and purchased recruits (ordinal entry 2)",
           "unit": "item-reference-list",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -1035,10 +977,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-01",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-01"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1055,12 +1003,14 @@
           "unit": "items",
           "default": 2000,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 2000,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1077,12 +1027,15 @@
           "unit": "items/stack",
           "default": 500,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 500,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1099,12 +1052,14 @@
           "unit": "stacks",
           "default": 4,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1191,10 +1146,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-04",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-04"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1211,12 +1172,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1233,12 +1196,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1255,12 +1221,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1347,10 +1315,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-07",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-07"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1367,12 +1341,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1389,12 +1365,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1411,12 +1390,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1503,10 +1484,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-02",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-02"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1523,12 +1510,14 @@
           "unit": "items",
           "default": 240,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 240,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1545,12 +1534,15 @@
           "unit": "items/stack",
           "default": 30,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 30,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1567,12 +1559,14 @@
           "unit": "stacks",
           "default": 8,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1659,10 +1653,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-23",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-23"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1679,12 +1679,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1701,12 +1703,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1723,12 +1728,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1815,10 +1822,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-21",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-21"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1835,12 +1848,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1857,12 +1872,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1879,12 +1897,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1971,10 +1991,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-08",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-08"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -1991,12 +2017,14 @@
           "unit": "items",
           "default": 20,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 20,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2013,12 +2041,15 @@
           "unit": "items/stack",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2035,12 +2066,14 @@
           "unit": "stacks",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2127,10 +2160,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-09",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-09"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2147,12 +2186,14 @@
           "unit": "items",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2169,12 +2210,15 @@
           "unit": "items/stack",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2191,12 +2235,14 @@
           "unit": "stacks",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2283,10 +2329,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-10",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-10"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2303,12 +2355,14 @@
           "unit": "items",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2325,12 +2379,15 @@
           "unit": "items/stack",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2347,12 +2404,14 @@
           "unit": "stacks",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2439,10 +2498,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-03",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-03"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2459,12 +2524,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2481,12 +2548,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2503,12 +2573,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2595,10 +2667,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-05",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-05"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2615,12 +2693,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2637,12 +2717,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2659,12 +2742,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2751,10 +2836,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-06",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-06"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2771,12 +2862,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2793,12 +2886,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2815,12 +2911,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2907,10 +3005,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2927,12 +3031,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2949,12 +3055,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -2971,12 +3080,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3063,10 +3174,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3083,12 +3200,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3105,12 +3224,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3127,12 +3249,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3219,10 +3343,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-13",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-13"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3239,12 +3369,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3261,12 +3393,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3283,12 +3418,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3375,10 +3512,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-14",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-14"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3395,12 +3538,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3417,12 +3562,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3439,12 +3587,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3531,10 +3681,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-15",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-15"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3551,12 +3707,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3573,12 +3731,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3595,12 +3756,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3687,10 +3850,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-16",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-16"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3707,12 +3876,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3729,12 +3900,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3751,12 +3925,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3843,10 +4019,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3863,12 +4045,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3885,12 +4069,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3907,12 +4094,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -3999,10 +4188,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-18",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-18"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4019,12 +4214,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4041,12 +4238,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4063,12 +4263,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4155,10 +4357,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-19",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-19"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4175,12 +4383,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4197,12 +4407,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4219,12 +4432,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4311,10 +4526,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-20",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-20"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4331,12 +4552,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4353,12 +4576,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4375,12 +4601,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4467,10 +4695,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-22",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-22"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4487,12 +4721,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4509,12 +4745,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4531,12 +4770,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4623,10 +4864,16 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-24",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-24"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
-            "packs/items-11-24.json"
+            "packs/items-11-24.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4643,12 +4890,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4665,12 +4914,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4687,12 +4939,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4779,11 +5033,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-25",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-25"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4800,12 +5060,14 @@
           "unit": "items",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4822,12 +5084,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4844,12 +5109,14 @@
           "unit": "stacks",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4936,11 +5203,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-26",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-26"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4957,12 +5230,14 @@
           "unit": "items",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -4979,12 +5254,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5001,12 +5279,14 @@
           "unit": "stacks",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5093,11 +5373,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-27",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-27"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5114,12 +5400,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5136,12 +5424,15 @@
           "unit": "items/stack",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5158,12 +5449,14 @@
           "unit": "stacks",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5250,11 +5543,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-28",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-28"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5271,12 +5570,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5293,12 +5594,15 @@
           "unit": "items/stack",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5315,12 +5619,14 @@
           "unit": "stacks",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5407,11 +5713,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-29",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-29"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5428,12 +5740,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5450,12 +5764,15 @@
           "unit": "items/stack",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5472,12 +5789,14 @@
           "unit": "stacks",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5564,11 +5883,17 @@
           "meaning": "Exact item definition reference",
           "unit": "item-reference",
           "default": "IT-30",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-30"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json",
-            "packs/items-25-30.json"
+            "packs/items-25-30.json",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5585,12 +5910,14 @@
           "unit": "items",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 5,
+            "integer": true,
+            "follows": "It is /initialStash/*/stackQuantity times /initialStash/*/stacks. The highest value is that of full stacks."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5607,12 +5934,15 @@
           "unit": "items/stack",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 1,
+            "integer": true,
+            "follows": "The highest value is /definitions/*/maxStack of content/config/items.json."
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/items.json/definitions/*/maxStack"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5629,12 +5959,14 @@
           "unit": "stacks",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 512,
             "integer": true
           },
           "dependencies": [
-            "Source section 2.1"
+            "Source section 2.1",
+            "src/godot-game/content/config/run.json/initialStash/*/quantity",
+            "src/godot-game/content/config/run.json/initialStash/*/stackQuantity"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -5698,7 +6030,6 @@
             "selection": "random-eligible-uncontrolled-recruit",
             "waitingOrder": "fifo",
             "preserveActualState": true,
-            "reconnectPreviousPriority": true,
             "crownConsumesSlot": false,
             "crownBecomesLoot": false
           },
@@ -5723,8 +6054,8 @@
           "unit": "seconds",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -5804,28 +6135,6 @@
           "referenceKind": "none"
         },
         {
-          "id": "run.succession.reconnectPreviousPriority",
-          "path": "/succession/reconnectPreviousPriority",
-          "type": "boolean",
-          "meaning": "Returning player has priority for available prior survivor",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 2.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.2",
-            "evidence": "### 2.2 Leadership and death"
-          },
-          "referenceKind": "none"
-        },
-        {
           "id": "run.succession.crownConsumesSlot",
           "path": "/succession/crownConsumesSlot",
           "type": "boolean",
@@ -5866,165 +6175,6 @@
             "document": "specs/0.1/initial-spec.md",
             "section": "2.2",
             "evidence": "### 2.2 Leadership and death"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes",
-          "path": "/outcomes",
-          "type": "object",
-          "meaning": "Immediate victory defeat and continuation policies",
-          "unit": "policy",
-          "default": {
-            "victory": "all-six-portals-destroyed",
-            "defeat": "main-destroyed-or-no-eligible-living-recruit",
-            "simultaneousPrecedence": "defeat",
-            "continueAfterVictory": true,
-            "retainAwardedVictory": true,
-            "cancelDestroyedPortalPendingSpawns": true
-          },
-          "allowed": {
-            "additionalFields": false
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes.victory",
-          "path": "/outcomes/victory",
-          "type": "string",
-          "meaning": "Victory trigger after destruction of all six portals",
-          "unit": "policy",
-          "default": "all-six-portals-destroyed",
-          "allowed": {
-            "choices": [
-              "all-six-portals-destroyed"
-            ]
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes.defeat",
-          "path": "/outcomes/defeat",
-          "type": "string",
-          "meaning": "Defeat trigger independent of money or unfilled recruitment capacity",
-          "unit": "policy",
-          "default": "main-destroyed-or-no-eligible-living-recruit",
-          "allowed": {
-            "choices": [
-              "main-destroyed-or-no-eligible-living-recruit"
-            ]
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes.simultaneousPrecedence",
-          "path": "/outcomes/simultaneousPrecedence",
-          "type": "string",
-          "meaning": "Outcome chosen when both triggers first resolve together",
-          "unit": "policy",
-          "default": "defeat",
-          "allowed": {
-            "choices": [
-              "defeat"
-            ]
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes.continueAfterVictory",
-          "path": "/outcomes/continueAfterVictory",
-          "type": "boolean",
-          "meaning": "Offer continuing with surviving enemies",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes.retainAwardedVictory",
-          "path": "/outcomes/retainAwardedVictory",
-          "type": "boolean",
-          "meaning": "Retain victory record after later continuation defeat",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "run.outcomes.cancelDestroyedPortalPendingSpawns",
-          "path": "/outcomes/cancelDestroyedPortalPendingSpawns",
-          "type": "boolean",
-          "meaning": "Cancel pending spawns from destroyed portals only",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 2.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "2.3",
-            "evidence": "### 2.3 Victory, defeat, and continued play"
           },
           "referenceKind": "none"
         }
@@ -6111,8 +6261,8 @@
           "unit": "revision",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -6133,12 +6283,13 @@
           "unit": "seconds",
           "default": 600,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1800,
             "integer": false
           },
           "dependencies": [
-            "Source section 3.2"
+            "Source section 3.2",
+            "src/godot-game/content/config/time.json/eveningLeadSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6155,8 +6306,8 @@
           "unit": "seconds",
           "default": 300,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1800,
             "integer": false
           },
           "dependencies": [
@@ -6177,12 +6328,13 @@
           "unit": "seconds",
           "default": 45,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
-            "Source section 3.2"
+            "Source section 3.2",
+            "src/godot-game/content/config/time.json/daylightSeconds"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6199,12 +6351,13 @@
           "unit": "days",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
-            "Source section 3.2"
+            "Source section 3.2",
+            "src/godot-game/content/config/time.json/firstScheduledNight"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6221,12 +6374,13 @@
           "unit": "days",
           "default": 3,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
-            "Source section 3.2"
+            "Source section 3.2",
+            "src/godot-game/content/config/zombie-progression.json/intervalDays"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6243,8 +6397,8 @@
           "unit": "days",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -6266,7 +6420,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -6309,12 +6463,13 @@
           "unit": "day-number",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1001,
             "integer": true
           },
           "dependencies": [
-            "Source section 3.2"
+            "Source section 3.2",
+            "src/godot-game/content/config/time.json/openingWaveFreeDays"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6331,8 +6486,8 @@
           "unit": "waves/source/night",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -6671,7 +6826,6 @@
             "safeEnemyDistanceUnits": 12,
             "refugeDistanceUnits": 12,
             "foodCooldownSeconds": 2,
-            "foodRecoveryTiming": "immediate-clamped-to-maxima",
             "safeRest": {
               "insideCamp": true,
               "sprinting": false,
@@ -6694,50 +6848,11 @@
               "countNestedAndEquippedExactlyOnce": true
             },
             "appearance": {
-              "pack": "content/packs/bodies-a.json",
-              "bodyIds": [
-                "CH-01"
-              ],
               "outfitRefs": [
                 "IT-11",
                 "IT-12",
                 "IT-17"
-              ],
-              "crown": "cosmetic-control-marker"
-            },
-            "controls": {
-              "moveLeft": [
-                "A",
-                "Left"
-              ],
-              "moveRight": [
-                "D",
-                "Right"
-              ],
-              "sprint": "Shift",
-              "jump": "Space",
-              "rightHand": "MouseLeft",
-              "leftHand": "MouseRight",
-              "heavyBlow": "Ctrl",
-              "shove": "F",
-              "cancelShot": "Q",
-              "aim": "mouse-position",
-              "interact": "E",
-              "inventory": "I",
-              "rotate": "R",
-              "quickTransfer": "Ctrl+click",
-              "splitStack": "Shift+drag-choose-quantity",
-              "quickFood": [
-                "1",
-                "2",
-                "3",
-                "4"
-              ],
-              "map": "M",
-              "closePanelOrMenu": "Escape",
-              "scope": "local-preferences",
-              "remappable": true,
-              "resetToDefaults": true
+              ]
             }
           },
           "allowed": {
@@ -6783,8 +6898,8 @@
           "unit": "revision",
           "default": 1,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1,
             "integer": true
           },
           "dependencies": [
@@ -6805,9 +6920,9 @@
           "unit": "health",
           "default": 100,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "Source section 4.1"
@@ -6827,9 +6942,9 @@
           "unit": "stamina",
           "default": 100,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 1,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "Source section 4.1"
@@ -6849,12 +6964,14 @@
           "unit": "u/second",
           "default": 3,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 1000,
             "integer": false
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/survivors.json/backwardSpeedUnitsPerSecond",
+            "src/godot-game/content/config/survivors.json/sprintSpeedUnitsPerSecond"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6871,12 +6988,14 @@
           "unit": "u/second",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": false
+            "minimum": 3,
+            "maximum": 1000,
+            "integer": false,
+            "follows": "It is at least /walkSpeedUnitsPerSecond."
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/survivors.json/walkSpeedUnitsPerSecond"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6893,12 +7012,14 @@
           "unit": "u/second",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": false
+            "minimum": 0.001,
+            "maximum": 3,
+            "integer": false,
+            "follows": "It is at most /walkSpeedUnitsPerSecond."
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/survivors.json/walkSpeedUnitsPerSecond"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -6915,8 +7036,8 @@
           "unit": "u",
           "default": 1.5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 100,
             "integer": false
           },
           "dependencies": [
@@ -6937,8 +7058,8 @@
           "unit": "seconds",
           "default": 0.8,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -6959,7 +7080,7 @@
           "unit": "ratio",
           "default": 0.75,
           "allowed": {
-            "minimum": 0.000001,
+            "minimum": 0.001,
             "maximum": 1,
             "integer": false
           },
@@ -6981,8 +7102,8 @@
           "unit": "stamina/second",
           "default": 10,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 10000,
             "integer": false
           },
           "dependencies": [
@@ -7003,9 +7124,9 @@
           "unit": "stamina/jump",
           "default": 12,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
-            "integer": true
+            "minimum": 0.001,
+            "maximum": 10000,
+            "integer": false
           },
           "dependencies": [
             "Source section 4.1"
@@ -7026,7 +7147,7 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
+            "maximum": 0,
             "integer": true
           },
           "dependencies": [
@@ -7047,8 +7168,8 @@
           "unit": "stamina/second",
           "default": 14,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0,
+            "maximum": 10000,
             "integer": false
           },
           "dependencies": [
@@ -7069,8 +7190,8 @@
           "unit": "seconds",
           "default": 0.5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -7091,8 +7212,8 @@
           "unit": "health/second",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0,
+            "maximum": 10000,
             "integer": false
           },
           "dependencies": [
@@ -7113,8 +7234,8 @@
           "unit": "seconds",
           "default": 5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0,
+            "maximum": 600,
             "integer": false
           },
           "dependencies": [
@@ -7136,8 +7257,8 @@
           "default": 0,
           "allowed": {
             "minimum": 0,
-            "maximum": 1000000,
-            "integer": false
+            "maximum": 0,
+            "integer": true
           },
           "dependencies": [
             "Source section 4.1"
@@ -7157,12 +7278,13 @@
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/jobs.json/equipment/restockEnemyClearanceUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7179,12 +7301,13 @@
           "unit": "u",
           "default": 12,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 1,
+            "maximum": 1000,
             "integer": true
           },
           "dependencies": [
-            "Source section 3.3"
+            "Source section 3.3",
+            "src/godot-game/content/config/jobs.json/safety/noWallRefugeUnits"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7201,31 +7324,9 @@
           "unit": "seconds",
           "default": 2,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 600,
             "integer": false
-          },
-          "dependencies": [
-            "Source section 4.1"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "4.1",
-            "evidence": "### 4.1 Character attributes — proposed baseline"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.foodRecoveryTiming",
-          "path": "/foodRecoveryTiming",
-          "type": "string",
-          "meaning": "Food immediately recovers health and stamina clamped to ceilings",
-          "unit": "policy",
-          "default": "immediate-clamped-to-maxima",
-          "allowed": {
-            "choices": [
-              "immediate-clamped-to-maxima"
-            ]
           },
           "dependencies": [
             "Source section 4.1"
@@ -7477,12 +7578,14 @@
           "unit": "kg",
           "default": 20,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0,
+            "maximum": 10000,
             "integer": false
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/jobs.json/hauling/softLoadKilograms",
+            "src/godot-game/content/config/survivors.json/load/severeKilograms"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7499,12 +7602,13 @@
           "unit": "kg",
           "default": 35,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 1000000,
+            "minimum": 0.001,
+            "maximum": 10000,
             "integer": false
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/survivors.json/load/softKilograms"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7521,7 +7625,7 @@
           "unit": "ratio",
           "default": 0.55,
           "allowed": {
-            "minimum": 0.000001,
+            "minimum": 0.001,
             "maximum": 1,
             "integer": false
           },
@@ -7543,12 +7647,14 @@
           "unit": "ratio",
           "default": 1.5,
           "allowed": {
-            "minimum": 0.000001,
-            "maximum": 10,
+            "minimum": 1,
+            "maximum": 100,
             "integer": false
           },
           "dependencies": [
-            "Source section 4.1"
+            "Source section 4.1",
+            "src/godot-game/content/config/zombies.json/common/stamina",
+            "src/godot-game/content/config/combat.json/attacks"
           ],
           "source": {
             "document": "specs/0.1/initial-spec.md",
@@ -7674,16 +7780,11 @@
           "meaning": "Production survivor/body and outfit bindings",
           "unit": "reference-group",
           "default": {
-            "pack": "content/packs/bodies-a.json",
-            "bodyIds": [
-              "CH-01"
-            ],
             "outfitRefs": [
               "IT-11",
               "IT-12",
               "IT-17"
-            ],
-            "crown": "cosmetic-control-marker"
+            ]
           },
           "allowed": {
             "additionalFields": false
@@ -7697,65 +7798,6 @@
             "evidence": "### 13.3 Art and animation completeness"
           },
           "referenceKind": "none"
-        },
-        {
-          "id": "survivors.appearance.pack",
-          "path": "/appearance/pack",
-          "type": "string",
-          "meaning": "Existing body production pack relative to Godot project",
-          "unit": "resource-path",
-          "default": "content/packs/bodies-a.json",
-          "allowed": {},
-          "dependencies": [
-            "Source section 13.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.3",
-            "evidence": "### 13.3 Art and animation completeness"
-          },
-          "referenceKind": "resource"
-        },
-        {
-          "id": "survivors.appearance.bodyIds",
-          "path": "/appearance/bodyIds",
-          "type": "array",
-          "meaning": "Applicable survivor body identities; excludes zombie bodies",
-          "unit": "body-reference-list",
-          "default": [
-            "CH-01"
-          ],
-          "allowed": {
-            "minItems": 1,
-            "maxItems": 1
-          },
-          "dependencies": [
-            "Source section 13.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.3",
-            "evidence": "### 13.3 Art and animation completeness"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.appearance.bodyIds.0",
-          "path": "/appearance/bodyIds/0",
-          "type": "string",
-          "meaning": "Applicable survivor body identities; excludes zombie bodies (ordinal entry 0)",
-          "unit": "body-reference-list",
-          "default": "CH-01",
-          "allowed": {},
-          "dependencies": [
-            "packs/bodies-a.json"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.3",
-            "evidence": "### 13.3 Art and animation completeness"
-          },
-          "referenceKind": "body"
         },
         {
           "id": "survivors.appearance.outfitRefs",
@@ -7789,7 +7831,11 @@
           "meaning": "Actual starter item visual definitions (ordinal entry 0)",
           "unit": "item-reference-list",
           "default": "IT-11",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-11"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7808,7 +7854,11 @@
           "meaning": "Actual starter item visual definitions (ordinal entry 1)",
           "unit": "item-reference-list",
           "default": "IT-12",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-12"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7827,7 +7877,11 @@
           "meaning": "Actual starter item visual definitions (ordinal entry 2)",
           "unit": "item-reference-list",
           "default": "IT-17",
-          "allowed": {},
+          "allowed": {
+            "choices": [
+              "IT-17"
+            ]
+          },
           "dependencies": [
             "packs/items-01-10.json",
             "packs/items-11-24.json"
@@ -7838,727 +7892,6 @@
             "evidence": "### 13.3 Art and animation completeness"
           },
           "referenceKind": "item"
-        },
-        {
-          "id": "survivors.appearance.crown",
-          "path": "/appearance/crown",
-          "type": "string",
-          "meaning": "Non-slot cosmetic control identity; no item definition",
-          "unit": "policy",
-          "default": "cosmetic-control-marker",
-          "allowed": {
-            "choices": [
-              "cosmetic-control-marker"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.3"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.3",
-            "evidence": "### 13.3 Art and animation completeness"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls",
-          "path": "/controls",
-          "type": "object",
-          "meaning": "Resettable local default input bindings, never shared balance",
-          "unit": "binding-group",
-          "default": {
-            "moveLeft": [
-              "A",
-              "Left"
-            ],
-            "moveRight": [
-              "D",
-              "Right"
-            ],
-            "sprint": "Shift",
-            "jump": "Space",
-            "rightHand": "MouseLeft",
-            "leftHand": "MouseRight",
-            "heavyBlow": "Ctrl",
-            "shove": "F",
-            "cancelShot": "Q",
-            "aim": "mouse-position",
-            "interact": "E",
-            "inventory": "I",
-            "rotate": "R",
-            "quickTransfer": "Ctrl+click",
-            "splitStack": "Shift+drag-choose-quantity",
-            "quickFood": [
-              "1",
-              "2",
-              "3",
-              "4"
-            ],
-            "map": "M",
-            "closePanelOrMenu": "Escape",
-            "scope": "local-preferences",
-            "remappable": true,
-            "resetToDefaults": true
-          },
-          "allowed": {
-            "additionalFields": false
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.moveLeft",
-          "path": "/controls/moveLeft",
-          "type": "array",
-          "meaning": "Alternative left movement bindings",
-          "unit": "binding-list",
-          "default": [
-            "A",
-            "Left"
-          ],
-          "allowed": {
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.moveLeft.0",
-          "path": "/controls/moveLeft/0",
-          "type": "string",
-          "meaning": "Alternative left movement bindings (ordinal entry 0)",
-          "unit": "identity",
-          "default": "A",
-          "allowed": {
-            "choices": [
-              "A"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.moveLeft.1",
-          "path": "/controls/moveLeft/1",
-          "type": "string",
-          "meaning": "Alternative left movement bindings (ordinal entry 1)",
-          "unit": "identity",
-          "default": "Left",
-          "allowed": {
-            "choices": [
-              "Left"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.moveRight",
-          "path": "/controls/moveRight",
-          "type": "array",
-          "meaning": "Alternative right movement bindings",
-          "unit": "binding-list",
-          "default": [
-            "D",
-            "Right"
-          ],
-          "allowed": {
-            "minItems": 2,
-            "maxItems": 2
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.moveRight.0",
-          "path": "/controls/moveRight/0",
-          "type": "string",
-          "meaning": "Alternative right movement bindings (ordinal entry 0)",
-          "unit": "identity",
-          "default": "D",
-          "allowed": {
-            "choices": [
-              "D"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.moveRight.1",
-          "path": "/controls/moveRight/1",
-          "type": "string",
-          "meaning": "Alternative right movement bindings (ordinal entry 1)",
-          "unit": "identity",
-          "default": "Right",
-          "allowed": {
-            "choices": [
-              "Right"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.sprint",
-          "path": "/controls/sprint",
-          "type": "string",
-          "meaning": "Held sprint binding",
-          "unit": "binding",
-          "default": "Shift",
-          "allowed": {
-            "choices": [
-              "Shift"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.jump",
-          "path": "/controls/jump",
-          "type": "string",
-          "meaning": "Jump binding",
-          "unit": "binding",
-          "default": "Space",
-          "allowed": {
-            "choices": [
-              "Space"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.rightHand",
-          "path": "/controls/rightHand",
-          "type": "string",
-          "meaning": "Binding of the right hand: strike or bow",
-          "unit": "binding",
-          "default": "MouseLeft",
-          "allowed": {
-            "choices": [
-              "MouseLeft"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.leftHand",
-          "path": "/controls/leftHand",
-          "type": "string",
-          "meaning": "Binding of the left hand: strike or bow",
-          "unit": "binding",
-          "default": "MouseRight",
-          "allowed": {
-            "choices": [
-              "MouseRight"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.heavyBlow",
-          "path": "/controls/heavyBlow",
-          "type": "string",
-          "meaning": "Binding held with a hand button for a heavy blow of that hand",
-          "unit": "binding",
-          "default": "Ctrl",
-          "allowed": {
-            "choices": [
-              "Ctrl"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.shove",
-          "path": "/controls/shove",
-          "type": "string",
-          "meaning": "Binding that kicks the nearest enemies in front away",
-          "unit": "binding",
-          "default": "F",
-          "allowed": {
-            "choices": [
-              "F"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.cancelShot",
-          "path": "/controls/cancelShot",
-          "type": "string",
-          "meaning": "Binding that lets a drawn bow down without a shot",
-          "unit": "binding",
-          "default": "Q",
-          "allowed": {
-            "choices": [
-              "Q"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.aim",
-          "path": "/controls/aim",
-          "type": "string",
-          "meaning": "Bow aim source",
-          "unit": "binding",
-          "default": "mouse-position",
-          "allowed": {
-            "choices": [
-              "mouse-position"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.interact",
-          "path": "/controls/interact",
-          "type": "string",
-          "meaning": "Nearby target interaction binding",
-          "unit": "binding",
-          "default": "E",
-          "allowed": {
-            "choices": [
-              "E"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.inventory",
-          "path": "/controls/inventory",
-          "type": "string",
-          "meaning": "Own-inventory binding",
-          "unit": "binding",
-          "default": "I",
-          "allowed": {
-            "choices": [
-              "I"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.rotate",
-          "path": "/controls/rotate",
-          "type": "string",
-          "meaning": "Dragged-item rotation binding",
-          "unit": "binding",
-          "default": "R",
-          "allowed": {
-            "choices": [
-              "R"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.quickTransfer",
-          "path": "/controls/quickTransfer",
-          "type": "string",
-          "meaning": "Quick transfer input chord",
-          "unit": "binding",
-          "default": "Ctrl+click",
-          "allowed": {
-            "choices": [
-              "Ctrl+click"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.splitStack",
-          "path": "/controls/splitStack",
-          "type": "string",
-          "meaning": "Stack split input chord and quantity prompt",
-          "unit": "binding",
-          "default": "Shift+drag-choose-quantity",
-          "allowed": {
-            "choices": [
-              "Shift+drag-choose-quantity"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.quickFood",
-          "path": "/controls/quickFood",
-          "type": "array",
-          "meaning": "Four carried-stack reference bindings",
-          "unit": "binding-list",
-          "default": [
-            "1",
-            "2",
-            "3",
-            "4"
-          ],
-          "allowed": {
-            "minItems": 4,
-            "maxItems": 4
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.quickFood.0",
-          "path": "/controls/quickFood/0",
-          "type": "string",
-          "meaning": "Four carried-stack reference bindings (ordinal entry 0)",
-          "unit": "identity",
-          "default": "1",
-          "allowed": {
-            "choices": [
-              "1"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.quickFood.1",
-          "path": "/controls/quickFood/1",
-          "type": "string",
-          "meaning": "Four carried-stack reference bindings (ordinal entry 1)",
-          "unit": "identity",
-          "default": "2",
-          "allowed": {
-            "choices": [
-              "2"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.quickFood.2",
-          "path": "/controls/quickFood/2",
-          "type": "string",
-          "meaning": "Four carried-stack reference bindings (ordinal entry 2)",
-          "unit": "identity",
-          "default": "3",
-          "allowed": {
-            "choices": [
-              "3"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.quickFood.3",
-          "path": "/controls/quickFood/3",
-          "type": "string",
-          "meaning": "Four carried-stack reference bindings (ordinal entry 3)",
-          "unit": "identity",
-          "default": "4",
-          "allowed": {
-            "choices": [
-              "4"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.map",
-          "path": "/controls/map",
-          "type": "string",
-          "meaning": "Expand/minimize map binding",
-          "unit": "binding",
-          "default": "M",
-          "allowed": {
-            "choices": [
-              "M"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.closePanelOrMenu",
-          "path": "/controls/closePanelOrMenu",
-          "type": "string",
-          "meaning": "Close current panel before opening in-run menu",
-          "unit": "binding",
-          "default": "Escape",
-          "allowed": {
-            "choices": [
-              "Escape"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.scope",
-          "path": "/controls/scope",
-          "type": "string",
-          "meaning": "Preference ownership; local input does not override host balance",
-          "unit": "policy",
-          "default": "local-preferences",
-          "allowed": {
-            "choices": [
-              "local-preferences"
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.remappable",
-          "path": "/controls/remappable",
-          "type": "boolean",
-          "meaning": "All gameplay bindings can be changed locally",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
-        },
-        {
-          "id": "survivors.controls.resetToDefaults",
-          "path": "/controls/resetToDefaults",
-          "type": "boolean",
-          "meaning": "Essential controls can be restored",
-          "unit": "boolean",
-          "default": true,
-          "allowed": {
-            "choices": [
-              true
-            ]
-          },
-          "dependencies": [
-            "Source section 13.2"
-          ],
-          "source": {
-            "document": "specs/0.1/initial-spec.md",
-            "section": "13.2",
-            "evidence": "### 13.2 Proposed default controls"
-          },
-          "referenceKind": "none"
         }
       ]
     }

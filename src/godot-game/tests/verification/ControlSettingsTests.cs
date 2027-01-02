@@ -118,6 +118,33 @@ public sealed class ControlSettingsTests
     }
 
     /// <summary>
+    /// A file from before the heavy blow and the shove, whose player already used Ctrl and F in the world. The old
+    /// actions keep both buttons, the two new ones wait without one, and the page names them. The player can give them
+    /// other buttons, and that is saved.
+    /// </summary>
+    [Fact]
+    public void ControlFile_OldFileUsesCtrlAndF_NewActionsWaitWithoutAButton()
+    {
+        string directory = Folder();
+        File.WriteAllText(path: Stored(directory: directory), contents: """
+                {"schema":1,"bindings":{"Jump":[4194326,null],"Interact":[70,null],"QuickMove":[4194326,null]}}
+                """);
+        ControlSettings settings = Restored(directory: directory);
+        settings.Current.InWorld(code: ControlButton.Ctrl).ShouldBe(expected: ControlAction.Jump);
+        settings.Current.InWorld(code: 70).ShouldBe(expected: ControlAction.Interact);
+        settings.Current.Of(action: ControlAction.QuickMove).ShouldBe(expected: new ControlBinding(
+                primary: ControlButton.Ctrl));
+        settings.Current.Unset.ShouldBe(expected: [ControlAction.HeavyBlow, ControlAction.Shove]);
+        _ = settings.Assign(action: ControlAction.HeavyBlow, field: ControlField.Primary, code: 71);
+        _ = settings.Assign(action: ControlAction.Shove, field: ControlField.Primary, code: 72);
+        ControlBindings again = Restored(directory: directory).Current;
+        again.ShouldBe(expected: settings.Current);
+        again.Unset.ShouldBeEmpty();
+        (again.InWorld(code: 71), again.InWorld(code: 72)).ShouldBe(expected: (ControlAction.HeavyBlow,
+                ControlAction.Shove));
+    }
+
+    /// <summary>
     /// A button stored twice stays with the first action, and a default that a stored button has taken stays empty.
     /// </summary>
     [Fact]

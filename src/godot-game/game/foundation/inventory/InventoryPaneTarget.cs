@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Camp;
 using KingdomZombies.Foundation.Hud;
 using KingdomZombies.Foundation.Network;
 using KingdomZombies.Foundation.Style;
@@ -24,6 +25,7 @@ internal sealed class InventoryPaneTarget
         _gateway = gateway;
         _model = model;
         _external = external;
+        _labels = new InventoryTargetLabels(texts: owner.PaneLayout.Texts);
     }
 
     internal void UpdateTargetMarker(Node2D world)
@@ -146,7 +148,7 @@ internal sealed class InventoryPaneTarget
     private readonly MainThreadGateway _gateway;
     private readonly FoundationInventoryInteraction _model;
     private readonly InventoryPaneExternal _external;
-    private readonly InventoryTargetLabels _labels = new();
+    private readonly InventoryTargetLabels _labels;
     private Polygon2D? _targetMarker;
     private ulong _highlightUntil;
 
@@ -178,9 +180,8 @@ internal sealed class InventoryPaneTarget
         bool siblings = _external.OfferedCount > 0;
         bool disappeared = target.kind is "Corpse" or "Pile" && _owner.Readback?.World is { } world
                 && WorldTarget(world: world, target: target) is null;
-        string title = TargetLabel(target: target);
-        string text = disappeared ? title + " is no longer available. Choose another nearby target."
-                : title + " is out of reach. Move closer to reopen.";
+        string text = _owner.PaneLayout.Texts.Format(id: disappeared ? "inventory.target.gone" : "inventory.target.far",
+                arguments: CampCopyArgument.Label(name: "name", value: TargetLabel(target: target)));
         _external.DepartExternal(keepOpen: siblings);
         _external.Selected = null;
         _external.Selecting = null;
@@ -189,7 +190,7 @@ internal sealed class InventoryPaneTarget
         _external.NearbyFeedback(text: text);
         if (!siblings && !disappeared)
         {
-            _owner.PanePopup.ShowNotice(text: "Move closer to a reachable inventory.");
+            _owner.PanePopup.ShowNotice(text: _owner.PaneLayout.Texts.Text(id: "inventory.blocked.access"));
         }
     }
 

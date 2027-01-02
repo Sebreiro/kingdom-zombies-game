@@ -11,9 +11,10 @@ const network = require('../../tools/lan-checks/network.cjs');
 const {lines} = require('../../tools/lan-checks/rendered.cjs');
 const native = require('./survivors-headless.cjs');
 const {copy} = require('./survivors-rendered.cjs');
+const {rowPoint} = require('../../tools/gameplay-checks/target-choice.cjs');
 
 const {key, current, actor, own, nearby, external, item, wait, observe, launch, seed, evidence, inject, receipt,
-  recordsAfter, framesAfter, begin, endRun, activate, startRun} = native.helpers;
+  recordsAfter, framesAfter, endRun, activate, startGame} = native.helpers;
 
 const NearStepMs = 1000;
 const MeleeStepMs = 300;
@@ -23,6 +24,7 @@ const sessionAllowanceMs = 60_000;
 const resetAllowanceMs = 10_000;
 // Recalibrated by 07-27 Task 3: 1.4 x the slower of two measured solo runs (3793371a, 92515557), rounded up to
 // 10 000 ms with a 60 000 ms floor. Row 37 of 261223-m4l measured `repairs` again: 66.5 s, the walls take more hits.
+// Plan 09-17 measured `main-tiers` again: 44.1 s with the list of targets.
 const caseAllowanceMs = {
   'camp.headless.clock': 60_000,
   'camp.headless.sales': 60_000,
@@ -33,7 +35,7 @@ const caseAllowanceMs = {
   'camp.headless.hauling': 60_000,
   'camp.headless.walls': 60_000,
   'camp.headless.repairs': 100_000,
-  'camp.headless.main-tiers': 60_000,
+  'camp.headless.main-tiers': 70_000,
   'camp.headless.guards': 60_000,
   'camp.headless.clearing': 200_000,
   // Set by row 37 of 261223-m4l with the same rule, from the slowest of four runs of the whole group (0b81d732,
@@ -270,10 +272,10 @@ async function move(state, peer, code, predicate, label) {
   return reached;
 }
 
-async function enter(state, role, mode = null) {
+async function enter(state, role, mode = null, before = null) {
   const peer = await launch(state, role);
   seed(peer, mode);
-  await startRun(state, peer, role === 'host' ? 'Menu/Host' : 'Menu/Start');
+  await startGame(state, peer, {hosted: role === 'host', before});
   const first = await observe(state, peer, row => row.ready && row.survivors.FixtureName === mode,
     role + ' current initial authority');
   assert(!fs.existsSync(path.join(peer.directory, 'fixture.request')), 'owned fixture request was consumed');
@@ -368,8 +370,13 @@ function walkTo(state, peer, x, predicate = row => Math.abs(xOf(row) - x) <= 500
 const toMain = (state, peer) => walkTo(state, peer, 0, row => row.campWindow?.AtMainBuilding === true
   && header(row)?.AtMainBuilding === true, 'main building in reach');
 
+// Uses one target with E and keeps the open streams alive. With several in reach it chooses the row of the wanted one.
+const useTarget = (state, peer, kind, id) => native.helpers.useTarget(state, peer, kind, id, sample);
+const aimTarget = (state, peer, kind, id) => native.helpers.aimTarget(state, peer, kind, id, sample);
+const closeTargets = (state, peer) => native.helpers.closeTargets(state, peer, sample);
+
 async function openCamp(state, peer) {
-  await tap(state, peer, key.interact);
+  await useTarget(state, peer, 'Camp', 'main');
   return sample(state, peer, row => row.campWindow?.Open && row.campWindow.Tab === 'Stash'
     && external(row)?.Header.TargetId === stash.TargetId, 'E opens the camp window on Stash');
 }
@@ -1343,7 +1350,7 @@ async function hauling(state) {
   const wall = config.map.walls.find(entry => entry.id === 'left.wall.1');
   const station = (wall.x - 2) * SubunitsPerUnit;
   await walkTo(state, peer, station, row => Math.abs(xOf(row) - station) <= 500, 'walk to left.wall.1');
-  await tap(state, peer, key.interact);
+  await useTarget(state, peer, 'Site', wall.id);
   const panel = await sample(state, peer, row => row.campWindow?.Site === wall.id, 'site panel of ' + wall.id);
   let alive = panel;
   const shots = [];
@@ -1454,12 +1461,13 @@ async function standAt(state, peer, lo, hi, label) {
   throw new Error('CAMP_WAIT ' + label + ' x ' + xOf(current(peer)));
 }
 
-// Opens the site panel with E and, when the nearest site is another one, chooses `id` through the selector.
+// Opens the site panel of `id` with E. When another panel is open already, its own list of sites leads to `id`.
 async function openSite(state, peer, id) {
   await sample(state, peer, row => row.campWindow?.Reach?.includes(id), id + ' in reach');
   if (!current(peer).campWindow?.Site) {
-    await tap(state, peer, key.interact);
+    await useTarget(state, peer, 'Site', id);
     await sample(state, peer, row => row.campWindow?.Site, 'E opens a site panel');
+    assert.equal(current(peer).campWindow.Site, id, 'E opens the site that was chosen');
   }
   if (current(peer).campWindow.Site !== id) return chooseSite(state, peer, id);
   return sample(state, peer, row => row.campWindow?.Site === id && row.campWindow.SiteList === false,
@@ -1643,6 +1651,68 @@ function onlyWorkersWork(rows) {
   }
 }
 
+// How long the open list takes no click where something has moved, and how long after a change of the targets it takes
+// no key on a focus that moved since then, by itself or with an arrow.
+const SlideMs = 500;
+const hasTarget = (row, id) => row.campaign.Targets.Rows.some(entry => entry.Id === id);
+
+async function clickWorld(state, peer, point) {
+  for (const pressed of [true, false]) await inject(state, peer, {action: 'click-world', ...point, pressed});
+}
+
+// The hand that is too late, in the real game: the list is open with the focus on the tower, and the survivor walks out
+// of its reach. The row of the tower goes, the rows above it slide down, and the focus passes to another target. At
+// once the mouse presses the place where the tower stood, and Enter follows. The game must take neither, keep the list
+// open and count both. The clock of the game judges this: when a slow PC worked the presses off later than half a
+// second after the move, they prove nothing, and the walk starts anew.
+async function lateHand(state, peer, towerId) {
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    await standAt(state, peer, -22_900, -22_300, 'stand between the wall and the tower for the late hand');
+    const enter = await aimTarget(state, peer, 'Site', towerId);
+    const aimed = current(peer);
+    let place;
+    await hold(state, peer, key.left, true);
+    try {
+      await sample(state, peer, row => {
+        if (!hasTarget(row, towerId)) return true;
+        place = rowPoint(row.campaign.Targets, 'Site', towerId);
+        return false;
+      }, 'the row of ' + towerId + ' goes');
+      await clickWorld(state, peer, place);
+      await tap(state, peer, enter);
+    } finally {
+      await hold(state, peer, key.left, false);
+    }
+    const end = await sample(state, peer, row => row.direction === 0, 'the late hand is over');
+    const gone = native.helpers.framesAfter(peer, aimed)().find(row => !hasTarget(row, towerId));
+    const wait = end.nowMilliseconds - gone.nowMilliseconds;
+    const {Open: open, Refused: clicks, RefusedKeys: keys} = end.campaign.Targets;
+    if (open && !end.campWindow?.Site && clicks === 1 && keys === 1) {
+      return {attempt, place, wait, gone: gone.campaign.Targets, end: end.campaign.Targets};
+    }
+    assert(wait >= SlideMs, 'LATE_HAND_TAKEN ' + JSON.stringify({wait, place, gone: gone.campaign.Targets,
+      end: end.campaign.Targets, site: end.campWindow?.Site ?? null}));
+    await closeTargets(state, peer);
+    await closeSite(state, peer);
+  }
+  throw new Error('CAMP_WAIT the PC was too slow for the late hand three times');
+}
+
+// When the rows have stood for the half second, a click opens the site of its row. Somebody can still come or go just
+// before the click. The game says then that it refused it, and the click is made again.
+async function clickSite(state, peer, id) {
+  for (let left = 2; ; left--) {
+    const stood = await sample(state, peer, ({campaign: {Targets}}) => Targets.Still && Targets.Steady,
+      'the rows stand again');
+    await clickWorld(state, peer, rowPoint(stood.campaign.Targets, 'Site', id));
+    const seen = await sample(state, peer, row => row.campWindow?.Site || left > 0
+      && row.campaign.Targets.Refused > stood.campaign.Targets.Refused, 'the click opens a site');
+    if (!seen.campWindow?.Site) continue;
+    assert.equal(seen.campWindow.Site, id, 'the click opens the site of its row');
+    return closeSite(state, peer);
+  }
+}
+
 async function walls(state) {
   const {peer, first} = await enter(state, 'solo', 'camp');
   const config = content(state.root);
@@ -1712,9 +1782,20 @@ async function walls(state) {
   await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower');
   const both = await sample(state, peer, row => [wallId, towerId].every(id => row.campWindow?.Reach?.includes(id)),
     'both sites in reach');
-  await tap(state, peer, key.interact);
-  const nearest = (await sample(state, peer, row => row.campWindow?.Site, 'E opens the nearest site')).campWindow.Site;
-  const other = nearest === wallId ? towerId : wallId;
+  const late = await lateHand(state, peer, towerId);
+  await clickSite(state, peer, wallId);
+  await standAt(state, peer, -23_300, -22_700, 'stand between the wall and the tower again');
+  // E asks which of the two. The rows go from left to right, and each one opens its own site.
+  const asked = {};
+  for (const id of [wallId, towerId]) {
+    asked[id] = await useTarget(state, peer, 'Site', id);
+    assert.deepEqual(asked[id].filter(row => row.Kind === 'Site').map(row => row.Id), [wallId, towerId],
+      'the list has both sites in their order');
+    const opened = await sample(state, peer, row => row.campWindow?.Site, 'the row of ' + id + ' opens a site');
+    assert.equal(opened.campWindow.Site, id, 'the row opens its own site');
+    if (id === wallId) await closeSite(state, peer);
+  }
+  const other = wallId;
   const listed = await toggleList(state, peer, true);
   await activate(state, peer, siteBody + 'SiteChoices/Rows/SiteChoice_' + nodeName(other));
   const chosen = await sample(state, peer, row => row.campWindow?.Site === other && !row.campWindow.SiteList,
@@ -1756,7 +1837,7 @@ async function walls(state) {
   flank: {...person(flanked, flank), X: xOf(flanked, flank)}, shots,
   destroyed: site(destroyed, wallId), fallen: {CampLeft: world(fallen).CampLeft, guard: person(fallen, warrior)},
   rebuild: {status: rebuild.status, charged: rebuild.charged, payments}, reframed: site(reframed, wallId),
-  rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, listed: listed.campWindow,
+  rebuilt: site(rebuilt, wallId), selector: {reach: both.campWindow.Reach, late, asked, listed: listed.campWindow,
     chosen: chosen.campWindow}, health: series};
   // Escape: the list closes, then the panel, then the in-run menu opens and closes; only its Leave ends the run.
   await tap(state, peer, key.escape);
@@ -3240,12 +3321,12 @@ function budgetMs(ids) {
   return total;
 }
 
-// Each case starts with an empty step log and its own receipt record.
-const tracked = cases => Object.fromEntries(Object.entries(cases).map(([id, run]) => [id, (state, context) => {
-  state.steps = [];
-  begin(state, id);
-  return run(state, context);
-}]));
+// Each case starts with an empty step log and with what every case has.
+const tracked = cases => native.helpers.tracked(Object.fromEntries(Object.entries(cases).map(([id, run]) => [id,
+  (state, context) => {
+    state.steps = [];
+    return run(state, context);
+  }])));
 
 module.exports = {
   open: native.open, reset, close: state => native.close(state), budgetMs,
@@ -3274,7 +3355,8 @@ module.exports = {
   }),
   NearStepMs, MeleeStepMs, FarStepMs, EdgeWindowMs, caseAllowanceMs, sessionAllowanceMs, resetAllowanceMs,
   helpers: {nextStep, advance, waitCamp, ledger, cueEntries, convergence, enter, join, campAction, withdraw, activate,
-    tap, hold, move, camp, person, site, money, campView, stream, sample, step, content, world, tracked, stash,
+    tap, useTarget, aimTarget, closeTargets, hold, move, camp, person, site, money, campView, stream, sample, step,
+    content, world, tracked, stash,
     elapsedOf, summary, toMain, openCamp, campTab, closeCamp, press, standAt, openSite, closeSite, siteOrder, volley,
     shoot, header, eligibility, foodStock, siteX, tierOf, bowDamage, allWest, arrowFlies, eventsOf, campContent,
     orderControl, rolePrice, recruitPrice, unassigned, settled, depositsBeforeWork, jobSteps, job, assignRole, employ,

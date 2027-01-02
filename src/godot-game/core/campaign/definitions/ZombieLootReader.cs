@@ -46,7 +46,7 @@ internal static class ZombieLootReader
                         item.Slot is "headwear" && item.MaximumCondition is not null).Id, weaponPool: weapons,
                 armorPool: armor, foodPool: food, archerArrows: archer, bowArrows: other, handArrows: hand,
                 optional: optional, backpacks: backpacks);
-        CheckMandatory(loot: loot, qualities: qualities, items: items, archetypes: archetypes);
+        CheckMandatory(root: root, loot: loot, qualities: qualities, items: items, archetypes: archetypes);
         return loot;
     }
 
@@ -77,16 +77,17 @@ internal static class ZombieLootReader
                         trousers, Whole(parent: generation, field: "minimumMoney", minimum: 1,
                                 maximum: MaximumCount))
                 : throw Refuse(parent: generation, field: "clothingItemRef",
-                        reason: "must be trousers with pockets of " + ItemsPath);
+                        reason: "must be trousers with pockets of " + ItemsPath, cause: FaultCause.Unknown);
     }
 
     private static ImmutableArray<string> ReadWeapons(JsonElement root, RunCombatDefinitions combat)
     {
+        const string Reason = "must hold fists and weapons of content/config/combat.json";
         ImmutableArray<string> pool = List(parent: root, field: "weaponPool");
-        return pool.Length > 1 && pool.Contains(value: Fists, comparer: StringComparer.Ordinal)
-                && pool.All(predicate: id => id is Fists || combat.Weapons.ContainsKey(key: id)) ? pool
-                : throw Refuse(parent: root, field: "weaponPool", reason: "must hold fists and weapons of "
-                        + "content/config/combat.json");
+        CheckKnown(parent: root, field: "weaponPool", reason: Reason, known: id => id is Fists
+                || combat.Weapons.ContainsKey(key: id));
+        return pool.Length > 1 && pool.Contains(value: Fists, comparer: StringComparer.Ordinal) ? pool
+                : throw Refuse(parent: root, field: "weaponPool", reason: Reason, cause: FaultCause.Entries);
     }
 
     private static ImmutableArray<string> ReadItems(JsonElement parent, string field,
@@ -94,9 +95,23 @@ internal static class ZombieLootReader
             string kind)
     {
         ImmutableArray<string> ids = List(parent: parent, field: field);
-        return ids.Length == (count ?? ids.Length) && ids.All(predicate: id => items.TryGetValue(key: id,
-                value: out ItemDefinition? item) && accepts(arg: item)) ? ids
-                : throw Refuse(parent: parent, field: field, reason: "must name " + kind + " of " + ItemsPath);
+        string reason = "must name " + kind + " of " + ItemsPath;
+        CheckKnown(parent: parent, field: field, reason: reason, known: id => items.TryGetValue(key: id,
+                value: out ItemDefinition? item) && accepts(arg: item));
+        return ids.Length == (count ?? ids.Length) ? ids
+                : throw Refuse(parent: parent, field: field, reason: reason, cause: FaultCause.Entries);
+    }
+
+    /// <summary>Refuses the first text of a list that is not known.</summary>
+    private static void CheckKnown(JsonElement parent, string field, string reason, Func<string, bool> known)
+    {
+        foreach (JsonElement row in Rows(parent: parent, field: field))
+        {
+            if (!known(arg: Text(value: row) ?? ""))
+            {
+                throw Refuse(parent: parent, field: field, reason: reason, place: row, cause: FaultCause.Unknown);
+            }
+        }
     }
 
     private static bool IsBodyArmor(ItemDefinition item)
@@ -112,13 +127,16 @@ internal static class ZombieLootReader
         string? twice = qualities.GroupBy(keySelector: quality => quality.Id, comparer: StringComparer.Ordinal)
                 .FirstOrDefault(predicate: group => group.Count() > 1)?.Key;
         return twice is null ? qualities : throw Refuse(field: "qualities.qualityId", value: twice,
-                reason: "must be a different text in each row");
+                reason: "must be a different text in each row", place: FieldRules.Repeated(values:
+                        [.. Rows(parent: root, field: "qualities").Select(selector: row => row.GetProperty(
+                                propertyName: "qualityId"))]), cause: FaultCause.Twice);
     }
 
     private static QualitySettings ReadQuality(JsonElement row, int minimumMoney, int weaponCount)
     {
         return new QualitySettings(id: Word(parent: row, field: "qualityId"),
-                money: Range(parent: row, field: "money", minimum: minimumMoney),
+                money: Range(parent: row, field: "money", minimum: minimumMoney,
+                        cause: FaultCause.Relation(other: "generation.minimumMoney")),
                 weaponWeights: WeightTable.Read(parent: row, field: "weaponWeights", count: weaponCount),
                 bodyArmorPercent: Percent(parent: row, field: "bodyArmorPercent"),
                 platedSharePercent: Percent(parent: row, field: "platedSharePercent"),
@@ -170,9 +188,11 @@ internal static class ZombieLootReader
                     return combat.Weapons.TryGetValue(key: weapon, value: out AttackDefinition? attack)
                             && attack.Reach is null ? (Range(parent: archer, field: "arrows", minimum: 1),
                                     Whole(parent: archer, field: "arrowHandMaximum", minimum: 1,
-                                            maximum: items[ArrowsId].MaxStack), weapon)
+                                            maximum: items[ArrowsId].MaxStack, cause: FaultCause.Relation(
+                                                    other: "items.json: " + ArrowsId + ".maxStack")), weapon)
                             : throw Refuse(parent: archer, field: "weaponItemRef",
-                                    reason: "must be a bow of content/config/combat.json");
+                                    reason: "must be a bow of content/config/combat.json",
+                                    cause: FaultCause.Unknown);
                 });
         return (arrows, Section(parent: guarantees, field: "incidentalBow", read: other =>
         {
@@ -186,12 +206,14 @@ internal static class ZombieLootReader
             ImmutableArray<string> pool)
     {
         Flags(parent: armored, expected: true, fields: ["usable"]);
-        foreach (string id in List(parent: armored, field: "armorItemRefs"))
+        _ = List(parent: armored, field: "armorItemRefs");
+        foreach (JsonElement row in Rows(parent: armored, field: "armorItemRefs"))
         {
+            string id = Text(value: row) ?? "";
             if (!items.TryGetValue(key: id, value: out ItemDefinition? item) || !IsBodyArmor(item: item))
             {
                 throw Refuse(parent: armored, field: "armorItemRefs", reason: "does not fit an empty body: " + id
-                        + " is no body armor of " + ItemsPath);
+                        + " is no body armor of " + ItemsPath, place: row, cause: FaultCause.Unknown);
             }
         }
 
@@ -206,7 +228,8 @@ internal static class ZombieLootReader
         ImmutableArray<JsonElement> rows = Rows(parent: root, field: "optional");
         return rows.Length != _rolls.Length ? throw Refuse(field: "optional", value: rows.Length.ToString(
                 provider: CultureInfo.InvariantCulture) + " rows", reason: "must be the rolls "
-                        + string.Join(separator: ", ", values: _rolls))
+                        + string.Join(separator: ", ", values: _rolls), place: root.GetProperty(
+                                propertyName: "optional"), cause: FaultCause.Entries)
                 : rows.Select(selector: (row, index) => Within(prefix: Numbered(field: "optional", index: index),
                         read: () => ReadRoll(row: row, id: _rolls[index], items: items, weapons: weapons,
                                 armor: armor, food: food))).ToImmutableDictionary(keySelector: roll => roll.Id,
@@ -246,11 +269,14 @@ internal static class ZombieLootReader
         }
 
         (int lowest, int highest) = Range(parent: row, field: "quantity", minimum: 1);
-        int stack = given.Min(selector: item => items[item].MaxStack);
+        string smallest = given.MinBy(keySelector: item => items[item].MaxStack) ?? "";
+        int stack = items[smallest].MaxStack;
         return highest <= stack ? new LootRoll(id: id, percent: Percent(parent: row, field: "chancePercent"),
                 lowest: lowest, highest: highest, items: given, weights: weights) : throw Refuse(parent: row,
                         field: "quantity", reason: FormattableString.Invariant(
-                                formattable: $"must be at most one stack, which holds {stack}"));
+                                formattable: $"must be at most one stack, which holds {stack}"),
+                        place: row.GetProperty(propertyName: "quantity")[1],
+                        cause: FaultCause.Relation(other: "items.json: " + smallest + ".maxStack"));
     }
 
     private static bool Belongs(string roll, ItemDefinition item)
@@ -266,12 +292,15 @@ internal static class ZombieLootReader
 
     private static ImmutableArray<int> ReadWeights(JsonElement row, int count)
     {
+        string reason = FormattableString.Invariant(
+                formattable: $"must hold {count} whole weights, at least one above 0");
         ImmutableArray<int> weights = [.. Rows(parent: row, field: "weights").Select(selector: weight =>
                 weight.ValueKind is JsonValueKind.Number && weight.TryGetInt32(value: out int number)
-                        && number is >= 0 and <= MaximumCount ? number : -1)];
-        return weights.Length == count && weights.All(predicate: weight => weight >= 0) && weights.Sum() > 0
-                ? weights : throw Refuse(parent: row, field: "weights", reason: FormattableString.Invariant(
-                        formattable: $"must hold {count} whole weights, at least one above 0"));
+                        && number is >= 0 and <= MaximumCount ? number : throw Refuse(parent: row, field: "weights",
+                                reason: reason, place: weight, cause: weight.ValueKind is JsonValueKind.Number
+                                        ? FaultCause.Whole(minimum: 0, maximum: MaximumCount) : FaultCause.Number))];
+        return weights.Length == count && weights.Sum() > 0 ? weights : throw Refuse(parent: row, field: "weights",
+                reason: reason, cause: FaultCause.Entries);
     }
 
     /// <summary>
@@ -279,15 +308,21 @@ internal static class ZombieLootReader
     /// the pockets in a worse shape for arrows, so each number of stacks that a roll can give has its own try. Every
     /// stack takes the first free place, so fewer arrows stand where the first ones of the highest amount stand.
     /// </summary>
-    private static void CheckMandatory(ZombieLootSettings loot, ImmutableArray<QualitySettings> qualities,
-            ImmutableDictionary<string, ItemDefinition> items, ImmutableArray<string> archetypes)
+    private static void CheckMandatory(JsonElement root, ZombieLootSettings loot,
+            ImmutableArray<QualitySettings> qualities, ImmutableDictionary<string, ItemDefinition> items,
+            ImmutableArray<string> archetypes)
     {
+        JsonElement guarantees = root.GetProperty(propertyName: "guarantees");
+        JsonElement archer = guarantees.GetProperty(propertyName: "archer");
+        var room = FaultCause.Relation(other: "items.json: " + loot.TrousersItem + ".storage");
         GridSize pockets = items[loot.TrousersItem].Storage ?? default;
         if (loot.BowArrows.highest > loot.HandArrows)
         {
             throw NoPlace(field: "guarantees.incidentalBow.arrows", amount: loot.BowArrows.highest,
                     body: "a bow user, whose hand holds " + loot.HandArrows.ToString(
-                            provider: CultureInfo.InvariantCulture));
+                            provider: CultureInfo.InvariantCulture), range: guarantees.GetProperty(
+                                    propertyName: "incidentalBow").GetProperty(propertyName: "arrows"),
+                    cause: FaultCause.Relation(other: archer.GetProperty(propertyName: "arrowHandMaximum")));
         }
 
         foreach ((int index, QualitySettings quality) in qualities.Index())
@@ -301,7 +336,8 @@ internal static class ZombieLootReader
                     if (!Place(item: items[loot.MoneyItem], amount: money, pockets: pockets, used: used))
                     {
                         throw NoPlace(field: Numbered(field: "qualities", index: index) + ".money", amount: money,
-                                body: body);
+                                body: body, range: root.GetProperty(propertyName: "qualities")[index].GetProperty(
+                                        propertyName: "money"), cause: room);
                     }
 
                     int reserve = archetype is "archer" ? loot.ArcherArrows.highest - loot.HandArrows : 0;
@@ -309,7 +345,8 @@ internal static class ZombieLootReader
                     {
                         throw NoPlace(field: "guarantees.archer.arrows", amount: loot.ArcherArrows.highest,
                                 body: money == quality.Money.highest ? body : body + FormattableString.Invariant(
-                                        formattable: $" and {money} money"));
+                                        formattable: $" and {money} money"),
+                                range: archer.GetProperty(propertyName: "arrows"), cause: room);
                     }
                 }
             }
@@ -344,10 +381,12 @@ internal static class ZombieLootReader
         return true;
     }
 
-    private static InvalidDataException NoPlace(string field, int amount, string body)
+    /// <summary>Refuses the highest amount of a range, because the guaranteed items need too much room.</summary>
+    private static InvalidDataException NoPlace(string field, int amount, string body, JsonElement range,
+            FaultCause cause)
     {
         return Refuse(field: field, value: amount.ToString(provider: CultureInfo.InvariantCulture),
-                reason: "does not fit an empty body: " + body);
+                reason: "does not fit an empty body: " + body, place: range[1], cause: cause);
     }
 
     private static string Numbered(string field, int index)

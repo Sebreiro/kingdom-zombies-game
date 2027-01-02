@@ -21,14 +21,32 @@ namespace KingdomZombies.Core.Snapshot;
 /// <see cref="SnapshotPopulationRecords"/>, <see cref="SnapshotInventoryRecords"/> and
 /// <see cref="SnapshotCombatRecords"/>. The population and shared checks live in
 /// <see cref="SnapshotPopulationValidation"/>, the loot, combat, succession and receipt checks in
-/// <see cref="SnapshotHistoryValidation"/>. Version 2 is the first one with the camp buildings of amendment 17.9 and
-/// with the campaign; a document of any other version is refused, and none is converted.
+/// <see cref="SnapshotHistoryValidation"/>. Version 3 is the first one that a save on disk holds and
+/// the first one with the survivor of each player; a document of any other version is refused, and none is converted
+/// here.
 /// </summary>
 internal static class RunSnapshotCodec
 {
     internal static byte[] Encode(RunSnapshotDocument document)
     {
         return JsonSerializer.SerializeToUtf8Bytes(value: document, options: _options);
+    }
+
+    /// <summary>
+    /// Reads the rows of a run and checks that none is missing, that no field is unknown and that the version is the
+    /// present one. It is the only reader of these rows: a save uses it too. <see cref="Decode"/> judges the values.
+    /// </summary>
+    internal static RunSnapshotDocument Parse(JsonElement root)
+    {
+        ValidateArrayEntries(element: root, kind: root.ValueKind);
+        RunSnapshotDocument document = root.Deserialize<RunSnapshotDocument>(options: _options)
+                ?? throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
+        if (document.Version != Version || document.Elapsed < 0)
+        {
+            throw new InvalidDataException(message: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
+        }
+
+        return document;
     }
 
     internal static (RunSnapshotDocument document, RunPublication publication) Decode(
@@ -41,14 +59,13 @@ internal static class RunSnapshotCodec
             throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
         }
 
-        ValidateArrayEntries(element: json.RootElement);
-        RunSnapshotDocument document = json.RootElement.Deserialize<RunSnapshotDocument>(options: _options)
-                ?? throw new InvalidDataException(message: "RUN_SNAPSHOT_DOCUMENT");
-        if (document.Version != Version || document.Elapsed < 0)
-        {
-            throw new InvalidDataException(message: "RUN_SNAPSHOT_VERSION_OR_CLOCK");
-        }
+        RunSnapshotDocument document = Parse(root: json.RootElement);
+        return (document, Restore(document: document, definitions: definitions));
+    }
 
+    /// <summary>Makes the run of rows that <see cref="Parse"/> has read, and judges every value of them.</summary>
+    internal static RunPublication Restore(RunSnapshotDocument document, RunDefinitions definitions)
+    {
         RunWorld world = SnapshotWorldRecords.Restore(row: document.World);
         world.Validate();
         RunPopulation population = SnapshotPopulationRecords.Restore(row: document.Population);
@@ -71,13 +88,13 @@ internal static class RunSnapshotCodec
                 camp: RunCamp.Restore(data: document.Camp),
                 campaign: RestoreCampaign(document: document));
         ValidateRun(root: root, document: document);
-        return (document, root);
+        return root;
     }
 
     internal static RunSnapshotDocument Capture(RunPublication root, SnapshotIntentData[] intents,
             SnapshotFoodReceiptData[] foodReceipts, SnapshotAttackReceiptData[] attackReceipts,
             SnapshotRespawnReceiptData[] respawnReceipts, SnapshotItemReceiptData[] itemReceipts,
-            SnapshotCampReceiptData[] campReceipts)
+            SnapshotCampReceiptData[] campReceipts, SnapshotLinkData[] links)
     {
         return new RunSnapshotDocument
         {
@@ -101,10 +118,11 @@ internal static class RunSnapshotCodec
             Camp = RunCamp.Capture(camp: root.Camp),
             CampReceipts = campReceipts,
             Campaign = RunCampaign.Capture(campaign: root.Campaign),
+            Links = links,
         };
     }
 
-    private const int Version = 2;
+    private const int Version = 3;
     private static readonly JsonSerializerOptions _options = new()
     {
         AllowDuplicateProperties = false,
@@ -117,21 +135,31 @@ internal static class RunSnapshotCodec
         return RunCampaign.Restore(data: document.Campaign);
     }
 
-    private static void ValidateArrayEntries(JsonElement element)
+    /// <summary>Refuses a null in any list. The caller knows the kind of the element already.</summary>
+    private static void ValidateArrayEntries(JsonElement element, JsonValueKind kind)
     {
-        if (element.ValueKind == JsonValueKind.Object)
+        if (kind == JsonValueKind.Object)
         {
             foreach (JsonProperty property in element.EnumerateObject())
             {
-                ValidateArrayEntries(element: property.Value);
+                JsonElement value = property.Value;
+                JsonValueKind inner = value.ValueKind;
+                if (inner is JsonValueKind.Object or JsonValueKind.Array)
+                {
+                    ValidateArrayEntries(element: value, kind: inner);
+                }
             }
         }
-        else if (element.ValueKind == JsonValueKind.Array)
+        else if (kind == JsonValueKind.Array)
         {
             foreach (JsonElement entry in element.EnumerateArray())
             {
-                Require(valid: entry.ValueKind != JsonValueKind.Null, problem: "NULL_RECORD");
-                ValidateArrayEntries(element: entry);
+                JsonValueKind inner = entry.ValueKind;
+                Require(valid: inner != JsonValueKind.Null, problem: "NULL_RECORD");
+                if (inner is JsonValueKind.Object or JsonValueKind.Array)
+                {
+                    ValidateArrayEntries(element: entry, kind: inner);
+                }
             }
         }
     }
@@ -148,6 +176,7 @@ internal static class RunSnapshotCodec
         RunCamp.Validate(root: root);
         CampaignChecks.Validate(root: root);
         ValidateReceipts(root: root, document: document, survivors: survivors);
+        ValidateLinks(links: document.Links, survivors: survivors);
         Require(valid: ReferenceEquals(objA: root.Inventory, objB: RunQuickReferences.Invalidate(
                 inventory: root.Inventory, definitions: root.Definitions)), problem: "QUICK_REFERENCES");
     }

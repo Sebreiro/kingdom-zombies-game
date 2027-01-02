@@ -51,10 +51,14 @@ internal static class ZombieReader
                     weapons: combat.Weapons.Values);
             return zombies.Stamina >= cost * heaviest ? zombies : throw Refuse(parent: common, field: "stamina",
                     reason: FormattableString.Invariant(formattable: $"must be at least {cost * heaviest}, the ")
-                            + "price of the dearest attack with the heaviest load: " + attack);
+                            + "price of the dearest attack with the heaviest load: " + attack,
+                    cause: attack is Hands ? FaultCause.Relation(other: common.GetProperty(
+                            propertyName: "unarmedStaminaCost")) : FaultCause.Relation(other: Attacks));
         });
     }
 
+    private const string Hands = "the hands";
+    private const string Attacks = "combat.json: attacks";
     private static readonly ImmutableArray<string> _bodies =
             ["CH-02", "CH-03", "CH-04", "CH-05", "CH-06", "CH-07", "CH-08"];
 
@@ -70,7 +74,7 @@ internal static class ZombieReader
                 ? (cost: weapon.Stamina, attack: "the bow" + Table)
                 : (cost: 2 * weapon.Stamina, attack: "two weapons" + Table))
                 .Append(element: (cost: spit, attack: "the spit" + Table))
-                .Append(element: (cost: unarmed, attack: "the hands")).MaxBy(keySelector: row => row.cost);
+                .Append(element: (cost: unarmed, attack: Hands)).MaxBy(keySelector: row => row.cost);
     }
 
     private static ImmutableArray<ArchetypeSettings> ReadArchetypes(JsonElement root, decimal strongest, string bow)
@@ -80,7 +84,8 @@ internal static class ZombieReader
         if (rows.Length != ids.Length)
         {
             throw Refuse(field: "archetypes", value: rows.Length.ToString(provider: CultureInfo.InvariantCulture)
-                    + " rows", reason: "must be the archetypes " + string.Join(separator: ", ", values: ids));
+                    + " rows", reason: "must be the archetypes " + string.Join(separator: ", ", values: ids),
+                    place: root.GetProperty(propertyName: "archetypes"), cause: FaultCause.Entries);
         }
 
         ImmutableArray<ArchetypeSettings> archetypes = [.. rows.Select(selector: (row, index) => Within(
@@ -90,7 +95,9 @@ internal static class ZombieReader
                 .Count() == archetypes.Length ? archetypes : throw Refuse(field: "archetypes.bodyRef",
                         value: string.Join(separator: ", ", values: archetypes.Select(
                                 selector: archetype => archetype.BodyId)),
-                        reason: "must be a different body in each row");
+                        reason: "must be a different body in each row", place: FieldRules.Repeated(values:
+                                [.. rows.Select(selector: row => row.GetProperty(propertyName: "bodyRef"))]),
+                        cause: FaultCause.Twice);
     }
 
     private static ArchetypeSettings ReadArchetype(JsonElement row, string id, decimal strongest, string bow)
@@ -106,7 +113,8 @@ internal static class ZombieReader
         string body = Word(parent: row, field: "bodyRef");
         if (!_bodies.Contains(value: body, comparer: StringComparer.Ordinal))
         {
-            throw Refuse(parent: row, field: "bodyRef", reason: "must be a zombie body from CH-02 to CH-08");
+            throw Refuse(parent: row, field: "bodyRef", reason: "must be a zombie body from CH-02 to CH-08",
+                    cause: FaultCause.Unknown);
         }
 
         return new ArchetypeSettings(id: id, bodyId: body,
@@ -131,7 +139,7 @@ internal static class ZombieReader
                 : throw Refuse(parent: row, field: "weaponDamageMultiplier", reason: "gives the strongest "
                         + "weapon of content/config/combat.json more than " + FormattableString.Invariant(
                                 formattable: $"{RunCombatDefinitions.MaximumDamage} damage, which a saved run ")
-                        + "cannot hold");
+                        + "cannot hold", cause: FaultCause.Relation(other: Attacks));
     }
 
     private static void CheckCommon(JsonElement common, ImmutableDictionary<string, ItemDefinition> items)
@@ -145,10 +153,15 @@ internal static class ZombieReader
             ("combatRef", "content/config/combat.json"), ("weightPenaltyRef", "content/config/survivors.json"),
             ("compatibleWeapons",
                 "all-archetypes-including-bows-actual-item-damage-times-archetype-multiplier")]);
-        if (!List(parent: common, field: "equipmentItemRefs").All(predicate: items.ContainsKey))
+        _ = List(parent: common, field: "equipmentItemRefs");
+        foreach (JsonElement item in Rows(parent: common, field: "equipmentItemRefs"))
         {
-            throw Refuse(parent: common, field: "equipmentItemRefs",
-                    reason: "must name items of content/config/items.json");
+            if (!items.ContainsKey(key: Text(value: item) ?? ""))
+            {
+                throw Refuse(parent: common, field: "equipmentItemRefs",
+                        reason: "must name items of content/config/items.json", place: item,
+                        cause: FaultCause.Unknown);
+            }
         }
     }
 
@@ -163,7 +176,8 @@ internal static class ZombieReader
         Flags(parent: targeting, expected: false, fields: ["towerDefinesBorder"]);
         long range = Distance(parent: targeting, field: "threatDistanceUnits");
         return ArrowLaunch.Carries(arrow: arrow, distance: range) ? range
-                : throw Refuse(parent: targeting, field: "threatDistanceUnits", reason: TooFar);
+                : throw Refuse(parent: targeting, field: "threatDistanceUnits", reason: TooFar,
+                        cause: FaultCause.Relation(other: "combat.json: projectiles.arrow"));
     }
 
     /// <summary>

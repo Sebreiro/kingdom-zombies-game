@@ -46,8 +46,7 @@ internal static class ForageSearch
         {
             RunCamp.Require(valid: RunCamp.ValidId(id: trip.SurvivorId)
                     && (previous is null || string.CompareOrdinal(strA: previous, strB: trip.SurvivorId) < 0)
-                    && root.Population.Survivors.Any(predicate: survivor => !survivor.Hostile
-                            && survivor.Health > 0 && StringComparer.Ordinal.Equals(x: survivor.Id, y: trip.SurvivorId))
+                    && root.Population.Find(id: trip.SurvivorId) is { Hostile: false, Health: > 0 }
                     && RunCamp.ValidX(x: trip.X)
                     && trip.WorkMilliseconds >= 0 && trip.WorkMilliseconds < MaximumSearchMilliseconds,
                     problem: "FORAGE_TRIP");

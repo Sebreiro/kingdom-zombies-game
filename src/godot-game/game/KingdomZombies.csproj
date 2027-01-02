@@ -10,8 +10,10 @@
   <ItemGroup>
     <ProjectReference Include="../core/KingdomZombies.Core.csproj" />
     <ProjectReference Include="../multiplayer-abstractions/KingdomZombies.Multiplayer.Abstractions.csproj" />
+    <!-- The files of this computer, for ShippedFile. The files of a run are embedded in the core. -->
+    <EmbeddedResource Include="content/config/local-preferences.json;content/config/presentation.json" LogicalName="content/config/%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition="'$(Configuration)' != 'Debug' and '$(Configuration)' != 'ExportDebug'">
-    <Compile Remove="foundation/automation/FoundationAutomation.cs;foundation/automation/FoundationNativeRegression.cs" />
+    <Compile Remove="foundation/automation/ConnectionRegression.cs;foundation/automation/FoundationAutomation.cs;foundation/automation/FoundationNativeRegression.cs;foundation/automation/JoinRegression.cs;foundation/automation/LookRegression.cs;foundation/automation/ScreenRegression.cs" />
   </ItemGroup>
 </Project>

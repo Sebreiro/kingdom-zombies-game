@@ -33,7 +33,7 @@ public sealed class FoundationLanAdmissionTests
                 .ShouldBe(expected: original.BindingId);
         port.Enqueue(sender: 3, envelope: new FoundationEnvelope(kind: "hello", playerId: "p2", label: "Other"));
         host.Update(elapsedMilliseconds: 0);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "Duplicate profile");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "connected");
         foreach (int sender in new[] { 4, 5, 6 })
         {
             port.Enqueue(sender: sender, envelope: new FoundationEnvelope(kind: "hello",
@@ -42,7 +42,7 @@ public sealed class FoundationLanAdmissionTests
 
         host.Update(elapsedMilliseconds: 0);
         (host.Snapshot?.Participants.Length ?? 0).ShouldBe(expected: 4);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "Full");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "full");
         CheckMovingBaseline();
         CheckRefusalFlood();
         CheckConnectionRetirement();
@@ -51,8 +51,48 @@ public sealed class FoundationLanAdmissionTests
     }
 
     /// <summary>
+    /// A player comes back over a silent connection, and so much arrives that the host cannot judge it yet. Then the
+    /// old connection answers and the greeting comes again, so it is refused. After that the old connection is silent
+    /// once more. The refused greeting stays refused and is judged no second time. A new attempt gets the player in.
+    /// </summary>
+    [Fact]
+    public void Return_RefusedAndThenSilentAgain_IsNotJudgedTwice()
+    {
+        var room = new SurvivorsPublicationTests.Room();
+        FoundationCoordinator old = room.Join(sender: 2);
+        room.Time += 2001;
+        FoundationCoordinator back = room.Knock(sender: 5, player: "guest2");
+        back.Update(elapsedMilliseconds: 0);
+        byte[] hello = room.GuestPort(sender: 5).WireSent.ShouldHaveSingleItem().Payload;
+        room.HostPort.Raw(sender: 5, payload: hello);
+        Flood(room: room, count: 63);
+        room.GuestPort(sender: 2).WireSent.Clear();
+        old.Replica.SendLiveness();
+        room.HostPort.Raw(sender: 2, payload: room.GuestPort(sender: 2).WireSent.ShouldHaveSingleItem().Payload);
+        room.HostPort.Raw(sender: 5, payload: hello);
+        Flood(room: room, count: 62);
+        room.Time += 2001;
+        for (int update = 0; update < 3; update++)
+        {
+            room.Host.Update(elapsedMilliseconds: 0);
+        }
+
+        room.HostPort.Sent.Where(predicate: row => row.Peer == 5 && row.Envelope.Kind is "reject" or "baseline")
+                .Where(predicate: row => row.Peer == 5).Select(selector: row => row.Envelope.Reason)
+                .ShouldBe(expected: ["connected"]);
+        room.Host.Link.Peers.Keys.ShouldBe(expected: [2]);
+        FoundationCoordinator again = room.Knock(sender: 6, player: "guest2");
+        for (int pulse = 0; pulse < 4 && !again.Ready; pulse++)
+        {
+            room.Exchange(sender: 6, guest: again);
+        }
+
+        (again.Ready, again.Entry).ShouldBe(expected: (true, EntryKind.Returned));
+    }
+
+    /// <summary>
     /// The session list says "Available" exactly while the host gives a new guest a place: also after a victory, but
-    /// not with four players, without a free survivor, or after a defeat.
+    /// not with four players or after a defeat. Without a free survivor the guest gets a place and watches.
     /// </summary>
     [Theory]
     [InlineData("open", "Available")]
@@ -60,7 +100,7 @@ public sealed class FoundationLanAdmissionTests
     [InlineData("defeat", "Unavailable")]
     [InlineData("four players", "Full")]
     [InlineData("four players and defeat", "Unavailable")]
-    [InlineData("no free survivor", "Unavailable")]
+    [InlineData("no free survivor", "Available")]
     public void Availability_EachState_SaysWhetherAGuestGetsAPlace(string state, string expected)
     {
         var room = new SurvivorsPublicationTests.Room(read: SurvivorsLoadTests.Resource, fixture: state is "victory"
@@ -99,9 +139,21 @@ public sealed class FoundationLanAdmissionTests
                 expected: expected is "Available");
         var row = new SessionAdvertisement(sessionId: "id", sessionName: "Camp", hostLabel: "Host",
                 address: "127.0.0.1", port: 47778, occupied: 1,
-                availability: room.Host.Admission.Availability, protocol: 1, content: "x");
+                availability: room.Host.Admission.Availability, protocol: 1, content: "x",
+                release: "0.1.0", limit: 4);
         DiscoveryCodec.Decode(bytes: DiscoveryCodec.Encode(advertisement: row), address: "127.0.0.1")
                 .ShouldNotBeNull();
+    }
+
+    /// <summary>Fills one update of the host with messages that nobody can read.</summary>
+    private static void Flood(SurvivorsPublicationTests.Room room, int count)
+    {
+        for (int index = 0; index < count; index++)
+        {
+            room.HostPort.Raw(sender: 9, payload: new byte[] { 1, 2 });
+        }
+
+        room.Host.Update(elapsedMilliseconds: 0);
     }
 
     private static void CheckMovingBaseline()
@@ -113,22 +165,22 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "hello", playerId: "p2", label: "Guest"));
         host.Update(elapsedMilliseconds: 1000);
         FoundationEnvelope baseline = port.Sent.First(predicate: p => p.Envelope.Kind is "baseline").Envelope;
-        host.LocalActor?.PositionSubunits.ShouldBe(expected: -5000);
+        host.LocalActor.ShouldNotBeNull().PositionSubunits.ShouldBe(expected: -5000);
         var ack = new FoundationEnvelope(kind: "ack", sessionId: baseline.SessionId, playerId: baseline.PlayerId,
                 bindingId: baseline.BindingId, actorId: baseline.ActorId, revision: baseline.Revision);
         port.Enqueue(sender: 2, envelope: new FoundationEnvelope(kind: "ack", sessionId: baseline.SessionId,
                 playerId: baseline.PlayerId, bindingId: baseline.BindingId, actorId: baseline.ActorId,
                 revision: baseline.Revision + 1));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants[1].Ready.ShouldBeFalse();
+        host.Snapshot.ShouldNotBeNull().Participants[1].Ready.ShouldBeFalse();
         port.Enqueue(sender: 2, envelope: ack);
         host.Update(elapsedMilliseconds: 0);
         FoundationEnvelope ready = port.Sent.Last(predicate: p => p.Envelope.Kind is "state").Envelope;
-        ready.Snapshot?.Participants[0].Actor.PositionSubunits.ShouldBe(expected: -5000);
-        ready.Snapshot?.Participants[1].Ready.ShouldBeTrue();
+        ready.Snapshot.ShouldNotBeNull().Participants[0].Actor.PositionSubunits.ShouldBe(expected: -5000);
+        ready.Snapshot.ShouldNotBeNull().Participants[1].Ready.ShouldBeTrue();
         port.Enqueue(sender: 2, envelope: ack);
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
         FoundationSnapshot detached = baseline.Snapshot ?? throw new InvalidOperationException(message: "BASELINE");
         detached.Participants[0].Actor.PositionSubunits.ShouldBe(expected: -8000);
         detached.Participants[1].Ready.ShouldBeFalse();
@@ -167,7 +219,7 @@ public sealed class FoundationLanAdmissionTests
         guest.Submit(direction: 1).ShouldBe(expected: pass);
         if (!pass)
         {
-            guest.Error.ShouldStartWith(expected: "The selected session is no longer available.");
+            guest.End.Reason.ShouldBe(expected: SessionReason.Gone);
             guest.LocalActor.ShouldBeNull();
             guest.Snapshot.ShouldBeNull();
             guestPort.CloseCount.ShouldBe(expected: 1);
@@ -175,7 +227,7 @@ public sealed class FoundationLanAdmissionTests
 
         guest.Close();
         Exchange(host: host, port: port, guest: guest, guestPort: guestPort);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
     }
 
     private static void Exchange(FoundationCoordinator host, FoundationHarnessConnection port,
@@ -217,7 +269,7 @@ public sealed class FoundationLanAdmissionTests
         guestPort.Sent.Any(predicate: row => row.Envelope.Kind is "ack").ShouldBeFalse();
         guestPort.CloseCount.ShouldBe(expected: 1);
         Exchange(host: host, port: port, guest: guest, guestPort: guestPort);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         CheckStaleSelection(host: host, port: port, baseline: baseline, hello: hello);
     }
 
@@ -229,10 +281,10 @@ public sealed class FoundationLanAdmissionTests
         var guest = new FoundationCoordinator(playerId: "guest", label: "Guest", connection: guestPort);
         guest.Join(address: "127.0.0.1", port: 47778);
         guestPort.Enqueue(sender: 1, envelope: baseline);
-        guestPort.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", label: "old failure",
+        guestPort.Enqueue(sender: 1, envelope: new FoundationEnvelope(kind: "reject", reason: "full",
                 attemptId: hello.AttemptId));
         guest.Update(elapsedMilliseconds: 0);
-        guest.Error.ShouldBeEmpty();
+        guest.End.Reason.ShouldBe(expected: SessionReason.None);
         guest.Snapshot.ShouldBeNull();
         for (int step = 0; step < 4; step++)
         {
@@ -266,7 +318,7 @@ public sealed class FoundationLanAdmissionTests
         }
 
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 4);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 4);
         FoundationEnvelope baseline = port.Sent.Last(predicate: row => row.Peer == 4
                 && row.Envelope.Kind is "baseline").Envelope;
         for (int attempt = 0; attempt < 160; attempt++)
@@ -281,11 +333,12 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 11, envelope: new FoundationEnvelope(kind: "hello", playerId: "legitimate",
                 label: "Guest", attemptId: "legitimate"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Any(predicate: p => p.Actor.PlayerId is "legitimate").ShouldBeTrue();
+        host.Snapshot.ShouldNotBeNull()
+                .Participants.Any(predicate: p => p.Actor.PlayerId is "legitimate").ShouldBeTrue();
         port.Enqueue(sender: 4, envelope: new FoundationEnvelope(kind: "hello", playerId: baseline.PlayerId,
                 label: "Guest", attemptId: baseline.AttemptId));
         host.Update(elapsedMilliseconds: 0);
-        port.Sent.Last().Envelope.Label.ShouldStartWith(expected: "This admission attempt is closed");
+        port.Sent.Last().Envelope.Reason.ShouldBe(expected: "closed");
     }
 
     private static void CheckDisconnectedHistoryCleanup()
@@ -300,11 +353,11 @@ public sealed class FoundationLanAdmissionTests
             port.Enqueue(sender: sender, envelope: new FoundationEnvelope(kind: "hello", playerId: "p" + sender,
                     label: "Guest", attemptId: "join" + sender));
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
             port.PeerGenerations[key: sender] = "";
             clock.Now += 30000;
             host.Update(elapsedMilliseconds: 0);
-            host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+            host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
             host.AdmissionHistoryCount.ShouldBe(expected: 0);
         }
     }
@@ -324,14 +377,14 @@ public sealed class FoundationLanAdmissionTests
         port.Enqueue(sender: 9, envelope: new FoundationEnvelope(kind: "hello", playerId: "new",
                 label: "Guest", attemptId: "new"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         port.Enqueue(sender: 9, envelope: refused);
         port.PeerGenerations[key: 9] = "reconnected";
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 1);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 1);
         port.Enqueue(sender: 9, envelope: new FoundationEnvelope(kind: "hello", playerId: "new",
                 label: "Guest", attemptId: "new"));
         host.Update(elapsedMilliseconds: 0);
-        host.Snapshot?.Participants.Length.ShouldBe(expected: 2);
+        host.Snapshot.ShouldNotBeNull().Participants.Length.ShouldBe(expected: 2);
     }
 }

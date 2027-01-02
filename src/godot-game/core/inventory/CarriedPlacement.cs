@@ -19,7 +19,7 @@ internal static class CarriedPlacement
         ItemDefinition definition = definitions.Items[expected.Item.DefinitionId];
         foreach (InventoryItem container in carried)
         {
-            if (container.StorageGrid is not { } bounds)
+            if (RoomIn(inventory: inventory, container: container, definition: definition) is not { } bounds)
             {
                 continue;
             }

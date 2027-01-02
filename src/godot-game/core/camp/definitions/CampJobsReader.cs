@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.Json;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.Content;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Camp.Definitions;
@@ -52,9 +53,10 @@ internal static class CampJobsReader
                 items: items, equipment: equipment);
         ReadSafety(value: Field(parent: root, field: "safety"), survivors: survivors);
         WorkDispatch work = ReadWork(value: Field(parent: root, field: "work"));
-        foreach (JobRole role in roles)
+        foreach ((int index, JobRole role) in roles.Index())
         {
-            RequireDuties(role: role, workerRole: work.WorkerRole, initialRole: start.Role);
+            RequireDuties(row: Field(parent: root, field: "roles")[index], role: role,
+                    workerRole: work.WorkerRole, initialRole: start.Role);
         }
 
         return new JobSettings(moneyItemId: money, recruitment: recruitment, roles: roles, equipment: equipment,
@@ -65,7 +67,8 @@ internal static class CampJobsReader
     private static string ReadMoney(JsonElement money, ImmutableDictionary<string, ItemDefinition> items)
     {
         string item = Text(parent: money, field: "itemRef");
-        Require(condition: item is "IT-01" && items.ContainsKey(key: item), field: "itemRef");
+        Require(condition: item is "IT-01" && items.ContainsKey(key: item), field: "itemRef",
+                place: Field(parent: money, field: "itemRef"), cause: FaultCause.Fixed(expected: "IT-01"));
         RequireFlag(parent: money, field: "physical", expected: true);
         RequireFlag(parent: money, field: "globalTreasury", expected: false);
         RequireText(parent: money, field: "payer", expected: "acting-player-carried-inventory");
@@ -83,20 +86,35 @@ internal static class CampJobsReader
     {
         int price = Integer(parent: value, field: "price", minimum: 1, maximum: 10000);
         JsonElement rows = JsonFields.Array(parent: value, field: "placesByMainTier");
-        Require(condition: rows.GetArrayLength() == 3, field: "placesByMainTier");
+        Require(condition: rows.GetArrayLength() == 3, field: "placesByMainTier", place: rows,
+                cause: FaultCause.Entries);
+        foreach (JsonElement row in rows.EnumerateArray())
+        {
+            NotAbove(value: row, field: "placesByMainTier", limit: opening.PopulationCap,
+                    cause: FaultCause.Relation(other: "run.json: recruitedSurvivorCap"));
+        }
+
         ImmutableArray<int> places = [.. rows.EnumerateArray().Select(selector: row => ReadInteger(value: row,
                 field: "placesByMainTier", minimum: 1, maximum: opening.PopulationCap))];
-        Require(condition: places[0] < places[1] && places[1] < places[2], field: "placesByMainTier");
+        for (int tier = 1; tier < places.Length; tier++)
+        {
+            Require(condition: places[tier - 1] < places[tier], field: "placesByMainTier", place: rows[tier],
+                    cause: FaultCause.Relation(other: rows[tier - 1]));
+        }
+
         RequireSame(condition: Integer(parent: value, field: "populationCap", minimum: 1, maximum: 10000)
                 == opening.PopulationCap, field: "recruitment.populationCap",
-                authority: "content/config/run.json recruitedSurvivorCap");
+                authority: "content/config/run.json recruitedSurvivorCap",
+                place: Field(parent: value, field: "populationCap"));
         string role = Text(parent: value, field: "initialRole");
         RequireSame(condition: StringComparer.Ordinal.Equals(x: role, y: start.Role) && RoleIds.Contains(
                 value: role, comparer: StringComparer.Ordinal), field: "recruitment.initialRole",
-                authority: "content/config/run.json initialUncontrolledRole");
+                authority: "content/config/run.json initialUncontrolledRole",
+                place: Field(parent: value, field: "initialRole"));
         RequireSame(condition: ReadOutfit(parent: value, field: "outfitRefs").SequenceEqual(second: start.Outfit,
                 comparer: StringComparer.Ordinal), field: "recruitment.outfitRefs",
-                authority: "content/config/run.json startingOutfit");
+                authority: "content/config/run.json startingOutfit",
+                place: Field(parent: value, field: "outfitRefs"));
         _ = Integer(parent: value, field: "initialJobCharge", minimum: 0, maximum: 0);
         _ = Integer(parent: value, field: "limitFailureCharge", minimum: 0, maximum: 0);
         RequireFlag(parent: value, field: "includesControlledSurvivors", expected: true);
@@ -117,7 +135,8 @@ internal static class CampJobsReader
         RequireFlag(parent: value, field: "createMissingGear", expected: false);
         Require(condition: ReadOutfit(parent: value, field: "beforeDuties").SequenceEqual(
                 second: ["deposit-collected-cargo", "return-obsolete-role-gear"], comparer: StringComparer.Ordinal),
-                field: "beforeDuties");
+                field: "beforeDuties", place: Field(parent: value, field: "beforeDuties"),
+                cause: FaultCause.Entries);
         _ = Text(parent: value, field: "missingEquipment");
     }
 
@@ -125,18 +144,15 @@ internal static class CampJobsReader
             RunCombatDefinitions combat)
     {
         ImmutableArray<string> melee = ReadOutfit(parent: value, field: "meleePreference");
-        Require(condition: melee.Length > 0 && melee.Distinct(comparer: StringComparer.Ordinal).Count()
-                == melee.Length && melee.All(predicate: item => combat.Weapons.TryGetValue(key: item,
-                        value: out AttackDefinition? attack) && attack.Reach is not null),
-                field: "meleePreference");
+        CheckPreference(list: Field(parent: value, field: "meleePreference"), field: "meleePreference",
+                combat: combat, melee: true);
         ImmutableArray<string> bow = ReadOutfit(parent: value, field: "bowPreference");
-        Require(condition: bow.Length > 0 && bow.Distinct(comparer: StringComparer.Ordinal).Count() == bow.Length
-                && bow.All(predicate: item => combat.Weapons.TryGetValue(key: item,
-                        value: out AttackDefinition? attack) && attack.Reach is null),
-                field: "bowPreference");
+        CheckPreference(list: Field(parent: value, field: "bowPreference"), field: "bowPreference",
+                combat: combat, melee: false);
         RequireSame(condition: Integer(parent: value, field: "restockEnemyClearanceUnits", minimum: 1,
                 maximum: 1000) == survivors.DangerUnits, field: "equipment.restockEnemyClearanceUnits",
-                authority: "content/config/survivors.json safeEnemyDistanceUnits");
+                authority: "content/config/survivors.json safeEnemyDistanceUnits",
+                place: Field(parent: value, field: "restockEnemyClearanceUnits"));
         RequireFlag(parent: value, field: "stashVisitRequired", expected: true);
         RequireFlag(parent: value, field: "automaticBetterGear", expected: true);
         RequireFlag(parent: value, field: "outsideImmediateDanger", expected: true);
@@ -157,6 +173,25 @@ internal static class CampJobsReader
                         minimum: 0.001m));
     }
 
+    /// <summary>Accepts at least one weapon, each once, and either only bows or none.</summary>
+    private static void CheckPreference(JsonElement list, string field, RunCombatDefinitions combat, bool melee)
+    {
+        Require(condition: list.GetArrayLength() > 0, field: field, place: list, cause: FaultCause.Entries);
+        Names(list: list, field: field, known: item => combat.Weapons.TryGetValue(key: item,
+                value: out AttackDefinition? attack) && attack.Reach is not null == melee);
+    }
+
+    /// <summary>Gets the cause for the wrong items of a role: a fighter has the weapons of a preference list.</summary>
+    private static FaultCause Needed(string role)
+    {
+        return role switch
+        {
+            "melee-warrior" => FaultCause.Relation(other: "equipment.meleePreference"),
+            "hunter" or "warrior-archer" => FaultCause.Relation(other: "equipment.bowPreference"),
+            _ => FaultCause.Entries,
+        };
+    }
+
     private static ImmutableArray<JobRole> ReadRoles(JsonElement rows,
             ImmutableDictionary<string, ItemDefinition> items, EquipmentPolicy equipment)
     {
@@ -164,12 +199,15 @@ internal static class CampJobsReader
                 index: index, items: items))];
         foreach (string id in RoleIds)
         {
-            Require(condition: roles.Count(predicate: role => StringComparer.Ordinal.Equals(x: role.Id, y: id)) == 1,
-                    field: "roles." + id + ".roleId");
+            ImmutableArray<JsonElement> same = [.. rows.EnumerateArray().Select(selector: row => Field(parent: row,
+                    field: "roleId")).Where(predicate: name => name.ValueEquals(text: id))];
+            Require(condition: same.Length == 1, field: "roles." + id + ".roleId",
+                    place: same.LastOrDefault(defaultValue: rows),
+                    cause: same.Length == 0 ? FaultCause.Entries : FaultCause.Twice);
         }
 
         ImmutableArray<string> ranged = [equipment.BowPreference[0], "IT-02"];
-        foreach (JobRole role in roles)
+        foreach ((int index, JobRole role) in roles.Index())
         {
             Require(condition: role.Id switch
             {
@@ -182,7 +220,8 @@ internal static class CampJobsReader
                 "lumberjack" => role.RequiredItems.SequenceEqual(second: ["IT-26"],
                         comparer: StringComparer.Ordinal),
                 _ => role.RequiredItems.IsEmpty,
-            }, field: "roles." + role.Id + ".requiredItems");
+            }, field: "roles." + role.Id + ".requiredItems", place: Field(parent: rows[index],
+                    field: "requiredItems"), cause: Needed(role: role.Id));
         }
 
         return roles;
@@ -197,13 +236,15 @@ internal static class CampJobsReader
     {
         string place = "roles[" + index.ToString(provider: CultureInfo.InvariantCulture) + "].";
         string id = ReadText(value: RoleField(row: row, key: place, field: "roleId"), field: place + "roleId");
-        Require(condition: RoleIds.Contains(value: id, comparer: StringComparer.Ordinal), field: place + "roleId");
+        Require(condition: RoleIds.Contains(value: id, comparer: StringComparer.Ordinal), field: place + "roleId",
+                place: Field(parent: row, field: "roleId"), cause: FaultCause.Unknown);
         string key = "roles." + id + ".";
         ImmutableArray<string> required = RoleWords(row: row, key: key, field: "requiredItems");
-        Require(condition: required.All(predicate: items.ContainsKey) && required.Distinct(
-                comparer: StringComparer.Ordinal).Count() == required.Length, field: key + "requiredItems");
+        Names(list: Field(parent: row, field: "requiredItems"), field: key + "requiredItems",
+                known: items.ContainsKey);
         ImmutableArray<string> work = RoleWords(row: row, key: key, field: "work");
-        Require(condition: work.Length > 0, field: key + "work");
+        Require(condition: work.Length > 0, field: key + "work", place: Field(parent: row, field: "work"),
+                cause: FaultCause.Entries);
         return new JobRole(id: id, price: ReadInteger(value: RoleField(row: row, key: key, field: "price"),
                 field: key + "price", minimum: 0, maximum: 10000), requiredItems: required, work: work);
     }
@@ -211,14 +252,18 @@ internal static class CampJobsReader
     private static ImmutableArray<string> RoleWords(JsonElement row, string key, string field)
     {
         JsonElement words = RoleField(row: row, key: key, field: field);
-        Require(condition: words.ValueKind is JsonValueKind.Array, field: key + field);
+        Require(condition: words.ValueKind is JsonValueKind.Array, field: key + field, place: words,
+                cause: FaultCause.Entries);
         return [.. words.EnumerateArray().Select(selector: word => ReadText(value: word, field: key + field))];
     }
 
     private static JsonElement RoleField(JsonElement row, string key, string field)
     {
-        return row.ValueKind is JsonValueKind.Object && row.TryGetProperty(propertyName: field,
-                value: out JsonElement value) ? value : throw Invalid(field: key + field);
+        Require(condition: row.ValueKind is JsonValueKind.Object, field: key + field, place: row,
+                cause: FaultCause.Entries);
+        return row.TryGetProperty(propertyName: field, value: out JsonElement value) ? value
+                : throw FieldFault.Missing(message: key + field, parent: row, member: field,
+                        cause: FaultCause.Empty);
     }
 
     /// <summary>
@@ -229,24 +274,27 @@ internal static class CampJobsReader
     /// free: every other job costs money. A refusal names the job and the key, like <c>roles.worker.work</c> and
     /// <c>roles.gatherer.price</c>.
     /// </summary>
-    private static void RequireDuties(JobRole role, string workerRole, string initialRole)
+    private static void RequireDuties(JsonElement row, JobRole role, string workerRole, string initialRole)
     {
         string key = "roles." + role.Id + ".work";
         bool initial = StringComparer.Ordinal.Equals(x: role.Id, y: initialRole);
-        Require(condition: role.Work.Distinct(comparer: StringComparer.Ordinal).Count() == role.Work.Length
-                && role.Work.All(predicate: word => JobWork.Words.Contains(item: word,
-                        equalityComparer: StringComparer.Ordinal)), field: key);
+        JsonElement work = Field(parent: row, field: "work");
+        Names(list: work, field: key, known: word => JobWork.Words.Contains(item: word,
+                equalityComparer: StringComparer.Ordinal));
         foreach (string word in JobWork.Words)
         {
             ImmutableArray<string> jobs = Holders(word: word, workerRole: workerRole);
             Require(condition: jobs.IsEmpty || jobs.Contains(item: role.Id, equalityComparer: StringComparer.Ordinal)
-                    == role.Work.Contains(item: word, equalityComparer: StringComparer.Ordinal), field: key);
+                    == role.Work.Contains(item: word, equalityComparer: StringComparer.Ordinal), field: key,
+                    place: work, cause: FaultCause.Entries);
         }
 
         Require(condition: !initial && !StringComparer.Ordinal.Equals(x: role.Id, y: workerRole)
                 || role.Work.Contains(item: JobWork.IdleHauling, equalityComparer: StringComparer.Ordinal),
-                field: key);
-        Require(condition: initial ? role.Price == 0 : role.Price > 0, field: "roles." + role.Id + ".price");
+                field: key, place: work, cause: FaultCause.Entries);
+        Require(condition: initial ? role.Price == 0 : role.Price > 0, field: "roles." + role.Id + ".price",
+                place: Field(parent: row, field: "price"), cause: initial ? FaultCause.Fixed(expected: "0")
+                        : FaultCause.Whole(minimum: 1, maximum: 10000));
     }
 
     /// <summary>
@@ -273,12 +321,15 @@ internal static class CampJobsReader
     {
         RequireSame(condition: Integer(parent: value, field: "enemyClearanceUnits", minimum: 1, maximum: 1000)
                 == survivors.DangerUnits, field: "safety.enemyClearanceUnits",
-                authority: "content/config/survivors.json safeEnemyDistanceUnits");
+                authority: "content/config/survivors.json safeEnemyDistanceUnits",
+                place: Field(parent: value, field: "enemyClearanceUnits"));
         RequireSame(condition: Integer(parent: value, field: "noWallRefugeUnits", minimum: 1, maximum: 1000)
                 == survivors.RefugeUnits, field: "safety.noWallRefugeUnits",
-                authority: "content/config/survivors.json refugeDistanceUnits");
+                authority: "content/config/survivors.json refugeDistanceUnits",
+                place: Field(parent: value, field: "noWallRefugeUnits"));
         Require(condition: ReadOutfit(parent: value, field: "exteriorRequirements").SequenceEqual(
-                second: ExteriorRequirements, comparer: StringComparer.Ordinal), field: "exteriorRequirements");
+                second: ExteriorRequirements, comparer: StringComparer.Ordinal), field: "exteriorRequirements",
+                place: Field(parent: value, field: "exteriorRequirements"), cause: FaultCause.Entries);
         RequireFlag(parent: value, field: "exteriorNaturalHealing", expected: false);
         RequireFlag(parent: value, field: "retreatTeleport", expected: false);
         RequireFlag(parent: value, field: "retreatDeletesCargo", expected: false);
@@ -290,10 +341,12 @@ internal static class CampJobsReader
     {
         ImmutableArray<string> overrides = ReadOutfit(parent: value, field: "overridePriority");
         Require(condition: overrides.SequenceEqual(second: OverridePriorities, comparer: StringComparer.Ordinal),
-                field: "overridePriority");
+                field: "overridePriority", place: Field(parent: value, field: "overridePriority"),
+                cause: FaultCause.Entries);
         ImmutableArray<string> unassigned = ReadOutfit(parent: value, field: "unassignedPriority");
         Require(condition: unassigned.SequenceEqual(second: UnassignedPriorities, comparer: StringComparer.Ordinal),
-                field: "unassignedPriority");
+                field: "unassignedPriority", place: Field(parent: value, field: "unassignedPriority"),
+                cause: FaultCause.Entries);
         RequireText(parent: value, field: "workerRole", expected: "worker");
         RequireText(parent: value, field: "tieBreak", expected: "nearest-reachable-eligible");
         RequireFlag(parent: value, field: "retainCompletedWork", expected: true);
@@ -308,19 +361,23 @@ internal static class CampJobsReader
     {
         decimal soft = survivors.Locomotion.Load.Soft;
         RequireSame(condition: Number(parent: value, field: "softLoadKilograms", minimum: 0, maximum: 10000) == soft,
-                field: "hauling.softLoadKilograms", authority: "content/config/survivors.json load.softKilograms");
-        decimal fraction = Number(parent: value, field: "returnSoftLoadFraction", minimum: 0, maximum: 1);
-        Require(condition: fraction > 0, field: "returnSoftLoadFraction");
+                field: "hauling.softLoadKilograms", authority: "content/config/survivors.json load.softKilograms",
+                place: Field(parent: value, field: "softLoadKilograms"));
+        decimal fraction = Fraction(parent: value, field: "returnSoftLoadFraction");
         decimal returnKilograms = fraction * soft;
-        RequireSame(condition: Number(parent: value, field: "returnKilograms", minimum: 0, maximum: 10000)
-                == returnKilograms, field: "hauling.returnKilograms",
-                authority: "hauling.returnSoftLoadFraction x content/config/survivors.json load.softKilograms");
+        Require(condition: Number(parent: value, field: "returnKilograms", minimum: 0, maximum: 10000)
+                == returnKilograms, field: "hauling.returnKilograms != hauling.returnSoftLoadFraction x "
+                        + "content/config/survivors.json load.softKilograms",
+                place: Field(parent: value, field: "returnKilograms"),
+                cause: FaultCause.Relation(other: Field(parent: value, field: "returnSoftLoadFraction")));
         RequireSame(condition: Milliseconds(root: value, name: "emptyDelaySeconds", minimum: 0.001m)
                 == inventory.LootEmptyDelay, field: "hauling.emptyDelaySeconds",
-                authority: "content/config/inventory.json cleanup.emptyDelaySeconds");
+                authority: "content/config/inventory.json cleanup.emptyDelaySeconds",
+                place: Field(parent: value, field: "emptyDelaySeconds"));
         ImmutableArray<string> priority = ReadOutfit(parent: value, field: "priority");
         Require(condition: priority.SequenceEqual(second: HaulingCategories, comparer: StringComparer.Ordinal),
-                field: "priority");
+                field: "priority", place: Field(parent: value, field: "priority"),
+                cause: FaultCause.Entries);
         RequireFlag(parent: value, field: "retainRole", expected: true);
         RequireFlag(parent: value, field: "towerGuardsHaul", expected: false);
         RequireFlag(parent: value, field: "reserveBeforePickup", expected: true);

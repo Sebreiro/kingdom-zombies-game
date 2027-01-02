@@ -207,7 +207,7 @@ public sealed class SurvivorsSuccessionTests
     internal static FoundationSession Start(int count)
     {
         RunDefinitions baseline = RunDefinitions.Default;
-        var start = new StartSettings(survivorCount: count, playerLimit: 4, role: "woodcutter",
+        var start = new StartSettings(survivorCount: count, role: "woodcutter",
                 outfit: baseline.StartingOutfit, stash: []);
         var vitals = new SurvivorSettings(maximumHealth: 100, maximumStamina: 100,
                 refugeUnits: 12, dangerUnits: 12);

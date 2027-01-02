@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Godot;
+using KingdomZombies.Foundation.Campaign;
 using KingdomZombies.Foundation.Inventory;
 using KingdomZombies.Foundation.Session;
 using KingdomZombies.Proofs;
@@ -90,7 +91,9 @@ internal sealed class CampSiteFlow : IDisposable
         AnnounceAlarm();
     }
 
-    /// <summary>Opens the site panel on the nearest site in reach (UA-3) with a fresh event watermark.</summary>
+    /// <summary>
+    /// Opens the site panel on the chosen site, else on the nearest one in reach (UA-3), with a fresh event watermark.
+    /// </summary>
     internal bool OpenSite()
     {
         if (!_model.SiteState.ShowSite(epoch: Epoch))
@@ -147,8 +150,9 @@ internal sealed class CampSiteFlow : IDisposable
 
         try
         {
-            _sites.Facts ??= CampBuildingLoader.Load(gateway: _gateway);
-            _sites.ItemLines ??= id => _owner.LoadedArt.Facts.Lines(definition: id);
+            _sites.Facts = CampBuildingLoader.Load(gateway: _gateway);
+            _sites.ItemLines ??= id => new InventoryTexts(copy: _copy).Lines(facts: _owner.LoadedArt.Facts.Of(
+                    definition: id));
             _sites.Open(watermark: CampRosterReader.LastEvent(world: Readback?.World));
             CampOrderView? view = !_model.SitePending && Readback is { World: { } world } readback
                     && _coordinator()?.LocalRunControl?.survivorId is { } survivor ? _sites.Build(copy: _copy,
@@ -169,19 +173,19 @@ internal sealed class CampSiteFlow : IDisposable
         }
     }
 
-    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
-    internal string? SiteHint()
+    /// <summary>
+    /// Gets the world hint reach line while every panel is closed (UA-6): the number of several targets, else the main
+    /// building or the site in reach by its label.
+    /// </summary>
+    internal string? ReachHint()
     {
-        try
+        return _model.ReachId switch
         {
-            return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
-                    arguments: [CampCopyArgument.Label(name: "site", value: CampRosterWording
-                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
-        }
-        catch (InvalidDataException)
-        {
-            return null;
-        }
+            null => null,
+            Model.SiteHintCopy => SiteHint(),
+            Model.CountHintCopy => TargetText.Hint(copy: _copy, count: _model.Current?.Targets ?? 0),
+            { } id => _copy.Text(id: id),
+        };
     }
 
     private readonly FoundationCampWindow _owner;
@@ -199,6 +203,21 @@ internal sealed class CampSiteFlow : IDisposable
     private FoundationRunReadback? Readback => _owner.Readback;
     private long Epoch => _owner.Epoch;
     private long Now => _owner.Now;
+
+    /// <summary>Formats the site reach hint with the nearest in-reach site's label (UA-6).</summary>
+    private string? SiteHint()
+    {
+        try
+        {
+            return Readback?.World is { } world && !_model.Sites.IsEmpty ? _copy.Format(id: Model.SiteHintCopy,
+                    arguments: [CampCopyArgument.Label(name: "site", value: CampRosterWording
+                            .SiteLabel(copy: _copy, world: world, siteId: _model.Sites[0]))]) : null;
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
+    }
 
     /// <summary>
     /// Shows the notice of an alarm that started or ended, with a panel open or closed, also to a player without a

@@ -6,6 +6,7 @@ using System.Text.Json;
 using KingdomZombies.Core.Campaign.Definitions;
 using KingdomZombies.Core.Combat;
 using KingdomZombies.Core.World;
+using static KingdomZombies.Core.Content.FieldRules;
 using static KingdomZombies.Core.Content.JsonFields;
 
 namespace KingdomZombies.Core.Content;
@@ -18,21 +19,21 @@ internal static class CombatDefinitionsReader
 {
     internal static RunCombatDefinitions ReadCombat(JsonElement root, ImmutableDictionary<string, ItemDefinition> items)
     {
-        Dictionary<string, JsonElement> rows = IndexById(rows: JsonFields.Array(parent: root, field: "attacks"),
-                field: "attackId");
-        JsonElement fists = FieldFrom(rows: rows, id: "survivor.fists");
-        Require(condition: NullableText(parent: fists, field: "itemRef") is null
-                && NullableText(parent: fists, field: "projectile") is null, field: "attacks.survivor.fists");
-        Dictionary<string, JsonElement> projectiles = IndexById(rows: JsonFields.Array(parent: root,
-                field: "projectiles"), field: "projectileId");
-        JsonElement arrow = FieldFrom(rows: projectiles, id: "arrow");
+        JsonElement attacks = JsonFields.Array(parent: root, field: "attacks");
+        Dictionary<string, JsonElement> rows = IndexById(rows: attacks, field: "attackId");
+        JsonElement fists = FieldFrom(rows: rows, id: "survivor.fists", list: attacks,
+                field: "attackId", known: _attackIds);
+        Expect(parent: fists, field: "attacks.survivor.fists", ("itemRef", null), ("projectile", null));
+        JsonElement projectiles = JsonFields.Array(parent: root, field: "projectiles");
+        JsonElement arrow = FieldFrom(rows: IndexById(rows: projectiles, field: "projectileId"), id: "arrow",
+                list: projectiles, field: "projectileId", known: ["arrow", "spit"]);
         JsonElement wear = Field(parent: root, field: "durability");
         CheckCombatPolicies(root: root, arrow: arrow, wear: wear);
         (int structure, int survivor) = CampaignFields.Section(parent: root, field: "contactLimits",
                 read: contacts => (Contacts(limits: contacts, field: "structure"),
                         Contacts(limits: contacts, field: "survivor")));
         AttackDefinition unarmed = ReadAttack(row: fists, ranged: false);
-        ImmutableDictionary<string, AttackDefinition> weapons = ReadWeapons(rows: rows);
+        ImmutableDictionary<string, AttackDefinition> weapons = ReadWeapons(rows: rows, list: attacks);
         return new RunCombatDefinitions(fists: unarmed, weapons: weapons,
                 armorByItem: ReadArmor(root: root, items: items), arrow: ReadArrow(row: arrow),
                 draw: ReadDraw(root: root),
@@ -43,6 +44,16 @@ internal static class CombatDefinitionsReader
                 bowWear: Number(parent: wear, field: "bowLossPerShot", minimum: 0, maximum: 10000),
                 structureContacts: structure, survivorContacts: survivor);
     }
+
+    private static readonly ImmutableArray<(string id, string item)> _weapons =
+    [
+        ("weapon.knife", "IT-03"), ("weapon.club", "IT-04"), ("weapon.machete", "IT-05"), ("weapon.bat", "IT-06"),
+        ("weapon.bow", "IT-07"), ("weapon.hammer", "IT-25"), ("weapon.axe", "IT-26"),
+    ];
+
+    /// <summary>All attacks of the file, with the one that the campaign reads.</summary>
+    private static readonly ImmutableArray<string> _attackIds =
+            ["survivor.fists", "spitter.spit", .. _weapons.Select(selector: weapon => weapon.id)];
 
     /// <summary>Reads how many zombies can strike one target at the same time.</summary>
     private static int Contacts(JsonElement limits, string field)
@@ -64,15 +75,20 @@ internal static class CombatDefinitionsReader
     }
 
     /// <summary>
-    /// Reads no gravity at all, or one that is large enough to calculate the arc of a shot at a near target with.
+    /// Reads no gravity at all, or one that is large enough to calculate the arc of a shot at a near target with. The
+    /// host reads that 0 is allowed, and for a number just above it the smallest one that is.
     /// </summary>
     private static decimal ReadGravity(JsonElement row)
     {
         const string Name = "gravityUnitsPerSecondSquared";
-        return CampaignFields.Find(parent: row, field: Name) is { ValueKind: JsonValueKind.Number } value
-                && value.TryGetDecimal(value: out decimal gravity) && gravity is 0 or >= 0.001m and <= 1000 ? gravity
+        decimal gravity = -1;
+        bool number = CampaignFields.Find(parent: row, field: Name) is { ValueKind: JsonValueKind.Number } value
+                && value.TryGetDecimal(value: out gravity);
+        return number && gravity is 0 or >= 0.001m and <= 1000 ? gravity
                 : throw CampaignFields.Refuse(parent: row, field: Name,
-                        reason: "must be 0 or a number from 0.001 to 1000");
+                        reason: "must be 0 or a number from 0.001 to 1000",
+                        cause: FaultCause.Between(minimum: number && gravity is > 0 and < 0.001m ? 0.001m : 0,
+                                maximum: 1000));
     }
 
     private static BowDrawDefinition ReadDraw(JsonElement root)
@@ -84,35 +100,40 @@ internal static class CombatDefinitionsReader
     }
 
     private static ImmutableDictionary<string, AttackDefinition> ReadWeapons(
-            Dictionary<string, JsonElement> rows)
+            Dictionary<string, JsonElement> rows, JsonElement list)
     {
-        (string id, string item)[] expected =
-        [
-            ("weapon.knife", "IT-03"), ("weapon.club", "IT-04"), ("weapon.machete", "IT-05"),
-            ("weapon.bat", "IT-06"), ("weapon.bow", "IT-07"),
-            ("weapon.hammer", "IT-25"), ("weapon.axe", "IT-26"),
-        ];
         ImmutableDictionary<string, AttackDefinition>.Builder result =
                 ImmutableDictionary.CreateBuilder<string, AttackDefinition>(
                         keyComparer: StringComparer.Ordinal);
-        foreach ((string id, string item) in expected)
+        foreach ((string id, string item) in _weapons)
         {
-            JsonElement row = FieldFrom(rows: rows, id: id);
+            JsonElement row = FieldFrom(rows: rows, id: id, list: list, field: "attackId",
+                    known: _attackIds);
             bool ranged = item is "IT-07";
-            Require(condition: StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "itemRef"),
-                    y: item) && StringComparer.Ordinal.Equals(x: NullableText(parent: row, field: "projectile"),
-                            y: ranged ? "arrow" : null), field: "attacks." + id);
+            CheckOptional(row: row, field: "attacks." + id, member: "itemRef", expected: item);
+            CheckOptional(row: row, field: "attacks." + id, member: "projectile", expected: ranged ? "arrow" : null);
             result.Add(key: item, value: ReadAttack(row: row, ranged: ranged));
         }
 
         return result.ToImmutable();
     }
 
+    /// <summary>Checks a member that null can stand in. The log then gets the name of the row for it.</summary>
+    private static void CheckOptional(JsonElement row, string field, string member, string? expected)
+    {
+        JsonElement value = Field(parent: row, field: member);
+        Require(condition: expected is null || value.ValueKind is not JsonValueKind.Null, field: field, place: value,
+                cause: FaultCause.Fixed(expected: expected ?? "null"));
+        Expect(parent: row, field: field, (member, expected));
+    }
+
     private static AttackDefinition ReadAttack(JsonElement row, bool ranged)
     {
-        Require(condition: !ranged || Field(parent: row, field: "reachUnits").ValueKind is JsonValueKind.Null,
-                field: "reachUnits");
-        Require(condition: !ranged || CampaignFields.Find(parent: row, field: "force") is null, field: "force");
+        JsonElement reach = Field(parent: row, field: "reachUnits");
+        Require(condition: !ranged || reach.ValueKind is JsonValueKind.Null, field: "reachUnits", place: reach,
+                cause: FaultCause.Fixed(expected: "null"));
+        JsonElement? force = CampaignFields.Find(parent: row, field: "force");
+        Require(condition: !ranged || force is null, field: "force", place: force ?? row, cause: FaultCause.Unknown);
         return new AttackDefinition(
                 damage: Number(parent: row, field: "damage", minimum: 0,
                         maximum: RunCombatDefinitions.MaximumDamage),
@@ -131,45 +152,40 @@ internal static class CombatDefinitionsReader
         ImmutableDictionary<string, ArmorDefinition>.Builder rules =
                 ImmutableDictionary.CreateBuilder<string, ArmorDefinition>(
                         keyComparer: StringComparer.Ordinal);
-        foreach (JsonElement armor in JsonFields.Array(parent: root, field: "armor").EnumerateArray())
+        JsonElement list = JsonFields.Array(parent: root, field: "armor");
+        foreach (JsonElement armor in list.EnumerateArray())
         {
             string id = Text(parent: armor, field: "itemRef");
-            Require(condition: (id is "IT-18" or "IT-19" or "IT-20") && !rules.ContainsKey(key: id)
-                    && Number(parent: armor, field: "maximumDurability", minimum: 1, maximum: 10000)
-                            == items[id].MaximumCondition, field: "armor." + id);
+            JsonElement item = Field(parent: armor, field: "itemRef");
+            Require(condition: id is "IT-18" or "IT-19" or "IT-20", field: "armor." + id, place: item,
+                    cause: FaultCause.Unknown);
+            Require(condition: !rules.ContainsKey(key: id), field: "armor." + id, place: item,
+                    cause: FaultCause.Twice);
+            Require(condition: Number(parent: armor, field: "maximumDurability", minimum: 1, maximum: 10000)
+                    == items[id].MaximumCondition, field: "armor." + id,
+                    place: Field(parent: armor, field: "maximumDurability"),
+                    cause: FaultCause.Relation(other: "items.json: " + id + ".conditionMaximum"));
             rules.Add(key: id, value: new ArmorDefinition(
                     reduction: Number(parent: armor, field: "reductionFraction", minimum: 0, maximum: 1),
                     wear: Number(parent: armor, field: "rawDamageWearFraction", minimum: 0, maximum: 1)));
         }
 
-        Require(condition: rules.Count == 3, field: "armor.itemRef");
+        Require(condition: rules.Count == 3, field: "armor.itemRef", place: list, cause: FaultCause.Entries);
         return rules.ToImmutable();
     }
 
     private static void CheckCombatPolicies(JsonElement root, JsonElement arrow, JsonElement wear)
     {
         _ = Number(parent: root, field: "friendlyDamageMultiplier", minimum: 0, maximum: 0);
-        Require(condition: Text(parent: root, field: "armorCombination") is "multiplicative"
-                && Text(parent: root, field: "armorWearSource") is "same-raw-hit-no-extra-damage"
-                && Flag(parent: root, field: "armorAppliesPerHit"), field: "armorCombination");
-        Require(condition: Flag(parent: arrow, field: "stopAtTerrain")
-                && Flag(parent: arrow, field: "stopAtFirstEligibleHit")
-                && Flag(parent: arrow, field: "alliedPassThrough") && !Flag(parent: arrow, field: "recoverable")
-                && !Flag(parent: arrow, field: "areaDamage") && !Flag(parent: arrow, field: "lingeringEffect"),
-                field: "projectiles.arrow");
-        Require(condition: !Flag(parent: wear, field: "zeroWeaponUsable")
-                && !Flag(parent: wear, field: "zeroArmorProtects") && Flag(parent: wear, field: "retainBrokenItems")
-                && !Flag(parent: wear, field: "ordinaryClothingWears") && !Flag(parent: wear, field: "repairAllowed"),
-                field: "durability");
-        JsonElement hands = Field(parent: root, field: "handRules");
-        Require(condition: Text(parent: hands, field: "bowOtherHand") is "IT-02"
-                && !Flag(parent: hands, field: "playerAutoRefill") && Flag(parent: hands, field: "actualArrowsConsumed")
-                && Text(parent: hands, field: "emptyHandsAttack") is "survivor.fists"
-                && Flag(parent: hands, field: "dualOneHanded")
-                && Text(parent: hands, field: "dualInterval") is "maximum-of-both"
-                && Text(parent: hands, field: "dualStamina") is "sum-of-both"
-                && Text(parent: hands, field: "dualTargets") is "independent-per-weapon-may-share-target"
-                && Integer(parent: hands, field: "targetsPerWeaponSwing", minimum: 1, maximum: 1) == 1,
-                field: "handRules");
+        Expect(parent: root, field: "armorCombination", ("armorCombination", "multiplicative"),
+                ("armorWearSource", "same-raw-hit-no-extra-damage"), ("armorAppliesPerHit", true));
+        Expect(parent: arrow, field: "projectiles.arrow", ("stopAtTerrain", true), ("stopAtFirstEligibleHit", true),
+                ("alliedPassThrough", true), ("recoverable", false), ("areaDamage", false), ("lingeringEffect", false));
+        Expect(parent: wear, field: "durability", ("zeroWeaponUsable", false), ("zeroArmorProtects", false),
+                ("retainBrokenItems", true), ("ordinaryClothingWears", false), ("repairAllowed", false));
+        Expect(parent: Field(parent: root, field: "handRules"), field: "handRules", ("bowOtherHand", "IT-02"),
+                ("playerAutoRefill", false), ("actualArrowsConsumed", true), ("emptyHandsAttack", "survivor.fists"),
+                ("dualOneHanded", true), ("dualInterval", "maximum-of-both"), ("dualStamina", "sum-of-both"),
+                ("dualTargets", "independent-per-weapon-may-share-target"), ("targetsPerWeaponSwing", 1));
     }
 }

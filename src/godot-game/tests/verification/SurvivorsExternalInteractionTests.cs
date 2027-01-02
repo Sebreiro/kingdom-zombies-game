@@ -199,7 +199,7 @@ public sealed class SurvivorsExternalInteractionTests
         Dispatch(session: session, sequence: 3,
                 command: InventoryRequests.Quick(item: selected, token: 1, deposit: false))
                 .ShouldBe(expected: "Applied");
-        session.Inventory.Find(itemId: carried.Id)?.Quantity.ShouldBeGreaterThan(expected: 1);
+        session.Inventory.Find(itemId: carried.Id).ShouldNotBeNull().Quantity.ShouldBeGreaterThan(expected: 1);
         session.Inventory.Equipped(survivorId: Owner, slot: "left-hand").ShouldBeNull();
         session.Inventory.Equipped(survivorId: Owner, slot: "right-hand").ShouldBeNull();
     }
