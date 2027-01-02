@@ -1295,6 +1295,8 @@ The other statements that the first report named are corrected.
 
 ## Gaps summary
 
+**Done after this report, added by the run:** `survivors.packaged` passed on `86a3b48d` (`207bca39`), and so did the 53 optional rows (`219e0a21`, `573ec507`, `0a678573`).
+
 **No gap.** No criterion fails, no artifact is missing and no link is broken. No repair is needed before a person looks. One row should run again before the merge: `survivors.packaged`.
 
 ---
