@@ -2006,3 +2006,7 @@ Run: `/gsd-autonomous --only 9`, started 2026-12-29. Rule: docs/workflow/unatten
 - **Options:** leave both; add the tests and run the rows of saving and loading again; run all rows with a window again
 - **Chosen:** the second. Both tests passed at once, and no game code changed. The seven rows of `persistence.solo` and `persistence.lan` run again. All other rows with a window keep their pass by content, as U-218 says
 - **Follow-up:** the next hosted run shows the link without a target on Linux
+
+## Decision of the creator, 2027-01-02: the seven checks are good
+
+The creator did the seven checks of [09-UAT](09-UAT.md) and reported: "all 7 checks are good". So the silence of a destroyed portal (U-03) stays, the judgements P1 to P4 of the hub navigation are positive, and the deferral of U-212 is over. There is no separate note for each check. The questions for the creator in pull request 61 have no answer yet and hold nothing up.

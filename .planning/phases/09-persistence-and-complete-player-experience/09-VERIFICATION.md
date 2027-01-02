@@ -1,8 +1,8 @@
 ---
 phase: 09-persistence-and-complete-player-experience
 verified: "2027-01-01T23:18:05Z"
-status: human_needed
-score: 5/5 roadmap success criteria verified for what this phase must prove; 29/29 requirements with evidence; 27/27 spec requirements; 0 gaps; 7 checks wait for a person
+status: passed
+score: 5/5 roadmap success criteria verified for what this phase must prove; 29/29 requirements with evidence; 27/27 spec requirements; 0 gaps; the 7 checks for a person passed by the creator on 2027-01-02
 covered_files:
   - ".gitattributes"
   - ".planning/phases/09-persistence-and-complete-player-experience/09-01-PLAN.md"
@@ -891,6 +891,7 @@ deferred:
   - truth: "Join, return and loss with four players in four windows"
     addressed_in: "Phase 11"
     evidence: "Phase 11 criteria 7 and 9. The catalog has persistence.lan.join, .return and .loss with four players as planned rows of phase 11"
+human_verification_result: "All seven passed by the creator on 2027-01-02, see 09-UAT.md; no note for each check"
 human_verification:
   - test: "Mute the sound and open the inventory. Take damage, wait for the evening, and let a guest lose the connection. Then destroy a portal"
     expected: "The first three show a clear warning. The portal shows none (R25, U-03). Decide whether this silence is right"
@@ -920,7 +921,7 @@ human_verification:
 **Goal:** Players can reliably save, resume, join, reconnect, and use the complete campaign with safe configuration changes, consistent exploration, and finished presentation.
 
 **Verified:** 2027-01-01T23:18:05Z
-**Status:** human_needed
+**Status:** passed. The seven checks for a person were open when this report was written. The creator did them and reported on 2027-01-02 that all seven are good, see [09-UAT](09-UAT.md). The text below is from before that
 **Kind:** second verification, on `acab8f35`. The first one was on `608eefc9`. The code changed in between
 
 ## Result
