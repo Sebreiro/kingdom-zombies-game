@@ -37,7 +37,7 @@ Integer phases execute in order. Decimal phases are reserved for explicitly inse
 - [x] **Phase 6: Survivors, inventory, and combat** - Players manage real belongings, fight, die, and continue through ordinary-survivor succession. (completed 2026-11-30)
 - [x] **Phase 7: Camp economy and development** - Players recruit, equip, feed, employ, and expand a functioning camp. (completed 2026-12-07)
 - [x] **Phase 8: Zombie campaign and outcomes** - Players face the full zombie campaign and assault six portals through victory or defeat. (completed 2026-12-27)
-- [ ] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably.
+- [x] **Phase 9: Persistence and complete player experience** - Players save, resume, reconnect, configure, and use the complete game reliably. (completed 2027-01-02)
 - [ ] **Phase 10: Release validation and balancing** - Complete campaigns and measured desktop, LAN, performance, endurance, and pacing evidence establish release readiness.
 - [ ] **Phase 11: Nightly full regression testing**
 - [ ] **Phase 12: Stash and inventory filtering** - Add the filtering explicitly deferred from earlier gameplay increments.
@@ -698,7 +698,7 @@ Show the game's settings on the screen where the host starts a session (creator 
 4. Players have independent cameras and shared explored minimap knowledge, preserved through actual save/load/late join, with identifiable teammates and no unexplored-threat leakage. Every required menu/HUD/people/sale/inventory/stash/loot/building/rally/map/spectator/save/outcome interaction is usable; panel priority, overlapping targets, access loss, and focus prevent background attacks/purchases, while spectators can follow and inspect permitted status without mutating the camp.
 5. Each player retains independent audio/binding preferences, can remap essential actions and restore defaults, and can use readable 1280x720/1920x1080 layouts. Required effects/ambience work in play, critical warnings remain visible when muted, and the English catalog/layouts pass longer-string checks without gameplay text trapped in artwork.
 
-**Plans:** 26/26 plans executed
+**Plans:** 26/26 plans complete
 
 Plans:
 **Wave 1**
@@ -878,7 +878,7 @@ Execution order: 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 10 → 11
 | 6. Survivors, inventory, and combat | 26/26 | Complete    | 2026-11-30 |
 | 7. Camp economy and development | 32/32 | Complete | 2026-12-07 |
 | 8. Zombie campaign and outcomes | 44/44 | Complete | 2026-12-27 |
-| 9. Persistence and complete player experience | 26/26 | In Progress | - |
+| 9. Persistence and complete player experience | 26/26 | Complete    | 2027-01-02 |
 | 10. Release validation and balancing | 0/TBD | Not started | - |
 | 11. Nightly full regression testing | 0/TBD | Not started | - |
 | 12. Stash and inventory filtering | 0/TBD | Not started | - |

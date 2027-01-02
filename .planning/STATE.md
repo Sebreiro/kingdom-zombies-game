@@ -2,21 +2,21 @@
 gsd_state_version: "1.0"
 milestone: v0.1
 milestone_name: Complete playable LAN campaign
-current_phase: 9
-current_phase_name: Persistence and complete player experience
-current_plan: 26
-status: verifying
-stopped_at: Phase 9 executed and verified, human checks deferred
-last_updated: "2027-01-01T19:09:43.882Z"
-last_activity: 2027-01-01
-last_activity_desc: Phase 9 verified, seven human checks open
-state_head: 721f7642d359eb3ecba298ac004bd23a2064efa1
+current_phase: 10
+current_phase_name: Release validation and balancing
+current_plan: Not started
+status: planning
+stopped_at: Phase 9 complete, its pull request 61 waits for the merge by the creator
+last_updated: "2027-01-02T00:56:45.242Z"
+last_activity: 2027-01-02
+last_activity_desc: Phase 9 complete, next is Phase 10
+state_head: dc19f061b2fba8e7f23d2657d497c1d9d4485c09
 progress:
   total_phases: 12
-  completed_phases: 8
+  completed_phases: 9
   total_plans: 194
   completed_plans: 194
-  percent: 67
+  percent: 75
 ---
 
 # Project State
@@ -33,15 +33,15 @@ Phase 4 closes on the reviewed source `5c637da`: a clean independent review and 
 
 ## Current Position
 
-Phase: 9 (Persistence and complete player experience) — EXECUTING
-Current Plan: 26
-Total Plans in Phase: 26
-Status: Verified without a gap, seven human checks open (`/gsd-verify-work 9`)
-Last activity: 2027-01-01 — Phase 9 verified, seven human checks open
+Phase: 10 — Release validation and balancing
+Current Plan: Not started
+Total Plans in Phase: Not planned
+Status: Ready to plan, after pull request 61 is merged
+Last activity: 2027-01-02 — Phase 9 complete, next is Phase 10
 
-Progress: [███████░░░] 67%
+Progress: [████████░░] 75%
 
-Milestone progress: 8 of 12 phases, 166 of 168 planned plans complete with two Phase 4 plans waived, and 99 of 136 requirements complete.
+Milestone progress: 9 of 12 phases, 166 of 168 planned plans complete with two Phase 4 plans waived, and 127 of 136 requirements complete.
 
 ## Performance Metrics
 
@@ -60,6 +60,7 @@ Milestone progress: 8 of 12 phases, 166 of 168 planned plans complete with two P
 | 2 | 3 | Partial duration metadata | - |
 | 3 | 4 | 944min | 236min |
 | 3 | 4 | - | - |
+| 9 | 26 | - | - |
 
 **Recent Trend:**
 - Latest completed phase: 03-01 (39min), 03-02 (29min), 03-03 (43min), 03-04 (833min).
@@ -456,12 +457,12 @@ The [rule for unattended runs](../docs/workflow/unattended-decisions.md#what-the
 | Phase | Status | Open items | Deferred At | Resume with |
 | --- | --- | --- | --- | --- |
 | 8 | closed 2026-12-27 | None. The creator accepted the checks for a person as a whole, and `verification.rules` has a result from pull request #44. See "Decision of the creator, 2026-12-27: Phase 8 is finished" in [08-DECISIONS](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md) | 2026-12-26 | - |
-| 9 | verification_deferred_human | Seven checks for a person, see [09-UAT](phases/09-persistence-and-complete-player-experience/09-UAT.md): warnings with the silent portal, how the screens feel, P1 to P4 of the hub navigation, five views without a picture. No gap was found. See U-212 in [09-DECISIONS](phases/09-persistence-and-complete-player-experience/09-DECISIONS.md) | 2027-01-01 | `/gsd-verify-work 9` |
+| 9 | closed 2027-01-02 | None. The creator did all seven checks of [09-UAT](phases/09-persistence-and-complete-player-experience/09-UAT.md) and called them good | 2027-01-01 | - |
 
 ## Session Continuity
 
 Last session: 2027-01-01T19:26:25.114Z
-Stopped at: Phase 9 executed and verified, human checks deferred
+Stopped at: Phase 9 complete. Pull request 61 waits for the merge by the creator
 Resume file: .planning/phases/09-persistence-and-complete-player-experience/09-UAT.md
 
 Phase 8 is merged into `dev` as `69fa4d95` ([PR #37](https://github.com/Sebreiro/kingdom-zombies-game/pull/37)) and closed. Its choices are in the [decisions record](phases/08-zombie-campaign-and-outcomes/08-DECISIONS.md).

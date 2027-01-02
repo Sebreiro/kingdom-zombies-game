@@ -1,7 +1,7 @@
 ---
 phase: "09"
 slug: "persistence-and-complete-player-experience"
-status: draft
+status: verified
 threats_open: 0
 threats_open_blocking: 0
 threats_total: 126
@@ -407,4 +407,4 @@ No summary of the phase has a part "Threat Flags", so this list comes from the c
 - [x] `threats_open: 0` confirmed
 - [ ] `status: verified` set in frontmatter
 
-**Approval:** pending. Nothing blocks. Look again when the pull request text is sent.
+**Approval:** verified on 2027-01-02. All 126 threats are closed. The text of the pull request, the comments and the issue were searched each time before they were sent, without a hit (T-09-114).
