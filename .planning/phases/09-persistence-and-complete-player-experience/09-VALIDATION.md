@@ -211,10 +211,10 @@ Made from the plan files. The commands stand in the `<automated>` parts of each 
 
 | Behavior | Requirement | Why Manual | Test Instructions | State |
 | --- | --- | --- | --- | --- |
-| The three warnings are enough, retaliation stays silent | R25, U-03 | A creator decision that contradicts an older sentence | Mute the sound, open the inventory, destroy a portal and wait for the answer. Say if the silence is right | open, for the creator |
-| Screens feel clear and calm to a player | UX-01, UX-05 | Taste cannot be measured | Start a run with changed values, save, leave, load, and join from a second computer | open, for the creator |
+| The three warnings are enough, retaliation stays silent | R25, U-03 | A creator decision that contradicts an older sentence | Mute the sound, open the inventory, destroy a portal and wait for the answer. Say if the silence is right | good, the creator on 2027-01-02 |
+| Screens feel clear and calm to a player | UX-01, UX-05 | Taste cannot be measured | Start a run with changed values, save, leave, load, and join from a second computer | good, the creator on 2027-01-02 |
 
-Everything else has automated checks. The run never marks these two as passed for the creator.
+Everything else has automated checks. The run did not mark these two as passed. The creator did them, see [09-UAT](09-UAT.md).
 
 ---
 
@@ -227,4 +227,4 @@ Everything else has automated checks. The run never marks these two as passed fo
 - [x] Feedback latency below 120 s for the quick run. The strict build took 72.9 s in run `0c1d255b`, and one test class takes 3 to 10 s
 - [x] `nyquist_compliant: true` set in frontmatter
 
-**Approval:** pending
+**Approval:** the creator reported on 2027-01-02 that all seven checks of a person are good
